@@ -8,11 +8,11 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>wildfly</artifactId>
-        <version>5.1.9-SNAPSHOT</version>
+        <version>5.2-SNAPSHOT</version>
     </parent>
     <artifactId>domibus-msh-taskexecutor-wildfly</artifactId>
     <packaging>jar</packaging>
-	<name>Domibus MSH TaskExecutor for WildFly</name>
+    <name>Domibus MSH TaskExecutor for WildFly</name>
 
     <build>
         <plugins>
@@ -58,8 +58,8 @@
             <artifactId>domibus-logging</artifactId>
         </dependency>
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
         </dependency>
         <dependency>
             <groupId>org.jmockit</groupId>

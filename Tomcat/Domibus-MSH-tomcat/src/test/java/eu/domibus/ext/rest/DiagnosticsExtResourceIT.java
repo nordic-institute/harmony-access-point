@@ -1,17 +1,15 @@
 package eu.domibus.ext.rest;
 
 import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.web.rest.BaseResourceIT;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.MatcherAssert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.context.WebApplicationContext;
 
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -24,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 5.1.9
  */
 @Transactional
-public class DiagnosticsExtResourceIT extends AbstractIT {
+public class DiagnosticsExtResourceIT extends BaseResourceIT {
 
     // The endpoints to test
     public static final String TEST_ENDPOINT_BASE = "/ext/diagnostics";
@@ -33,25 +31,20 @@ public class DiagnosticsExtResourceIT extends AbstractIT {
     public static final String TEST_ENDPOINT_ALERTS = TEST_ENDPOINT_BASE + "/alerts";
     public static final String TEST_ENDPOINT_MESSAGES = TEST_ENDPOINT_BASE + "/messages";
 
-    private MockMvc mockMvc;
-
-    @Autowired
-    private WebApplicationContext webAppContext;
 
     @Autowired
     private DomibusConfigurationService domibusConfigurationService;
 
-    @Before
+    @BeforeEach
     public void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
-                .build();
+        super.setUp();
     }
 
     @Test
     public void testGetVersionInfo() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_VERSION)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -68,7 +61,7 @@ public class DiagnosticsExtResourceIT extends AbstractIT {
     public void testGetAlertsCounts() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ALERTS)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -86,7 +79,7 @@ public class DiagnosticsExtResourceIT extends AbstractIT {
     public void testGetMessagesByStatusCounts() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_MESSAGES)
-                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrf()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();

@@ -1,19 +1,20 @@
 package eu.domibus.core.earchive;
 
-import eu.domibus.test.AbstractIT;
-import eu.domibus.api.earchive.EArchiveBatchFilter;
-import eu.domibus.api.earchive.EArchiveBatchRequestDTO;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.earchive.*;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.MessageDaoTestUtil;
-import eu.domibus.core.message.UserMessageDefaultService;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,19 +26,15 @@ import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.DATETIME_FORMAT_DEFAULT;
-import static eu.domibus.api.model.DomibusDatePrefixedSequenceIdGeneratorGenerator.MAX;
 import static eu.domibus.core.earchive.EArchivingDefaultService.CONTINUOUS_ID;
 import static eu.domibus.core.earchive.EArchivingDefaultService.SANITY_ID;
-import static java.time.format.DateTimeFormatter.ofPattern;
-import static java.util.Locale.ENGLISH;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @Transactional
-public class EArchivingDefaultServiceIT extends AbstractIT {
+public class EArchivingDefaultServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     EArchivingDefaultService eArchivingService;
@@ -52,16 +49,22 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
     EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao;
 
     @Autowired
-    EArchiveBatchUtils eArchiveBatchUtils;
+    EArchiveBatchUtil eArchiveBatchUtil;
 
     @Autowired
     MessageDaoTestUtil messageDaoTestUtil;
 
     @Autowired
-    UserMessageDefaultService userMessageDefaultService;
+    UserMessageDeletionService deletionService;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
+
+    @Autowired
+    TsidUtil tsidUtil;
+
+    @Autowired
+    DateUtil dateUtil;
 
     @Autowired
     protected PlatformTransactionManager transactionManager;
@@ -80,20 +83,20 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
     UserMessageLog uml7_not_archived;
     UserMessageLog uml8_not_archived;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        Assert.assertEquals(101000000000000L, ((long) eArchiveBatchStartDao.findByReference(CONTINUOUS_ID).getLastPkUserMessage()));
-        Assert.assertEquals(101000000000000L, ((long) eArchiveBatchStartDao.findByReference(SANITY_ID).getLastPkUserMessage()));
+        Assertions.assertEquals(0L, ((long) eArchiveBatchStartDao.read(CONTINUOUS_ID).getLastPkUserMessage()));
+        Assertions.assertEquals(0L, ((long) eArchiveBatchStartDao.read(SANITY_ID).getLastPkUserMessage()));
         // prepare
         Date currentDate = Calendar.getInstance().getTime();
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
-        uml4 = messageDaoTestUtil.createUserMessageLog("uml4-" + UUID.randomUUID(), currentDate);
-        uml5 = messageDaoTestUtil.createUserMessageLog("uml5-" + UUID.randomUUID(), currentDate);
-        uml6 = messageDaoTestUtil.createUserMessageLog("uml6-" + UUID.randomUUID(), currentDate);
-        uml7_not_archived = messageDaoTestUtil.createUserMessageLog("uml7-" + UUID.randomUUID(), currentDate);
-        uml8_not_archived = messageDaoTestUtil.createUserMessageLog("uml8-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml4 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml4-" + UUID.randomUUID(), currentDate);
+        uml5 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml5-" + UUID.randomUUID(), currentDate);
+        uml6 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml6-" + UUID.randomUUID(), currentDate);
+        uml7_not_archived = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml7-" + UUID.randomUUID(), currentDate);
+        uml8_not_archived = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml8-" + UUID.randomUUID(), currentDate);
 
         batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(
                 UUID.randomUUID().toString(),
@@ -131,7 +134,7 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         Long startMessageDate = 21102610L;
         eArchivingService.updateStartDateContinuousArchive(startMessageDate);
 
-        Assert.assertEquals(eArchiveBatchUtils.dateToPKUserMessageId(startMessageDate),
+        Assertions.assertEquals(eArchiveBatchUtil.dateToPKUserMessageId(startMessageDate),
                 eArchiveBatchStartDao.findByReference(CONTINUOUS_ID).getLastPkUserMessage());
 
     }
@@ -140,15 +143,16 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
     public void getStartDateContinuousArchive() {
         Long startDateContinuousArchive = eArchivingService.getStartDateContinuousArchive();
 
-        Assert.assertEquals(10100L, startDateContinuousArchive.longValue());
+        //2020-01-01T00:00:00.000Z
+        Assertions.assertEquals(20010100L, startDateContinuousArchive.longValue());
     }
 
     @Test
     public void updateStartDateSanityArchive() {
-        Long startMessageDate = 102710L;
+        Long startMessageDate = 10071000L;
         eArchivingService.updateStartDateSanityArchive(startMessageDate);
 
-        Assert.assertEquals(eArchiveBatchUtils.dateToPKUserMessageId(startMessageDate),
+        Assertions.assertEquals(eArchiveBatchUtil.dateToPKUserMessageId(startMessageDate),
                 eArchiveBatchStartDao.findByReference(SANITY_ID).getLastPkUserMessage());
     }
 
@@ -156,25 +160,26 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
     public void getStartDateSanityArchive() {
         Long startDateSanityArchive = eArchivingService.getStartDateSanityArchive();
 
-        Assert.assertEquals(10100L, startDateSanityArchive.longValue());
+        //2020-01-01T00:00:00.000Z
+        Assertions.assertEquals(20010100L, startDateSanityArchive.longValue());
     }
 
     @Test
     public void getBatchCount() {
         Long batchRequestsCount = eArchivingService.getBatchRequestListCount(new EArchiveBatchFilter());
-        Assert.assertEquals(2, batchRequestsCount.longValue());
+        Assertions.assertEquals(2, batchRequestsCount.longValue());
     }
 
     @Test
     public void getBatchListDefaultFilter() {
         EArchiveBatchFilter filter = new EArchiveBatchFilter();
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
-        Assert.assertEquals(2, batchRequestsCount.size());
+        Assertions.assertEquals(2, batchRequestsCount.size());
         // descending order
         // the batch 1 is last in list
-        Assert.assertEquals(batch1.getBatchId(), batchRequestsCount.get(batchRequestsCount.size() - 1).getBatchId());
-        Assert.assertEquals(uml1.getEntityId(), batchRequestsCount.get(batchRequestsCount.size() - 1).getMessageStartId().longValue());
-        Assert.assertEquals(uml3.getEntityId(), batchRequestsCount.get(batchRequestsCount.size() - 1).getMessageEndId().longValue());
+        Assertions.assertEquals(batch1.getBatchId(), batchRequestsCount.get(batchRequestsCount.size() - 1).getBatchId());
+        Assertions.assertEquals(uml1.getEntityId(), batchRequestsCount.get(batchRequestsCount.size() - 1).getMessageStartId().longValue());
+        Assertions.assertEquals(uml3.getEntityId(), batchRequestsCount.get(batchRequestsCount.size() - 1).getMessageEndId().longValue());
     }
 
     @Test
@@ -183,7 +188,7 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         EArchiveBatchFilter filter = new EArchiveBatchFilter(null, DateUtils.addDays(currentDate, -40), DateUtils.addDays(currentDate, -20), null, null);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
         // second batch2 with only one message
-        Assert.assertEquals(1, batchRequestsCount.size());
+        Assertions.assertEquals(1, batchRequestsCount.size());
     }
 
     @Test
@@ -191,8 +196,8 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         EArchiveBatchFilter filter = new EArchiveBatchFilter(Collections.singletonList(EArchiveRequestType.CONTINUOUS), null, null, null, null);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
         // second batch2 with only one message
-        Assert.assertEquals(2, batchRequestsCount.size());
-        Assert.assertEquals(batchRequestsCount.get(0).getMessageEndId(), batchRequestsCount.get(0).getMessageEndId());
+        Assertions.assertEquals(2, batchRequestsCount.size());
+        Assertions.assertEquals(batchRequestsCount.get(0).getMessageEndId(), batchRequestsCount.get(0).getMessageEndId());
     }
 
     @Test
@@ -203,9 +208,9 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         Long messageCount = eArchivingService.getExportedBatchUserMessageListCount(batchId);
         List<String> messageList = eArchivingService.getExportedBatchUserMessageList(batchId, null, null);
         // then
-        Assert.assertNotNull(messageCount);
-        Assert.assertEquals(3, messageList.size());
-        Assert.assertEquals(messageCount.intValue(), messageList.size());
+        Assertions.assertNotNull(messageCount);
+        Assertions.assertEquals(3, messageList.size());
+        Assertions.assertEquals(messageCount.intValue(), messageList.size());
     }
 
 
@@ -217,46 +222,43 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         Long messageCount = eArchivingService.getExportedBatchUserMessageListCount(batchId);
         List<String> messageList = eArchivingService.getExportedBatchUserMessageList(batchId, null, null);
         // then - no messages are exported!
-        Assert.assertNotNull(messageCount);
-        Assert.assertEquals(0, messageList.size());
-        Assert.assertEquals(messageCount.intValue(), messageList.size());
+        Assertions.assertNotNull(messageCount);
+        Assertions.assertEquals(0, messageList.size());
+        Assertions.assertEquals(messageCount.intValue(), messageList.size());
 
     }
 
     @Test
     public void getNotArchivedMessages() {
         Date currentDate = Calendar.getInstance().getTime();
-        Long startDate =  Long.parseLong(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, -30).toInstant(),
-                ZoneOffset.UTC).format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MAX);
-        Long endDate  = Long.parseLong(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, 1).toInstant(),
-                ZoneOffset.UTC).format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MAX);
+        Long startDate = tsidUtil.zonedTimeDateToMaxTsid(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, -30).toInstant(), ZoneOffset.UTC));
+        Long endDate =tsidUtil.zonedTimeDateToMaxTsid(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, 1).toInstant(), ZoneOffset.UTC));
 
         List<String> messages = eArchivingService.getNotArchivedMessages(startDate,
                 endDate, null, null);
 
         // According to the discussion service must return all messages which does not have set archive date!
         int expectedCount = 8;
-        Assert.assertTrue(expectedCount <= messages.size()); // the db may contain messages from other non-transactional tests
-        Assert.assertTrue(messages.contains(uml1.getUserMessage().getMessageId()));
-        Assert.assertTrue(messages.contains(uml8_not_archived.getUserMessage().getMessageId()));
+        Assertions.assertTrue(expectedCount <= messages.size()); // the db may contain messages from other non-transactional tests
+        Assertions.assertTrue(messages.contains(uml1.getUserMessage().getMessageId()));
+        Assertions.assertTrue(messages.contains(uml8_not_archived.getUserMessage().getMessageId()));
     }
 
     @Test
     @Transactional
     public void getNotArchivedMessagesCount() {
         Date currentDate = Calendar.getInstance().getTime();
-        Long startDate =  Long.parseLong(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, -30).toInstant(),
-                ZoneOffset.UTC).format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MAX);
-        Long endDate  = Long.parseLong(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, 1).toInstant(),
-                ZoneOffset.UTC).format(ofPattern(DATETIME_FORMAT_DEFAULT, ENGLISH)) + MAX);
+        Long startDate = tsidUtil.zonedTimeDateToMaxTsid(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, -30).toInstant(), ZoneOffset.UTC));
+        Long endDate =tsidUtil.zonedTimeDateToMaxTsid(ZonedDateTime.ofInstant(DateUtils.addDays(currentDate, 1).toInstant(), ZoneOffset.UTC));
 
         Long count = eArchivingService.getNotArchivedMessagesCount(startDate,
                 endDate);
 
         // According to the discussion service must return all messages which does not have set archive date!
         int expectedCount = 8;
-        Assert.assertTrue(expectedCount <= count); // the db may contain messages from other non-transactional tests
+        Assertions.assertTrue(expectedCount <= count); // the db may contain messages from other non-transactional tests
     }
+
     @Test
     @Transactional
     public void getNotArchivedMessages_noStartnoEnd() {
@@ -265,20 +267,20 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
 
         // According to the discussion service must return all messages which does not have set archive date!
         int expectedCount = 8;
-        Assert.assertTrue(expectedCount <= messages.size()); // the db may contain messages from other non-transactional tests
-        Assert.assertTrue(messages.contains(uml1.getUserMessage().getMessageId()));
-        Assert.assertTrue(messages.contains(uml8_not_archived.getUserMessage().getMessageId()));
+        Assertions.assertTrue(expectedCount <= messages.size()); // the db may contain messages from other non-transactional tests
+        Assertions.assertTrue(messages.contains(uml1.getUserMessage().getMessageId()));
+        Assertions.assertTrue(messages.contains(uml8_not_archived.getUserMessage().getMessageId()));
     }
 
     @Test
     public void testExecuteBatchIsArchived() {
         // given
         List<EArchiveBatchUserMessage> messageList = eArchiveBatchUserMessageDao.getBatchMessageList(batch1.getEntityId(), null, null);
-        Assert.assertEquals(3, messageList.size());
+        Assertions.assertEquals(3, messageList.size());
         for (EArchiveBatchUserMessage eArchiveBatchUserMessage : messageList) {
-            Assert.assertNull(userMessageLogDao.findByMessageId(eArchiveBatchUserMessage.getMessageId()).getArchived());
+            Assertions.assertNull(userMessageLogDao.findByMessageId(eArchiveBatchUserMessage.getMessageId()).getArchived());
         }
-        Assert.assertNotEquals(EArchiveBatchStatus.ARCHIVED, batch1.getEArchiveBatchStatus());
+        Assertions.assertNotEquals(EArchiveBatchStatus.ARCHIVED, batch1.getEArchiveBatchStatus());
 
         // when
         eArchivingService.executeBatchIsArchived(batch1, messageList);
@@ -289,12 +291,12 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         //then
         EArchiveBatchEntity batchUpdated = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
         // messages and
-        Assert.assertEquals(EArchiveBatchStatus.ARCHIVED, batchUpdated.getEArchiveBatchStatus());
+        Assertions.assertEquals(EArchiveBatchStatus.ARCHIVED, batchUpdated.getEArchiveBatchStatus());
 
         List<EArchiveBatchUserMessage> messageListFinal = eArchiveBatchUserMessageDao.getBatchMessageList(batch1.getEntityId(), null, null);
-        Assert.assertEquals(3, messageListFinal.size());
+        Assertions.assertEquals(3, messageListFinal.size());
         for (EArchiveBatchUserMessage eArchiveBatchUserMessage : messageListFinal) {
-            Assert.assertNotNull(userMessageLogDao.findByMessageId(eArchiveBatchUserMessage.getMessageId()).getArchived());
+            Assertions.assertNotNull(userMessageLogDao.findByMessageId(eArchiveBatchUserMessage.getMessageId()).getArchived());
         }
     }
 
@@ -302,46 +304,45 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
     public void testExecuteBatchIsArchivedDelete() {
         // given
         List<EArchiveBatchUserMessage> messageList = eArchiveBatchUserMessageDao.getBatchMessageList(batch1.getEntityId(), null, null);
-        Assert.assertEquals(3, messageList.size());
-        Assert.assertNotEquals(EArchiveBatchStatus.ARCHIVED, batch1.getEArchiveBatchStatus());
+        Assertions.assertEquals(3, messageList.size());
+        Assertions.assertNotEquals(EArchiveBatchStatus.ARCHIVED, batch1.getEArchiveBatchStatus());
 
         // when
         eArchivingService.executeBatchIsArchived(batch1, messageList);
 
         //then
         EArchiveBatchEntity batchUpdated = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
+        // messages and
+        Assertions.assertEquals(EArchiveBatchStatus.ARCHIVED, batchUpdated.getEArchiveBatchStatus());
 
         //delete messages
-        List<Long> entityIds = new ArrayList<>();
-        messageList.stream().forEach(ml -> entityIds.add(ml.getUserMessageEntityId()));
+        List<UserMessageLogDto> entityIds = new ArrayList<>();
+        messageList.forEach(ml -> entityIds.add(new UserMessageLogDto(ml.getUserMessageEntityId(), ml.getMessageId(), MSHRole.RECEIVING)));
 
-        List<String> messageIds =  new ArrayList<>();
-        messageList.stream().forEach(ml -> messageIds.add(ml.getMessageId()));
-
-        userMessageDefaultService.deleteMessagesWithIDs(entityIds);
+        deletionService.deleteMessagesWithIDs(entityIds);
 
     }
 
     @Test
     public void testSetBatchClientStatusFail() {
         // given
-        Assert.assertNotEquals(EArchiveBatchStatus.ARCHIVE_FAILED, batch1.getEArchiveBatchStatus());
+        Assertions.assertNotEquals(EArchiveBatchStatus.ARCHIVE_FAILED, batch1.getEArchiveBatchStatus());
         String message = UUID.randomUUID().toString();
         // when
         eArchivingService.setBatchClientStatus(batch1.getBatchId(), EArchiveBatchStatus.ARCHIVE_FAILED, message);
         //then
         EArchiveBatchEntity batchUpdated = eArchiveBatchDao.findEArchiveBatchByBatchId(batch1.getBatchId());
-        Assert.assertEquals(EArchiveBatchStatus.ARCHIVE_FAILED, batchUpdated.getEArchiveBatchStatus());
-        Assert.assertEquals(message, batchUpdated.getMessage());
+        Assertions.assertEquals(EArchiveBatchStatus.ARCHIVE_FAILED, batchUpdated.getEArchiveBatchStatus());
+        Assertions.assertEquals(message, batchUpdated.getMessage());
     }
 
     @Test
     public void reexportBatch() {
         // GIVEN
         Date currentDate = new Date();
-        uml1 = messageDaoTestUtil.createUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
 
         batch1 = eArchiveBatchDao.merge(EArchiveTestUtils.createEArchiveBatchEntity(UUID.randomUUID().toString(),
                 EArchiveRequestType.CONTINUOUS,
@@ -364,20 +365,17 @@ public class EArchivingDefaultServiceIT extends AbstractIT {
         EArchiveBatchEntity persistedResult = eArchiveBatchDao.findEArchiveBatchByBatchId(result.getBatchId());
         Set<String> persistedMessageIds = eArchiveBatchUserMessageDao.getBatchMessageList(persistedResult.getEntityId(), null, null).stream().map(EArchiveBatchUserMessage::getMessageId).collect(Collectors.toSet());
 
-        Assert.assertTrue("The exported batch should contain all of the initial messages",
-                persistedMessageIds.size() == 3
+        Assertions.assertTrue(persistedMessageIds.size() == 3
                         && persistedMessageIds.containsAll(Arrays.asList(uml1.getUserMessage().getMessageId(),
-                                                            uml2.getUserMessage().getMessageId(),
-                                                            uml3.getUserMessage().getMessageId())));
-        Assert.assertEquals("The exported batch should have its request type set to manual",
-                    EArchiveRequestType.MANUAL.name(), result.getRequestType());
-        Assert.assertEquals("The exported batch should have the original ID set to the initial batch ID",
-                batch1.getBatchId(), persistedResult.getOriginalBatchId());
+                        uml2.getUserMessage().getMessageId(),
+                        uml3.getUserMessage().getMessageId())),
+                "The exported batch should contain all of the initial messages");
+        Assertions.assertEquals(EArchiveRequestType.MANUAL.name(), result.getRequestType(), "The exported batch should have its request type set to manual");
+        Assertions.assertEquals(batch1.getBatchId(), persistedResult.getOriginalBatchId(), "The exported batch should have the original ID set to the initial batch ID");
 
-        Assert.assertEquals("The original batch should have been marked as failed",
-                EArchiveBatchStatus.FAILED, batch1.getEArchiveBatchStatus());
+        Assertions.assertEquals(EArchiveBatchStatus.FAILED, batch1.getEArchiveBatchStatus(), "The original batch should have been marked as failed");
 
-        Assert.assertEquals("The start IDs should match", batch1.getFirstPkUserMessage(), result.getMessageStartId());
-        Assert.assertEquals("The end IDs should match", batch1.getLastPkUserMessage(), result.getMessageEndId());
+        Assertions.assertEquals(batch1.getFirstPkUserMessage(), result.getMessageStartId(), "The start IDs should match");
+        Assertions.assertEquals(batch1.getLastPkUserMessage(), result.getMessageEndId(), "The end IDs should match");
     }
 }

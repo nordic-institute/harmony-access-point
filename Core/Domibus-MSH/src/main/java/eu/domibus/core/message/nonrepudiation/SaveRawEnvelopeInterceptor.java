@@ -44,10 +44,8 @@ public class SaveRawEnvelopeInterceptor extends AbstractSoapInterceptor {
 
     @Autowired
     protected UserMessageContextKeyProvider userMessageContextKeyProvider;
-
     @Autowired
     protected SoapUtil soapUtil;
-
     public SaveRawEnvelopeInterceptor() {
         super(Phase.WRITE_ENDING);
         addAfter(SoapOutInterceptor.SoapOutEndingInterceptor.class.getName());

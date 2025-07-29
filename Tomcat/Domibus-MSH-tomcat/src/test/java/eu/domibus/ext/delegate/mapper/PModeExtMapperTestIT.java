@@ -1,12 +1,12 @@
 package eu.domibus.ext.delegate.mapper;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeArchiveInfo;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.ext.domain.PModeArchiveInfoDTO;
 import eu.domibus.ext.domain.ValidationIssueDTO;
 import eu.europa.ec.digit.commons.test.api.ObjectService;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +18,7 @@ import java.util.List;
  * @since 5.0
  */
 @Transactional
-public class PModeExtMapperTestIT extends AbstractIT {
+public class PModeExtMapperTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private PModeExtMapper pModeExtMapper;

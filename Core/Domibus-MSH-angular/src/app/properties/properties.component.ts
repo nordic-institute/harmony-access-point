@@ -24,6 +24,7 @@ import {
 import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
 
 @Component({
+  // moduleId: module.id,
   templateUrl: 'properties.component.html',
   styleUrls: ['properties.component.css'],
   providers: [PropertiesService]
@@ -155,10 +156,6 @@ export class PropertiesComponent extends mix(BaseListComponent)
     let rows = result.items;
     rows.forEach(row => {
       row.originalValue = row.value;
-      if (row.type == 'PASSWORD') {
-        row.value = this.passwordMask;
-        row.currentValue = this.passwordMask;
-      }
     });
     super.rows = rows;
   }
@@ -254,25 +251,6 @@ export class PropertiesComponent extends mix(BaseListComponent)
     row.value = row.usedValue;
     this.updateProperty(row);
   }
-
-  async retrievePassword(row) {
-    let propertyName = row.name;
-    console.log('Retrieving password for property:', propertyName, row);
-    let value = await this.propertiesService.decryptProperty(propertyName);
-    // console.log(' password value is :', value);
-    row.currentValue = row.value = value;
-  }
-
-  async toggleViewPassword(row) {
-    if (row.passwordVisible) {
-      row.currentValue = row.value = this.passwordMask;
-      row.passwordVisible = false;
-    } else {
-      await this.retrievePassword(row);
-      row.passwordVisible = true;
-    }
-  }
-
 }
 
 

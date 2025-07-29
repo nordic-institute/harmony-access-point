@@ -49,6 +49,25 @@
             <url-pattern>/user</url-pattern>
             <url-pattern>/changePassword</url-pattern>
             <url-pattern>/login</url-pattern>
+            <url-pattern>/console</url-pattern>
+            <url-pattern>/console/index.html</url-pattern>
+            <url-pattern>/console/messagelog</url-pattern>
+            <url-pattern>/console/messagefilter</url-pattern>
+            <url-pattern>/console/errorlog</url-pattern>
+            <url-pattern>/console/pmode-current</url-pattern>
+            <url-pattern>/console/pmode-archive</url-pattern>
+            <url-pattern>/console/pmode-party</url-pattern>
+            <url-pattern>/console/jms</url-pattern>
+            <url-pattern>/console/truststore</url-pattern>
+            <url-pattern>/console/pluginuser</url-pattern>
+            <url-pattern>/console/audit</url-pattern>
+            <url-pattern>/console/alerts</url-pattern>
+            <url-pattern>/console/connections</url-pattern>
+            <url-pattern>/console/logging</url-pattern>
+            <url-pattern>/console/properties</url-pattern>
+            <url-pattern>/console/user</url-pattern>
+            <url-pattern>/console/changePassword</url-pattern>
+            <url-pattern>/console/login</url-pattern>
         </web-resource-collection>
         <auth-constraint>
             <description>Ensures that the principal is authenticated</description>

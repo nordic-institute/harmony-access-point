@@ -4,8 +4,10 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.user.UserEntityBase;
+import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
@@ -27,10 +29,10 @@ import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.user.ui.User;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import javax.jms.Queue;
 import java.text.ParseException;
@@ -47,7 +49,7 @@ import static eu.domibus.core.alerts.model.common.MessageEvent.*;
  * @since 4.0
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class EventServiceImplTest {
 
     @Tested
@@ -75,9 +77,6 @@ public class EventServiceImplTest {
     private Queue alertMessageQueue;
 
     @Injectable
-    protected MpcService mpcService;
-
-    @Injectable
     private AlertConfigurationService alertConfigurationService;
 
     @Test
@@ -98,16 +97,16 @@ public class EventServiceImplTest {
             result = true;
         }};
 
-        eventService.enqueueMessageStatusChangedEvent(messageId, oldMessageStatus, newMessageStatus, mshRole);
+        eventService.enqueueMessageStatusChangedEvent(messageId, oldMessageStatus, newMessageStatus, mshRole, ProcessingType.PUSH);
 
         new Verifications() {{
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.MSG_STATUS_CHANGED.getQueueSelector());
             times = 1;
-            Assert.assertEquals(oldMessageStatus.name(), event.getProperties().get(OLD_STATUS.name()).getValue());
-            Assert.assertEquals(newMessageStatus.name(), event.getProperties().get(NEW_STATUS.name()).getValue());
-            Assert.assertEquals(messageId, event.getProperties().get(MESSAGE_ID.name()).getValue());
-            Assert.assertEquals(mshRole.name(), event.getProperties().get(ROLE.name()).getValue());
+            Assertions.assertEquals(oldMessageStatus.name(), event.getProperties().get(OLD_STATUS.name()).getValue());
+            Assertions.assertEquals(newMessageStatus.name(), event.getProperties().get(NEW_STATUS.name()).getValue());
+            Assertions.assertEquals(messageId, event.getProperties().get(MESSAGE_ID.name()).getValue());
+            Assertions.assertEquals(mshRole.name(), event.getProperties().get(ROLE.name()).getValue());
         }};
     }
 
@@ -131,9 +130,9 @@ public class EventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.USER_LOGIN_FAILURE.getQueueSelector());
             times = 1;
-            Assert.assertEquals(userName, event.getProperties().get(USER.name()).getValue());
-            Assert.assertEquals(loginTime, event.getProperties().get(LOGIN_TIME.name()).getValue());
-            Assert.assertEquals("false", event.getProperties().get(ACCOUNT_DISABLED.name()).getValue());
+            Assertions.assertEquals(userName, event.getProperties().get(USER.name()).getValue());
+            Assertions.assertEquals(loginTime, event.getProperties().get(LOGIN_TIME.name()).getValue());
+            Assertions.assertEquals("false", event.getProperties().get(ACCOUNT_DISABLED.name()).getValue());
         }};
 
     }
@@ -157,9 +156,9 @@ public class EventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.USER_ACCOUNT_DISABLED.getQueueSelector());
             times = 1;
-            Assert.assertEquals(userName, event.getProperties().get(USER.name()).getValue());
-            Assert.assertEquals(loginTime, event.getProperties().get(LOGIN_TIME.name()).getValue());
-            Assert.assertEquals("true", event.getProperties().get(ACCOUNT_DISABLED.name()).getValue());
+            Assertions.assertEquals(userName, event.getProperties().get(USER.name()).getValue());
+            Assertions.assertEquals(loginTime, event.getProperties().get(LOGIN_TIME.name()).getValue());
+            Assertions.assertEquals("true", event.getProperties().get(ACCOUNT_DISABLED.name()).getValue());
         }};
     }
 
@@ -182,9 +181,9 @@ public class EventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.USER_ACCOUNT_ENABLED.getQueueSelector());
             times = 1;
-            Assert.assertEquals(userName, event.getProperties().get(USER.name()).getValue());
-            Assert.assertEquals(loginTime, event.getProperties().get(LOGIN_TIME.name()).getValue());
-            Assert.assertEquals("true", event.getProperties().get(ACCOUNT_ENABLED.name()).getValue());
+            Assertions.assertEquals(userName, event.getProperties().get(USER.name()).getValue());
+            Assertions.assertEquals(loginTime, event.getProperties().get(LOGIN_TIME.name()).getValue());
+            Assertions.assertEquals("true", event.getProperties().get(ACCOUNT_ENABLED.name()).getValue());
         }};
     }
 
@@ -207,8 +206,8 @@ public class EventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.CERT_IMMINENT_EXPIRATION.getQueueSelector());
             times = 1;
-            Assert.assertEquals(alias, event.getProperties().get("ALIAS").getValue());
-            Assert.assertEquals(expirationDate, event.getProperties().get("EXPIRATION_DATE").getValue());
+            Assertions.assertEquals(alias, event.getProperties().get("ALIAS").getValue());
+            Assertions.assertEquals(expirationDate, event.getProperties().get("EXPIRATION_DATE").getValue());
         }};
     }
 
@@ -231,8 +230,8 @@ public class EventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.CERT_EXPIRED.getQueueSelector());
             times = 1;
-            Assert.assertEquals(alias, event.getProperties().get("ALIAS").getValue());
-            Assert.assertEquals(expirationDate, event.getProperties().get("EXPIRATION_DATE").getValue());
+            Assertions.assertEquals(alias, event.getProperties().get("ALIAS").getValue());
+            Assertions.assertEquals(expirationDate, event.getProperties().get("EXPIRATION_DATE").getValue());
         }};
     }
 
@@ -258,19 +257,20 @@ public class EventServiceImplTest {
             eu.domibus.core.alerts.model.persist.Event capture;
             eventDao.create(capture = withCapture());
             final AbstractEventProperty stringEventProperty1 = capture.getProperties().get(key);
-            Assert.assertEquals(key, stringEventProperty1.getKey());
-            Assert.assertEquals(persistedEvent.getType(), stringEventProperty1.getEvent().getType());
-            Assert.assertEquals(1, event.getEntityId());
+            Assertions.assertEquals(key, stringEventProperty1.getKey());
+            Assertions.assertEquals(persistedEvent.getType(), stringEventProperty1.getEvent().getType());
+            Assertions.assertEquals(1, event.getEntityId());
         }};
     }
 
     @Test
-    public void enrichMessageEvent(@Mocked final UserMessage userMessage,
-                                   @Mocked final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
+    public void enrichMessageEvent(@Mocked final UserMessage userMessage, @Mocked final Party senderParty, @Mocked final Party receiverParty,
+                                   @Mocked final MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
         final Event event = new Event();
         final String messageId = "messageId";
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
         event.addStringKeyValue(ROLE.name(), "SENDING");
+        event.addStringKeyValue(PROCESSING_TYPE.name(), "PUSH");
         final ErrorLogEntry errorLogEntry = new ErrorLogEntry();
         final String error_detail = "Error detail";
         errorLogEntry.setErrorDetail(error_detail);
@@ -281,35 +281,30 @@ public class EventServiceImplTest {
             userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
             result = userMessage;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING);
-            result = userMessageExchangeContext;
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = exchangeConfig;
 
-            userMessageExchangeContext.getPmodeKey();
-            result = "pmodekey";
-
-            pModeProvider.getSenderParty(userMessageExchangeContext.getPmodeKey()).getName();
-
+            exchangeConfig.getSenderParty();
             result = fromParty;
 
-            pModeProvider.getReceiverParty(userMessageExchangeContext.getPmodeKey()).getName();
-
+            exchangeConfig.getReceiverParty();
             result = toParty;
 
             errorLogService.getErrorsForMessage(messageId, MSHRole.SENDING);
             result = Lists.newArrayList(errorLogEntry);
         }};
         eventService.enrichMessageEvent(event);
-        Assert.assertEquals(fromParty, event.getProperties().get(FROM_PARTY.name()).getValue());
-        Assert.assertEquals(toParty, event.getProperties().get(TO_PARTY.name()).getValue());
-        Assert.assertEquals(error_detail, event.getProperties().get(DESCRIPTION.name()).getValue());
+        Assertions.assertEquals(fromParty, event.getProperties().get(FROM_PARTY.name()).getValue());
+        Assertions.assertEquals(toParty, event.getProperties().get(TO_PARTY.name()).getValue());
+        Assertions.assertEquals(error_detail, event.getProperties().get(DESCRIPTION.name()).getValue());
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void enrichMessageEventWithIllegalArgumentExcption() {
+    @Test
+    void enrichMessageEventWithIllegalArgumentExcption() {
         final Event event = new Event();
         final String messageId = "messageId";
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
-        eventService.enrichMessageEvent(event);
+        Assertions.assertThrows(IllegalArgumentException. class,() -> eventService.enrichMessageEvent(event));
     }
 
     @Test
@@ -339,7 +334,7 @@ public class EventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, anyString);
             times = 1;
-            Assert.assertEquals(user.getUserName(), event.getProperties().get("USER").getValue());
+            Assertions.assertEquals(user.getUserName(), event.getProperties().get("USER").getValue());
         }};
     }
 

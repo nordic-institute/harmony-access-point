@@ -8,7 +8,7 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>domibus</artifactId>
-        <version>5.1.9-SNAPSHOT</version>
+        <version>5.2-SNAPSHOT</version>
     </parent>
 
     <artifactId>core</artifactId>
@@ -30,6 +30,7 @@
         <module>Domibus-MSH-test-common</module>
         <module>Domibus-iam-spi</module>
         <module>Domibus-ext-model</module>
+        <module>Domibus-configuration-spi</module>
     </modules>
 
     <profiles>

@@ -1,31 +1,27 @@
 package eu.domibus.core.message.test;
 
-import eu.domibus.api.model.PartyId;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.core.message.dictionary.PartyIdDao;
 import eu.domibus.core.message.testservice.TestService;
 import eu.domibus.core.message.testservice.TestServiceException;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.test.AbstractIT;
+import eu.domibus.plugin.Submission;
 import eu.domibus.web.rest.ro.TestServiceMessageInfoRO;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.Assert;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
-@Transactional
-public class TestServiceIT extends AbstractIT {
-
-    private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(TestServiceIT.class);
+public class TestServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     private TestService testService;
@@ -33,14 +29,11 @@ public class TestServiceIT extends AbstractIT {
     @Autowired
     PartyIdDao partyIdDao;
 
-    @Before
-    public void before() throws XmlProcessingException, IOException {
-        uploadPmode();
-    }
-
     @Test
-    @Transactional
     public void submitTest() throws MessagingProcessingException, IOException {
+
+        uploadPMode();
+
         String pModePartyType = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
         String anotherPartyType = "urn:oasis:names:tc:ebcore:partyid-type:eudamed";
         String senderParty = "domibus-blue";
@@ -60,10 +53,25 @@ public class TestServiceIT extends AbstractIT {
         Map<String, String> toReplace = new HashMap<>();
         toReplace.put("partyIdType name=\"partyTypeUrn\" value=\"urn:oasis:names:tc:ebcore:partyid-type:unregistered\"",
                 "partyIdType name=\"partyTypeUrn\" value=\"urn:oasis:names:tc:ebcore:partyid-type:eudamed\"");
-        uploadPmode(SERVICE_PORT, toReplace);
+        uploadPMode(SERVICE_PORT, toReplace);
 
         assertThrows(TestServiceException.class, () -> testService.getLastTestSentWithErrors(senderParty, receiverParty));
     }
 
+    @Test
+    public void createSubmission() throws MessagingProcessingException, IOException {
+        uploadPMode(null, "dataset/pmode/PMode_testService.xml", null);
 
+        Submission submission = testService.createSubmission("sti-taxud");
+
+        Assert.notNull(submission, "Submission is null");
+        assertEquals("sti-taxud", submission.getFromParties().iterator().next().getPartyId());
+        assertEquals("Customs", submission.getFromRole());
+        assertEquals("Trader", submission.getToRole());
+        assertEquals("EU-ICS2-TI-V1.0", submission.getAgreementRef());
+        assertEquals("ics2-interface-version", submission.getAgreementRefType());
+        assertEquals(Ebms3Constants.TEST_SERVICE, submission.getService());
+
+        uploadPMode();
+    }
 }

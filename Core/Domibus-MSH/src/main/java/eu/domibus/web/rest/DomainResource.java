@@ -26,7 +26,7 @@ import java.util.List;
  * Rest for managing MT domains
  */
 @RestController
-@RequestMapping(value = "/rest/domains")
+@RequestMapping(value = "/rest/internal/super/domains")
 public class DomainResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomainResource.class);
@@ -60,7 +60,7 @@ public class DomainResource {
      * @return a list of domains
      */
     @GetMapping(value = "")
-    public List<DomainRO> getDomains(@Valid Boolean active) {
+    public List<DomainRO> getDomains(@RequestParam(value = "active", required = false) @Valid Boolean active) {
         List<Domain> domains;
         if (BooleanUtils.isNotTrue(active)) {
             LOG.debug("Getting all valid domains.");

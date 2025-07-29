@@ -18,6 +18,7 @@ import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginBackendService;
 import eu.domibus.plugin.ws.backend.reliability.queue.WSSendMessageListenerContainer;
 import eu.domibus.plugin.ws.exception.WSMessageLogNotFoundException;
+import eu.domibus.plugin.ws.exception.WSMessageLogNotFoundException;
 import eu.domibus.plugin.ws.exception.WSPluginException;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.UserMessage;
@@ -32,13 +33,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
 import static eu.domibus.plugin.ws.backend.WSBackendMessageType.*;
-import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.DOMAIN_ENABLED;
-import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.MESSAGE_NOTIFICATIONS;
+import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.*;
 import static eu.domibus.plugin.ws.property.listeners.WSPluginDispatcherCronExpressionChangeListener.SEND_RETRY_JOB_NAME;
+import static java.util.stream.Collectors.toMap;
 
 /**
  * Backend connector for the WS Plugin
@@ -95,6 +98,7 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
         LOG.info("Deliver message: [{}]", event);
         WSMessageLogEntity wsMessageLogEntity = new WSMessageLogEntity(
                 event.getMessageId(),
+                event.getMessageEntityId(),
                 event.getProps().get(MessageConstants.CONVERSATION_ID),
                 event.getProps().get(MessageConstants.REF_TO_MESSAGE_ID),
                 event.getProps().get(MessageConstants.FROM_PARTY_ID),
@@ -166,9 +170,18 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
     @Transactional(propagation = Propagation.REQUIRED)
     public void messageDeletedBatchEvent(final MessageDeletedBatchEvent event) {
         checkEnabled();
-        List<String> messageIds = event.getMessageDeletedEvents().stream().map(MessageDeletedEvent::getMessageId).collect(Collectors.toList());
-        LOG.info("Message delete batch event [{}]", messageIds);
-        wsMessageLogService.deleteByMessageIds(messageIds);
+        List<MessageDeletedEvent> messageDeletedEvents = event.getMessageDeletedEvents();
+        Map<String, String> messageIdsScopeMap = messageDeletedEvents.stream()
+                .collect(toMap(
+                        MessageDeletedEvent::getMessageId,
+                        messageDeletedEvent -> messageDeletedEvent.getProps().get(MESSAGE_DELETE_SCOPE))
+                );
+        if(LOG.isDebugEnabled()) {
+            LOG.debug("Message delete batch event, the message IDs and deletion scopes are [{}]", messageIdsScopeMap);
+        } else if(LOG.isInfoEnabled()) {
+            LOG.info("Message delete batch event, the message IDs are [{}]", messageIdsScopeMap.keySet());
+        }
+        wsMessageLogService.deleteByMessageIds(messageIdsScopeMap.keySet());
         wsPluginBackendService.send(event, DELETED_BATCH);
     }
 
@@ -176,7 +189,9 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
     @Transactional(propagation = Propagation.REQUIRED)
     public void messageDeletedEvent(final MessageDeletedEvent event) {
         checkEnabled();
-        LOG.info("Message delete event [{}]", event.getMessageId());
+        if (LOG.isInfoEnabled()) {
+            LOG.info("Message delete event for [{}], scope [{}]", event.getMessageId(), event.getProps().get(MESSAGE_DELETE_SCOPE));
+        }
         wsMessageLogService.deleteByMessageId(event.getMessageId());
         wsPluginBackendService.send(event, DELETED);
     }
@@ -222,6 +237,11 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
     @Override
     public String getDomainEnabledPropertyName() {
         return DOMAIN_ENABLED;
+    }
+
+    @Override
+    public String getDomainsDisabledPropertyName() {
+        return DOMAINS_DISABLED;
     }
 
     @Override

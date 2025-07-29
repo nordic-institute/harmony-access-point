@@ -62,11 +62,11 @@
             </payloadProfile>
         </payloadProfiles>
         <securities>
-            <security name="eDeliveryAS4Policy_BST_PKIP" policy="eDeliveryAS4Policy_BST_PKIP.xml"
-                      signatureMethod="RSA_SHA256"/>
+            <security name="eDeliveryAS4Policy_BST_PKIP"
+                      profile="rsa" />
         </securities>
         <errorHandlings>
-            <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="false"
+            <errorHandling name="demoErrorHandling" default="true" errorAsResponse="true" businessErrorNotifyProducer="false"
                            businessErrorNotifyConsumer="false" deliveryFailureNotifyProducer="false"/>
         </errorHandlings>
         <agreements>

@@ -25,8 +25,9 @@ import java.util.stream.Collectors;
         @NamedQuery(name = "PartInfo.findPartInfos", query = "select distinct pi from PartInfo pi left join fetch pi.partPropertyRefs where pi.userMessage.entityId=:ENTITY_ID order by pi.partOrder"),
         @NamedQuery(name = "PartInfo.findPartInfoByUserMessageEntityIdAndCid", query = "select distinct pi from PartInfo pi left join fetch pi.partPropertyRefs where pi.userMessage.entityId=:ENTITY_ID and pi.href=:CID"),
         @NamedQuery(name = "PartInfo.findPartInfoByUserMessageIdAndCid", query = "select distinct pi from PartInfo pi left join fetch pi.partPropertyRefs where pi.userMessage.messageId=:MESSAGE_ID and pi.href=:CID"),
-        @NamedQuery(name = "PartInfo.findFilenames", query = "select pi.fileName from PartInfo pi where pi.userMessage.entityId IN :MESSAGEIDS and pi.fileName is not null"),
-        @NamedQuery(name = "PartInfo.emptyPayloads", query = "update PartInfo p set p.binaryData = null where p in :PARTINFOS"),
+        @NamedQuery(name = "PartInfo.findFilenames", query = "select new eu.domibus.api.model.PartInfoDto(pi.entityId, pi.fileName, pi.payloadManagerSPI) from PartInfo pi where pi.userMessage.entityId IN :ENTITY_IDS and pi.fileName is not null"),
+        @NamedQuery(name = "PartInfo.findPartInfo", query = "select new eu.domibus.api.model.PartInfoDto(pi.entityId, pi.fileName, pi.payloadManagerSPI) from PartInfo pi where pi.userMessage.entityId = :ENTITY_ID"),
+        @NamedQuery(name = "PartInfo.emptyPayloads", query = "update PartInfo p set p.binaryData = null where p.entityId in :ENTITY_IDS"),
         @NamedQuery(name = "PartInfo.findPartInfosLength", query = "select pi.length from PartInfo pi where pi.userMessage.entityId=:ENTITY_ID"),
 })
 @Entity
@@ -50,6 +51,9 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
 
     @Column(name = "HREF")
     protected String href;
+
+    @Column(name = "PAYLOAD_MANAGER_SPI")
+    protected String payloadManagerSPI;
 
     @Lob
     @Column(name = "BINARY_DATA")
@@ -79,6 +83,9 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
 
     @Column(name = "COMPRESSED")
     protected Boolean compressed;
+
+    @Transient
+    protected Long maxSize;
 
     @Transient
     public String getMimeProperty() {
@@ -374,5 +381,29 @@ public class PartInfo extends AbstractBaseEntity implements Comparable<PartInfo>
             return null;
         }
         return propRef.get();
+    }
+
+    public String getPayloadManagerSPI() {
+        return payloadManagerSPI;
+    }
+
+    public void setPayloadManagerSPI(String payloadManagerSPI) {
+        this.payloadManagerSPI = payloadManagerSPI;
+    }
+
+    public Boolean getEncrypted() {
+        return encrypted;
+    }
+
+    public void setEncrypted(Boolean encrypted) {
+        this.encrypted = encrypted;
+    }
+
+    public Long getMaxSize() {
+        return maxSize;
+    }
+
+    public void setMaxSize(Long maxSize) {
+        this.maxSize = maxSize;
     }
 }

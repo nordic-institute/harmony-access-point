@@ -8,6 +8,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.core.ebms3.sender.retry.RetryDefaultService;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.EventProperties;
 import eu.domibus.core.alerts.service.EventService;
@@ -61,6 +62,9 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
     private PModeProvider pModeProvider;
 
     @Autowired
+    RetryDefaultService retryDefaultService;
+
+    @Autowired
     private EventService eventService;
 
     @Override
@@ -89,11 +93,11 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
             return;
         }
 
-        long maxEntityId = dateUtil.getMaxEntityId(MINUTES.toSeconds(retryIgnoreMinutes));
+        long maxEntityId = retryDefaultService.createMaxEntityId((int)MINUTES.toSeconds(retryIgnoreMinutes));
 
         // check the SendRetryWorker properties and log WARN if any apparent overlap
         int sendRetryTimeoutDelay = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_TIMEOUT_DELAY);
-        long minEntityIdOfSendRetryWorker = dateUtil.getMinEntityId(MINUTES.toSeconds(maxRetryTimeout + sendRetryTimeoutDelay));
+        long minEntityIdOfSendRetryWorker = retryDefaultService.createMinEntityId(maxRetryTimeout + sendRetryTimeoutDelay);
         if (minEntityIdOfSendRetryWorker <= maxEntityId) {
             // minEntityIdOfSendRetryWorker is the min entity id that the SendRetryWorker would process if started at the same moment;
             // this does not cover the case when the SendRetryWorker is already running (and runs for an unexpectedly long time),
@@ -132,7 +136,7 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
 
         for (UserMessageLogDto unsentMessageDto : unsentMessageDtos) {
             try {
-                userMessageService.sendEnqueuedMessage(unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId());
+                userMessageService.sendEnqueuedOrWaitingMessage(unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId());
             } catch (UserMessageException e) {
                 skippedMessageIds.add(unsentMessageDto.getMessageId());
                 LOG.trace("UserMessage [{}] with entityId [{}] skipped", unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId(), e);

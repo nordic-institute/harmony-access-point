@@ -1,9 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.*;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
@@ -36,6 +33,8 @@ public class MessageLogInfo {
 
     private Long mshRoleId;
 
+    private Date downloaded;
+
     private MSHRole mshRole;
 
     private int sendAttempts;
@@ -53,6 +52,8 @@ public class MessageLogInfo {
     private String conversationId;
 
     private MessageType messageType;
+
+    private ProcessingType processingType;
 
     private Boolean testMessage;
 
@@ -90,8 +91,6 @@ public class MessageLogInfo {
 
     private Date exported;
 
-    private Date downloaded;
-
     private Date acknowledged;
 
     public MessageLogInfo() {
@@ -124,7 +123,6 @@ public class MessageLogInfo {
         this.finalRecipient = finalRecipient;
         this.refToMessageId = refToMessageId;
         this.testMessage = testMessage;
-
         this.partLength = 0L;
     }
 
@@ -157,13 +155,15 @@ public class MessageLogInfo {
                           final Date archived,
                           final Date exported,
                           final Date downloaded,
-                          final Date acknowledged
+                          final Date acknowledged,
+                          final ProcessingType processingType
     ) {
         this(messageId, messageStatusId, mshRoleId, deleted, received, conversationId, fromPartyIdPk, toPartyIdPk,
                 originalSender, finalRecipient, refToMessageId, testMessage);
 
         this.messageType = MessageType.USER_MESSAGE;
         this.notificationStatusId = notificationStatusId;
+        this.notificationStatus = notificationStatus;
         this.sendAttempts = sendAttempts;
         this.sendAttemptsMax = sendAttemptsMax;
         this.nextAttempt = nextAttempt;
@@ -180,6 +180,7 @@ public class MessageLogInfo {
         this.exported = exported;
         this.downloaded = downloaded;
         this.acknowledged = acknowledged;
+        this.processingType = processingType;
     }
 
     public void setMessageId(String messageId) {
@@ -471,6 +472,16 @@ public class MessageLogInfo {
         this.acknowledged = acknowledged;
     }
 
+
+    public ProcessingType getProcessingType() {
+        return processingType;
+    }
+
+    public void setProcessingType(ProcessingType processingType) {
+        this.processingType = processingType;
+    }
+
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -488,7 +499,9 @@ public class MessageLogInfo {
                 .append(messageStatus, that.messageStatus)
                 .append(notificationStatus, that.notificationStatus)
                 .append(received, that.received)
+                .append(downloaded, that.downloaded)
                 .append(mshRole, that.mshRole)
+                .append(processingType, that.processingType)
                 .append(nextAttempt, that.nextAttempt)
                 .append(nextAttemptTimezoneId, that.nextAttemptTimezoneId)
                 .append(nextAttemptOffsetSeconds, that.nextAttemptOffsetSeconds)
@@ -521,7 +534,9 @@ public class MessageLogInfo {
                 .append(messageStatus)
                 .append(notificationStatus)
                 .append(received)
+                .append(downloaded)
                 .append(mshRole)
+                .append(processingType)
                 .append(sendAttempts)
                 .append(sendAttemptsMax)
                 .append(nextAttempt)

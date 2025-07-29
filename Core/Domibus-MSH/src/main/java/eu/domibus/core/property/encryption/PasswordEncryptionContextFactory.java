@@ -2,6 +2,7 @@ package eu.domibus.core.property.encryption;
 
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
@@ -25,25 +26,28 @@ public class PasswordEncryptionContextFactory {
 
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
 
+    private final DomibusPropertyProvider domibusPropertyProvider;
     protected final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
     public PasswordEncryptionContextFactory(DomibusConfigurationService domibusConfigurationService,
                                             PasswordEncryptionService passwordEncryptionService,
                                             DomibusRawPropertyProvider domibusRawPropertyProvider,
+                                            DomibusPropertyProvider domibusPropertyProvider,
                                             GlobalPropertyMetadataManager globalPropertyMetadataManager) {
         this.domibusConfigurationService = domibusConfigurationService;
         this.passwordEncryptionService = passwordEncryptionService;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
     }
 
     public PasswordEncryptionContext getPasswordEncryptionContext(Domain domain) {
         PasswordEncryptionContext result;
         if (domain != null) {
-            result = new PasswordEncryptionContextDomain(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, globalPropertyMetadataManager, domain);
+            result = new PasswordEncryptionContextDomain(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, domibusPropertyProvider, globalPropertyMetadataManager, domain);
             LOG.trace("Using PasswordEncryptionContextDomain with domain [{}]", domain);
         } else {
-            result = new PasswordEncryptionContextGlobal(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, globalPropertyMetadataManager);
+            result = new PasswordEncryptionContextGlobal(passwordEncryptionService, domibusRawPropertyProvider, domibusConfigurationService, domibusPropertyProvider, globalPropertyMetadataManager);
             LOG.trace("Using PasswordEncryptionContextDefault");
         }
         return result;

@@ -1,13 +1,13 @@
 package eu.domibus.core.message.retention;
 
 import eu.domibus.api.model.DatabasePartition;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
 import static eu.domibus.core.message.retention.PartitionService.DEFAULT_PARTITION;
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author François Gautier
@@ -22,9 +22,9 @@ public class PartitionServiceTest {
     private PartitionService partitionService;
 
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
-        partitionService = new PartitionService(null);
+        partitionService = new PartitionService(null, null);
     }
 
     @Test

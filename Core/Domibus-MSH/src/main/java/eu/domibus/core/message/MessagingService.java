@@ -19,7 +19,7 @@ public interface MessagingService {
 
     void saveUserMessageAndPayloads(UserMessage userMessage, List<PartInfo> partInfoList);
 
-    void storePayloads(UserMessage userMessage, List<PartInfo> partInfoList, MSHRole mshRole, LegConfiguration legConfiguration, String backendName);
+    void storePayloads(UserMessage userMessage, List<PartInfo> partInfoList, MSHRole mshRole, LegConfiguration legConfiguration, String backendName, boolean async);
 
     Submission getSubmission(UserMessage userMessage);
 

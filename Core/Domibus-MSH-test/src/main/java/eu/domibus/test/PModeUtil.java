@@ -38,14 +38,18 @@ public class PModeUtil {
     protected PModeExtService pModeExtService;
 
     public void uploadPmode(Integer redHttpPort) throws IOException, XmlProcessingException {
-        final InputStream inputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml").getInputStream();
-        String pmodeText = IOUtils.toString(inputStream, "UTF-8");
+        uploadPmode(redHttpPort, "PModeTemplate.xml");
+    }
+
+    public void uploadPmode(Integer redHttpPort, String pmodeFileName) throws IOException, XmlProcessingException {
+        final InputStream inputStream = new ClassPathResource("dataset/pmode/" + pmodeFileName).getInputStream();
+        String pmodeText = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
         if (redHttpPort != null) {
             LOG.info("Using wiremock http port [{}]", redHttpPort);
             pmodeText = pmodeText.replace(String.valueOf(SERVICE_PORT), String.valueOf(redHttpPort));
         }
 
-        final Configuration pModeConfiguration = pModeProvider.getPModeConfiguration(pmodeText.getBytes("UTF-8"));
+        final Configuration pModeConfiguration = pModeProvider.getPModeConfiguration(pmodeText.getBytes(StandardCharsets.UTF_8));
         configurationDAO.updateConfiguration(pModeConfiguration);
         pModeProvider.refresh();
     }
@@ -72,7 +76,7 @@ public class PModeUtil {
     public void uploadPmode(Integer redHttpPort, Map<String, String> toReplace) throws IOException, XmlProcessingException {
         final InputStream inputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml").getInputStream();
 
-        String pmodeText = IOUtils.toString(inputStream, "UTF-8");
+        String pmodeText = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
         if (toReplace != null) {
             pmodeText = replace(pmodeText, toReplace);
         }
@@ -81,7 +85,7 @@ public class PModeUtil {
             pmodeText = pmodeText.replace(String.valueOf(SERVICE_PORT), String.valueOf(redHttpPort));
         }
 
-        final Configuration pModeConfiguration = pModeProvider.getPModeConfiguration(pmodeText.getBytes("UTF-8"));
+        final Configuration pModeConfiguration = pModeProvider.getPModeConfiguration(pmodeText.getBytes(StandardCharsets.UTF_8));
         configurationDAO.updateConfiguration(pModeConfiguration);
         pModeProvider.refresh();
     }

@@ -8,15 +8,16 @@ import eu.domibus.api.pmode.PModeServiceHelper;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.audit.AuditService;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.resend.MessageResendEntity;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.SchedulerException;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -25,13 +26,13 @@ import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Soumya
  * @since 4.2.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UserMessageDefaultRestoreServiceTest {
 
     @Tested
@@ -79,26 +80,25 @@ public class UserMessageDefaultRestoreServiceTest {
 
     @Test
     public void testMaxAttemptsConfigurationWhenNoLegIsFound() {
-        final Long messageEntityId = 1L;
+        final String legName = "leg1";
 
         new Expectations(restoreService) {{
-            pModeService.getLegConfiguration(messageEntityId);
+            pModeService.getLegConfiguration(legName);
             result = null;
 
         }};
 
-        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(messageEntityId);
+        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(legName);
         assertEquals(1, (int) maxAttemptsConfiguration);
-
     }
 
     @Test
     public void testMaxAttemptsConfiguration(@Injectable final LegConfiguration legConfiguration) {
-        final Long messageEntityId = 1L;
+        final String legName = "leg1";
         final Integer pModeMaxAttempts = 5;
 
         new Expectations(restoreService) {{
-            pModeService.getLegConfiguration(messageEntityId);
+            pModeService.getLegConfiguration(legName);
             result = legConfiguration;
 
             pModeServiceHelper.getMaxAttempts(legConfiguration);
@@ -106,17 +106,17 @@ public class UserMessageDefaultRestoreServiceTest {
 
         }};
 
-        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(messageEntityId);
-        Assert.assertSame(maxAttemptsConfiguration, pModeMaxAttempts);
+        final Integer maxAttemptsConfiguration = restoreService.getMaxAttemptsConfiguration(legName);
+        assertEquals(pModeMaxAttempts, maxAttemptsConfiguration);
     }
 
     @Test
     public void testComputeMaxAttempts(@Injectable final UserMessageLog userMessageLog) {
-        final Long messageEntityId = 1L;
+        final String legName = "leg1";
         final Integer pModeMaxAttempts = 5;
 
         new Expectations(restoreService) {{
-            restoreService.getMaxAttemptsConfiguration(userMessageLog.getEntityId());
+            restoreService.getMaxAttemptsConfiguration(legName);
             result = pModeMaxAttempts;
 
             userMessageLog.getSendAttemptsMax();
@@ -124,11 +124,11 @@ public class UserMessageDefaultRestoreServiceTest {
 
         }};
 
-        final Integer maxAttemptsConfiguration = restoreService.computeNewMaxAttempts(userMessageLog);
+        final Integer maxAttemptsConfiguration = restoreService.computeNewMaxAttempts(userMessageLog, legName);
         assertEquals(11, (int) maxAttemptsConfiguration);
     }
 
-    @Test(expected = UserMessageException.class)
+    @Test
     public void testRestoreMessageWhenMessageIsDeleted(@Injectable final UserMessageLog userMessageLog) {
         final String messageId = "1";
 
@@ -140,27 +140,43 @@ public class UserMessageDefaultRestoreServiceTest {
             result = MessageStatus.DELETED;
 
         }};
-
-        restoreService.restoreFailedMessage(messageId);
+        Assertions.assertThrows(UserMessageException.class,
+                () -> restoreService.restoreFailedMessage(messageId));
     }
 
     @Test
     public void testRestorePushedMessage(@Injectable final UserMessageLog userMessageLog,
-                                         @Injectable final UserMessage userMessage) {
+                                         @Injectable final MessageExchangeConfiguration messageExchangeConfiguration) throws EbMS3Exception {
         final String messageId = "1";
         final Integer newMaxAttempts = 5;
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
         messageStatusEntity.setMessageStatus(MessageStatus.SEND_ENQUEUED);
+        UserMessage userMessage = new UserMessage();
 
         new Expectations(restoreService) {{
             userMessageDefaultService.getFailedMessage(messageId);
             result = userMessageLog;
 
-            messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
+            userMessageLog.getUserMessage();
+            result = userMessage;
+
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PUSH;
+
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog);
+            messageExchangeConfiguration.getLeg();
+            result = "leg";
+
+            restoreService.computeNewMaxAttempts(userMessageLog, "leg");
             result = newMaxAttempts;
+
+            userMessageLog.getSendAttemptsMax();
+            result = 4;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = messageExchangeConfiguration;
 
             userMessageLog.getMessageStatus();
             result = MessageStatus.SEND_ENQUEUED;
@@ -171,7 +187,7 @@ public class UserMessageDefaultRestoreServiceTest {
 
         restoreService.restoreFailedMessage(messageId);
 
-        new FullVerifications(restoreService) {{
+        new FullVerifications() {{
             userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.SEND_ENQUEUED);
 
             userMessageLog.setRestored(withAny(new Date()));
@@ -199,10 +215,13 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageDefaultService.getFailedMessage(messageId);
             result = userMessageLog;
 
-            messageExchangeService.retrieveMessageRestoreStatus(messageId, userMessage.getMshRole().getRole());
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PULL;
+
+            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog);
+            restoreService.computeNewMaxAttempts(userMessageLog, anyString);
             result = newMaxAttempts;
 
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
@@ -231,7 +250,7 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             times = 1;
 
-            pullMessageService.addPullMessageLock(userMessage, userMessageLog);
+            pullMessageService.addPullMessageLock(userMessage, anyString /* some party id */, (eu.domibus.common.model.configuration.LegConfiguration) any, userMessageLog);
             times = 1;
         }};
     }
@@ -247,10 +266,10 @@ public class UserMessageDefaultRestoreServiceTest {
 
         try {
             //tested method
-            restoreService.resendFailedOrSendEnqueuedMessage(messageId);
-            Assert.fail("Exception expected");
+            restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
+            Assertions.fail("Exception expected");
         } catch (Exception e) {
-            Assert.assertEquals(MessageNotFoundException.class, e.getClass());
+            Assertions.assertEquals(MessageNotFoundException.class, e.getClass());
         }
 
         new FullVerifications() {
@@ -270,16 +289,16 @@ public class UserMessageDefaultRestoreServiceTest {
         }};
 
         //tested method
-        restoreService.resendFailedOrSendEnqueuedMessage(messageId);
+        restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
 
         new FullVerifications(userMessageDefaultService) {{
-            String messageIdActual;
-            Long messageEntityIdActual;
-            userMessageDefaultService.sendEnqueuedMessage(messageIdActual = withCapture(), messageEntityIdActual = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
-            Assert.assertEquals(messageId, messageIdActual);
+            UserMessageLog actualMessageLog;
+            userMessageDefaultService.sendEnqueuedMessage(actualMessageLog = withCapture()); //method tested in UserMessageDefaultServiceTest.test_sendEnqueued
+            Assertions.assertSame(userMessageLog, actualMessageLog);
 
-            auditService.addMessageResentAudit(messageIdActual = withCapture());
-            Assert.assertEquals(messageId, messageIdActual);
+            String actualMessageId;
+            auditService.addMessageResentAudit(actualMessageId = withCapture());
+            Assertions.assertEquals(messageId, actualMessageId);
         }};
     }
 

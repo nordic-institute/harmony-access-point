@@ -1,7 +1,6 @@
 package eu.domibus.core.user.ui;
 
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
@@ -68,13 +67,10 @@ public class UserManagementServiceImpl implements UserService {
     protected AuthUtils authUtils;
 
     @Autowired
-    private UserFilteringDao listDao;
+    private UserFilteringDao userFilteringDao;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected AuthCoreMapper authCoreMapper;
@@ -92,6 +88,7 @@ public class UserManagementServiceImpl implements UserService {
      * {@inheritDoc}
      */
     @Override
+    @Transactional(readOnly = true)
     public List<eu.domibus.api.user.UserRole> findUserRoles() {
         LOG.debug("Retrieving user roles");
         List<UserRole> userRolesEntities = userRoleDao.listRoles();
@@ -112,7 +109,7 @@ public class UserManagementServiceImpl implements UserService {
     public void updateUsers(List<eu.domibus.api.user.User> users) {
         try {
             userPersistenceService.updateUsers(users);
-            if (!domibusConfigurationService.isMultiTenantAware()) {
+            if (!domibusPropertyProvider.isMultiTenantAware()) {
                 LOG.debug("Check at least one admin exists.");
                 ensureAtLeastOneActiveAdmin();
             } else {
@@ -260,6 +257,7 @@ public class UserManagementServiceImpl implements UserService {
      * @param pageSize page size.
      */
     @Override
+    @Transactional(readOnly = true)
     public List<eu.domibus.api.user.User> findUsersWithFilters(AuthRole authRole, String userName, String deleted, int page, int pageSize) {
         return findUsersWithFilters(authRole, userName, deleted, page, pageSize, this::getDomainForUser);
     }
@@ -269,20 +267,21 @@ public class UserManagementServiceImpl implements UserService {
 
         LOG.debug("Retrieving console users");
         Map<String, Object> filters = createFilterMap(userName, deleted, authRole);
-        List<User> users = listDao.findPaged(page * pageSize, pageSize, "entityId", true, filters);
+        List<User> users = userFilteringDao.findPaged(page * pageSize, pageSize, "entityId", true, filters);
         List<eu.domibus.api.user.User> finalUsers = prepareUsers(getDomainForUserFn, users);
         return finalUsers;
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countUsers(AuthRole authRole, String userName, String deleted) {
         Map<String, Object> filters = createFilterMap(userName, deleted, authRole);
-        return listDao.countEntries(filters);
+        return userFilteringDao.countEntries(filters);
     }
 
     @Override
     public void createDefaultUserIfApplicable() {
-        if (domibusConfigurationService.isExtAuthProviderEnabled()) {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)) {
             LOG.info("Default user creation is disabled when using EU Login; exiting.");
             return;
         }
@@ -311,6 +310,7 @@ public class UserManagementServiceImpl implements UserService {
         String userName = getDefaultUserName();
         eu.domibus.api.user.User user = createDefaultUser(userName);
         userPersistenceService.updateUsers(Arrays.asList(user));
+        LOG.info("Default user [{}] created successfully.", userName);
     }
 
     protected eu.domibus.api.user.User createDefaultUser(String userName) {

@@ -1,12 +1,4 @@
-import {
-  AfterViewChecked,
-  AfterViewInit,
-  ChangeDetectorRef,
-  Component,
-  OnInit,
-  TemplateRef,
-  ViewChild
-} from '@angular/core';
+import {AfterViewChecked, AfterViewInit, ChangeDetectorRef, Component, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from 'app/common/alert/alert.service';
 import {PmodeUploadComponent} from '../upload/pmode-upload.component';
@@ -36,7 +28,7 @@ export class PModeArchiveComponent extends mix(BaseListComponent)
   .with(ModifiableListMixin, ClientPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly PMODE_URL: string = 'rest/pmode';
+  static readonly PMODE_URL: string = 'rest/internal/admin/pmode';
   static readonly PMODE_CSV_URL: string = PModeArchiveComponent.PMODE_URL + '/csv';
 
   @ViewChild('descriptionTpl') public descriptionTpl: TemplateRef<any>;

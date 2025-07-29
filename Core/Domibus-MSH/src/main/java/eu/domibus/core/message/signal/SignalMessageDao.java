@@ -7,7 +7,6 @@ import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.SignalMessage;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.core.message.dictionary.ActionDictionaryService;
-import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
@@ -15,6 +14,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.Query;
 import javax.persistence.TypedQuery;
@@ -33,9 +33,6 @@ public class SignalMessageDao extends BasicDao<SignalMessage> {
     @Autowired
     private ActionDictionaryService actionDictionaryService;
 
-    @Autowired
-    private MshRoleDao mshRoleDao;
-
     public SignalMessageDao() {
         super(SignalMessage.class);
     }
@@ -46,10 +43,11 @@ public class SignalMessageDao extends BasicDao<SignalMessage> {
         return DataAccessUtils.singleResult(query.getResultList());
     }
 
+    @Transactional(readOnly = true)
     public SignalMessage findByUserMessageIdWithUserMessage(String messageId, MSHRole mshRole) {
         final TypedQuery<SignalMessage> query = em.createNamedQuery("SignalMessage.findSignalMessageWithUserMessageByUserMessageIdAndRole", SignalMessage.class);
         query.setParameter("MESSAGE_ID", messageId);
-        query.setParameter("MSH_ROLE", mshRoleDao.findByRole(mshRole));
+        query.setParameter("MSH_ROLE", mshRole);
         return DataAccessUtils.singleResult(query.getResultList());
     }
 

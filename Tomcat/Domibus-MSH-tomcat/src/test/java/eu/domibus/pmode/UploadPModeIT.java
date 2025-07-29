@@ -1,21 +1,21 @@
 package eu.domibus.core.pmode;
 
-import eu.domibus.test.AbstractIT;
-import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.PModeResource;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
-import org.hamcrest.MatcherAssert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mock.web.MockMultipartFile;
@@ -35,7 +35,8 @@ import java.util.*;
 
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.containsString;
-import static org.junit.Assert.*;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 
 /**
@@ -46,18 +47,17 @@ import static org.junit.Assert.*;
  */
 @SuppressWarnings("ConstantConditions")
 @Transactional
-public class UploadPModeIT extends AbstractIT {
+public class UploadPModeIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UploadPModeIT.class);
 
     public static final String SCHEMAS_DIR = "schemas/";
     public static final String DOMIBUS_PMODE_XSD = "domibus-pmode.xsd";
 
-    private static final String BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY = "blue_gw" + PModeConstants.PMODEKEY_SEPARATOR +
-            "red_gw" + PModeConstants.PMODEKEY_SEPARATOR +
-            "testService1" + PModeConstants.PMODEKEY_SEPARATOR +
-            "tc1Action" + PModeConstants.PMODEKEY_SEPARATOR +
-            "agreement1110" + PModeConstants.PMODEKEY_SEPARATOR + "pushTestcase1tc1Action";
+    private static final MessageExchangeConfiguration BLUE_2_RED_SERVICE1_ACTION1
+        = new MessageExchangeConfiguration("agreement1110", "blue_gw", "red_gw",
+            "testService1", "tc1Action", "pushTestcase1tc1Action");
+
 
     private static final String PREFIX_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/";
     public static final String SAMPLE_PMODES_DOMIBUS_CONFIGURATION_VALID_XML = "samplePModes/domibus-configuration-valid.xml";
@@ -79,7 +79,7 @@ public class UploadPModeIT extends AbstractIT {
     @Autowired
     ConfigurationRawDAO configurationRawDAO;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         Locale.setDefault(Locale.ENGLISH);
         SecurityContextHolder.getContext()
@@ -87,6 +87,7 @@ public class UploadPModeIT extends AbstractIT {
                         "domibus",
                         "domibus",
                         Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+        deleteCurrentPMode();
     }
 
     /**
@@ -128,7 +129,7 @@ public class UploadPModeIT extends AbstractIT {
      */
     @Test
     @Transactional
-    public void testVerifyPModeContent() throws IOException, JAXBException, SQLException {
+    public void testVerifyPModeContent() throws IOException, JAXBException, SQLException, EbMS3Exception {
 //        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 
         InputStream is = getClass().getClassLoader().getResourceAsStream(SAMPLE_PMODES_DOMIBUS_CONFIGURATION_VALID_XML);
@@ -136,9 +137,9 @@ public class UploadPModeIT extends AbstractIT {
         pModeProvider.refresh();
 
         // Starts to check that the content of the XML file has actually been saved!
-        Party receiverParty = pModeProvider.getReceiverParty(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        Party receiverParty = pModeProvider.getPartyByName(BLUE_2_RED_SERVICE1_ACTION1.getReceiverParty());
         Validate.notNull(receiverParty, "Responder party was not found");
-        Party senderParty = pModeProvider.getSenderParty(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        Party senderParty = pModeProvider.getPartyByName(BLUE_2_RED_SERVICE1_ACTION1.getSenderParty());
         Validate.notNull(senderParty, "Initiator party was not found");
         List<String> parties = new ArrayList<>();
         parties.add(receiverParty.getName());
@@ -152,29 +153,29 @@ public class UploadPModeIT extends AbstractIT {
         }
         assertTrue(partyFound);
 
-        Action savedAction = pModeProvider.getAction(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        String savedActionName = BLUE_2_RED_SERVICE1_ACTION1.getAction();
         boolean actionFound = false;
         Iterator<Action> actionIterator = configuration.getBusinessProcesses().getActions().iterator();
         while (!actionFound && actionIterator.hasNext()) {
             Action action = actionIterator.next();
-            if (action.getName().equals(savedAction.getName())) {
+            if (action.getName().equals(savedActionName)) {
                 actionFound = true;
             }
         }
         assertTrue(actionFound);
 
-        Service savedService = pModeProvider.getService(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        String savedServiceName = BLUE_2_RED_SERVICE1_ACTION1.getService();
         boolean serviceFound = false;
         Iterator<Service> serviceIterator = configuration.getBusinessProcesses().getServices().iterator();
         while (!serviceFound && serviceIterator.hasNext()) {
             Service service = serviceIterator.next();
-            if (service.getName().equals(savedService.getName())) {
+            if (service.getName().equals(savedServiceName)) {
                 serviceFound = true;
             }
         }
         assertTrue(serviceFound);
 
-        LegConfiguration savedLegConf = pModeProvider.getLegConfiguration(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        LegConfiguration savedLegConf = pModeProvider.getLegConfigurationByName(BLUE_2_RED_SERVICE1_ACTION1.getLeg());
         boolean legConfFound = false;
         Iterator<LegConfiguration> legConfIterator = configuration.getBusinessProcesses().getLegConfigurations().iterator();
         while (!legConfFound && legConfIterator.hasNext()) {
@@ -185,28 +186,22 @@ public class UploadPModeIT extends AbstractIT {
         }
         assertTrue(legConfFound);
 
-        Agreement savedAgreement = pModeProvider.getAgreement(BLUE_2_RED_SERVICE1_ACTION1_PMODE_KEY);
+        String savedAgreementName = BLUE_2_RED_SERVICE1_ACTION1.getAgreementName();
         boolean agreementFound = false;
         Iterator<Agreement> agreementIterator = configuration.getBusinessProcesses().getAgreements().iterator();
         while (!agreementFound && agreementIterator.hasNext()) {
             Agreement agreement = agreementIterator.next();
-            if (agreement.getName().equals(savedAgreement.getName())) {
+            if (agreement.getName().equals(savedAgreementName)) {
                 agreementFound = true;
             }
         }
         assertTrue(agreementFound);
 
-        List<String> mpcNames = pModeProvider.getMpcList();
+        List<String> mpcUriList = pModeProvider.getMpcURIList();
         Map<String, Mpc> savedMpcs = new HashMap<>();
-        for (String mpcName : mpcNames) {
-            Mpc mpc = new Mpc();
-            mpc.setName(mpcName);
-            mpc.setQualifiedName(PREFIX_MPC_URI + mpcName);
-            mpc.setDefault(true);
-            mpc.setEnabled(true);
-            mpc.setRetentionDownloaded(pModeProvider.getRetentionDownloadedByMpcURI(mpc.getQualifiedName()));
-            mpc.setRetentionUndownloaded(pModeProvider.getRetentionUndownloadedByMpcURI(mpc.getQualifiedName()));
-            savedMpcs.put(mpcName, mpc);
+        for (String mpcUri : mpcUriList) {
+            String mpcName = mpcUri.substring(PREFIX_MPC_URI.length());
+            savedMpcs.put(mpcName, pModeProvider.getMpcByName(mpcName));
         }
 
         for (Mpc mpc : configuration.getMpcs()) {
@@ -271,19 +266,20 @@ public class UploadPModeIT extends AbstractIT {
     }
 
     /**
-     * Tests that the PMode is not saved in the DB because there is a validation error (maxSize overflow value).
+     * Tests that the PMode is not saved in the DB because there is a validation error (two regex in payloadProfile).
      */
     @Test
-    public void testSavePModeValidationError_MaxSize_Negative() throws IOException {
-        String pmodeName = "domibus-configuration-maxsize-negative.xml";
+    public void testSavePModeValidationError_TwoRegexInPayloadProfile() throws IOException {
+        String pmodeName = "domibus-configuration-two-regex-in-payloadProfile.xml";
         InputStream is = getClass().getClassLoader().getResourceAsStream("samplePModes/" + pmodeName);
-        MultipartFile pModeContent = new MockMultipartFile("domibus-configuration-maxsize-negative", pmodeName, "text/xml", IOUtils.toByteArray(is));
+        MultipartFile pModeContent = new MockMultipartFile("domibus-configuration-two-regex-in-payloadProfile", pmodeName, "text/xml", IOUtils.toByteArray(is));
         try {
             adminGui.uploadPMode(pModeContent, "description");
             fail("exception expected");
         } catch (PModeValidationException ex) {
-            assertEquals(1, ex.getIssues().size());
-            assertTrue(ex.getIssues().get(0).getMessage().contains("the maxSize value [-4089446453400] of payload profile [MessageProfile] should be neither negative neither a positive value greater than 9223372036854775807"));
+            assertEquals(2, ex.getIssues().size());
+            assertTrue(ex.getIssues().get(0).getMessage().contains("Only one payload is allowed with regex value in the cid AND/OR mimeType."));
+            assertTrue(ex.getIssues().get(1).getMessage().contains("Only one payload is allowed with regex value in the cid AND/OR mimeType."));
         }
     }
 
@@ -336,7 +332,7 @@ public class UploadPModeIT extends AbstractIT {
             fail("exception expected");
         } catch (PModeValidationException ex) {
             assertTrue(ex.getIssues().get(1).getMessage().contains("Duplicate unique value [http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC]"));
-            MatcherAssert.assertThat(ex.getIssues().get(2).getMessage(), allOf(containsString("[defaultInitiatorRole] declared for identity constraint"), containsString("of element \"roles\"")));
+            assertThat(ex.getIssues().get(2).getMessage(), allOf(containsString("[defaultSenderRole] declared for identity constraint"), containsString("of element \"roles\"")));
             assertTrue(ex.getIssues().get(3).getMessage().contains("Duplicate unique value [partyTypeUrn]"));
             assertTrue(ex.getIssues().get(4).getMessage().contains("Duplicate unique value [urn:oasis:names:tc:ebcore:partyid-type:unregistered]"));
             assertTrue(ex.getIssues().get(5).getMessage().contains("Duplicate unique value [red_gw]"));

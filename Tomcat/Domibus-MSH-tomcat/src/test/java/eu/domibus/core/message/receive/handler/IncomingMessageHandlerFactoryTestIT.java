@@ -1,13 +1,13 @@
 package eu.domibus.core.message.receive.handler;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.core.ebms3.receiver.handler.*;
 import eu.domibus.core.message.pull.IncomingPullRequestHandler;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.test.common.SoapSampleUtil;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
@@ -16,7 +16,7 @@ import javax.xml.soap.SOAPMessage;
  * @author Cosmin Baciu
  * @since 5.1.1
  */
-public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
+public class IncomingMessageHandlerFactoryTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     SoapSampleUtil soapSampleUtil;
@@ -47,7 +47,8 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
 
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
-        Assert.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
+        Assertions.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -58,7 +59,8 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
 
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
-        Assert.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
+        Assertions.assertEquals(incomingUserMessageReceiptHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -69,7 +71,8 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
 
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
-        Assert.assertEquals(incomingUserMessageHandler, messageHandler);
+        Assertions.assertEquals(incomingUserMessageHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -80,7 +83,8 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
 
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
-        Assert.assertEquals(incomingSignalErrorHandler, messageHandler);
+        Assertions.assertEquals(incomingSignalErrorHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 
     @Test
@@ -91,6 +95,7 @@ public class IncomingMessageHandlerFactoryTestIT extends AbstractIT {
 
         final Ebms3Messaging secondEbms3Messaging = messageUtil.getMessagingWithDom(soapMessage);
         final IncomingMessageHandler messageHandler = incomingMessageHandlerDefaultFactory.getMessageHandler(soapMessage, secondEbms3Messaging);
-        Assert.assertEquals(incomingMessagePullRequestHandler, messageHandler);
+        Assertions.assertEquals(incomingMessagePullRequestHandler, messageHandler);
+        itTestsService.deleteAllMessages(messageId);
     }
 }

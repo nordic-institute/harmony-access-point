@@ -1,0 +1,41 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <!-- IMPORTANT: this is the full script, add your changes inside in the right section -->
+
+    <!-- properties - to be used in column definitions -->
+    <include file="common/changelog-properties-v2.xml" relativeToChangelogFile="true"/>
+
+    <changeSet author="ion perpegel" id="EDELIVERY-10258">
+        <insert tableName="TB_USER_DOMAIN">
+            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
+            <column name="USER_NAME" value="admin"/>
+            <column name="DOMAIN" value="default"/>
+        </insert>
+
+        <insert tableName="TB_USER_DOMAIN">
+            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
+            <column name="USER_NAME" value="user"/>
+            <column name="DOMAIN" value="default"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="EDELIVERY-4916" author="Catalin Enache">
+        <insert tableName="TB_USER_ROLE">
+            <column name="ID_PK" value="${default_id_pk}0000000003" type="INT"/>
+            <column name="ROLE_NAME" value="ROLE_AP_ADMIN"/>
+        </insert>
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000001" type="BIGINT"/>
+            <column name="LOCK_KEY" value="bootstrap-synchronization.lock"/>
+        </insert>
+    </changeSet>
+    <changeSet author="ion perpegel" id="EDELIVERY-9451">
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000000002" type="BIGINT"/>
+            <column name="LOCK_KEY" value="scheduler-synchronization.lock"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>

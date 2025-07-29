@@ -1,13 +1,9 @@
 package eu.domibus.core.util;
 
-import eu.domibus.test.AbstractIT;
-import eu.domibus.api.util.FileServiceUtil;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.AbstractTomcatTestIT;
 import org.apache.commons.io.FileUtils;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -16,12 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FileServiceUtilTestIT extends AbstractIT {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FileServiceUtilTestIT.class);
-
-    @Autowired
-    FileServiceUtil fileServiceUtil;
+public class FileServiceUtilTestIT extends AbstractTomcatTestIT {
 
     final File parentDir = new File("target/test");
 
@@ -36,11 +27,11 @@ public class FileServiceUtilTestIT extends AbstractIT {
         final File outputFile = new File(parentDir, "myfile" + System.nanoTime() + ".txt");
 
         final ByteArrayInputStream inputStream = new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8));
-        fileServiceUtil.copyToFile(inputStream, outputFile);
+        new FileServiceUtilImpl().copyToFile(inputStream, outputFile);
         return outputFile;
-}
+    }
 
-    @Ignore//comment to test the performance
+    @Disabled//comment to test the performance
     @Test
     public void stressTestCopyFile() throws IOException, InterruptedException {
         Runnable copyToFileRunnable = () -> {

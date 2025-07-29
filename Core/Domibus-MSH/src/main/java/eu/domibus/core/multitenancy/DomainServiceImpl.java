@@ -3,7 +3,6 @@ package eu.domibus.core.multitenancy;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DbSchemaUtil;
 import eu.domibus.common.DomibusCacheConstants;
@@ -14,7 +13,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -36,8 +34,6 @@ public class DomainServiceImpl implements DomainService {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
-
     protected final DomainDao domainDao;
 
     private final DomibusLocalCacheService domibusLocalCacheService;
@@ -45,12 +41,10 @@ public class DomainServiceImpl implements DomainService {
     private final DbSchemaUtil dbSchemaUtil;
 
     public DomainServiceImpl(DomibusPropertyProvider domibusPropertyProvider,
-                             DomibusConfigurationService domibusConfigurationService,
                              DomainDao domainDao,
                              DomibusLocalCacheService domibusLocalCacheService,
                              DbSchemaUtil dbSchemaUtil) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainDao = domainDao;
         this.domibusLocalCacheService = domibusLocalCacheService;
         this.dbSchemaUtil = dbSchemaUtil;
@@ -75,7 +69,7 @@ public class DomainServiceImpl implements DomainService {
                 .filter(domain -> {
                     boolean valid = dbSchemaUtil.isDatabaseSchemaForDomainValid(domain);
                     if (!valid) {
-                        LOG.info("Domain [{}] has invalid database schema so it will be filtered out.", domain);
+                        LOG.warn("Domain [{}] has invalid database schema so it will be filtered out.", domain);
                     }
                     return valid;
                 })
@@ -173,7 +167,7 @@ public class DomainServiceImpl implements DomainService {
 
     @Override
     public void validateDomain(String domainCode) {
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             return;
         }
 

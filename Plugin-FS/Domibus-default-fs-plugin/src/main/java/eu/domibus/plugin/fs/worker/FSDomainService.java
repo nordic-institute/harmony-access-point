@@ -3,10 +3,9 @@ package eu.domibus.plugin.fs.worker;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomainExtService;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
+import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.plugin.fs.property.FSPluginProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +20,7 @@ public class FSDomainService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSDomainService.class);
 
     @Autowired
-    protected DomibusConfigurationExtService domibusConfigurationExtService;
+    protected DomibusPropertyExtService domibusPropertyExtService;
 
     @Autowired
     protected DomainExtService domainExtService;
@@ -37,7 +36,7 @@ public class FSDomainService {
      * @return the Domibus core domain
      */
     public DomainDTO fsDomainToDomibusDomain(String fsPluginDomain) {
-        if (!domibusConfigurationExtService.isMultiTenantAware()) {
+        if (!domibusPropertyExtService.isMultiTenantAware()) {
             fsPluginDomain = FSSendMessagesService.DEFAULT_DOMAIN;
             LOG.debug("Domibus is running in single tenancy mode, using the Domibus default domain");
         }

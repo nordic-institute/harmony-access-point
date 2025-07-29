@@ -28,7 +28,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_CERT_IMMINENT_EXPIRATION_PREFIX = "domibus.alert.cert.imminent_expiration";
     String DOMIBUS_ALERT_CERT_EXPIRED_PREFIX = "domibus.alert.cert.expired";
     String DOMIBUS_ALERT_USER_LOGIN_FAILURE_PREFIX = "domibus.alert.user.login_failure";
-    String DOMIBUS_ALERT_SENDER_SMTP_PREFIX = "domibus.alert.sender.smtp.";
+    String DOMIBUS_MAIL_SMTP_PREFIX = "domibus.mail.smtp.";
     String DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_PREFIX = "domibus.alert.msg.communication_failure";
     String DOMIBUS_ALERT_PASSWORD_EXPIRED_PREFIX = "domibus.alert.password.expired"; //NOSONAR
     String DOMIBUS_ALERT_PASSWORD_IMMINENT_EXPIRATION_PREFIX = "domibus.alert.password.imminent_expiration"; //NOSONAR
@@ -39,7 +39,10 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_PLUGIN_PASSWORD_IMMINENT_EXPIRATION_PREFIX = "domibus.alert.plugin_password.imminent_expiration"; //NOSONAR
     String DOMIBUS_SECURITY_KEYSTORE_PREFIX = "domibus.security.keystore.";
     String DOMIBUS_SECURITY_TRUSTSTORE_PREFIX = "domibus.security.truststore.";
-    String DOMIBUS_SECURITY_PROFILE_ORDER = "domibus.security.profile.order";
+    String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX = "domibus.security.tls.generic.truststore.";
+    String DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS = "domibus.security.tls.generic.use.cacerts";
+    String DOMIBUS_SECURITY_PROFILES_ACTIVE = "domibus.security.profiles.active";
+    String DOMIBUS_SECURITY_PROFILE = "domibus.security.profile";
     String DOMIBUS_PROXY_PREFIX = "domibus.proxy.";
 
     String DOMIBUS_UI_TITLE_NAME = "domibus.ui.title.name";
@@ -54,27 +57,42 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_KEYSTORE_LOCATION = DOMIBUS_SECURITY_KEYSTORE_PREFIX + "location";
     String DOMIBUS_SECURITY_KEYSTORE_TYPE = DOMIBUS_SECURITY_KEYSTORE_PREFIX + "type";
     String DOMIBUS_SECURITY_KEYSTORE_PASSWORD = DOMIBUS_SECURITY_KEYSTORE_PREFIX + "password";//NOSONAR
+    String DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE = DOMIBUS_SECURITY_KEYSTORE_PREFIX + "persistenceType";
 
+    String DOMIBUS_SECURITY_SIGNATURE_ENABLED = "domibus.security.signature.enabled";
+    String DOMIBUS_SECURITY_SIGNATURE_KEY_IDENTIFIER = "domibus.security.signature.keyIdentifier";
+    String DOMIBUS_SECURITY_SIGNATURE_PKI_PATH = "domibus.security.signature.pkipath";
+    String DOMIBUS_SECURITY_ENCRYPTION_ENABLED = "domibus.security.encryption.enabled";
+    String DOMIBUS_SECURITY_ENCRYPTION_KEY_IDENTIFIER = "domibus.security.encryption.keyIdentifier";
     String DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX = "domibus.security.key.private.";
     String DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "alias";
+    String DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "password";//NOSONAR
 
-    String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.sign.alias";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_PASSWORD = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.sign.password";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_TYPE = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.sign.type";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.decrypt.alias";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_PASSWORD = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.decrypt.password";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_TYPE = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "rsa.decrypt.type";
+    //TLS
+    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION = "domibus.security.tls.truststore.location";
+    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE =  "domibus.security.tls.truststore.type";
+    String DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD = "domibus.security.tls.truststore.password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_KEYSTORE_LOCATION = "domibus.security.tls.keystore.location";
+    String DOMIBUS_SECURITY_TLS_KEYSTORE_TYPE =  "domibus.security.tls.keystore.type";
+    String DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD = "domibus.security.tls.keystore.password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_PRIVATE_ALIAS = "domibus.security.tls.private.alias";
+    String DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD = "domibus.security.tls.private.password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_USE_CACERTS = "domibus.security.tls.use.cacerts";
 
-    String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.sign.alias";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_PASSWORD = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.sign.password";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_TYPE = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.sign.type";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_ALIAS = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.decrypt.alias";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_PASSWORD = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.decrypt.password";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_TYPE = DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX + "ecc.decrypt.type";
+    String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_INCLUDED = "domibus.security.tls.cipherSuites.included";
+    String DOMIBUS_SECURITY_TLS_CIPHER_SUITES_EXCLUDED = "domibus.security.tls.cipherSuites.excluded";
+    String DOMIBUS_SECURITY_TLS_SECURE_SOCKET_PROTOCOL = "domibus.security.tls.secureSocketProtocol";
+    String DOMIBUS_SECURITY_TLS_DISABLE_CN_CHECK = "domibus.security.tls.cncheck.disable";
+
 
     String DOMIBUS_SECURITY_TRUSTSTORE_LOCATION = DOMIBUS_SECURITY_TRUSTSTORE_PREFIX + "location";
     String DOMIBUS_SECURITY_TRUSTSTORE_TYPE = DOMIBUS_SECURITY_TRUSTSTORE_PREFIX + "type";
     String DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD = DOMIBUS_SECURITY_TRUSTSTORE_PREFIX + "password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION = DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX + "location";
+    String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE = DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX + "type";
+    String DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD = DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PREFIX + "password";//NOSONAR
+    String DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL = "domibus.security.tls.generic.secureSocketProtocol";
+    String DOMIBUS_SECURITY_TLS_GENERIC_SUPPORTED_PROTOCOLS = "domibus.security.tls.generic.supportedProtocols";
     String DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED = "domibus.auth.unsecureLoginAllowed";
     String DOMIBUS_CONSOLE_LOGIN_MAXIMUM_ATTEMPT = "domibus.console.login.maximum.attempt";
     String DOMIBUS_CONSOLE_LOGIN_SUSPENSION_TIME = "domibus.console.login.suspension.time";
@@ -82,6 +100,9 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_CACHE_LOCATION = "domibus.cache.location";
     String DOMIBUS_CRL_BY_URL_CACHE_ENABLED = "domibus.certificate.crlByUrl.cache.enabled";
     String DOMIBUS_CRL_BY_CERT_CACHE_ENABLED = "domibus.certificate.crlByCert.cache.enabled";
+    String DOMIBUS_OCSP_BY_CERT_CACHE_ENABLED = "domibus.certificate.ocspByCert.cache.enabled";
+    String DOMIBUS_CERT_REVOCATION_CHECK_STRATEGIES = "domibus.certificate.revocation.check.strategies";
+    String DOMIBUS_CERT_REVOCATION_CHECK_ON_ERROR = "domibus.certificate.revocation.check.onError";
     String DOMIBUS_CERTIFICATE_CRL_EXCLUDED_PROTOCOLS = "domibus.certificate.crl.excludedProtocols";
     String DOMIBUS_CERTIFICATE_CRL_HTTP_TIMEOUT = "domibus.certificate.crl.http.timeout";
     String DOMIBUS_PROPERTIES_PASSWORD_POLICY_PATTERN = "domibus.properties.passwordPolicy.pattern";//NOSONAR
@@ -106,9 +127,13 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ATTACHMENT_STORAGE_LOCATION = "domibus.attachment.storage.location";
     String DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE = "domibus.payload.encryption.active";
     String DOMIBUS_MSH_MESSAGEID_SUFFIX = "domibus.msh.messageid.suffix";
+    String DOMIBUS_MSH_MESSAGEID_RECEIPT_SUFFIX = "domibus.msh.messageid.receipt.suffix";
+    String DOMIBUS_MSH_MESSAGEID_PULLREQUEST_SUFFIX = "domibus.msh.messageid.pullRequest.suffix";
     String DOMIBUS_MSH_RETRY_MESSAGE_EXPIRATION_DELAY = "domibus.msh.retry.messageExpirationDelay";
     String DOMIBUS_MSH_RETRY_TIMEOUT_DELAY = "domibus.msh.retry.timeoutDelay";
     String DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY = "domibus.dynamicdiscovery.useDynamicDiscovery";
+    String DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED = "domibus.dynamicdiscovery.redirection.enabled";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_URL = "domibus.dynamicdiscovery.smp.url";
     String DOMIBUS_SMLZONE = "domibus.smlzone";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION = "domibus.dynamicdiscovery.client.specification";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_REGEX_CERTIFICATE_SUBJECT_VALIDATION = "domibus.dynamicdiscovery.oasisclient.regexCertificateSubjectValidation";
@@ -116,11 +141,15 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_CERTIFICATE_POLICY_OID_VALIDATION = "domibus.dynamicdiscovery.client.allowedCertificatePolicyOIDs";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES = "domibus.dynamicdiscovery.client.wildcardDocumentSchemes";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_TYPES = "domibus.dynamicdiscovery.client.dns.lookup.types";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_NAPTR_BINDINGS = "domibus.dynamicdiscovery.client.dns.lookup.naptr.bindings";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_RESPONDER_ROLE = "domibus.dynamicdiscovery.peppolclient.partyid.responder.role";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_PARTYID_RESPONDER_ROLE = "domibus.dynamicdiscovery.oasisclient.partyid.responder.role";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_TYPE = "domibus.dynamicdiscovery.peppolclient.partyid.type";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_PARTYID_TYPE = "domibus.dynamicdiscovery.oasisclient.partyid.type";
     String DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4 = "domibus.dynamicdiscovery.transportprofileas4";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_EXCHANGE = "domibus.dynamicdiscovery.smp.certificate.type.exchange";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_ENCRYPTION = "domibus.dynamicdiscovery.smp.certificate.type.encryption";
+    String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_SIGNATURE = "domibus.dynamicdiscovery.smp.certificate.type.signature";
 
 
     String DOMIBUS_LIST_PENDING_MESSAGES_MAX_COUNT = "domibus.listPendingMessages.maxCount";
@@ -134,20 +163,17 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING = "domibus.sender.certificate.validation.onreceiving";
     String DOMIBUS_SENDER_TRUST_VALIDATION_ONRECEIVING = "domibus.sender.trust.validation.onreceiving";
     String DOMIBUS_SENDER_TRUST_VALIDATION_SIGNAL_SYNC_ONRECEIVING = "domibus.sender.trust.validation.signal.sync.onreceiving";
-    String DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION = "domibus.sender.trust.validation.expression";
+    String DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION = "domibus.sender.trust.validation.expressions";
     String DOMIBUS_SENDER_TRUST_DYNAMIC_RECEIVER_VALIDATION_EXPRESSION = "domibus.sender.trust.dynamicReceiver.validation.expression";
     String DOMIBUS_SENDER_TRUST_VALIDATION_CERTIFICATE_POLICY_OIDS = "domibus.sender.trust.validation.allowedCertificatePolicyOIDs";
     String DOMIBUS_SENDER_CERTIFICATE_SUBJECT_CHECK = "domibus.sender.certificate.subject.check";
     String DOMIBUS_SENDER_TRUST_VALIDATION_TRUSTSTORE_ALIAS = "domibus.sender.trust.validation.truststore_alias";
-    String DOMIBUS_DOWNLOAD_CACERTS_ENABLED = "domibus.cacerts.download.enabled";
     String DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN = "domibus.sendMessage.messageIdPattern";
+    String DOMIBUS_VALID_STRING_PATTERN = "domibus.validString.pattern";
     String DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED = "domibus.partyinfo.roles.validation.enabled";
     String DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED = "domibus.pmode.legconfiguration.mpc.validation.enabled";
     String DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED = "domibus.pmode.legconfiguration.mpc.enabled";
     String DOMIBUS_PMODE_DIAGNOSTICS_ENABLED = "domibus.pmode.legconfiguration.diagnostics.enabled";
-    String DOMIBUS_PMODE_VALIDATION_ACTION_PATTERN = "domibus.pmode.validation.action.pattern";
-    String DOMIBUS_PMODE_VALIDATION_SERVICE_VALUE_PATTERN = "domibus.pmode.validation.service.value.pattern";
-    String DOMIBUS_PMODE_VALIDATION_SERVICE_TYPE_PATTERN = "domibus.pmode.validation.service.type.pattern";
     String DOMIBUS_PARTY_ID_TYPE_VALIDATION_PATTERN = "domibus.partIdType.validation.pattern";
     String DOMIBUS_PARTY_ID_TYPE_VALIDATION_MESSAGE = "domibus.partIdType.validation.message";
     String DOMIBUS_DATE_TIME_PATTERN_ON_RECEIVING = "domibus.datetime.pattern.onreceiving";
@@ -161,6 +187,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DISPATCHER_CACHEABLE = "domibus.dispatcher.cacheable";
     String DOMIBUS_DISPATCHER_CONNECTION_KEEP_ALIVE = "domibus.dispatcher.connection.keepAlive";
     String DOMIBUS_DISPATCHER_PRIORITY = "domibus.dispatcher.priority";
+    String DOMIBUS_DISPATCHER_HTTP_HEADER_METADATA_ACTIVE = "domibus.dispatcher.http.metadata.active";
     String DOMIBUS_RETENTION_WORKER_DELETION_STRATEGY = "domibus.retentionWorker.deletion.strategy";
     String DOMIBUS_RETENTION_WORKER_MESSAGE_RETENTION_DOWNLOADED_MAX_DELETE = "domibus.retentionWorker.message.retention.downloaded.max.delete";
     String DOMIBUS_RETENTION_WORKER_MESSAGE_RETENTION_NOT_DOWNLOADED_MAX_DELETE = "domibus.retentionWorker.message.retention.not_downloaded.max.delete";
@@ -197,6 +224,14 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMAIN_TITLE = "domain.title";
     String DOMIBUS_USER_INPUT_BLACK_LIST = "domibus.userInput.blackList";
     String DOMIBUS_USER_INPUT_WHITE_LIST = "domibus.userInput.whiteList";
+
+    String DOMIBUS_PROPERTY_VAULT_ACTIVE = "domibus.property.vault.active";
+    String DOMIBUS_PROPERTY_VAULT_IMPLEMENTATION = "domibus.property.vault.implementation";
+    String DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX = "domibus.property.vault.include.regex";
+    String DOMIBUS_PROPERTY_VAULT_EXCLUDE_REGEX = "domibus.property.vault.exclude.regex";
+    //composable property
+    String DOMIBUS_PROPERTY_VAULT_PROPERTY = "domibus.property.vault.property";
+
     String DOMIBUS_PROPERTY_LENGTH_MAX = "domibus.property.length.max";
     String DOMIBUS_PROPERTY_VALIDATION_ENABLED = "domibus.property.validation.enabled";
     String DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN = "domibus.property.backup.period.min";
@@ -233,11 +268,11 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_MAIL = "domibus.alert.mail";
     String DOMIBUS_ALERT_ACTIVE = "domibus.alert.active";
     String DOMIBUS_ALERT_MAIL_SENDING_ACTIVE = "domibus.alert.mail.sending.active";
-    String DOMIBUS_ALERT_MAIL_SMTP_TIMEOUT = "domibus.alert.mail.smtp.timeout";
-    String DOMIBUS_ALERT_SENDER_SMTP_URL = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "url";
-    String DOMIBUS_ALERT_SENDER_SMTP_PORT = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "port";
-    String DOMIBUS_ALERT_SENDER_SMTP_USER = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "user";
-    String DOMIBUS_ALERT_SENDER_SMTP_PASSWORD = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "password";//NOSONAR
+    String DOMIBUS_MAIL_SMTP_TIMEOUT = "domibus.mail.smtp.timeout";
+    String DOMIBUS_MAIL_SMTP_URL = DOMIBUS_MAIL_SMTP_PREFIX + "url";
+    String DOMIBUS_MAIL_SMTP_PORT = DOMIBUS_MAIL_SMTP_PREFIX + "port";
+    String DOMIBUS_MAIL_SMTP_USER = DOMIBUS_MAIL_SMTP_PREFIX + "user";
+    String DOMIBUS_MAIL_SMTP_PASSWORD = DOMIBUS_MAIL_SMTP_PREFIX + "password";//NOSONAR
     String DOMIBUS_ALERT_SENDER_EMAIL = "domibus.alert.sender.email";
     String DOMIBUS_ALERT_RECEIVER_EMAIL = "domibus.alert.receiver.email";
     String DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME = "domibus.alert.cleaner.alert.lifetime";
@@ -322,11 +357,18 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_PULL_RECEIPT_QUEUE_CONCURRENCY = "domibus.pull.receipt.queue.concurrency";
     String DOMIBUS_PULL_QUEUE_CONCURENCY = "domibus.pull.queue.concurency";
 
+    String DOMIBUS_EXTENSION_PAYLOAD_PERSISTENCE_IDENTIFIER = "domibus.payload.extension.persistence.identifier";
+
     String DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER = "domibus.extension.iam.authentication.identifier";
     String DOMIBUS_EXTENSION_IAM_TRUST_ENABLED = "domibus.extension.iam.trust.enabled";
     String DOMIBUS_EXTENSION_IAM_AUTHORIZATION_IDENTIFIER = "domibus.extension.iam.authorization.identifier";
     String DOMIBUS_EXCEPTIONS_REST_ENABLE = "domibus.exceptions.rest.enable";
 
+    String DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED = "domibus.extension.iam.pkcs11.enabled";
+    String DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE = "domibus.extension.iam.pkcs11.configuration.file";
+    String DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING = "domibus.extension.iam.pkcs11.keystore.init.string";
+    String DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME = "domibus.extension.iam.pkcs11.provider.name";
+    String DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE = "domibus.extension.iam.pkcs11.keystore.type";
     String DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_EXCLUDE_REGEX = "domibus.payload.temp.job.retention.exclude.regex";
     String DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_EXPIRATION = "domibus.payload.temp.job.retention.expiration";
     String DOMIBUS_PAYLOAD_TEMP_JOB_RETENTION_DIRECTORIES = "domibus.payload.temp.job.retention.directories";
@@ -336,9 +378,9 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_CONFIG_LOCATION = "domibus.config.location";
     String DOMIBUS_DEPLOYMENT_CLUSTERED = "domibus.deployment.clustered";
+    String DOMIBUS_CLUSTER_NODE_ID_LENGTH = "domibus.cluster.node.id.length";
     String DOMIBUS_SCHEDULER_BOOTSTRAP_SYNCHRONIZED = "domibus.scheduler.bootstrap.synchronized";
     String DOMIBUS_SYNCHRONIZATION_TIMEOUT = "domibus.synchronization.timeout";
-    String DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD = "domibus.security.key.private.password";//NOSONAR
     String DOMIBUS_DATABASE_GENERAL_SCHEMA = "domibus.database.general.schema";
     String DOMIBUS_DATABASE_SCHEMA = "domibus.database.schema";
 
@@ -353,6 +395,18 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DATASOURCE_IDLE_TIMEOUT = "domibus.datasource.idleTimeout";
     String DOMIBUS_DATASOURCE_MINIMUM_IDLE = "domibus.datasource.minimumIdle";
     String DOMIBUS_DATASOURCE_POOL_NAME = "domibus.datasource.poolName";
+
+    // replica data source props
+    String DOMIBUS_DATASOURCE_REPLICA_DRIVER_CLASS_NAME = "domibus.datasource.replica.driverClassName";
+    String DOMIBUS_DATASOURCE_REPLICA_URL = "domibus.datasource.replica.url";
+    String DOMIBUS_DATASOURCE_REPLICA_USER = "domibus.datasource.replica.user";
+    String DOMIBUS_DATASOURCE_REPLICA_PASSWORD = "domibus.datasource.replica.password";//NOSONAR
+    String DOMIBUS_DATASOURCE_REPLICA_MAX_LIFETIME = "domibus.datasource.replica.maxLifetime";
+    String DOMIBUS_DATASOURCE_REPLICA_MAX_POOL_SIZE = "domibus.datasource.replica.maxPoolSize";
+    String DOMIBUS_DATASOURCE_REPLICA_CONNECTION_TIMEOUT = "domibus.datasource.replica.connectionTimeout";
+    String DOMIBUS_DATASOURCE_REPLICA_IDLE_TIMEOUT = "domibus.datasource.replica.idleTimeout";
+    String DOMIBUS_DATASOURCE_REPLICA_MINIMUM_IDLE = "domibus.datasource.replica.minimumIdle";
+    String DOMIBUS_DATASOURCE_REPLICA_POOL_NAME = "domibus.datasource.replica.poolName";
 
     // quartz data source props
     String DOMIBUS_QUARTZ_DATASOURCE_DRIVER_CLASS_NAME = "domibus.quartz.datasource.driverClassName";
@@ -391,6 +445,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String ACTIVE_MQ_BROKER_NAME = "activeMQ.brokerName";
     String ACTIVE_MQ_EMBEDDED_CONFIGURATION_FILE = "activeMQ.embedded.configurationFile";
     String ACTIVE_MQ_JMXURL = "activeMQ.JMXURL";
+    String ACTIVE_MQ_JMX_USER = "activeMQ.JMX.username";
+    String ACTIVE_MQ_JMX_PASSWORD = "activeMQ.JMX.password";
     String ACTIVE_MQ_CONNECTOR_PORT = "activeMQ.connectorPort";
     String ACTIVE_MQ_TRANSPORT_CONNECTOR_URI = "activeMQ.transportConnector.uri";
     String ACTIVE_MQ_USERNAME = "activeMQ.username";
@@ -400,7 +456,6 @@ public interface DomibusPropertyMetadataManagerSPI {
     String ACTIVE_MQ_CONNECTION_CONNECT_RESPONSE_TIMEOUT = "activeMQ.connection.connectResponseTimeout";
     String ACTIVE_MQ_ARTEMIS_BROKER = "domibus.jms.activemq.artemis.broker";
     String DOMIBUS_ALERT_QUEUE_CONCURRENCY = "domibus.alert.queue.concurrency";
-    String MESSAGE_FACTORY_CLASS = "messageFactoryClass";
     String COMPRESSION_BLACKLIST = "compressionBlacklist";
     String DOMIBUS_JMS_INTERNAL_COMMAND_CONCURENCY = "domibus.jms.internal.command.concurrency";
     String DOMIBUS_INTERNAL_QUEUE_CONCURENCY = "domibus.internal.queue.concurency";
@@ -418,8 +473,9 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION = "domibus.security.provider.bouncyCastle.position";
     String DOMIBUS_JMX_PASSWORD = "domibus.jmx.password"; //NOSONAR
     String DOMIBUS_JMX_USER = "domibus.jmx.user";
+    String DOMIBUS_JMX_URL = "domibus.jmx.url";
     String WEBLOGIC_MANAGEMENT_SERVER = "weblogic.management.server";
-    String DOMIBUS_CLUSTER_COMMAND_CRON_EXPRESSION = "domibus.cluster.command.cronExpression";
+
     String DOMIBUS_PULL_REQUEST_SEND_PER_JOB_CYCLE_PER_MPC = "domibus.pull.request.send.per.job.cycle.per.mpc";
     String DOMIBUS_FILE_UPLOAD_MAX_SIZE = "domibus.file.upload.maxSize";
     String DOMIBUS_HTTP_SECURITY_STRICT_TRANSPORT_SECURITY = "domibus.httpSecurity.httpStrictTransportSecurity.maxAge";
@@ -435,9 +491,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DISPATCHER_TIMEOUT = "domibus.dispatcher.timeout";
     String DOMIBUS_UI_SESSION_TIMEOUT = "domibus.ui.session.timeout";
     String DOMIBUS_UI_SESSION_SAME_SITE = "domibus.ui.session.sameSite";
-
     String DOMIBUS_UI_SESSION_DATABASE_UNIQUE_NAME = "domibus.ui.session.database.generateUniqueName";
-
     String DOMIBUS_ERRORLOG_CLEANER_CRON = "domibus.errorlog.cleaner.cron";
     String DOMIBUS_ERRORLOG_CLEANER_OLDER_DAYS = "domibus.errorlog.cleaner.older.days";
     String DOMIBUS_ERRORLOG_CLEANER_BATCH_SIZE = "domibus.errorlog.cleaner.batch.size";
@@ -445,6 +499,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DYNAMICDISCOVERY_LOOKUP_CACHE_TTL = "domibus.dynamicdiscovery.lookup.cache.ttl";
     String DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON = "domibus.dynamicdiscovery.lookup.clean.retention.cron";
     String DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS = "domibus.dynamicdiscovery.lookup.clean.retention.hours";
+    String DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX = "domibus.pmode.update.lock.optimistic.attempts.max";
 
     String DOMIBUS_EARCHIVE_ACTIVE = "domibus.earchive.active";
     String DOMIBUS_EARCHIVE_EXPORT_EMPTY = "domibus.earchive.export.empty";
@@ -511,6 +566,9 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_MESSAGES_STUCK_CRON = "domibus.messages.stuck.cron";
     String DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES = "domibus.messages.stuck.ignore.recent.minutes";
     String DOMIBUS_MESSAGES_STUCK_MAX_COUNT = "domibus.messages.stuck.maxMessageCount";
+
     String DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED = "domibus.message.submission.diagnostics.enabled";
+
+    String DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES = "domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles";
 
 }

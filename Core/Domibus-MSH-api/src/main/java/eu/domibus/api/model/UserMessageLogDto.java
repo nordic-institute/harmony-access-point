@@ -23,8 +23,6 @@ public class UserMessageLogDto {
     protected String messageId;
     protected Boolean testMessage;
     protected String backend;
-
-    protected Long mshRoleId;
     protected MSHRole mshRole;
 
     private Map<String, String> properties = new HashMap<>();
@@ -33,12 +31,6 @@ public class UserMessageLogDto {
         this.entityId = entityId;
         this.messageId = messageId;
         this.mshRole = mshRole;
-    }
-
-    public UserMessageLogDto(Long entityId, String messageId, Long mshRoleId) {
-        this.entityId = entityId;
-        this.messageId = messageId;
-        this.mshRoleId = mshRoleId;
     }
 
     public UserMessageLogDto(Long entityId, String messageId, String backend) {
@@ -59,7 +51,7 @@ public class UserMessageLogDto {
     public UserMessageLogDto(Object[] tuple, Map<String, Integer> aliasToIndexMap) {
         this.entityId = (Long) getObjectNullSafe(tuple, aliasToIndexMap, ENTITY_ID);
         this.messageId = (String) getObjectNullSafe(tuple, aliasToIndexMap, MESSAGE_ID);
-        this.mshRoleId = (Long) getObjectNullSafe(tuple, aliasToIndexMap, MESSAGE_ROLE);
+        this.mshRole = (MSHRole) getObjectNullSafe(tuple, aliasToIndexMap, MESSAGE_ROLE);
         Object subtype = getObjectNullSafe(tuple, aliasToIndexMap, TEST_MESSAGE);
         if(subtype != null) {
             this.testMessage = (Boolean) subtype;
@@ -111,15 +103,22 @@ public class UserMessageLogDto {
         this.entityId = entityId;
     }
 
-    public Long getMshRoleId() {
-        return mshRoleId;
-    }
-
     public MSHRole getMshRole() {
         return mshRole;
     }
 
     public void setMshRole(MSHRole mshRole) {
         this.mshRole = mshRole;
+    }
+
+    @Override
+    public String toString() {
+        return "UserMessageLogDto{" +
+                "entityId=" + entityId +
+                ", messageId='" + messageId + '\'' +
+                ", testMessage=" + testMessage +
+                ", backend='" + backend + '\'' +
+                ", mshRole=" + mshRole +
+                '}';
     }
 }

@@ -4,6 +4,7 @@ import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 
 import javax.xml.soap.SOAPMessage;
 import java.io.File;
@@ -18,7 +19,7 @@ public interface SplitAndJoinService {
 
     void createUserFragmentsFromSourceFile(String sourceMessageFileName, SOAPMessage sourceMessageRequest, UserMessage userMessage, String contentTypeString, boolean compression);
 
-    void sendSignalError(String messageId, String ebMS3ErrorCode, String errorDetail, String pmodeKey);
+    void sendSignalError(String messageId, String ebMS3ErrorCode, String errorDetail, MessageExchangeConfiguration exchangeConfig);
 
     /**
      * Generates the file name for the source message
@@ -80,9 +81,9 @@ public interface SplitAndJoinService {
      * Generates and sends the receipt associated to the SourceMessage
      *
      * @param sourceMessageId The message ID of the SourceMessage
-     * @param pModeKey        The PMode key to used
+     * @param exchangeConfig  The MessageExchangeConfiguration to use
      */
-    void sendSourceMessageReceipt(String sourceMessageId, String pModeKey);
+    void sendSourceMessageReceipt(String sourceMessageId, MessageExchangeConfiguration exchangeConfig);
 
     /**
      * Marks all the MessageFragment messages associated to a specific group as failed, including the SourceMessage

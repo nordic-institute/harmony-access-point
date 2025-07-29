@@ -2,7 +2,6 @@ package eu.domibus.core.message.retention;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
 import eu.domibus.logging.DomibusLogger;
@@ -32,9 +31,6 @@ public class RetentionWorker extends DomibusQuartzJobBean {
     private ConfigurationDAO configurationDAO;
 
     @Autowired
-    private AuthUtils authUtils;
-
-    @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
@@ -52,6 +48,6 @@ public class RetentionWorker extends DomibusQuartzJobBean {
         LOG.debug("Deletion strategy is [{}]", deletionStrategy);
         messageRetentionServices.stream()
                 .filter(messageRetentionService -> messageRetentionService.handlesDeletionStrategy(deletionStrategy))
-                .forEach(messageRetentionService -> messageRetentionService.deleteExpiredMessages());
+                .forEach(MessageRetentionService::deleteExpiredMessages);
     }
 }

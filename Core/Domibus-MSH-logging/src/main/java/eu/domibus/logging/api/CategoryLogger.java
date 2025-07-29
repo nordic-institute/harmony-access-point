@@ -25,16 +25,16 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
 
     protected MessageConverter messageConverter;
     protected String mdcPropertyPrefix;
-    protected String fqcn;
+    protected String fullyQualifiedClassName;
 
-    public CategoryLogger(Logger logger, String fqcn, MessageConverter messageConverter, String mdcPropertyPrefix) {
+    public CategoryLogger(Logger logger, String fullyQualifiedClassName, MessageConverter messageConverter, String mdcPropertyPrefix) {
         super(logger, LoggerWrapper.class.getName());
         if (messageConverter == null) {
             throw new IllegalArgumentException("MessageConverter cannot be null");
         }
         this.messageConverter = messageConverter;
         this.mdcPropertyPrefix = mdcPropertyPrefix;
-        this.fqcn = fqcn;
+        this.fullyQualifiedClassName = fullyQualifiedClassName;
     }
 
     public void trace(Marker marker, MessageCode key, Throwable t, boolean printStackTrace, Object... args) {
@@ -52,7 +52,7 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
 
     protected void logTrace(Marker marker, String formattedMessage, Throwable t, Object[] args) {
         if (instanceofLAL) {
-            ((LocationAwareLogger) logger).log(marker, fqcn, LocationAwareLogger.TRACE_INT, formattedMessage, args, t);
+            ((LocationAwareLogger) logger).log(marker, fullyQualifiedClassName, LocationAwareLogger.TRACE_INT, formattedMessage, args, t);
         } else {
             logger.trace(marker, formattedMessage, args);
         }
@@ -76,7 +76,7 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
 
     protected void logDebug(Marker marker, String message, Throwable t, Object... args) {
         if (instanceofLAL) {
-            ((LocationAwareLogger) logger).log(marker, fqcn, LocationAwareLogger.DEBUG_INT, message, args, t);
+            ((LocationAwareLogger) logger).log(marker, fullyQualifiedClassName, LocationAwareLogger.DEBUG_INT, message, args, t);
         } else {
             logger.debug(marker, message, args);
         }
@@ -98,7 +98,7 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
 
     protected void logInfo(Marker marker, String formattedMessage, Throwable t, Object[] args) {
         if (instanceofLAL) {
-            ((LocationAwareLogger) logger).log(marker, fqcn, LocationAwareLogger.INFO_INT, formattedMessage, args, t);
+            ((LocationAwareLogger) logger).log(marker, fullyQualifiedClassName, LocationAwareLogger.INFO_INT, formattedMessage, args, t);
         } else {
             logger.info(marker, formattedMessage, args);
         }
@@ -122,7 +122,7 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
 
     protected void logWarn(Marker marker, String message, Throwable t, Object[] args) {
         if (instanceofLAL) {
-            ((LocationAwareLogger) logger).log(marker, fqcn, LocationAwareLogger.WARN_INT, message, args, t);
+            ((LocationAwareLogger) logger).log(marker, fullyQualifiedClassName, LocationAwareLogger.WARN_INT, message, args, t);
         } else {
             logger.warn(marker, message, args);
         }
@@ -142,7 +142,7 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
 
     protected void logError(Marker marker, String message, Throwable t, Object[] args) {
         if (instanceofLAL) {
-            ((LocationAwareLogger) logger).log(marker, fqcn, LocationAwareLogger.ERROR_INT, message, args, t);
+            ((LocationAwareLogger) logger).log(marker, fullyQualifiedClassName, LocationAwareLogger.ERROR_INT, message, args, t);
         } else {
             logger.error(marker, message, args);
         }
@@ -166,6 +166,10 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
     @Override
     public void removeMDC(String key) {
         final String mdcKey = getMDCKey(key);
+        remove(mdcKey);
+    }
+
+    private void remove(String mdcKey) {
         MDC.remove(mdcKey);
         LOG.trace("Removed key [{}] from MDC", mdcKey);
     }
@@ -202,15 +206,8 @@ public class CategoryLogger extends LoggerWrapper implements Logger, MDCAccessor
         final Set<String> keySet = copyOfContextMap.keySet();
         for (String key : keySet) {
             if (StringUtils.startsWith(key, mdcPropertyPrefix)) {
-                MDC.remove(key);
-                LOG.trace("Removed key [{}] from MDC", key);
+                remove(key);
             }
         }
-    }
-
-    @Override
-    public void clearAll() {
-        MDC.clear();
-        LOG.trace("Cleared MDC");
     }
 }

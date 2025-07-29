@@ -33,6 +33,9 @@ public class UserMessageContextKeyProviderMock implements UserMessageContextKeyP
 
     @Override
     public void setObjectOnTheCurrentMessage(String key, Object value) {
+        if(value == null) {
+            return;
+        }
         getProperties().setProperty(key, value.toString());
     }
 

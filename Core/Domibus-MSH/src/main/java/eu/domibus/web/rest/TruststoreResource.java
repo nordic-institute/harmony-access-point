@@ -4,7 +4,9 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.CertificatePurpose;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.api.validators.SkipWhiteListed;
@@ -14,7 +16,7 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
-import eu.domibus.web.rest.ro.TrustStoreRO;
+import eu.domibus.web.rest.ro.TrustStoreListRO;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,7 +25,9 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.security.cert.X509Certificate;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 
@@ -33,7 +37,7 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/truststore")
+@RequestMapping(value = "/rest/internal/admin/truststore")
 public class TruststoreResource extends TruststoreResourceBase {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TruststoreResource.class);
@@ -52,11 +56,13 @@ public class TruststoreResource extends TruststoreResourceBase {
                               MultiPartFileUtil multiPartFileUtil,
                               AuditService auditService,
                               DomainContextProvider domainContextProvider,
-                              DomibusConfigurationService domibusConfigurationService,
+                              DomibusPropertyProvider domibusPropertyProvider,
                               CertificateHelper certificateHelper,
-                              KeystorePersistenceService keystorePersistenceService) {
-        super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusConfigurationService,
-                certificateHelper, keystorePersistenceService);
+                              KeystorePersistenceService keystorePersistenceService,
+                              SecurityProfileService securityProfileService,
+                              SecurityProfileProvider securityProfileProvider) {
+        super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider, domibusPropertyProvider,
+                certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;
@@ -65,10 +71,11 @@ public class TruststoreResource extends TruststoreResourceBase {
 
     @PostMapping(value = "/save")
     public String uploadTruststoreFile(@RequestPart("file") MultipartFile truststoreFile,
-                                       @SkipWhiteListed @RequestParam("password") String password) throws RequestValidationException {
+                                       @SkipWhiteListed @RequestParam("password") String password,
+                                       @RequestParam("allowChangingDiskStoreProps") Boolean allowChangingDiskStoreProps) throws RequestValidationException {
         LOG.debug("Uploading file [{}] as the truststore for the current domain ", truststoreFile.getName());
 
-        uploadStore(truststoreFile, password);
+        uploadStore(truststoreFile, password, allowChangingDiskStoreProps);
 
         return "Truststore file has been successfully replaced.";
     }
@@ -89,16 +96,37 @@ public class TruststoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/list"})
-    public List<TrustStoreRO> trustStoreEntries() {
+    public TrustStoreListRO trustStoreEntries() {
         LOG.debug("Listing entries of the truststore for the current domain");
+        return new TrustStoreListRO()
+                .setTrustStoreList(getTrustStoreEntries());
+    }
 
-        return getTrustStoreEntries();
+    @GetMapping(value = {"/securityProfiles"})
+    public List<String> getSecurityProfiles() {
+        final List<SecurityProfile> definedSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles();
+        return definedSecurityProfiles.stream().map(SecurityProfile::getCode).collect(Collectors.toList());
+    }
+
+    @GetMapping(value = {"/certificatePurposes"})
+    public List<CertificatePurpose> getCertificatePurposes() {
+        return Arrays.asList(CertificatePurpose.values());
     }
 
     @PostMapping(value = "/entries")
     public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
-                                        @RequestParam("alias") @Valid @NotNull String alias) throws RequestValidationException {
+                                        @RequestParam("alias") @Valid @NotNull String alias)
+            throws RequestValidationException {
         return addCertificate(certificateFile, alias);
+    }
+
+    @PostMapping(value = "/certificates")
+    public String addDomibusCertificate(@RequestPart("file") MultipartFile certificateFile,
+                                        @RequestParam("partyName") @Valid @NotNull String partyName,
+                                        @RequestParam("securityProfile") @Valid @NotNull String securityProfile,
+                                        @RequestParam("certificatePurpose") @Valid @NotNull CertificatePurpose certificatePurpose)
+            throws RequestValidationException {
+        return addCertificate(certificateFile, partyName, securityProfile, certificatePurpose);
     }
 
     @DeleteMapping(value = "/entries/{alias:.+}")

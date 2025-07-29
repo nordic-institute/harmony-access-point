@@ -1,23 +1,23 @@
 package eu.domibus.logging;
 
 import eu.domibus.logging.api.MessageCode;
-import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Cosmin Baciu
  * @since 3.3
  */
+@ExtendWith(JMockitExtension.class)
 public class DefaultMessageConverterTest {
 
     private DefaultMessageConverter defaultMessageConverter;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         defaultMessageConverter = new DefaultMessageConverter();
     }
@@ -40,7 +40,7 @@ public class DefaultMessageConverterTest {
     }
 
     @Test
-    public void testGetMessage() throws Exception {
+    public void testGetMessage() {
         final MessageCode testMessageCode = new MessageCode() {
             @Override
             public String getCode() {

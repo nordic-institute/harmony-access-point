@@ -3,12 +3,10 @@ package eu.domibus.core.error;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.core.dao.ListDao;
-import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,11 +30,10 @@ import java.util.Map;
 @Transactional
 public class ErrorLogDao extends ListDao<ErrorLogEntry> {
     private static final String STR_MESSAGE_ID = "MESSAGE_ID";
+    private static final String STR_MESSAGE_ENTITY_ID = "MESSAGE_ENTITY_ID";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDao.class);
-
-    @Autowired
-    private MshRoleDao mshRoleDao;
+    public static final String MSH_ROLE = "MSH_ROLE";
 
     public ErrorLogDao() {
         super(ErrorLogEntry.class);
@@ -45,7 +42,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
     public List<ErrorLogEntry> getErrorsForMessage(String messageId, MSHRole mshRole) {
         final TypedQuery<ErrorLogEntry> query = this.em.createNamedQuery("ErrorLogEntry.findErrorsByMessageIdAndRole", ErrorLogEntry.class);
         query.setParameter(STR_MESSAGE_ID, messageId);
-        query.setParameter("MSH_ROLE", mshRoleDao.findByRole(mshRole));
+        query.setParameter(MSH_ROLE, mshRole);
 
         return initializeChildren(query.getResultList());
     }
@@ -53,6 +50,13 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
     public List<ErrorLogEntry> getErrorsForMessage(String messageId) {
         final TypedQuery<ErrorLogEntry> query = this.em.createNamedQuery("ErrorLogEntry.findErrorsByMessageId", ErrorLogEntry.class);
         query.setParameter(STR_MESSAGE_ID, messageId);
+
+        return initializeChildren(query.getResultList());
+    }
+
+    public List<ErrorLogEntry> getErrorsForMessage(Long messageEntityId) {
+        final TypedQuery<ErrorLogEntry> query = this.em.createNamedQuery("ErrorLogEntry.findErrorsByMessageEntityId", ErrorLogEntry.class);
+        query.setParameter(STR_MESSAGE_ENTITY_ID, messageEntityId);
 
         return initializeChildren(query.getResultList());
     }

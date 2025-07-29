@@ -2,6 +2,8 @@ package eu.domibus.api.property;
 
 import eu.domibus.api.multitenancy.Domain;
 
+import java.io.InputStream;
+
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
@@ -25,22 +27,11 @@ public interface DomibusConfigurationService {
 
     boolean isSingleTenantAware();
 
-    /**
-     * Returns true if external authentication provider is enabled
-     *
-     * @return boolean - true if an authentication external provider is enabled
-     */
-    boolean isExtAuthProviderEnabled();
-
-    boolean isPayloadEncryptionActive(Domain domain);
-
-    boolean isPasswordEncryptionActive();
-
-    boolean isPasswordEncryptionActive(Domain domain);
-
     String getConfigurationFileName();
 
     String getConfigurationFileName(Domain domain);
+
+    InputStream getResource(String location) throws Exception;
 
     String getSuperConfigurationFileName();
 }

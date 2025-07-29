@@ -16,6 +16,7 @@ import eu.domibus.core.ebms3.receiver.token.BinarySecurityTokenReference;
 import eu.domibus.core.ebms3.receiver.token.TokenReference;
 import eu.domibus.core.ebms3.receiver.token.TokenReferenceExtractor;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.codec.binary.Base64;
@@ -97,6 +98,7 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     @Autowired
     private TokenReferenceExtractor tokenReferenceExtractor;
+
 
     public TrustSenderInterceptor() {
         super(false);
@@ -223,28 +225,18 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
     private String getSenderPartyName(SoapMessage message) {
-        List<String> contents = getPmodeKeyValues(message);
-        if (CollectionUtils.isNotEmpty(contents)) {
-            return contents.get(0);
-        }
-        return null;
+        MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(message);
+        return exchangeConfig == null ? null : exchangeConfig.getSenderParty();
     }
 
     private String getReceiverPartyName(SoapMessage message) {
-        List<String> contents = getPmodeKeyValues(message);
-        if (CollectionUtils.isNotEmpty(contents) && contents.size() > 1) {
-            return contents.get(1);
-        }
-        return null;
+        MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(message);
+        return exchangeConfig == null ? null : exchangeConfig.getReceiverParty();
     }
 
-    protected List<String> getPmodeKeyValues(SoapMessage message) {
+    private MessageExchangeConfiguration getMessageExchangeConfiguration(SoapMessage message) {
         String pmodeKey = (String) message.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-        if (StringUtils.isEmpty(pmodeKey)) {
-            return null;
-        }
-
-        return Arrays.asList(StringUtils.splitByWholeSeparator(pmodeKey, PModeConstants.PMODEKEY_SEPARATOR));
+        return StringUtils.isBlank(pmodeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
     }
 
     protected List<? extends Certificate> getSenderCertificateChain(SoapMessage msg) {

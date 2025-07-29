@@ -40,6 +40,8 @@ public class WSPluginInitializer implements PluginInitializer {
 
         wsPlugin.publish("/wsplugin");
         wsPluginDeprecated.publish("/backend");
+
+        LOG.info("Finished publishing the WS Plugin endpoints");
     }
 
     @Override

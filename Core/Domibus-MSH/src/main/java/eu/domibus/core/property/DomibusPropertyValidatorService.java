@@ -2,8 +2,7 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -31,23 +30,21 @@ public class DomibusPropertyValidatorService {
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyValidatorService.class);
 
     private final DomibusPropertyProvider domibusPropertyProvider;
-    private final DomibusConfigurationService domibusConfigurationService;
     private final DomainService domainService;
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domibusTaskExecutor;
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
-    public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService,
-                                           DomainService domainService, DomainTaskExecutor domainTaskExecutor,
+    public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider,
+                                           DomainService domainService, DomibusTaskExecutor domibusTaskExecutor,
                                            GlobalPropertyMetadataManager globalPropertyMetadataManager) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
-        this.domainTaskExecutor = domainTaskExecutor;
+        this.domibusTaskExecutor = domibusTaskExecutor;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
     }
 
     public void enforceValidation() {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
             validateUnsecureLoginAllowed();
@@ -60,7 +57,7 @@ public class DomibusPropertyValidatorService {
     private void validationEArchiveAndRetentionForAllDomains() {
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
-            domainTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
+            domibusTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
         }
     }
 
@@ -70,6 +67,7 @@ public class DomibusPropertyValidatorService {
             LOG.warn(WarningUtil.warnOutput(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED + " property is true but it has no effect in multi-tenancy environment!"));
         }
     }
+
     private void validationEArchiveAndRetention() {
         Boolean eArchive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_ACTIVE);
         Boolean deleteOnSuccess = domibusPropertyProvider.getBooleanProperty(DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD);
@@ -108,6 +106,8 @@ public class DomibusPropertyValidatorService {
         if (property.isGlobal() && !globalPropertyMatchesPasswordPolicy(property, passwordPolicyPattern)) {
             result = false;
         }
+        // call domainPropertyMatchesPasswordPolicy even if result is false already
+        // to display warnings for all the passwords that do not match the password policy
         if (property.isDomain() && !domainPropertyMatchesPasswordPolicy(property, passwordPolicyPattern)) {
             result = false;
         }

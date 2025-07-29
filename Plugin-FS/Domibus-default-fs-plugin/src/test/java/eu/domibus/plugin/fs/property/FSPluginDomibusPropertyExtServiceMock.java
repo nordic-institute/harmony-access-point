@@ -78,4 +78,19 @@ public class FSPluginDomibusPropertyExtServiceMock implements DomibusPropertyExt
     public void removeProperties(DomainDTO domain, String propertiesFilePath) {
 
     }
+
+    @Override
+    public List<String> getCommaSeparatedPropertyValues(String propertyName) {
+        return List.of();
+    }
+
+    @Override
+    public boolean isSingleTenantAware() {
+        return false;
+    }
+
+    @Override
+    public boolean isMultiTenantAware() {
+        return false;
+    }
 }

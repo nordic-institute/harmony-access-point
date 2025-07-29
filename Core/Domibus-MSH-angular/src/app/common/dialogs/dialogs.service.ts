@@ -1,6 +1,6 @@
 ﻿import {Injectable, TemplateRef} from '@angular/core';
 import {ComponentType} from '@angular/cdk/overlay';
-import { MatDialog, MatDialogConfig, MatDialogRef} from '@angular/material/dialog';
+import {MatDialog, MatDialogConfig, MatDialogRef} from '@angular/material/dialog';
 import {YesNoDialogComponent} from './yes-no-dialog/yes-no-dialog.component';
 import {OkDialogComponent} from './ok-dialog/ok-dialog.component';
 
@@ -84,11 +84,11 @@ export class DialogsService {
 
   public openAndThen<T, D = any, R = any>(dialog: ComponentType<T> | TemplateRef<T>, config?: MatDialogConfig<D>): Promise<R | undefined> {
     this.activeDialog = this.dialog.open(dialog, config);
-    // console.log('setting active dialog to=', this.activeDialog);
+    console.log('setting active dialog to=', this.activeDialog);
     return this.activeDialog.afterClosed().toPromise();
   }
 
-   openYesNoDialogDialog(config: MatDialogConfig): Promise<boolean> {
+  public openYesNoDialogDialog(config: MatDialogConfig): Promise<boolean> {
     const defaultConfig = {
       data: {
         yesText: 'Yes',
@@ -127,5 +127,4 @@ export class DialogsService {
       this.activeDialog.close();
     }
   }
-
 }

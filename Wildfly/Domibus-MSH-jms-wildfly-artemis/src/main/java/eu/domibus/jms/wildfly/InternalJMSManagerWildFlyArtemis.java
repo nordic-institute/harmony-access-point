@@ -1,10 +1,8 @@
 package eu.domibus.jms.wildfly;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.jms.JMSDestinationHelper;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
@@ -27,8 +25,8 @@ import org.springframework.jms.core.JmsOperations;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
 import javax.jms.*;
+import javax.jms.Queue;
 import javax.management.MBeanServer;
 import javax.management.MBeanServerInvocationHandler;
 import javax.management.ObjectName;
@@ -83,8 +81,6 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
 
     protected AuthUtils authUtils;
 
-    protected DomibusConfigurationService domibusConfigurationService;
-
     protected ServerInfoService serverInfoService;
 
     public InternalJMSManagerWildFlyArtemis(MBeanServer mBeanServer,
@@ -94,7 +90,6 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
                                             JMSSelectorUtil jmsSelectorUtil,
                                             DomibusPropertyProvider domibusPropertyProvider,
                                             AuthUtils authUtils,
-                                            DomibusConfigurationService domibusConfigurationService,
                                             ServerInfoService serverInfoService) {
         this.mBeanServer = mBeanServer;
         this.activeMQServerControl = activeMQServerControl;
@@ -103,7 +98,6 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
         this.jmsSelectorUtil = jmsSelectorUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.authUtils = authUtils;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.serverInfoService = serverInfoService;
     }
 
@@ -145,7 +139,7 @@ public class InternalJMSManagerWildFlyArtemis implements InternalJMSManager {
     }
 
     protected long getMessagesTotalCount(QueueControl queueControl) {
-        if (domibusConfigurationService.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
+        if (domibusPropertyProvider.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
             //in multi-tenancy mode we show the number of messages only to super admin
             return InternalJMSConstants.NB_MESSAGES_ADMIN;
         }

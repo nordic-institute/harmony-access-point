@@ -8,7 +8,7 @@ import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
@@ -20,6 +20,8 @@ import javax.jms.Topic;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * Implementation for {@link SignalService}
@@ -38,14 +40,17 @@ public class SignalServiceImpl implements SignalService {
 
     protected final DomainContextProvider domainContextProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    public SignalServiceImpl(JMSManager jmsManager, Topic clusterCommandTopic, DomainContextProvider domainContextProvider, DomibusConfigurationService domibusConfigurationService) {
+    public SignalServiceImpl(JMSManager jmsManager,
+                             Topic clusterCommandTopic,
+                             DomainContextProvider domainContextProvider,
+                             DomibusPropertyProvider domibusPropertyProvider) {
         this.jmsManager = jmsManager;
 
         this.clusterCommandTopic = clusterCommandTopic;
         this.domainContextProvider = domainContextProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     @Override
@@ -149,7 +154,7 @@ public class SignalServiceImpl implements SignalService {
 
     @Override
     public void sendMessage(Map<String, String> commandProperties) {
-        if (!domibusConfigurationService.isClusterDeployment()) {
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)) {
             LOG.debug("No cluster deployment: no need to signal command [{}]", commandProperties.get(Command.COMMAND));
             return;
         }
@@ -200,6 +205,12 @@ public class SignalServiceImpl implements SignalService {
     }
 
     @Override
+    public void signalTLSGenericTrustStoreUpdate(Domain domain) {
+        String domainCode = domain == null ? null : domain.getCode();
+        signalOperation(domainCode, Command.RELOAD_TLS_GENERIC_TRUSTSTORE);
+    }
+
+    @Override
     public void signalDomainsAdded(String domainCode) {
         signalDomainOperation(domainCode, Command.DOMAIN_ADDED);
     }
@@ -207,6 +218,23 @@ public class SignalServiceImpl implements SignalService {
     @Override
     public void signalDomainsRemoved(String domainCode) {
         signalDomainOperation(domainCode, Command.DOMAIN_REMOVED);
+    }
+
+    @Override
+    public void signalPModePartyAdded(String partyName) {
+        if (StringUtils.isEmpty(partyName)) {
+            LOG.debug("Skip signaling of Pmode party added: party name parameter is empty");
+            return;
+        }
+
+        LOG.debug("Signaling adding of party [{}] to Pmode for [{}] domain", partyName, domainContextProvider.getCurrentDomain().getCode());
+
+        Map<String, String> commandProperties = new HashMap<>();
+        commandProperties.put(Command.COMMAND, Command.ADD_PMODE_PARTY);
+        commandProperties.put(CommandProperty.PMODE_PARTY_NAME, partyName);
+        commandProperties.put(MessageConstants.DOMAIN, domainContextProvider.getCurrentDomain().getCode());
+
+        sendMessage(commandProperties);
     }
 
     private void signalOperation(String domainCode, String command) {

@@ -62,10 +62,14 @@ public class RoutingService {
     protected volatile Map<Domain, List<BackendFilter>> backendFiltersCache = new HashMap<>();
 
     public void initialize() {
+        LOG.info("Initializing routing criteria");
+
         criteriaMap = new HashMap<>();
         for (final CriteriaFactory routingCriteriaFactory : routingCriteriaFactories) {
             criteriaMap.put(routingCriteriaFactory.getName(), routingCriteriaFactory.getInstance());
         }
+
+        LOG.info("Finished initializing routing criteria");
     }
 
     public void invalidateBackendFiltersCache() {
@@ -206,6 +210,9 @@ public class RoutingService {
 
     private void setActivationStatus(BackendFilter backendFilter) {
         BackendConnector<?, ?> backendConnector = backendConnectorProvider.getBackendConnector(backendFilter.getBackendName());
+        if (backendConnector == null) {
+            throw new ConfigurationException("Could not find the backend connector with the name: " + backendFilter.getBackendName());
+        }
         backendFilter.setActive(isEnabled(backendConnector));
         backendFilter.setEnabledPropertyName(getEnabledPropertyName(backendConnector));
     }

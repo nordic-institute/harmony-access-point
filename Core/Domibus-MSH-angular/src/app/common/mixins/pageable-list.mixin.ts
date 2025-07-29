@@ -102,7 +102,7 @@ export let PageableListMixin = (superclass: Constructable) => class extends supe
 
   public async onPage(event) {
     if (this.isLoading) {
-      console.log('exiting onPage due to isLoading')
+      // console.log('exiting onPage due to isLoading')
       return;
     }
 

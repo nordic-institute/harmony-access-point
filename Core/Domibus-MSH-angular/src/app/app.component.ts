@@ -49,6 +49,12 @@ export class AppComponent implements OnInit {
           this.sessionService.updateCurrentSession(SessionState.ACTIVE);
           let route = event.state.root.firstChild;
           this.extAuthProvideRedirectTo = '/' + route.url;
+
+          if (!this.securityService.getCurrentUser()) {
+            //handle external authentication callbacks that arrive before the current user is initialized
+            const getUserFn = () => this.securityService.getCurrentUserFromServer();
+            this.securityService.initialiseApp(getUserFn);
+          }
         }
       } else if (event instanceof NavigationEnd) {
         let comp = this.outlet && this.outlet.isActivated ? this.outlet.component : null;
@@ -58,8 +64,12 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit() {
-    const getUserFn = () => this.securityService.getCurrentUserFromServer();
-    await this.securityService.initialiseApp(getUserFn);
+    this.httpEventService.subscribe((error) => this.onHttpEventService(error));
+
+    this.securityEventService.onLogoutSuccessEvent().subscribe(
+      data => {
+        this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
+      });
 
     this.extAuthProviderEnabled = await this.domibusInfoService.isExtAuthProviderEnabled();
     if (this.extAuthProviderEnabled && this.extAuthProvideRedirectTo) {
@@ -69,14 +79,27 @@ export class AppComponent implements OnInit {
       }
     }
 
-    this.isMultiDomain = await this.domainService.isMultiDomain().toPromise();
-
-    this.httpEventService.subscribe((error) => this.onHttpEventService(error));
-
-    this.securityEventService.onLogoutSuccessEvent().subscribe(
-      data => {
-        this.router.navigate([this.isExtAuthProviderEnabled() ? '/logout' : '/login']);
+    this.securityEventService.onLoginSuccessEvent().subscribe(
+      async () => {
+        console.log('logged in');
+        await this.initializeLocal();
       });
+
+    const authenticated = await this.securityService.isAuthenticated();
+    if (!authenticated) {
+      console.log('not authenticated; exit app init')
+      return;
+    }
+
+    const getUserFn = () => this.securityService.getCurrentUserFromServer();
+    await this.securityService.initialiseApp(getUserFn);
+
+    await this.initializeLocal();
+  }
+
+  private async initializeLocal() {
+    this.isMultiDomain = await this.domainService.isMultiDomain();
+    console.log('initializeLocal')
   }
 
   isAdmin(): boolean {
@@ -112,7 +135,7 @@ export class AppComponent implements OnInit {
     this.menuClass = this.fullMenu ? 'menu-expanded' : 'menu-collapsed';
 
     // ugly hack but otherwise the ng-datatable doesn't resize when collapsing the menu
-    setTimeout(() => {
+    window.setTimeout(() => {
       let evt = document.createEvent('HTMLEvents');
       evt.initEvent('resize', true, false);
       window.dispatchEvent(evt);
@@ -146,6 +169,7 @@ export class AppComponent implements OnInit {
   }
 
   async showVersionInfo($event: MouseEvent) {
+    console.log('showVersionInfo')
     const domibusInfo: DomibusInfo = await this.domibusInfoService.getDomibusInfo();
     this.dialogsService.openOkDialog('Domibus Version Info', domibusInfo.version);
   }

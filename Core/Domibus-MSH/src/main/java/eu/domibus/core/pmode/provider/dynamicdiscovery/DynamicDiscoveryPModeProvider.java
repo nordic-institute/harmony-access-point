@@ -1,17 +1,21 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.PartyId;
-import eu.domibus.api.model.PartyRole;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.security.CertificatePurpose;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.parties.DynamicIdentifier;
+import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
@@ -20,17 +24,23 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.plugin.ProcessingType;
-import org.apache.commons.collections.CollectionUtils;
+import eu.domibus.messaging.PModeMismatchException;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.neethi.Policy;
+import org.apache.commons.lang3.Validate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.InvalidNameException;
+import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -99,12 +109,15 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     @Autowired
     protected PolicyService policyService;
 
+    @Autowired
+    protected DynamicPartyDao dynamicPartyDao;
+
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicResponderProcesses;
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicInitiatorProcesses;
 
     // default type in eDelivery profile
     protected static final String URN_TYPE_VALUE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
-    protected static final String DEFAULT_RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    protected static final String DEFAULT_RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
     protected static final String MSH_ENDPOINT = "msh_endpoint";
 
     public DynamicDiscoveryPModeProvider(Domain domain) {
@@ -143,10 +156,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected Collection<eu.domibus.common.model.configuration.Process> findDynamicResponderProcesses() {
         final Collection<eu.domibus.common.model.configuration.Process> result = new ArrayList<>();
-        for (final eu.domibus.common.model.configuration.Process process : this.getConfiguration().getBusinessProcesses().getProcesses()) {
-            if (process.isDynamicResponder() && (process.isDynamicInitiator() || process.getInitiatorParties().contains(getConfiguration().getParty()))) {
-                if (!process.getInitiatorParties().contains(getConfiguration().getParty())) {
-                    throw new ConfigurationException(process + " does not contain self party " + getConfiguration().getParty() + " as an initiator party.");
+        for (final eu.domibus.common.model.configuration.Process process : this.doGetConfiguration().getBusinessProcesses().getProcesses()) {
+            if (process.isDynamicResponder() && (process.isDynamicInitiator() || process.getInitiatorParties().contains(doGetConfiguration().getParty()))) {
+                if (!process.getInitiatorParties().contains(doGetConfiguration().getParty())) {
+                    throw new ConfigurationException(process + " does not contain self party " + doGetConfiguration().getParty() + " as an initiator party.");
                 }
                 LOG.debug("Found dynamic receiver process: " + process.getName());
                 result.add(process);
@@ -157,10 +170,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     protected Collection<eu.domibus.common.model.configuration.Process> findDynamicSenderProcesses() {
         final Collection<eu.domibus.common.model.configuration.Process> result = new ArrayList<>();
-        for (final eu.domibus.common.model.configuration.Process process : this.getConfiguration().getBusinessProcesses().getProcesses()) {
-            if (process.isDynamicInitiator() && (process.isDynamicResponder() || process.getResponderParties().contains(getConfiguration().getParty()))) {
-                if (!process.getResponderParties().contains(getConfiguration().getParty())) {
-                    throw new ConfigurationException(process + " does not contain self party " + getConfiguration().getParty() + " as a responder party.");
+        for (final eu.domibus.common.model.configuration.Process process : this.doGetConfiguration().getBusinessProcesses().getProcesses()) {
+            if (process.isDynamicInitiator() && (process.isDynamicResponder() || process.getResponderParties().contains(doGetConfiguration().getParty()))) {
+                if (!process.getResponderParties().contains(doGetConfiguration().getParty())) {
+                    throw new ConfigurationException(process + " does not contain self party " + doGetConfiguration().getParty() + " as a responder party.");
                 }
                 LOG.debug("Found dynamic sender process: " + process.getName());
                 result.add(process);
@@ -178,43 +191,75 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
     }
 
-    /* Method finds MessageExchangeConfiguration for given user mesage and role. If property domibus.smlzone
+    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
      * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
      */
     @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
         try {
-            final MessageExchangeConfiguration userMessageExchangeContext = super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, true);
+            final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
 
-            if (useDynamicDiscovery()) {
-                //the party was discovered a while ago and is still cached in the PMode memory and found above; we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, userMessageExchangeContext);
+            if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
+                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
             }
-            return userMessageExchangeContext;
+            return exchangeConfig;
+        } catch (final PModeMismatchException pme) {
+            // we still throw an EBMS3Exception to the outside world
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .cause(pme)
+                    .build();
         } catch (final EbMS3Exception e) {
             if (useDynamicDiscovery()) {
-                LOG.info("PmodeKey/receiver public certificate not found, starting the dynamic discovery process: [{}]", e.getMessage());
+                LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
+                        + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole);
             } else {
+                // TODO: EDELIVERY-15178 recheck if this message is correct
                 LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
         }
         LOG.debug("Recalling findUserMessageExchangeContext after the dynamic discovery");
-        return super.findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+        return super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, false);
     }
 
-    protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration userMessageExchangeContext) throws EbMS3Exception {
-        //get the party name eg blue_gw
-        final String partyToNameValue = userMessageExchangeContext.getReceiverParty();
+    protected void verifyIfReceiverPublicCertificateIsInTheTruststore(final UserMessage userMessage, final MessageExchangeConfiguration exchangeConfig) throws EbMS3Exception {
+        Party receiverParty = this.getPartyByName(exchangeConfig.getReceiverParty());
 
-        String pModeKey = userMessageExchangeContext.getPmodeKey();
-        LegConfiguration legConfiguration = getLegConfiguration(pModeKey);
-        //use parsePolicy method to use caching
-        Policy policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
+        if (receiverParty == null) { // the receiver party was not yet added to the PMode
+            LOG.debug("Receiver party [{}] not found in the PMode", exchangeConfig.getReceiverParty());
+            return;
+        }
+
+        if (!receiverParty.isDynamic()) {
+            LOG.debug("Receiver party [{}] is not dynamic, skipping the verification of the public certificate", receiverParty.getName());
+            return;
+        }
+
+        // only for dynamic parties that were added/found in the pmode:
+        // the party could be discovered a while ago and is still cached in the PMode memory and found above;
+        // we verify if the receiver's certificate is still in the truststore(someone could have overridden the truststore)
+        LOG.info("Checking public certificate for dynamic receiver party [{}]", receiverParty.getName());
+
+        //get the party name eg red_gw
+        final String partyToNameValue = exchangeConfig.getReceiverParty();
+        LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
+
+        SecurityProfileConfiguration securityProfileConfiguration;
+        try {
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("No security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .cause(e)
+                    .build();
+        }
 
         //if no encryption is used, we don't need to check the receiver certificate in the truststore
-        if (policyService.isNoSecurityPolicy(policy) || policyService.isNoEncryptionPolicy(policy)) {
+        if (policyService.isNoSecurityPolicy(securityProfileConfiguration) || policyService.isNoEncryptionPolicy(securityProfileConfiguration)) {
             LOG.debug("Validation if public certificate of the receiver [{}] is present in the truststore: sign only/no security policy is used", partyToNameValue);
             return;
         }
@@ -233,30 +278,17 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
-        Collection<eu.domibus.common.model.configuration.Process> candidates = findDynamicCandidateProcesses(userMessage, mshRole);
-
-        if (candidates == null || candidates.isEmpty()) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("No matching dynamic discovery processes found for message.")
-                    .refToMessageId(userMessage.getMessageId())
-                    .build();
-        }
-
-        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), mshRole);
-
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            PartyId fromPartyId = getFromPartyId(userMessage);
-            Party configurationParty = updateConfigurationParty(fromPartyId.getValue(), fromPartyId.getType(), null);
-            updateInitiatorPartiesInPmode(candidates, configurationParty);
-
+            synchronizedCall(() -> addSenderParty(userMessage));
         } else {//MSHRole.SENDING
+            Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
+
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates);
 
             final String finalRecipientCacheKey = dynamicDiscoveryCheckResult.getFinalRecipientCacheKey();
             if (dynamicDiscoveryCheckResult.isPerformDynamicDiscovery()) {
                 // do the lookup
-                lookupAndUpdateConfigurationForToPartyId(finalRecipientCacheKey, userMessage, candidates);
+                lookupAndUpdateConfigurationForToPartyId(finalRecipientCacheKey, userMessage);
             } else {
                 LOG.debug("Skip DDC lookup and add 'To Party' to UserMessage retrieved from the cache using key [{}]", finalRecipientCacheKey);
 
@@ -273,8 +305,88 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
+    private Collection<Process> getCandidateProcesses(UserMessage userMessage, MSHRole mshRole) throws EbMS3Exception {
+        Collection<Process> candidates = findDynamicCandidateProcesses(userMessage, mshRole);
+
+        if (candidates == null || candidates.isEmpty()) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("No matching dynamic discovery processes found for message.")
+                    .refToMessageId(userMessage.getMessageId())
+                    .build();
+        }
+
+        LOG.info("Found [{}] dynamic discovery candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), mshRole);
+        return candidates;
+    }
+
+    protected void persistAndSignal(Party configurationParty) {
+        final Configuration conf = doGetConfiguration(); // from memory
+        // we persist the party so that it can be retrieved on any node
+        dynamicPartyDao.persistDynamicParty(conf, configurationParty);
+
+        // signal to the nodes in cluster
+        signalService.signalPModePartyAdded(configurationParty.getName());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+        if (CollectionUtils.isEmpty(partyNamesToDelete)) {
+            LOG.debug("No parties to delete");
+            return;
+        }
+
+        LOG.info("Preparing to delete the following parties [{}] from pMode", partyNamesToDelete);
+        try {
+            synchronizedCall(() -> doRemovePartiesAndPersist(partyNamesToDelete));
+        } catch (EbMS3Exception ignored) {
+            LOG.trace("Ignored exception ", ignored);
+        } catch (Exception ex) {
+            LOG.error("Error occurred while removing parties and persisting the pMode", ex);
+            throw new DomibusSynchronizationException("Error occurred while removing parties and persisting the pMode", ex);
+        }
+    }
+
+    /**
+     * Remove the provided parties from the PMode party list businessProcesses->parties and from each process initiator and responder parties
+     */
+    @Override
+    public void removeParties(List<String> partyNames) {
+        LOG.info("Preparing to remove the following  parties [{}] from pMode", partyNames);
+        for (String partyName : partyNames) {
+            LOG.info("Removing from the PMode the party with alias [{}]", partyName);
+
+            removeParty(partyName);
+        }
+    }
+
+    private void doRemovePartiesAndPersist(List<String> partyNamesToDelete) {
+        removeParties(partyNamesToDelete);
+
+        for (String partyName : partyNamesToDelete) {
+            dynamicPartyDao.deleteByName(partyName);
+        }
+
+        LOG.info("Signaling deleted parties [{}] from pMode", partyNamesToDelete);
+        signalService.signalDeletePmodeParties(partyNamesToDelete);
+    }
+
+    private void addSenderParty(UserMessage userMessage) throws EbMS3Exception {
+        Collection<Process> candidates = getCandidateProcesses(userMessage, MSHRole.RECEIVING);
+
+        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
+
+        PartyId fromPartyId = getFromPartyId(userMessage);
+        Party party = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null, null);
+        updateInitiatorPartiesInPmode(candidates, party);
+
+        //we persist the party so that it can be retrieved on any node
+        persistAndSignal(party);
+    }
+
     private List<String> getProcessNames(Collection<Process> candidates) {
-        return candidates.stream().map(process -> process.getName()).collect(Collectors.toList());
+        return candidates.stream().map(Process::getName).collect(Collectors.toList());
     }
 
     protected DynamicDiscoveryCheckResult checkIfDynamicDiscoveryShouldBePerformed(final UserMessage userMessage, Collection<eu.domibus.common.model.configuration.Process> foundProcesses) throws EbMS3Exception {
@@ -292,6 +404,8 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return result;
         }
         final PartyEndpointInfo partyEndpointInfo = getPartyEndpointInfo(endpointInfo, userMessage.getMessageId());
+        result.setPartyEndpointInfo(partyEndpointInfo);
+
         final String partyNameToFind = partyEndpointInfo.getCertificateCn();
         final Party pmodeReceiverParty = findPartyInTheProcessResponderParties(foundProcesses, partyNameToFind);
         result.setPmodeReceiverParty(pmodeReceiverParty);
@@ -335,13 +449,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /**
      * Method lookups and updates pmode configuration and truststore
      *
-     * @param cacheKey          cached key matches the key for lookup data
-     * @param userMessage       - user message which triggered the dynamic discovery search
-     * @param processCandidates for dynamic discovery
+     * @param cacheKey    cached key matches the key for lookup data
+     * @param userMessage lookupAndUpdateConfigurationForToPartyId   - user message which triggered the dynamic discovery search
      * @throws EbMS3Exception
      */
-    public void lookupAndUpdateConfigurationForToPartyId(String cacheKey, UserMessage userMessage, Collection<eu.domibus.common.model.configuration.Process> processCandidates) throws EbMS3Exception {
-        //we lookup in SMP based on the combination of (domain, participantId, participantIdScheme, action, serviceValue, serviceType)
+    public void lookupAndUpdateConfigurationForToPartyId(String cacheKey, UserMessage userMessage) throws EbMS3Exception {
+        //we look up in SMP based on the combination of (domain, participantId, participantIdScheme, action, serviceValue, serviceType)
         //if the lookup was previously done, it is retrieved from cache
         //cache is domain specific
         EndpointInfo endpointInfo = lookupByFinalRecipient(cacheKey, userMessage);
@@ -350,7 +463,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //extract the party information from the Endpoint eg X509 certificate, cn, endpoint URL
         final PartyEndpointInfo partyEndpointInfo = getPartyEndpointInfo(endpointInfo, userMessage.getMessageId());
 
-        final X509Certificate x509Certificate = partyEndpointInfo.getX509Certificate();
+        final X509Certificate signatureX509Certificate = partyEndpointInfo.getSignatureX509Certificate();
         final String certificateCn = partyEndpointInfo.getCertificateCn();
 
         //we create or get the partyTo based on the certificate common name
@@ -359,36 +472,27 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         //we add the partyTo in the UserMessage
         addPartyToInUserMessage(userMessage, receiverParty);
 
-        //we add the certificate in the Domibus truststore, domain specific
-        Domain currentDomain = domainProvider.getCurrentDomain();
-
-        //save certificate in the truststore using synchronisation
-        boolean added = multiDomainCertificateProvider.addCertificate(currentDomain, x509Certificate, certificateCn, true);
-        if (added) {
-            LOG.info("Added public certificate with alias [{}] to the truststore for domain [{}]: [{}] ", certificateCn, currentDomain, x509Certificate);
-        }
-
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        Party configurationParty = updateConfigurationParty(partyName, partyType, partyEndpointInfo.getEndpointUrl());
-
-        //party is added in the responder parties only if it doesn't exist; synchronized
-        updateToPartyInPmodeResponderParties(processCandidates, configurationParty);
+        synchronizedCall(() -> addReceiverParty(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String receiverURL = endpointInfo.getAddress();
-
+        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
         final List<String> partyProcessNames = getProcessNames(processCandidates);
 
+        //we add the certificate in the Domibus truststore, domain specific
+        //save certificate in the truststore using synchronisation
+        addCertificatesReceivedFromSmp(userMessage, signatureX509Certificate, certificateCn, endpointInfo.getCertificates());
 
         if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
             //we call the PMode event listeners
             pModeEventListeners.stream().forEach(pModeEventListener -> {
                 try {
                     LOG.debug("Notifying listener [{}] for event afterDynamicDiscoveryLookup", pModeEventListener.getName());
-                    pModeEventListener.afterDynamicDiscoveryLookup(finalRecipientValue, receiverURL, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+                    pModeEventListener.afterDynamicDiscoveryLookup(finalRecipientValue, receiverURL, partyName, partyType, partyProcessNames, certificateCn, signatureX509Certificate);
                 } catch (Exception e) {
                     LOG.error("Error in PMode event listener [{}]: afterDynamicDiscoveryLookup", pModeEventListener.getName(), e);
                 }
@@ -396,10 +500,163 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
+    private void addReceiverParty(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId receiverParty) throws EbMS3Exception {
+        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
+
+        final String partyName = receiverParty.getValue();
+        final String partyType = receiverParty.getType();
+
+        Party party = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl(), partyEndpointInfo.getSecurityProfile());
+
+        //party is added in the responder parties only if it doesn't exist; synchronized
+        updateToPartyInPmodeResponderParties(processCandidates, party);
+
+        //we persist the newly added party so that it can be retrieved on any node
+        persistAndSignal(party);
+    }
+
+    /**
+     * @param userMessage          User message
+     * @param signatureCertificate Signature certificate
+     * @param certificateCn        Common name of the signature certificate
+     * @param allCertificates      In case of security profiles, it will contain the signature and encryption certificate
+     * @throws EbMS3Exception
+     */
+    private void addCertificatesReceivedFromSmp(UserMessage userMessage,
+                                                X509Certificate signatureCertificate,
+                                                String certificateCn,
+                                                Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
+        //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
+        final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-14841 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
+        LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
+        LOG.debug("Found leg [{}] for message exchange configuration [{}]", legConfiguration.getName(), exchangeConfig);
+
+
+        SecurityProfileConfiguration securityProfileConfiguration;
+        try {
+            securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
+            Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+        } catch (final SecurityProfileException | NullPointerException e) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("No security configuration found")
+                    .mshRole(MSHRole.SENDING)
+                    .cause(e)
+                    .build();
+        }
+
+        if (securityProfileConfiguration.isLegacyConfiguration()) {
+            String alias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.SIGN);
+            addCertificate(alias, signatureCertificate);
+        } else {
+            String signatureAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.SIGN);
+            addCertificate(signatureAlias, signatureCertificate);
+
+            if (securityProfileConfiguration.isEncryptionEnabled()) {
+                String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(certificateCn, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
+                final X509Certificate encryptionCertificate = getEncryptionCertificate(allCertificates);
+                if (encryptionCertificate == null) {
+                    throw EbMS3ExceptionBuilder.getInstance()
+                            .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                            .message("Could not find the encryption certificate")
+                            .mshRole(MSHRole.SENDING)
+                            .build();
+                }
+                addCertificate(encryptionAlias, encryptionCertificate);
+            }
+        }
+    }
+
+    /**
+     * Method adds certificate to the store. Currently, it is not possible to move this method to CertificateService since
+     * MultiDomainCryptoService contains a bean of type CertificateService which would cause a circular dependency
+     *
+     * @param certificate - the certificate which is added to the store
+     */
+    private void addCertificate(String alias, final X509Certificate certificate) {
+        //we log with info level since this is a critical operation; we exclude the certificate being logged to avoid log pollution
+        LOG.info("Adding public certificate with alias [{}] to the truststore", alias);
+        LOG.debug("Adding public certificate [{}] with alias [{}] to the truststore", certificate, alias);
+
+        Domain currentDomain = domainProvider.getCurrentDomain();
+        boolean added = multiDomainCertificateProvider.addCertificate(currentDomain, certificate, alias, true);
+        if (added) {
+            LOG.info("Added public certificate [{}] with alias [{}] to the truststore for domain [{}]", certificate, alias, currentDomain);
+        }
+    }
+
     protected PartyEndpointInfo getPartyEndpointInfo(EndpointInfo endpointInfo, String messageId) throws EbMS3Exception {
-        final X509Certificate x509Certificate = endpointInfo.getCertificate();
-        final String certificateCn = getCommonNameFromCertificate(messageId, x509Certificate);
-        return new PartyEndpointInfo(certificateCn, x509Certificate, endpointInfo.getAddress());
+        final X509Certificate signatureCertificate = getSignatureCertificate(endpointInfo.getCertificates());
+        if (signatureCertificate == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Invalid endpoint metadata received from the dynamic discovery process.")
+                    .refToMessageId(messageId)
+                    .build();
+        }
+        //according to the SMP specification, we need to get the common name from the signature certificate
+        final String certificateCn = getCommonNameFromCertificate(messageId, signatureCertificate);
+
+        final String transportProfile = endpointInfo.getTransportProfile();
+        final SecurityProfile securityProfileBasedOnTransportProfile = securityProfileProvider.getSecurityProfileBasedOnTransportProfile(transportProfile);
+        if (securityProfileBasedOnTransportProfile == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Could not determine the security profile based on transport profile [" + transportProfile + "]")
+                    .refToMessageId(messageId)
+                    .build();
+        }
+
+        return new PartyEndpointInfo(certificateCn, signatureCertificate, endpointInfo.getAddress(), securityProfileBasedOnTransportProfile.getCode());
+    }
+
+    protected X509Certificate getSignatureCertificate(Map<String, X509Certificate> certificates) {
+        if (MapUtils.isEmpty(certificates)) {
+            LOG.debug("No certificates found in the list of SMP certificates");
+            return null;
+        }
+        if (certificates.size() == 1) {
+            LOG.debug("Found only one certificate in the list of SMP certificates. Getting the certificate for signature");
+            return certificates.values().iterator().next();
+        }
+
+        final String certificateTypeSignature = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_SIGNATURE);
+        final X509Certificate signatureX509Certificate = certificates.get(certificateTypeSignature);
+        if (signatureX509Certificate == null) {
+            LOG.error("No certificate found in the list of SMP certificates for type [{}]", certificateTypeSignature);
+        }
+        return signatureX509Certificate;
+    }
+
+    protected X509Certificate getEncryptionCertificate(Map<String, X509Certificate> certificates) {
+        if (MapUtils.isEmpty(certificates)) {
+            LOG.debug("No certificates found in the list of SMP certificates");
+            return null;
+        }
+        if (certificates.size() == 1) {
+            LOG.debug("Found only one certificate in the list of SMP certificates. Getting the certificate for encryption");
+            return certificates.values().iterator().next();
+        }
+
+        final String certificateTypeEncryption = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_ENCRYPTION);
+        final X509Certificate encryptionX509Certificate = certificates.get(certificateTypeEncryption);
+        if (encryptionX509Certificate != null) {
+            LOG.debug("Found encryption certificate [{}] for type [{}]", encryptionX509Certificate, certificateTypeEncryption);
+            return encryptionX509Certificate;
+        } else {
+            LOG.debug("No certificate found in the list of SMP certificates for type [{}]", certificateTypeEncryption);
+        }
+
+        final String certificateTypeExchange = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_EXCHANGE);
+        final X509Certificate exchangeX509Certificate = certificates.get(certificateTypeExchange);
+        if (exchangeX509Certificate != null) {
+            LOG.debug("Found exchange certificate [{}] for type [{}]", exchangeX509Certificate, certificateTypeExchange);
+            return exchangeX509Certificate;
+        } else {
+            LOG.debug("No certificate found in the list of SMP certificates for type [{}]", certificateTypeExchange);
+        }
+
+        return null;
     }
 
 
@@ -430,84 +687,232 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     /**
-     * Update party in the Pmode with the latest discovered values
+     * Update party in the in-memory Pmode with the latest discovered values
      */
-    protected synchronized Party updateConfigurationParty(String name, String partyType, String endpoint) {
-        LOG.info("Update the configuration party with [{}] [{}] [{}]", name, partyType, endpoint);
+    protected synchronized Party createOrUpdateParty(String name, String partyType, String endpoint, String securityProfile) {
+        LOG.info("Update the configuration party with [{}] [{}] [{}] [{}]", name, partyType, endpoint, securityProfile);
         // get the party type from Pmode; add it if party type doesn't exist
         PartyIdType partyIdType = getOrAddPartyIdTypeInPmode(partyType);
 
         // search if the party exists in the pMode
-        Party configurationParty = null;
-        for (final Party party : getConfiguration().getBusinessProcesses().getParties()) {
-            if (StringUtils.equalsIgnoreCase(party.getName(), name)) {
-                LOG.debug("Party exists in the pmode: " + party.getName());
-                configurationParty = party;
-                break;
-            }
-        }
+        Party party = doGetConfiguration().getBusinessProcesses().getParties()
+                .stream().filter(p -> StringUtils.equalsIgnoreCase(p.getName(), name))
+                .findFirst().orElse(null);
 
-        // remove party if exists to add it with latest values for address and type
-        if (configurationParty != null) {
-            LOG.debug("Remove party to add with new values " + configurationParty.getName());
-            getConfiguration().getBusinessProcesses().removeParty(configurationParty);
-        }
         // set the new endpoint if exists, otherwise copy the old one if exists
         String newEndpoint = endpoint;
         if (newEndpoint == null) {
             newEndpoint = MSH_ENDPOINT;
-            if (configurationParty != null && configurationParty.getEndpoint() != null) {
-                newEndpoint = configurationParty.getEndpoint();
-                LOG.debug("Setting the party endpoint from the Pmode [{}]", newEndpoint);
+            if (party != null && party.getEndpoint() != null) {
+                newEndpoint = party.getEndpoint();
+                LOG.debug("Setting the existing party endpoint from the Pmode [{}]", newEndpoint);
             }
         }
-
-        //add the party in the Pmode
-
         LOG.debug("New endpoint is [{}]", newEndpoint);
-        Party newConfigurationParty = buildNewConfigurationParty(name, partyIdType, newEndpoint);
-        LOG.debug("Add new configuration party in Pmode [{}]", newConfigurationParty.getName());
-        getConfiguration().getBusinessProcesses().addParty(newConfigurationParty);
 
-        return newConfigurationParty;
+        if (party != null) {
+            LOG.debug("Party [{}] exists in the in-memory Pmode", party.getName());
+
+            final Identifier partyIdentifier = new Identifier();
+            partyIdentifier.setPartyId(name);
+            partyIdentifier.setPartyIdType(partyIdType);
+
+            party.setIdentifiers(Arrays.asList(partyIdentifier));
+            party.setEndpoint(newEndpoint);
+            party.setSecurityProfile(securityProfile);
+            party.setDynamic(true);
+            party.setModificationTime(new Date());
+
+            LOG.debug("Updated existing configuration party in the in-memory Pmode [{}]", party);
+
+            return party;
+        } else {
+            //add the party in the pMode
+            Party newParty = buildNewDynamicParty(name, partyIdType, newEndpoint, securityProfile);
+            LOG.debug("Add new configuration party in the in-memory Pmode [{}]", newParty);
+            doGetConfiguration().getBusinessProcesses().addParty(newParty);
+            return newParty;
+        }
     }
 
-    protected Party buildNewConfigurationParty(String name, PartyIdType configurationType, String endpoint) {
+    @Override
+    protected List<DynamicParty> onBeforePModeUpdate() {
+        List<DynamicParty> dynamicParties = dynamicPartyDao.findDynamicParties();
+        if (CollectionUtils.isEmpty(dynamicParties)) {
+            LOG.debug("No dynamic parties found in the database before updating pmode");
+            return dynamicParties;
+        }
+
+        Configuration configuration = doGetConfiguration(); // existing in-memory configuration
+        dynamicParties.forEach(dynamicParty -> enrichDynamicParty(dynamicParty, configuration));
+
+        LOG.debug("Found [{}] dynamic parties in the database before updating pmode", dynamicParties.size());
+        return dynamicParties;
+    }
+
+    @Override
+    protected synchronized void onAfterPModeUpdate(final List<DynamicParty> dynamicParties) {
+        //take all dynamic parties re-add them to the db (including party identifiers and links to processes)
+        if (CollectionUtils.isEmpty(dynamicParties)) {
+            LOG.debug("No dynamic parties retrieved from the database before updating pmode");
+            return;
+        }
+
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+
+        LOG.debug("[{}] dynamic parties to be re-added after updating the pmode", dynamicParties.size());
+
+        // add the dynamic parties to the in-memory pmode:
+        List<Party> addedParties = dynamicParties.stream()
+                .map(dynamicParty -> addDynamicParty(dynamicParty))
+                .collect(Collectors.toList());
+
+        final Configuration conf = doGetConfiguration(); // from memory
+        try {
+            // add the dynamic parties to the db:
+            addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
+        } catch (PersistenceException | DataIntegrityViolationException e) {
+            LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
+        }
+    }
+
+
+    @Override
+    public void addAlreadyPersistedParty(String partyName) {
+        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty(partyName);
+        if (dynamicParty == null) {
+            LOG.warn("Dynamic party [{}] is no longer present in the database", partyName);
+            return;
+        }
+
+        Configuration configuration = doGetConfiguration(); // existing in-memory configuration
+        enrichDynamicParty(dynamicParty, configuration);
+
+        addDynamicParty(dynamicParty);
+    }
+
+    /**
+     * Add dynamic party to the in-memory pmode
+     */
+    private Party addDynamicParty(DynamicParty dynamicParty) {
+        Configuration configuration = doGetConfiguration(); // existing in-memory configuration
+
+        final List<DynamicIdentifier> identifiers = dynamicParty.getIdentifiers();
+        final DynamicIdentifier firstIdentifier = identifiers.get(0);
+        if (CollectionUtils.size(identifiers) > 1) {
+            LOG.warn("Multiple identifiers found for dynamic party [{}]. Only the first one will be used: [{}]", dynamicParty.getName(), firstIdentifier);
+        }
+
+        Party configurationParty = createOrUpdateParty(dynamicParty.getName(), firstIdentifier.getPartyIdTypeValue(), dynamicParty.getEndpoint(), dynamicParty.getSecurityProfile());
+
+        // update the initiator and responder parties in the in-memory processes
+        dynamicParty.getProcessNamesWherePartyIsInitiator().forEach(processName -> {
+            Optional<Process> destProc = getProcessByName(configuration.getBusinessProcesses(), processName);
+            destProc.ifPresent(process -> {
+                if (partyIsInitiator(configurationParty, process)) {
+                    LOG.debug("Party [{}] is already an initiator for process [{}]: no action", configurationParty, process);
+                } else {
+                    process.getInitiatorParties().add(configurationParty);
+                }
+            });
+        });
+        dynamicParty.getProcessNamesWherePartyIsResponder().forEach(processName -> {
+            Optional<Process> destProc = getProcessByName(configuration.getBusinessProcesses(), processName);
+            destProc.ifPresent(process -> {
+                if (partyIsResponder(configurationParty, process)) {
+                    LOG.debug("Party [{}] is already a responder for process [{}]: no action", configurationParty, process);
+                } else {
+                    process.getResponderParties().add(configurationParty);
+                }
+            });
+        });
+
+        return configurationParty;
+    }
+
+    private void enrichDynamicParty(DynamicParty dynamicParty, Configuration configuration) {
+        // enrich dynamic parties with names of linked processes:
+        List<String> initiatorProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> process.getInitiatorParties().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(dynamicParty.getName())) || dynamicParty.isInitiatorForProcess(process))
+                .map(Process::getName)
+                .collect(Collectors.toList());
+        dynamicParty.setProcessNamesWherePartyIsInitiator(initiatorProcessNames);
+
+        List<String> responderProcessNames = configuration.getBusinessProcesses().getProcesses().stream()
+                .filter(process -> process.getResponderParties().stream()
+                        .anyMatch(p -> p.getName().equalsIgnoreCase(dynamicParty.getName())) || dynamicParty.isResponderForProcess(process))
+                .map(Process::getName)
+                .collect(Collectors.toList());
+        dynamicParty.setProcessNamesWherePartyIsResponder(responderProcessNames);
+
+        // enrich identifiers with the value of the partyIdType:
+        dynamicParty.getIdentifiers().forEach(identifier -> {
+            String partyIdTypeValue = configuration.getBusinessProcesses().getPartyIdTypes().stream()
+                    .filter(partyIdType -> partyIdType.getEntityId() == identifier.getPartyIdType())
+                    .findFirst().get().getValue();
+            identifier.setPartyIdTypeValue(partyIdTypeValue);
+        });
+    }
+
+    private Optional<Process> getProcessByName(BusinessProcesses processes, String processName) {
+        return processes.getProcesses().stream()
+                .filter(process -> StringUtils.equalsIgnoreCase(process.getName(), processName))
+                .findAny();
+    }
+
+    private boolean partyIsInitiator(Party newParty, Process process) {
+        return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
+    }
+
+    private boolean partyIsResponder(Party newParty, Process process) {
+        return process.getInitiatorParties().stream().anyMatch(p -> p.getName().equals(newParty.getName()));
+    }
+
+    protected Party buildNewDynamicParty(String name, PartyIdType configurationType, String endpoint, String securityProfile) {
         Party newConfigurationParty = new Party();
         final Identifier partyIdentifier = new Identifier();
         partyIdentifier.setPartyId(name);
         partyIdentifier.setPartyIdType(configurationType);
 
-        newConfigurationParty.setName(partyIdentifier.getPartyId());
+        newConfigurationParty.setName(name);
         newConfigurationParty.getIdentifiers().add(partyIdentifier);
         newConfigurationParty.setEndpoint(endpoint);
+        newConfigurationParty.setSecurityProfile(securityProfile);
+
+        newConfigurationParty.setDynamic(true);
+        newConfigurationParty.setCreationTime(new Date());
+
         return newConfigurationParty;
     }
 
     protected PartyIdType getOrAddPartyIdTypeInPmode(String partyType) {
-        Set<PartyIdType> partyIdTypes = getConfiguration().getBusinessProcesses().getPartyIdTypes();
+        BusinessProcesses businessProcesses = doGetConfiguration().getBusinessProcesses();
+        Set<PartyIdType> partyIdTypes = businessProcesses.getPartyIdTypes();
         if (partyIdTypes == null) {
             LOG.info("Empty partyIdTypes set");
             partyIdTypes = new HashSet<>();
         }
 
-        PartyIdType configurationType = null;
+        PartyIdType partyIdType = null;
         for (final PartyIdType t : partyIdTypes) {
             if (StringUtils.equalsIgnoreCase(t.getValue(), partyType)) {
                 LOG.debug("PartyIdType exists in the pmode [{}]", partyType);
-                configurationType = t;
+                partyIdType = t;
             }
         }
         // add to partyIdType list
-        if (configurationType == null) {
+        if (partyIdType == null) {
             LOG.debug("Add new PartyIdType [{}]", partyType);
-            configurationType = new PartyIdType();
-            configurationType.setName(partyType);
-            configurationType.setValue(partyType);
-            partyIdTypes.add(configurationType);
-            this.getConfiguration().getBusinessProcesses().setPartyIdTypes(partyIdTypes);
+            partyIdType = new PartyIdType();
+            partyIdType.setName(partyType);
+            partyIdType.setValue(partyType);
+            partyIdTypes.add(partyIdType);
+            businessProcesses.setPartyIdTypes(partyIdTypes);
+
+            this.dynamicPartyDao.persistDynamicPartyIdType(businessProcesses, partyIdType);
         }
-        return configurationType;
+        return partyIdType;
     }
 
     //party is added in the responder parties only if it doesn't exist
@@ -633,7 +1038,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 userMessage.getService().getType());
 
         // The SMP entries missing this info are not for the use of Domibus
-        if (endpoint.getAddress() == null || endpoint.getCertificate() == null) {
+        if (StringUtils.isEmpty(endpoint.getAddress()) || MapUtils.isEmpty(endpoint.getCertificates())) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Invalid endpoint metadata received from the dynamic discovery process.")
@@ -674,9 +1079,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      */
     protected boolean matchDynamicProcess(final Process process, MSHRole mshRole) {
         if (MSHRole.RECEIVING.equals(mshRole)) {
-            return process.isDynamicInitiator() || process.getInitiatorParties().contains(this.getConfiguration().getParty());
+            return process.isDynamicInitiator() || process.getInitiatorParties().contains(this.doGetConfiguration().getParty());
         } else { // MSHRole.SENDING
-            return process.isDynamicResponder() || process.getResponderParties().contains(this.getConfiguration().getParty());
+            return process.isDynamicResponder() || process.getResponderParties().contains(this.doGetConfiguration().getParty());
         }
     }
+
+
 }

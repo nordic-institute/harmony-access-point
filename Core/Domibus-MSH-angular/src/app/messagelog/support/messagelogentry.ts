@@ -3,6 +3,7 @@ export class MessageLogEntry {
               public mshRole: string,
               public conversationId: string,
               public messageType: string,
+              public processingType: string,
               public messageStatus: string,
               public notificationStatus: string,
               public fromPartyId: string,

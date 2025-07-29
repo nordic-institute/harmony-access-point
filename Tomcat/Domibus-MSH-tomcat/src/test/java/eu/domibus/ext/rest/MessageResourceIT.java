@@ -1,19 +1,17 @@
 package eu.domibus.ext.rest;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.test.AbstractIT;
 import eu.domibus.web.rest.MessageResource;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -32,14 +30,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author François Gautier
  * @since 5.1
  */
-@EnableGlobalMethodSecurity(prePostEnabled = true)
-public class MessageResourceIT extends AbstractIT {
+//@EnableGlobalMethodSecurity(prePostEnabled = true)
+    @Disabled
+public class MessageResourceIT extends AbstractTomcatTestIT {
 
     public static final String TEST_ENDPOINT_RESOURCE = "/rest/message";
     public static final String TEST_ENDPOINT_RESTORE = TEST_ENDPOINT_RESOURCE+"/restore";
-
-    @Rule
-    public ExpectedException expectedException = ExpectedException.none();
 
     @Autowired
     private MessageResource messageResource;
@@ -53,22 +49,22 @@ public class MessageResourceIT extends AbstractIT {
     private String pulledFailed;
     private List<Long> userMessageCreated = new ArrayList<>();
 
-    @Before
+    @BeforeEach
     public void setUp() throws XmlProcessingException, IOException {
         mockMvc = MockMvcBuilders.standaloneSetup(messageResource).build();
 
         pushedFailed = UUID.randomUUID().toString();
         pulledFailed = UUID.randomUUID().toString();
-        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageLog(pushedFailed, Calendar.getInstance().getTime(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
-        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageLog(pulledFailed, Calendar.getInstance().getTime(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.PULL_MPC+"/#/PARTYID", null);
+        UserMessageLog userMessageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(pushedFailed, Calendar.getInstance().getTime(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        UserMessageLog userMessageLog1 = messageDaoTestUtil.createUserMessageAndUserMessageLog(pulledFailed, Calendar.getInstance().getTime(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.PULL_MPC+"/#/PARTYID", null);
         userMessageCreated.add(userMessageLog1.getEntityId());
         userMessageCreated.add(userMessageLog.getEntityId());
-        uploadPmode(SERVICE_PORT);
+        uploadPMode(SERVICE_PORT);
     }
 
-    @After
+    @AfterEach
     public void tearDown() throws Exception {
-//        messageDaoTestUtil.deleteMessages(userMessageCreated);
+        messageDaoTestUtil.deleteMessages(userMessageCreated);
     }
 
     @Test

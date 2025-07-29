@@ -17,12 +17,12 @@ import eu.domibus.jms.spi.InternalJMSManager;
 import eu.domibus.jms.spi.InternalJmsMessage;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.jms.core.JmsTemplate;
 import org.springframework.jms.support.converter.MessageConverter;
 
@@ -30,13 +30,15 @@ import javax.jms.JMSException;
 import javax.jms.Queue;
 import java.util.*;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * @author Cosmin Baciu
  * @since 3.2
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("ResultOfMethodCallIgnored")
+@ExtendWith(JMockitExtension.class)
 public class JMSManagerImplTest {
 
     @Tested
@@ -133,7 +135,7 @@ public class JMSManagerImplTest {
 
             internalJmsManager.sendMessage(messageSPI, "myqueue");
 
-            Assert.assertEquals(message.getProperty(JmsMessage.PROPERTY_ORIGINAL_QUEUE), "myqueue");
+            Assertions.assertEquals(message.getProperty(JmsMessage.PROPERTY_ORIGINAL_QUEUE), "myqueue");
         }};
     }
 
@@ -159,12 +161,12 @@ public class JMSManagerImplTest {
 
             internalJmsManager.sendMessage(messageSPI, queue);
 
-            Assert.assertEquals(message.getProperty(JmsMessage.PROPERTY_ORIGINAL_QUEUE), "myqueue");
+            Assertions.assertEquals(message.getProperty(JmsMessage.PROPERTY_ORIGINAL_QUEUE), "myqueue");
         }};
     }
 
     @Test
-    public void testDeleteMessages() throws Exception {
+    public void testDeleteMessages()  {
         final String source = "myqueue";
         final String[] messageIds = new String[]{"1", "2"};
 
@@ -187,9 +189,9 @@ public class JMSManagerImplTest {
             internalJmsManager.deleteMessages(source, messageIds);
             String actualDomain;
             auditService.addJmsMessageDeletedAudit("1", source, actualDomain = withCapture());
-            Assert.assertEquals("domain1", actualDomain);
+            Assertions.assertEquals("domain1", actualDomain);
             auditService.addJmsMessageDeletedAudit("2", source, actualDomain = withCapture());
-            Assert.assertEquals("domain2", actualDomain);
+            Assertions.assertEquals("domain2", actualDomain);
         }};
     }
 
@@ -221,19 +223,19 @@ public class JMSManagerImplTest {
             internalJmsManager.moveMessages(source, destination, messageIds);
             String actualDomain;
             auditService.addJmsMessageMovedAudit("1", source, destination, actualDomain = withCapture());
-            Assert.assertEquals(domain1, actualDomain);
+            Assertions.assertEquals(domain1, actualDomain);
             auditService.addJmsMessageMovedAudit("2", source, destination, actualDomain = withCapture());
-            Assert.assertEquals(domain2, actualDomain);
+            Assertions.assertEquals(domain2, actualDomain);
         }};
     }
 
     @Test
-    public void test_retrieveDomainFromJMSMessage(final @Mocked JmsMessage jmsMessage) {
+    public void test_retrieveDomainFromJMSMessage(final @Injectable JmsMessage jmsMessage) {
         final String sourceQueue = "fromQueue";
         final String jmsMessageID = "jmsMessageID";
 
         new Expectations(jmsManager) {{
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = false;
 
             jmsManager.getMessage(sourceQueue, jmsMessageID);
@@ -245,8 +247,7 @@ public class JMSManagerImplTest {
 
         jmsManager.retrieveDomainFromJMSMessage(sourceQueue, jmsMessageID);
 
-        new FullVerifications(jmsManager) {{
-        }};
+        new FullVerifications(jmsManager) {};
     }
 
     @Test
@@ -255,7 +256,7 @@ public class JMSManagerImplTest {
         final String selector = "myselector";
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -263,7 +264,7 @@ public class JMSManagerImplTest {
 
         }};
 
-        Assert.assertEquals(selector, jmsManager.getDomainSelector(selector));
+        Assertions.assertEquals(selector, jmsManager.getDomainSelector(selector));
 
         new FullVerifications() {
         };
@@ -275,7 +276,7 @@ public class JMSManagerImplTest {
         final String selector = "myselector";
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -286,7 +287,7 @@ public class JMSManagerImplTest {
 
         }};
 
-        Assert.assertEquals(selector + " AND DOMAIN ='digit'", jmsManager.getDomainSelector(selector));
+        Assertions.assertEquals(selector + " AND DOMAIN ='digit'", jmsManager.getDomainSelector(selector));
 
         new FullVerifications() {
         };
@@ -295,7 +296,7 @@ public class JMSManagerImplTest {
     @Test
     public void testGetDomainSelector_MultiTenant_Admin_EmptySelector() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -306,7 +307,7 @@ public class JMSManagerImplTest {
 
         }};
 
-        Assert.assertEquals("DOMAIN ='digit1'", jmsManager.getDomainSelector(null));
+        Assertions.assertEquals("DOMAIN ='digit1'", jmsManager.getDomainSelector(null));
 
         new FullVerifications() {
         };
@@ -329,7 +330,7 @@ public class JMSManagerImplTest {
         domains.add(domain2);
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -343,7 +344,7 @@ public class JMSManagerImplTest {
 
         }};
 
-        Assert.assertTrue(jmsManager.jmsQueueInOtherDomain(jmsQueueInternalName));
+        Assertions.assertTrue(jmsManager.jmsQueueInOtherDomain(jmsQueueInternalName));
 
     }
 
@@ -364,7 +365,7 @@ public class JMSManagerImplTest {
         domains.add(domain2);
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtils.isSuperAdmin();
@@ -378,7 +379,7 @@ public class JMSManagerImplTest {
 
         }};
 
-        Assert.assertFalse(jmsManager.jmsQueueInOtherDomain(jmsQueueInternalName));
+        Assertions.assertFalse(jmsManager.jmsQueueInOtherDomain(jmsQueueInternalName));
     }
 
     @Test
@@ -386,11 +387,11 @@ public class JMSManagerImplTest {
         final String jmsQueueInternalName = "domain1.domibus.backend.jms.outQueue";
 
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
         }};
 
-        Assert.assertFalse(jmsManager.jmsQueueInOtherDomain(jmsQueueInternalName));
+        Assertions.assertFalse(jmsManager.jmsQueueInOtherDomain(jmsQueueInternalName));
     }
 
     @Test
@@ -413,10 +414,10 @@ public class JMSManagerImplTest {
         }});
         JMSDestination[] sortedValues = jmsManager.sortQueues(queues).values().toArray(new JMSDestination[0]);
 
-        Assert.assertEquals("cluster1@queueX", sortedValues[0].getName());
-        Assert.assertEquals("cluster2@queueX", sortedValues[1].getName());
-        Assert.assertEquals("cluster1@queueY", sortedValues[3].getName());
-        Assert.assertEquals("cluster2@queueY", sortedValues[4].getName());
+        Assertions.assertEquals("cluster1@queueX", sortedValues[0].getName());
+        Assertions.assertEquals("cluster2@queueX", sortedValues[1].getName());
+        Assertions.assertEquals("cluster1@queueY", sortedValues[3].getName());
+        Assertions.assertEquals("cluster2@queueY", sortedValues[4].getName());
     }
 
     @Test
@@ -435,9 +436,7 @@ public class JMSManagerImplTest {
 
         jmsManager.listPendingMessages(queueName);
 
-        new FullVerifications() {{
-
-        }};
+        new FullVerifications() {};
     }
 
     @Test
@@ -486,13 +485,11 @@ public class JMSManagerImplTest {
 
         jmsManager.removeFromPending(queueName, messageId);
 
-        new FullVerifications() {{
-
-        }};
+        new FullVerifications() {};
     }
 
     @Test
-    public void testValidateMesaageMove_BlankAndNullIds() {
+    public void testValidateMessageMove_BlankAndNullIds() {
         String source = "src";
         String destination = "dest1";
         JMSDestination jmsDestination = new JMSDestination();
@@ -502,7 +499,7 @@ public class JMSManagerImplTest {
         // When
         try {
             jmsManager.validateMessagesMove(source, jmsDestination, messageIds);
-            Assert.fail();
+            Assertions.fail();
         } catch (RequestValidationException e) {
             //do nothing
         }
@@ -512,7 +509,7 @@ public class JMSManagerImplTest {
     }
 
     @Test
-    public void testValidateMesaageMove_NoIds() {
+    public void testValidateMessageMove_NoIds() {
         String source = "src";
         String destination = "dest1";
         JMSDestination jmsDestination = new JMSDestination();
@@ -522,7 +519,7 @@ public class JMSManagerImplTest {
         // When
         try {
             jmsManager.validateMessagesMove(source, jmsDestination, messageIds);
-            Assert.fail();
+            Assertions.fail();
         } catch (RequestValidationException e) {
             //do nothing
         }
@@ -532,7 +529,7 @@ public class JMSManagerImplTest {
     }
 
     @Test
-    public void testValidateMesaageMove_SameDestAsSrc() {
+    public void testValidateMessageMove_SameDestAsSrc() {
         String source = "src";
         String destination = "src";
         String[] messageIds = {"id1"};
@@ -542,7 +539,7 @@ public class JMSManagerImplTest {
         // When
         try {
             jmsManager.validateMessagesMove(source, jmsDestination, messageIds);
-            Assert.fail();
+            Assertions.fail();
         } catch (RequestValidationException e) {
             //do nothing
         }
@@ -552,55 +549,11 @@ public class JMSManagerImplTest {
     }
 
     @Test
-    public void testActionMove_InvalidDestination(final @Mocked SortedMap<String, JMSDestination> dests,
-                                                  final @Mocked JMSDestination queue1,
-                                                  final @Mocked JMSDestination queue2) {
+    public void testActionMove_InvalidMsgId(final @Injectable JMSDestination queue1) {
         String source = "src";
-        String destination = "domibus.queue3";
         String[] messageIds = {"id1"};
-
         // Given
-        new Expectations(jmsManager) {{
-            jmsManager.getDestinations();
-            result = dests;
-
-            dests.values();
-            result = Arrays.asList(queue2, queue1);
-
-            queue1.getName();
-            result = "domibus.queue2";
-
-            queue2.getName();
-            result = "domibus.queue2";
-        }};
-
-        // When
-        try {
-            jmsManager.validateMessagesMove(source, jmsManager.getValidJmsDestination(destination), messageIds);
-            Assert.fail();
-        } catch (RequestValidationException e) {
-            //do nothing
-        }
-
-        new FullVerifications() {
-        };
-    }
-
-    @Test
-    public void testActionMove_InvalidMsgId(final @Mocked SortedMap<String, JMSDestination> dests,
-                                            final @Mocked JMSDestination queue1) {
-        String source = "src";
-        String destination = "domibus.queue1";
-        String[] messageIds = {"id1"};
-
-        // Given
-        new Expectations(jmsManager) {{
-            jmsManager.getDestinations();
-            result = dests;
-
-            dests.values();
-            result = Arrays.asList(queue1);
-
+        new Expectations() {{
             queue1.getName();
             result = "domibus.queue1";
 
@@ -608,33 +561,21 @@ public class JMSManagerImplTest {
             result = null;
         }};
 
-        // When
-        try {
-            jmsManager.validateMessagesMove(source, jmsManager.getValidJmsDestination(destination), messageIds);
-            Assert.fail();
-        } catch (RequestValidationException e) {
-            //do nothing
-        }
+        assertThrows(RequestValidationException.class, ()-> jmsManager.validateMessagesMove(source, queue1, messageIds));
 
         new FullVerifications() {
         };
     }
 
     @Test
-    public void testActionMove_DifferentThanOriginalQueue(final @Mocked SortedMap<String, JMSDestination> dests,
-                                                          final @Mocked JMSDestination queue1, @Mocked InternalJmsMessage msg,
-                                                          @Mocked Map<String, String> getCustomProperties) {
+    public void testActionMove_DifferentThanOriginalQueue(final @Injectable JMSDestination queue1, @Injectable InternalJmsMessage msg) {
         String source = "src";
-        String destination = "domibus.queue1";
         String[] messageIds = {"id1"};
-
+        Map<String, String> getCustomProperties =new HashMap<>();
+        getCustomProperties.put("originalQueue", "some other queue");
         // Given
-        new Expectations(jmsManager) {{
-            jmsManager.getDestinations();
-            result = dests;
+        new Expectations() {{
 
-            dests.values();
-            result = Arrays.asList(queue1);
 
             queue1.getName();
             result = "domibus.queue1";
@@ -647,18 +588,10 @@ public class JMSManagerImplTest {
 
             msg.getCustomProperties();
             result = getCustomProperties;
-
-            getCustomProperties.get("originalQueue");
-            result = "some other queue";
         }};
 
-        // When
-        try {
-            jmsManager.validateMessagesMove(source, jmsManager.getValidJmsDestination(destination), messageIds);
-            Assert.fail();
-        } catch (RequestValidationException e) {
-            //do nothing
-        }
+
+        assertThrows(RequestValidationException.class, () -> jmsManager.validateMessagesMove(source, queue1, messageIds));
 
         new FullVerifications() {
         };
@@ -681,7 +614,7 @@ public class JMSManagerImplTest {
             testQueue.setName(testQueueName);
 
             boolean result = jmsManager.matchQueue(testQueue, originalQueueName);
-            Assert.assertTrue("[" + testQueueName + "] should match [" + originalQueueName + "]", result);
+            Assertions.assertTrue(result, "[" + testQueueName + "] should match [" + originalQueueName + "]");
         });
 
         List<Pair<String, String>> notMatchingQueueNames = Arrays.asList(
@@ -697,7 +630,7 @@ public class JMSManagerImplTest {
             testQueue.setName(testQueueName);
 
             boolean result = jmsManager.matchQueue(testQueue, originalQueueName);
-            Assert.assertFalse("[" + testQueueName + "] should not match [" + originalQueueName + "]", result);
+            Assertions.assertFalse(result, "[" + testQueueName + "] should not match [" + originalQueueName + "]");
         });
     }
 }

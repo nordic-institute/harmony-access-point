@@ -2,21 +2,21 @@ package eu.domibus.core.ebms3.receiver.policy;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.receiver.interceptor.CheckEBMSHeaderInterceptor;
 import eu.domibus.core.ebms3.receiver.interceptor.SOAPMessageBuilderInterceptor;
-import eu.domibus.core.ebms3.receiver.leg.ClientInMessageLegConfigurationFactory;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
-import org.apache.cxf.ws.policy.PolicyConstants;
-import org.apache.cxf.ws.security.SecurityConstants;
-import org.apache.neethi.Policy;
+import org.apache.cxf.ws.security.wss4j.WSS4JInInterceptor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.FileCopyUtils;
 
@@ -25,6 +25,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+
+import java.util.Map;
 
 /**
  * @author Thomas Dussart
@@ -37,27 +39,33 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
     public static final ThreadLocal<String> RAW_MESSAGE_XML = new ThreadLocal<>();
 
     protected PModeProvider pModeProvider;
-    protected ClientInMessageLegConfigurationFactory clientInMessageLegConfigurationFactory;
+    protected WSS4JInInterceptor wss4JInInterceptor;
+    protected SoapUtil soapUtil;
+    protected SecurityProfileHelper securityProfileHelper;
 
-    public SetPolicyInClientInterceptor(PModeProvider pModeProvider, ClientInMessageLegConfigurationFactory clientInMessageLegConfigurationFactory) {
+    public SetPolicyInClientInterceptor(PModeProvider pModeProvider,
+                                        WSS4JInInterceptor wss4JInInterceptor,
+                                        SoapUtil soapUtil,
+                                        SecurityProfileHelper securityProfileHelper) {
         this.pModeProvider = pModeProvider;
-        this.clientInMessageLegConfigurationFactory = clientInMessageLegConfigurationFactory;
+        this.wss4JInInterceptor = wss4JInInterceptor;
+        this.soapUtil = soapUtil;
+        this.securityProfileHelper = securityProfileHelper;
     }
 
     @Override
     public void handleMessage(SoapMessage message) throws Fault {
-        Policy policy = (Policy) message.getExchange().get(PolicyConstants.POLICY_OVERRIDE);
-        if (policy == null) {
-            throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0010, "No valid security policy found");
+        SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getExchange().get(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+        if (securityProfileConfiguration == null) {
+            throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0010, "No valid security configuration found");
         }
-        message.put(PolicyConstants.POLICY_OVERRIDE, policy);
 
-        if (policyService.isNoSecurityPolicy(policy) == false) {
-            final String securityAlgorithm = (String) message.getExchange().get(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM);
-            if (StringUtils.isBlank(securityAlgorithm)) {
-                throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0004, "No security algorithm found");
-            }
-            message.put(SecurityConstants.ASYMMETRIC_SIGNATURE_ALGORITHM, securityAlgorithm);
+        boolean attachmentsPresent = soapUtil.attachmentExists(message);
+
+        final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsPresent);
+        LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
+        for (Map.Entry<String, Object> entry : incomingSecurityConfigurationAsMap.entrySet()) {
+            message.put(entry.getKey(), entry.getValue());
         }
 
         String pModeKeyContextProperty = (String) message.getExchange().get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
@@ -68,6 +76,7 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
 
         message.getInterceptorChain().add(new CheckEBMSHeaderInterceptor());
         message.getInterceptorChain().add(new SOAPMessageBuilderInterceptor());
+        message.getInterceptorChain().add(wss4JInInterceptor);
 
         try {
             saveRawMessageMessageContext(message);

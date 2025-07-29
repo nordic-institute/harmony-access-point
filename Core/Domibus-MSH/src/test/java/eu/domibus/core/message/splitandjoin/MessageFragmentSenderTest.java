@@ -5,7 +5,9 @@ import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeService;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.MessageSenderService;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
@@ -23,16 +25,17 @@ import eu.domibus.core.util.SoapUtil;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * @author Cosmin Baciu
  * @since 4.1
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessageFragmentSenderTest {
 
     public static final Long ENTITY_ID = 1L;
@@ -112,7 +115,13 @@ public class MessageFragmentSenderTest {
     MessageSenderService messageSenderService;
 
     @Injectable
+    DomainContextProvider domainContextProvider;
+
+    @Injectable
     SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
+
+    @Injectable
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Test
     public void validateBeforeSendingSuccessful() {
@@ -127,7 +136,7 @@ public class MessageFragmentSenderTest {
         messageFragmentSender.validateBeforeSending(userMessage);
     }
 
-    @Test(expected = SplitAndJoinException.class)
+    @Test
     public void validateBeforeSendingExpiredGroup() {
         new Expectations() {{
             userMessage.getEntityId();
@@ -139,11 +148,11 @@ public class MessageFragmentSenderTest {
             groupEntity.getExpired();
             result = true;
         }};
-
-        messageFragmentSender.validateBeforeSending(userMessage);
+        Assertions.assertThrows(SplitAndJoinException.class,
+                () -> messageFragmentSender.validateBeforeSending(userMessage));
     }
 
-    @Test(expected = SplitAndJoinException.class)
+    @Test
     public void validateBeforeSendingRejectedGroup(   ) {
         new Expectations() {{
             userMessage.getEntityId();
@@ -159,6 +168,7 @@ public class MessageFragmentSenderTest {
             result = true;
         }};
 
-        messageFragmentSender.validateBeforeSending(userMessage);
+        Assertions.assertThrows(SplitAndJoinException.class,
+                () -> messageFragmentSender.validateBeforeSending(userMessage));
     }
 }

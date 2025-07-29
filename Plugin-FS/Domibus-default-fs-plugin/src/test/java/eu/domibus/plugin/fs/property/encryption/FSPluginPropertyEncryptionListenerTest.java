@@ -1,15 +1,12 @@
 package eu.domibus.plugin.fs.property.encryption;
 
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.DomainContextExtService;
-import eu.domibus.ext.services.DomainExtService;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
-import eu.domibus.ext.services.PasswordEncryptionExtService;
+import eu.domibus.ext.services.*;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Arrays;
 
@@ -17,7 +14,7 @@ import java.util.Arrays;
  * @author Cosmin Baciu
  * @since 4.1.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class FSPluginPropertyEncryptionListenerTest {
 
     @Injectable
@@ -25,6 +22,9 @@ public class FSPluginPropertyEncryptionListenerTest {
 
     @Injectable
     protected FSPluginProperties fsPluginProperties;
+
+    @Injectable
+    protected DomibusPropertyExtService domibusPropertyExtService;
 
     @Injectable
     protected DomibusConfigurationExtService domibusConfigurationExtService;
@@ -44,7 +44,7 @@ public class FSPluginPropertyEncryptionListenerTest {
                                  @Mocked FSPluginDomainPasswordEncryptionContext globalPasswordEncryptionContext,
                                  @Mocked FSPluginDomainPasswordEncryptionContext domainPasswordEncryptionContext) {
         new Expectations(fsPluginPropertyEncryptionListener) {{
-            domibusConfigurationExtService.isMultiTenantAware();
+            domibusPropertyExtService.isMultiTenantAware();
             result = true;
 
             domainExtService.getDomains();

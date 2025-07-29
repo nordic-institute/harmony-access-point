@@ -33,7 +33,7 @@ export class DomainSelectorComponent implements OnInit {
 
   async ngOnInit() {
     try {
-      const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+      const isMultiDomain = await this.domainService.isMultiDomain();
       const isUserFromExternalAuthProvider = await this.domibusInfoService.isExtAuthProviderEnabled();
 
       if (isMultiDomain && (this.securityService.isCurrentUserSuperAdmin() || isUserFromExternalAuthProvider)) {

@@ -4,17 +4,19 @@ import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.*;
+import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.SoapElementsExtractorUtilImpl;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.hamcrest.CoreMatchers;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -32,15 +34,16 @@ import javax.xml.transform.TransformerException;
 import java.util.*;
 
 import static eu.domibus.core.util.MessageUtil.*;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Soumya Chandran
  * @since 4.2
  */
-@SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@SuppressWarnings({"ResultOfMethodCallIgnored", "UnusedAssignment"})
+@ExtendWith(JMockitExtension.class)
 public class MessageUtilTest {
 
     public static final String RESULT = "RESULT";
@@ -61,6 +64,19 @@ public class MessageUtilTest {
 
     @Injectable
     SoapUtil soapUtil;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    DomibusDomUtil domibusDomUtil;
+
+    @Injectable
+    SecurityProfileService securityProfileService;
+
+    @Injectable
+    SoapElementsExtractorUtilImpl soapElementsExtractorUtil;
+
 
     @Test
     public void getMessaging(@Injectable SOAPMessage soapMessage,
@@ -83,7 +99,7 @@ public class MessageUtilTest {
             result = expectedMessaging;
         }};
 
-        Assert.assertEquals(expectedMessaging, messageUtil.getMessaging(soapMessage));
+        Assertions.assertEquals(expectedMessaging, messageUtil.getMessaging(soapMessage));
 
         new FullVerifications() {{
             reader.close();
@@ -110,14 +126,8 @@ public class MessageUtilTest {
     }
 
     @Test
-    public void getMessagingWithDom_soapException() throws EbMS3Exception, SOAPException {
-
-        try {
-            messageUtil.getMessagingWithDom((Node) null);
-            fail();
-        } catch (MessagingNodeNotFoundException e) {
-            // nothing to check
-        }
+    public void getMessagingWithDom_soapException() {
+        assertThrows(eu.domibus.api.message.UserMessageException.class, () -> messageUtil.getMessagingWithDom((Node) null));
     }
 
     @Test
@@ -170,7 +180,7 @@ public class MessageUtilTest {
         final String USER_MESSAGE = "UserMessage";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(messagingNode, USER_MESSAGE);
+            domibusDomUtil.getFirstChild(messagingNode, USER_MESSAGE);
             result = userMessageNode;
             messageUtil.getAttribute(userMessageNode, "mpc");
             result = "mpc";
@@ -194,7 +204,7 @@ public class MessageUtilTest {
         final String USER_MESSAGE = "UserMessage";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(messagingNode, USER_MESSAGE);
+            domibusDomUtil.getFirstChild(messagingNode, USER_MESSAGE);
             result = null;
         }};
 
@@ -210,9 +220,9 @@ public class MessageUtilTest {
         partInfoNodes.add(userMessageNode);
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, PAYLOAD_INFO);
+            domibusDomUtil.getFirstChild(userMessageNode, PAYLOAD_INFO);
             result = payloadInfoNode;
-            messageUtil.getChildren(payloadInfoNode, PART_INFO);
+            domibusDomUtil.getChildren(payloadInfoNode, PART_INFO);
             result = partInfoNodes;
         }};
 
@@ -223,7 +233,7 @@ public class MessageUtilTest {
     public void createPayloadInfo_null(@Injectable Node userMessageNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, PAYLOAD_INFO);
+            domibusDomUtil.getFirstChild(userMessageNode, PAYLOAD_INFO);
             result = null;
         }};
 
@@ -240,9 +250,9 @@ public class MessageUtilTest {
         propertyNodes.add(partInfoNode);
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(partInfoNode, PART_PROPERTIES);
+            domibusDomUtil.getFirstChild(partInfoNode, PART_PROPERTIES);
             result = partPropertiesNode;
-            messageUtil.getChildren(partPropertiesNode, PROPERTY);
+            domibusDomUtil.getChildren(partPropertiesNode, PROPERTY);
             result = propertyNodes;
             messageUtil.createProperty(propertyNodes.get(0));
             result = property;
@@ -262,7 +272,7 @@ public class MessageUtilTest {
             result = "name1";
             messageUtil.getAttribute(propertyNode, TYPE);
             result = "type1";
-            messageUtil.getTextContent(propertyNode);
+            domibusDomUtil.getTextContent(propertyNode);
             result = "value1";
         }};
 
@@ -279,9 +289,9 @@ public class MessageUtilTest {
         propertyNodes.add(userMessageNode);
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, MESSAGE_PROPERTIES);
+            domibusDomUtil.getFirstChild(userMessageNode, MESSAGE_PROPERTIES);
             result = messagePropertiesNode;
-            messageUtil.getChildren(messagePropertiesNode, PROPERTY);
+            domibusDomUtil.getChildren(messagePropertiesNode, PROPERTY);
             result = propertyNodes;
             messageUtil.createProperty(propertyNodes.get(0));
             result = property;
@@ -294,7 +304,7 @@ public class MessageUtilTest {
     public void createMessageProperties_null(@Injectable Node userMessageNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, MESSAGE_PROPERTIES);
+            domibusDomUtil.getFirstChild(userMessageNode, MESSAGE_PROPERTIES);
             result = null;
         }};
 
@@ -311,13 +321,13 @@ public class MessageUtilTest {
         final String ACTION = "Action";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, COLLABORATION_INFO);
+            domibusDomUtil.getFirstChild(userMessageNode, COLLABORATION_INFO);
             result = collaborationInfoNode;
             messageUtil.createService(collaborationInfoNode);
             result = service;
-            messageUtil.getFirstChildValue(collaborationInfoNode, CONVERSATION_ID);
+            domibusDomUtil.getFirstChildValue(collaborationInfoNode, CONVERSATION_ID);
             result = "id";
-            messageUtil.getFirstChildValue(collaborationInfoNode, ACTION);
+            domibusDomUtil.getFirstChildValue(collaborationInfoNode, ACTION);
             result = "action1";
             messageUtil.createAgreementRef(collaborationInfoNode);
             result = agreement;
@@ -330,7 +340,7 @@ public class MessageUtilTest {
     public void createCollaborationInfo_null(@Injectable Node userMessageNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, COLLABORATION_INFO);
+            domibusDomUtil.getFirstChild(userMessageNode, COLLABORATION_INFO);
             result = null;
         }};
 
@@ -341,11 +351,11 @@ public class MessageUtilTest {
     public void createAgreementRef(@Injectable Node collaborationInfoNode,
                                    @Injectable Node agreementRefNode) {
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(collaborationInfoNode, "AgreementRef");
+            domibusDomUtil.getFirstChild(collaborationInfoNode, "AgreementRef");
             result = agreementRefNode;
             messageUtil.getAttribute(agreementRefNode, "type");
             result = "serviceType";
-            messageUtil.getTextContent(agreementRefNode);
+            domibusDomUtil.getTextContent(agreementRefNode);
             result = "serviceValue";
         }};
 
@@ -355,7 +365,7 @@ public class MessageUtilTest {
     @Test
     public void createAgreementRef_null(@Injectable Node collaborationInfoNode) {
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(collaborationInfoNode, "AgreementRef");
+            domibusDomUtil.getFirstChild(collaborationInfoNode, "AgreementRef");
             result = null;
         }};
 
@@ -367,11 +377,11 @@ public class MessageUtilTest {
                               @Injectable Node serviceNode,
                               @Injectable ServiceEntity service) {
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(collaborationInfoNode, "Service");
+            domibusDomUtil.getFirstChild(collaborationInfoNode, "Service");
             result = serviceNode;
             messageUtil.getAttribute(serviceNode, "type");
             result = "serviceType";
-            messageUtil.getTextContent(serviceNode);
+            domibusDomUtil.getTextContent(serviceNode);
             result = "serviceValue";
         }};
 
@@ -381,7 +391,7 @@ public class MessageUtilTest {
     @Test
     public void createService_null(@Injectable Node collaborationInfoNode) {
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(collaborationInfoNode, "Service");
+            domibusDomUtil.getFirstChild(collaborationInfoNode, "Service");
             result = null;
         }};
 
@@ -394,7 +404,7 @@ public class MessageUtilTest {
                                 @Injectable Ebms3From from,
                                 @Injectable Ebms3To to) {
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, "PartyInfo");
+            domibusDomUtil.getFirstChild(userMessageNode, "PartyInfo");
             result = partyInfoNode;
             messageUtil.createFrom(partyInfoNode);
             result = from;
@@ -408,7 +418,7 @@ public class MessageUtilTest {
     @Test
     public void createPartyInfo_null(@Injectable Node userMessageNode) {
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(userMessageNode, "PartyInfo");
+            domibusDomUtil.getFirstChild(userMessageNode, "PartyInfo");
             result = null;
         }};
 
@@ -425,9 +435,9 @@ public class MessageUtilTest {
         partyIds.add(partyId);
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(partyInfoNode, "To");
+            domibusDomUtil.getFirstChild(partyInfoNode, "To");
             result = toNode;
-            messageUtil.getFirstChildValue(toNode, "Role");
+            domibusDomUtil.getFirstChildValue(toNode, "Role");
             result = "UserRole";
             messageUtil.createPartyIds(toNode);
             result = partyIds;
@@ -440,7 +450,7 @@ public class MessageUtilTest {
     public void createTo_null(@Injectable Node partyInfoNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(partyInfoNode, "To");
+            domibusDomUtil.getFirstChild(partyInfoNode, "To");
             result = null;
         }};
 
@@ -457,9 +467,9 @@ public class MessageUtilTest {
         partyIds.add(partyId);
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(partyInfoNode, "From");
+            domibusDomUtil.getFirstChild(partyInfoNode, "From");
             result = fromNode;
-            messageUtil.getFirstChildValue(fromNode, "Role");
+            domibusDomUtil.getFirstChildValue(fromNode, "Role");
             result = "UserRole";
             messageUtil.createPartyIds(fromNode);
             result = partyIds;
@@ -472,7 +482,7 @@ public class MessageUtilTest {
     public void createFrom_null(@Injectable Node partyInfoNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(partyInfoNode, "From");
+            domibusDomUtil.getFirstChild(partyInfoNode, "From");
             result = null;
         }};
 
@@ -487,7 +497,7 @@ public class MessageUtilTest {
         partyIdNodes.add(partyIdNode);
 
         new Expectations(messageUtil) {{
-            messageUtil.getChildren(parent, "PartyId");
+            domibusDomUtil.getChildren(parent, "PartyId");
             result = partyIdNodes;
             messageUtil.createPartyId(partyIdNode);
             result = partyId;
@@ -503,7 +513,7 @@ public class MessageUtilTest {
         new Expectations(messageUtil) {{
             messageUtil.getAttribute(partyIdNode, "type");
             result = "partyType";
-            messageUtil.getTextContent(partyIdNode);
+            domibusDomUtil.getTextContent(partyIdNode);
             result = "partyValue";
         }};
 
@@ -522,7 +532,7 @@ public class MessageUtilTest {
         errors.add(error);
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(messagingNode, "SignalMessage");
+            domibusDomUtil.getFirstChild(messagingNode, "SignalMessage");
             result = signalNode;
             messageUtil.createMessageInfo(signalNode);
             result = messageInfo;
@@ -541,7 +551,7 @@ public class MessageUtilTest {
     public void createSignalMessage_null(@Injectable Node messagingNode) throws SOAPException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(messagingNode, "SignalMessage");
+            domibusDomUtil.getFirstChild(messagingNode, "SignalMessage");
             result = null;
         }};
 
@@ -598,7 +608,7 @@ public class MessageUtilTest {
         errorNodeList.add(errorNode);
 
         new Expectations(messageUtil) {{
-            messageUtil.getChildren(signalNode, "Error");
+            domibusDomUtil.getChildren(signalNode, "Error");
             result = errorNodeList;
             messageUtil.createError(errorNode);
             result = error;
@@ -609,12 +619,11 @@ public class MessageUtilTest {
 
     @Test
     public void createErrors_null(@Injectable Node signalNode,
-                                  @Injectable Node errorNode,
-                                  @Injectable Error error) {
+                                  @Injectable Node errorNode) {
         final List<Node> errorNodeList = new ArrayList<>();
 
         new Expectations(messageUtil) {{
-            messageUtil.getChildren(signalNode, "Error");
+            domibusDomUtil.getChildren(signalNode, "Error");
             result = errorNodeList;
         }};
 
@@ -662,13 +671,13 @@ public class MessageUtilTest {
         final String textContent = "Error1";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(errorNode, ERROR_DETAIL);
+            domibusDomUtil.getFirstChild(errorNode, ERROR_DETAIL);
             result = errorDetailNode;
-            messageUtil.getTextContent(errorDetailNode);
+            domibusDomUtil.getTextContent(errorDetailNode);
             result = textContent;
         }};
 
-        Assert.assertEquals(textContent, messageUtil.getErrorDetail(errorNode));
+        Assertions.assertEquals(textContent, messageUtil.getErrorDetail(errorNode));
     }
 
     @Test
@@ -678,11 +687,11 @@ public class MessageUtilTest {
         final String textContent = "Error1";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(errorNode, DESCRIPTION);
+            domibusDomUtil.getFirstChild(errorNode, DESCRIPTION);
             result = description;
             messageUtil.getAttribute(errorNode, LANG);
             result = "English";
-            messageUtil.getTextContent(description);
+            domibusDomUtil.getTextContent(description);
             result = textContent;
         }};
 
@@ -693,7 +702,7 @@ public class MessageUtilTest {
     public void createDescription_null(@Injectable Node errorNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(errorNode, DESCRIPTION);
+            domibusDomUtil.getFirstChild(errorNode, DESCRIPTION);
             result = null;
         }};
 
@@ -711,13 +720,14 @@ public class MessageUtilTest {
             result = attributes;
             attributes.getNamedItem(attributeName);
             result = uri;
-            messageUtil.getTextContent(uri);
+            domibusDomUtil.getTextContent(uri);
             result = RESULT;
         }};
 
         assertThat(messageUtil.getAttribute(referenceNode, attributeName), is(RESULT));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -731,7 +741,8 @@ public class MessageUtilTest {
 
         assertNull(messageUtil.getAttribute(referenceNode, attributeName));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -748,7 +759,8 @@ public class MessageUtilTest {
 
         messageUtil.getAttribute(referenceNode, attributeName);
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -758,7 +770,7 @@ public class MessageUtilTest {
         String userMessageFromReceipt = "userMessageFromReceipt";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(signalNode, RECEIPT);
+            domibusDomUtil.getFirstChild(signalNode, RECEIPT);
             result = receiptNode;
             messageUtil.getNonRepudiationInformationFromReceipt(receiptNode);
             result = nonRepudiationInformation;
@@ -773,7 +785,7 @@ public class MessageUtilTest {
     public void createReceipt_null(@Injectable Node signalNode) throws SOAPException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(signalNode, RECEIPT);
+            domibusDomUtil.getFirstChild(signalNode, RECEIPT);
             result = null;
         }};
 
@@ -785,7 +797,7 @@ public class MessageUtilTest {
                                                            @Injectable Node receiptNode) throws TransformerException, SOAPException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
+            domibusDomUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
             result = nonRepudiationInformationNode;
             messageUtil.nodeToString(nonRepudiationInformationNode);
             result = NON_REPUDIATION_INFORMATION;
@@ -794,7 +806,8 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getNonRepudiationInformationFromReceipt(receiptNode), is(NON_REPUDIATION_INFORMATION));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -802,29 +815,31 @@ public class MessageUtilTest {
                                                              @Injectable Node receiptNode) throws SOAPException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
+            domibusDomUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
             result = null;
         }};
 
         assertNull(messageUtil.getNonRepudiationInformationFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
-    @Test(expected = SOAPException.class)
-    public void getNonRepudiationInformationFromReceipt_exception(@Injectable Node nonRepudiationInformationNode,
-                                                                  @Injectable Node receiptNode) throws TransformerException, SOAPException {
+    @Test
+    void getNonRepudiationInformationFromReceipt_exception(@Injectable Node nonRepudiationInformationNode,
+                                                           @Injectable Node receiptNode) throws TransformerException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
+            domibusDomUtil.getFirstChild(receiptNode, NON_REPUDIATION_INFORMATION);
             result = nonRepudiationInformationNode;
             messageUtil.nodeToString(nonRepudiationInformationNode);
             result = new TransformerException("Error when transform Node to String");
         }};
 
-        messageUtil.getNonRepudiationInformationFromReceipt(receiptNode);
+        Assertions.assertThrows(SOAPException.class, () -> messageUtil.getNonRepudiationInformationFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -832,7 +847,7 @@ public class MessageUtilTest {
                                              @Injectable Node receiptNode) throws TransformerException, SOAPException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(receiptNode, USER_MESSAGE);
+            domibusDomUtil.getFirstChild(receiptNode, USER_MESSAGE);
             result = userMessageNode;
             messageUtil.nodeToString(userMessageNode);
             result = USER_MESSAGE;
@@ -840,36 +855,39 @@ public class MessageUtilTest {
 
         assertThat(messageUtil.getUserMessageFromReceipt(receiptNode), is(USER_MESSAGE));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     public void getUserMessageFromReceipt_null(@Injectable Node receiptNode) throws SOAPException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(receiptNode, USER_MESSAGE);
+            domibusDomUtil.getFirstChild(receiptNode, USER_MESSAGE);
             result = null;
         }};
 
         assertNull(messageUtil.getUserMessageFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
-    @Test(expected = SOAPException.class)
-    public void getUserMessageFromReceipt(@Injectable Node userMessageNode,
-                                          @Injectable Node receiptNode) throws TransformerException, SOAPException {
+    @Test
+    void getUserMessageFromReceipt(@Injectable Node userMessageNode,
+                                   @Injectable Node receiptNode) throws TransformerException {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(receiptNode, USER_MESSAGE);
+            domibusDomUtil.getFirstChild(receiptNode, USER_MESSAGE);
             result = userMessageNode;
             messageUtil.nodeToString(userMessageNode);
             result = new TransformerException("Error when transform Node to String");
         }};
 
-        messageUtil.getUserMessageFromReceipt(receiptNode);
+        Assertions.assertThrows(SOAPException.class, () -> messageUtil.getUserMessageFromReceipt(receiptNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -878,14 +896,15 @@ public class MessageUtilTest {
         final String PULL_REQUEST = "PullRequest";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(signalNode, PULL_REQUEST);
+            domibusDomUtil.getFirstChild(signalNode, PULL_REQUEST);
             result = pullRequestNode;
             messageUtil.getAttribute(pullRequestNode, "mpc");
             result = "mpc";
         }};
 
         assertNotNull(messageUtil.createPullRequest(signalNode));
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -893,12 +912,13 @@ public class MessageUtilTest {
         final String PULL_REQUEST = "PullRequest";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(signalNode, PULL_REQUEST);
+            domibusDomUtil.getFirstChild(signalNode, PULL_REQUEST);
             result = null;
         }};
 
         assertNull(messageUtil.createPullRequest(signalNode));
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -912,53 +932,50 @@ public class MessageUtilTest {
         final String REF_TO_MESSAGE_ID = "RefToMessageId";
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(signalNode, MESSAGE_INFO);
+            domibusDomUtil.getFirstChild(signalNode, MESSAGE_INFO);
             result = messageInfoNode;
             domibusDateFormatter.fromString(anyString);
             result = new Date();
-            messageUtil.getFirstChildValue(messageInfoNode, TIMESTAMP);
+            domibusDomUtil.getFirstChildValue(messageInfoNode, TIMESTAMP);
             result = timestampString;
-            messageUtil.getFirstChildValue(messageInfoNode, MESSAGE_ID);
+            domibusDomUtil.getFirstChildValue(messageInfoNode, MESSAGE_ID);
             result = messageId;
-            messageUtil.getFirstChildValue(messageInfoNode, REF_TO_MESSAGE_ID);
+            domibusDomUtil.getFirstChildValue(messageInfoNode, REF_TO_MESSAGE_ID);
             result = refToMessageId;
         }};
 
         assertNotNull(messageUtil.createMessageInfo(signalNode));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     public void createMessageInfo_null(@Injectable Node signalNode) {
 
         new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(signalNode, MESSAGE_INFO);
+            domibusDomUtil.getFirstChild(signalNode, MESSAGE_INFO);
             result = null;
         }};
 
         assertNull(messageUtil.createMessageInfo(signalNode));
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     public void getMessageFragment(@Injectable SOAPMessage soapMessage,
                                    @Injectable XMLStreamReader reader,
-                                   @Injectable Iterator iterator,
                                    @Injectable Node messagingXml,
                                    @Injectable Unmarshaller unmarshaller,
                                    @Injectable JAXBElement<Ebms3MessageFragmentType> root) throws SOAPException, JAXBException, XMLStreamException, TransformerException {
         final QName _MessageFragment_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ns/v3.0/mf/2010/04/", "MessageFragment");
-
+        Iterator<Node> iterator = Collections.singletonList(messagingXml).iterator();
         new Expectations(messageUtil) {{
             xmlUtil.getXmlStreamReaderFromNode(messagingXml);
             result = reader;
             soapMessage.getSOAPHeader().getChildElements(_MessageFragment_QNAME);
             result = iterator;
-            iterator.hasNext();
-            result = true;
-            iterator.next();
-            result = messagingXml;
             jaxbContextMessageFragment.createUnmarshaller();
             result = unmarshaller;
             unmarshaller.unmarshal(reader);
@@ -976,26 +993,23 @@ public class MessageUtilTest {
 
     @Test
     public void getMessageFragment_null(@Injectable SOAPMessage soapMessage,
-                                        @Injectable QName qName,
-                                        @Injectable Iterator iterator) throws SOAPException {
+                                        @Injectable QName qName) throws SOAPException {
         final QName _MessageFragment_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ns/v3.0/mf/2010/04/", "MessageFragment");
-
+        Iterator<Node> iterator = Collections.emptyIterator();
         new Expectations(messageUtil) {{
             soapMessage.getSOAPHeader().getChildElements(_MessageFragment_QNAME);
             result = iterator;
-            iterator.hasNext();
-            result = false;
         }};
 
         assertNull(messageUtil.getMessageFragment(soapMessage));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
     public void getMessageFragment_exception(@Injectable SOAPMessage soapMessage,
-                                             @Injectable QName qName,
-                                             @Injectable Iterator iterator) throws SOAPException {
+                                             @Injectable QName qName) throws SOAPException {
         final QName _MessageFragment_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ns/v3.0/mf/2010/04/", "MessageFragment");
 
         new Expectations(messageUtil) {{
@@ -1010,7 +1024,8 @@ public class MessageUtilTest {
             // Nothing to check
         }
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
     @Test
@@ -1022,14 +1037,10 @@ public class MessageUtilTest {
             result = new JAXBException("Error marshalling the message", "DOM_001");
         }};
 
-        try {
-            messageUtil.getMessage(request);
-            fail();
-        } catch (MessagingException e) {
-            e.printStackTrace();
-        }
+        assertThrows(MessagingException.class, () -> messageUtil.getMessage(request));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
 
     }
 
@@ -1044,115 +1055,10 @@ public class MessageUtilTest {
 
         assertNotNull(messageUtil.getMessage(request));
 
-        new FullVerifications() {};
+        new FullVerifications() {
+        };
     }
 
-    @Test
-    public void getFirstChildValue(@Injectable Node parent,
-                                   @Injectable Node firstChild) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(parent, childName);
-            result = firstChild;
-            messageUtil.getTextContent(firstChild);
-            result = RESULT;
-        }};
-
-        assertThat(messageUtil.getFirstChildValue(parent, childName), is(RESULT));
-
-        new FullVerifications() {};
-    }
-
-    @Test
-    public void getFirstChildValue_null(@Injectable Node parent) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            messageUtil.getFirstChild(parent, childName);
-            result = null;
-            parent.getNodeName();
-            result = "nodeName";
-        }};
-
-        assertNull(messageUtil.getFirstChildValue(parent, childName));
-
-        new FullVerifications() {};
-    }
-
-    @Test
-    public void getFirstChild_ok(@Injectable Node parent,
-                                 @Injectable Node firstChild) {
-        String childName = "child1";
-
-        ArrayList<Node> nodes = new ArrayList<>();
-        nodes.add(firstChild);
-
-        new Expectations(messageUtil) {{
-            messageUtil.getChildren(parent, childName);
-            result = nodes;
-        }};
-
-        assertThat(messageUtil.getFirstChild(parent, childName), is(firstChild));
-
-        new FullVerifications() {};
-    }
-
-    @Test
-    public void getFirstChild_null(@Injectable Node parent) {
-        String childName = "child1";
-
-        ArrayList<Node> nodes = new ArrayList<>();
-
-        new Expectations(messageUtil) {{
-            messageUtil.getChildren(parent, childName);
-            result = nodes;
-        }};
-
-        assertNull(messageUtil.getFirstChild(parent, childName));
-
-        new FullVerifications() {};
-    }
-
-    @Test
-    public void getChildren_ok(@Injectable Node parent,
-                               @Injectable Node child,
-                               @Injectable NodeList nodeList) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            parent.getChildNodes();
-            result = nodeList;
-            nodeList.getLength();
-            result = 1;
-            nodeList.item(0);
-            result = child;
-            child.getLocalName();
-            result = childName;
-        }};
-
-        assertThat(messageUtil.getChildren(parent, childName), CoreMatchers.hasItem(child));
-
-        new FullVerifications() {};
-    }
-
-    @Test
-    public void getChildren_empty(@Injectable Node parent,
-                                  @Injectable Node child,
-                                  @Injectable NodeList nodeList) {
-        String childName = "child1";
-
-        new Expectations(messageUtil) {{
-            parent.getChildNodes();
-            result = nodeList;
-            nodeList.getLength();
-            result = 0;
-        }};
-
-        assertTrue(messageUtil.getChildren(parent, childName).isEmpty());
-
-        new FullVerifications() {};
-    }
 
     @Test
     public void nodeToString() throws TransformerException {

@@ -1,8 +1,7 @@
-import {Component, Inject, ViewChild} from '@angular/core';
-import { MatDialogRef } from '@angular/material/dialog';
+import {Component, Inject, OnInit, ViewChild} from '@angular/core';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {TrustStoreService} from '../support/trustore.service';
-import {AbstractControl, UntypedFormBuilder, UntypedFormControl, UntypedFormGroup, NgControl, NgForm, Validators} from '@angular/forms';
-import {MAT_DIALOG_DATA} from '@angular/material/dialog';
+import {AbstractControl, NgControl, NgForm, UntypedFormBuilder} from '@angular/forms';
 
 @Component({
   selector: 'app-certificate-upload',
@@ -10,22 +9,37 @@ import {MAT_DIALOG_DATA} from '@angular/material/dialog';
   styleUrls: ['./certificate-upload.component.css'],
   providers: [TrustStoreService]
 })
-export class CertificateUploadComponent {
+export class CertificateUploadComponent implements OnInit {
 
-  truststoreForm: UntypedFormGroup;
+  @ViewChild('truststoreForm') truststoreForm: NgForm;
   selectedFileName: string;
   fileSelected = false;
-
   @ViewChild('fileInput') fileInput;
+  securityProfiles: string[];
+  certificatePurposes: string[];
+  // legacy = true is called "No security profile" in UI
+  legacy: boolean;
+  legacyVisible: boolean;
+  securityProfile: string;
+  certificatePurpose: string;
+  alias: string;
+  partyName: string;
 
-  constructor(public dialogRef: MatDialogRef<CertificateUploadComponent>, private fb: UntypedFormBuilder, @Inject(MAT_DIALOG_DATA) public data: any) {
-    this.truststoreForm = fb.group({
-      'alias': new UntypedFormControl('', Validators.required),
-    });
+  constructor(public dialogRef: MatDialogRef<CertificateUploadComponent>,
+              private fb: UntypedFormBuilder, @Inject(MAT_DIALOG_DATA) public data: any,
+              private trustStoreService: TrustStoreService) {
+    console.log('data=', data)
+    this.legacy = data.legacy;
+    this.legacyVisible = data.legacyVisible;
+  }
+
+  async ngOnInit() {
+    this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
+    this.certificatePurposes = await this.trustStoreService.getCertificatePurposes();
   }
 
   public isFormValid(): boolean {
-    return this.truststoreForm.valid && this.fileSelected;
+    return this.truststoreForm && this.truststoreForm.valid && this.fileSelected;
   }
 
   public async submit() {
@@ -33,11 +47,21 @@ export class CertificateUploadComponent {
       return;
     }
     const fileToUpload = this.fileInput.nativeElement.files[0];
-    const alias = this.truststoreForm.get('alias').value;
-    const result = {
-      file: fileToUpload,
-      alias: alias
-    };
+    let result;
+    if (this.legacy) {
+      result = {
+        file: fileToUpload,
+        alias: this.alias,
+      };
+    } else {
+      result = {
+        file: fileToUpload,
+        partyName: this.partyName,
+        securityProfile: this.securityProfile,
+        certificatePurpose: this.certificatePurpose
+      };
+    }
+    result.legacy = this.legacy;
     this.dialogRef.close(result);
   }
 

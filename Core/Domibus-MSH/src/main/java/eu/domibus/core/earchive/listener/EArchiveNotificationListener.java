@@ -7,14 +7,15 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.archive.client.api.ArchiveWebhookApi;
 import eu.domibus.archive.client.model.BatchNotification;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
-import eu.domibus.core.earchive.EArchiveBatchUtils;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -51,7 +52,7 @@ public class EArchiveNotificationListener implements MessageListener {
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
-    private final EArchiveBatchUtils eArchiveBatchUtils;
+    private final EArchiveBatchUtil eArchiveBatchUtil;
 
     private final ObjectProvider<ArchiveWebhookApi> archiveWebhookApiProvider;
 
@@ -60,17 +61,18 @@ public class EArchiveNotificationListener implements MessageListener {
             EArchivingDefaultService eArchiveService,
             JmsUtil jmsUtil,
             DomibusPropertyProvider domibusPropertyProvider,
-            EArchiveBatchUtils eArchiveBatchUtils,
+            EArchiveBatchUtil eArchiveBatchUtil,
             ObjectProvider<ArchiveWebhookApi> archiveWebhookApiProvider) {
         this.databaseUtil = databaseUtil;
         this.eArchiveService = eArchiveService;
         this.jmsUtil = jmsUtil;
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.eArchiveBatchUtils = eArchiveBatchUtils;
+        this.eArchiveBatchUtil = eArchiveBatchUtil;
         this.archiveWebhookApiProvider = archiveWebhookApiProvider;
     }
 
     @Override
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(Message message) {
         LOG.putMDC(DomibusLogger.MDC_USER, databaseUtil.getDatabaseUserName());
 
@@ -160,11 +162,11 @@ public class EArchiveNotificationListener implements MessageListener {
             return;
         }
         List<EArchiveBatchUserMessage> batchUserMessages = eArchiveBatch.geteArchiveBatchUserMessages();
-        Long firstUserMessageEntityId = eArchiveBatchUtils.getMessageStartDate(batchUserMessages, 0);
-        Long lastUserMessageEntityId = eArchiveBatchUtils.getMessageStartDate(batchUserMessages, eArchiveBatchUtils.getLastIndex(batchUserMessages));
+        Long firstUserMessageEntityId = eArchiveBatchUtil.getMessageStartDate(batchUserMessages, 0);
+        Long lastUserMessageEntityId = eArchiveBatchUtil.getMessageStartDate(batchUserMessages, eArchiveBatchUtil.getLastIndex(batchUserMessages));
 
-        Date messageStartDate = eArchiveBatchUtils.getBatchMessageDate(firstUserMessageEntityId);
-        Date messageEndDate = eArchiveBatchUtils.getBatchMessageDate(lastUserMessageEntityId);
+        Date messageStartDate = eArchiveBatchUtil.getBatchMessageDate(firstUserMessageEntityId);
+        Date messageEndDate = eArchiveBatchUtil.getBatchMessageDate(lastUserMessageEntityId);
         if (messageStartDate != null && messageEndDate != null) {
             batchNotification.setMessageStartDate(OffsetDateTime.ofInstant(messageStartDate.toInstant(), ZoneOffset.UTC));
             batchNotification.setMessageEndDate(OffsetDateTime.ofInstant(messageEndDate.toInstant(), ZoneOffset.UTC));

@@ -1,44 +1,46 @@
 package eu.domibus.core.message.attempt;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.test.ITTestsService;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.message.acknowledge.MessageAcknowledgementDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.util.List;
 
-import static junit.framework.TestCase.assertNotNull;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Cosmin Baciu
  * @since 3.3
  */
 @Transactional
-public class MessageAttemptDaoTestIT extends AbstractIT {
+public class MessageAttemptDaoTestIT extends AbstractTomcatTestIT {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageAcknowledgementDao.class);
 
     @Autowired
     MessageAttemptDao messageAttemptDao;
 
-    @Before
+    @Autowired
+    ITTestsService itTestsService;
+
+    @BeforeEach
     public void setup() {
         LOG.debug("Setting up");
     }
 
     @Test
     @Transactional
-    public void testSaveMessageAcknowledge() {
+    void testSaveMessageAcknowledge() {
 
         MessageAttemptEntity entity = new MessageAttemptEntity();
         UserMessage userMessage = itTestsService.getUserMessage();
@@ -65,7 +67,7 @@ public class MessageAttemptDaoTestIT extends AbstractIT {
 
     @Test
     @Transactional
-    public void testSaveMessageAcknowledge_notFound() {
+    void testSaveMessageAcknowledge_notFound() {
         final List<MessageAttemptEntity> entities = messageAttemptDao.findByMessageId("not_found", MSHRole.SENDING);
         assertEquals(0, entities.size());
     }

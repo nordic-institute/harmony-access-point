@@ -2,10 +2,13 @@ package eu.domibus.core.crypto;
 
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
+import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.converter.DomibusCoreMapper;
@@ -15,9 +18,14 @@ import eu.domibus.core.crypto.spi.model.AuthenticationError;
 import eu.domibus.core.crypto.spi.model.AuthenticationException;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
+import eu.domibus.core.message.mapper.Ebms3MessagingUserMessageDtoMapper;
+import eu.domibus.ext.domain.SecurityProfileDTO;
+import eu.domibus.ext.domain.UserMessageDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.cxf.phase.PhaseInterceptorChain;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -33,8 +41,10 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.pmode.PModeConstants.SECURITY_PROFILE_CONFIGURATION;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI;
+import static eu.domibus.messaging.MessageConstants.EMBS3_MESSAGING_OBJECT;
 
 /**
  * @author Cosmin Baciu
@@ -59,18 +69,22 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
 
     protected final DomibusCoreMapper coreMapper;
 
+    protected Ebms3MessagingUserMessageDtoMapper ebms3MessagingUserMessageDtoMapper;
+
     public DomainCryptoServiceImpl(Domain domain,
                                    List<DomainCryptoServiceSpi> domainCryptoServiceSpiList,
                                    DomibusPropertyProvider domibusPropertyProvider,
                                    CertificateService certificateService,
                                    KeystorePersistenceService keystorePersistenceService,
-                                   DomibusCoreMapper coreMapper) {
+                                   DomibusCoreMapper coreMapper,
+                                   Ebms3MessagingUserMessageDtoMapper ebms3MessagingUserMessageDtoMapper) {
         this.domain = domain;
         this.domainCryptoServiceSpiList = domainCryptoServiceSpiList;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.keystorePersistenceService = keystorePersistenceService;
         this.coreMapper = coreMapper;
+        this.ebms3MessagingUserMessageDtoMapper = ebms3MessagingUserMessageDtoMapper;
     }
 
     public void init() {
@@ -138,8 +152,27 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
             LOG.debug("Trust verification is disabled, certificates will not be validated at this stage");
             return;
         }
+        Ebms3Messaging ebms3Messaging = (Ebms3Messaging) PhaseInterceptorChain.getCurrentMessage().getExchange().get(EMBS3_MESSAGING_OBJECT);
+        UserMessageDTO userMessageDTO = ebms3MessagingUserMessageDtoMapper.convertFromEbms3MessagingToUserMessageDto(ebms3Messaging);
+
+        SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) PhaseInterceptorChain.getCurrentMessage().getExchange().get(SECURITY_PROFILE_CONFIGURATION);
+
+        SecurityProfileDTO securityProfileDTO = null;
+        if (securityProfileConfiguration != null) {
+            final SecurityProfile securityProfile = securityProfileConfiguration.getSecurityProfile();
+            securityProfileDTO = coreMapper.securityProfileApiToDTO(securityProfile);
+        }
+
         try {
+            //we need to call both methods below because we don't know which one is implemented by the custom implementation
+
+            //we call the method which existed initially
+            LOG.debug("Verifying trust");
             iamProvider.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
+
+            //we need to call this method which was added later with an extra UserMessageDTO and SecurityProfileDTO parameters
+            LOG.debug("Verifying trust using an extra parameters UserMessageDTO and SecurityProfileDTO");
+            iamProvider.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints, userMessageDTO, securityProfileDTO);
         } catch (AuthenticationException e) {
             if (e.getCause() != null) {
                 throw e;
@@ -189,7 +222,11 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public void replaceKeyStore(eu.domibus.api.pki.KeyStoreContentInfo storeInfo) {
+    public void replaceKeyStore(KeyStoreContentInfo storeInfo) {
+        if (storeInfo.isReadOnly()) {
+            LOG.warn("Will skip replacing the KeyStore because it is read-only");
+            return;
+        }
         try {
             KeyStoreContentInfoDTO keyStoreContentInfoDTO = coreMapper.keyStoreContentInfoToKeyStoreContentInfoDTO(storeInfo);
             iamProvider.replaceKeyStore(keyStoreContentInfoDTO);
@@ -210,6 +247,10 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         return iamProvider.getTrustStore();
     }
 
+    @Override
+    public Crypto getCrypto() {
+        return iamProvider.getCrypto();
+    }
 
     @Override
     public boolean isCertificateChainValid(String alias) throws DomibusCertificateException {
@@ -236,10 +277,15 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public eu.domibus.api.pki.KeyStoreContentInfo getKeyStoreContent() {
+    public KeyStoreContentInfo getKeyStoreContent() {
         KeyStore store = iamProvider.getKeyStore();
         KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getKeyStorePersistenceInfo();
         return certificateService.getStoreContent(store, persistenceInfo.getName(), persistenceInfo.getPassword());
+    }
+
+    @Override
+    public KeystorePersistenceInfo getKeyStorePersistenceInfo() {
+        return keystorePersistenceService.getKeyStorePersistenceInfo();
     }
 
     @Override
@@ -249,7 +295,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public eu.domibus.api.pki.KeyStoreContentInfo getTrustStoreContent() {
+    public KeyStoreContentInfo getTrustStoreContent() {
         KeyStore store = iamProvider.getTrustStore();
         KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getTrustStorePersistenceInfo();
         return certificateService.getStoreContent(store, persistenceInfo.getName(), persistenceInfo.getPassword());
@@ -310,13 +356,13 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     protected void getIAMProvider() {
-        String spiIdentifier = getSpiIdentifier();
-        if (DEFAULT_AUTHENTICATION_SPI.equals(spiIdentifier) && domainCryptoServiceSpiList.size() > 1) {
+        String identifier = getIamAuthenticationIdentifier();
+        if (DEFAULT_AUTHENTICATION_SPI.equals(identifier) && domainCryptoServiceSpiList.size() > 1) {
             LOG.warn("A custom authentication implementation has been provided but property:[{}}] is configured with default value:[{}]",
-                    DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER, spiIdentifier);
+                    DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER, identifier);
         }
         final List<DomainCryptoServiceSpi> providerList = domainCryptoServiceSpiList.stream().
-                filter(domainCryptoServiceSpi -> StringUtils.equals(spiIdentifier, domainCryptoServiceSpi.getIdentifier())).
+                filter(domainCryptoServiceSpi -> StringUtils.equals(identifier, domainCryptoServiceSpi.getIdentifier())).
                 collect(Collectors.toList());
 
         if (LOG.isDebugEnabled()) {
@@ -325,10 +371,10 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         }
 
         if (providerList.size() > 1) {
-            throw new IllegalStateException(String.format("More than one authentication service provider for identifier:[%s]", spiIdentifier));
+            throw new IllegalStateException(String.format("More than one authentication service provider for identifier:[%s]", identifier));
         }
         if (providerList.isEmpty()) {
-            throw new IllegalStateException(String.format("No authentication service provider found for given identifier:[%s]", spiIdentifier));
+            throw new IllegalStateException(String.format("No authentication service provider found for given identifier:[%s]", identifier));
         }
 
         iamProvider = providerList.get(0);
@@ -341,7 +387,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         return domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_EXTENSION_IAM_TRUST_ENABLED);
     }
 
-    protected String getSpiIdentifier() {
+    protected String getIamAuthenticationIdentifier() {
         return domibusPropertyProvider.getProperty(domain, DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER);
     }
 

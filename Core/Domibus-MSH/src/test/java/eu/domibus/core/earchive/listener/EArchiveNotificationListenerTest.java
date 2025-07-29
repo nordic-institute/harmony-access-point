@@ -1,25 +1,22 @@
 package eu.domibus.core.earchive.listener;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.archive.client.api.ArchiveWebhookApi;
 import eu.domibus.archive.client.model.BatchNotification;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
-import eu.domibus.core.earchive.EArchiveBatchUtils;
 import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.util.JmsUtil;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import mockit.Expectations;
-import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.context.ApplicationContext;
 
 import javax.jms.Message;
 import java.util.UUID;
@@ -28,10 +25,8 @@ import java.util.UUID;
  * @author François Gautier
  * @since 5.0
  */
-@RunWith(JMockit.class)
-public class EArchiveNotificationListenerTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveNotificationListenerTest.class);
+@ExtendWith(JMockitExtension.class)
+class EArchiveNotificationListenerTest {
 
     @Tested
     private EArchiveNotificationListener eArchiveNotificationListener;
@@ -45,7 +40,7 @@ public class EArchiveNotificationListenerTest {
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
     @Injectable
-    private EArchiveBatchUtils eArchiveBatchUtils;
+    private EArchiveBatchUtil eArchiveBatchUtil;
     @Injectable
     private ArchiveWebhookApi eArchivingClientApi;
     @Injectable
@@ -56,7 +51,7 @@ public class EArchiveNotificationListenerTest {
     private final String batchId = UUID.randomUUID().toString();
 
     @Test
-    public void onMessageExported_ok(@Injectable Message message,
+    void onMessageExported_ok(@Injectable Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable BatchNotification batchNotification) {
 
@@ -85,7 +80,7 @@ public class EArchiveNotificationListenerTest {
     }
 
     @Test
-    public void onMessageExported_ok_basicAuth(@Injectable Message message,
+    void onMessageExported_ok_basicAuth(@Injectable Message message,
                                                @Injectable EArchiveBatchEntity eArchiveBatch,
                                                @Injectable BatchNotification batchNotification,
                                                @Injectable ArchiveWebhookApi apiClient) {
@@ -114,9 +109,9 @@ public class EArchiveNotificationListenerTest {
         eArchiveNotificationListener.onMessage(message);
     }
 
-    @Test(expected = EArchiveException.class)
-    public void onMessageExported_NotificationTypeUnknown(@Injectable Message message,
-                                                          @Injectable EArchiveBatchEntity eArchiveBatch) {
+    @Test
+    void onMessageExported_NotificationTypeUnknown(@Injectable Message message,
+                                                   @Injectable EArchiveBatchEntity eArchiveBatch) {
 
         new Expectations() {{
             databaseUtil.getDatabaseUserName();
@@ -133,10 +128,7 @@ public class EArchiveNotificationListenerTest {
 
         }};
 
-        eArchiveNotificationListener.onMessage(message);
-
-        new FullVerifications() {
-        };
+        Assertions.assertThrows(EArchiveException.class, () -> eArchiveNotificationListener.onMessage(message));
 
     }
 }

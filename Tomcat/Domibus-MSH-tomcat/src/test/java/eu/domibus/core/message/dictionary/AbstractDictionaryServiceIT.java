@@ -1,10 +1,11 @@
 package eu.domibus.core.message.dictionary;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.AgreementRefEntity;
 import eu.domibus.api.model.PartProperty;
-import org.junit.Assert;
-import org.junit.Test;
+import eu.domibus.api.multitenancy.DomainService;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.concurrent.*;
 
 @Transactional
-public class AbstractDictionaryServiceIT extends AbstractIT {
+public class AbstractDictionaryServiceIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected AgreementDictionaryService agreementDictionaryService;
@@ -27,7 +28,10 @@ public class AbstractDictionaryServiceIT extends AbstractIT {
         final String value1 = "value123";
         final String type1 = "type123";
 
-        Callable<AgreementRefEntity> findOrCreateTask = () -> agreementDictionaryService.findOrCreateAgreement(value1, type1);
+        Callable<AgreementRefEntity> findOrCreateTask = () -> {
+            domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+            return agreementDictionaryService.findOrCreateAgreement(value1, type1);
+        };
 
         int nbThreads = 10;
         ExecutorService executor = Executors.newFixedThreadPool(nbThreads);
@@ -40,13 +44,13 @@ public class AbstractDictionaryServiceIT extends AbstractIT {
             List<Future<AgreementRefEntity>> results = executor.invokeAll(tasksList);
 
             AgreementRefEntity entity0 = results.get(0).get();
-            Assert.assertNotNull(entity0);
+            Assertions.assertNotNull(entity0);
 
             for (Future<AgreementRefEntity> result : results) {
-                Assert.assertTrue(result.isDone());
+                Assertions.assertTrue(result.isDone());
 
                 AgreementRefEntity entity = result.get();
-                Assert.assertEquals(entity0, entity);
+                Assertions.assertEquals(entity0, entity);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -59,7 +63,10 @@ public class AbstractDictionaryServiceIT extends AbstractIT {
         final String value1 = "value123";
         final String type1 = "type123";
 
-        Callable<PartProperty> findOrCreateTask = () -> partPropertyDictionaryService.findOrCreatePartProperty(name1, value1, type1);
+        Callable<PartProperty> findOrCreateTask = () -> {
+            domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+            return partPropertyDictionaryService.findOrCreatePartProperty(name1, value1, type1);
+        };
 
         int nbThreads = 10;
         ExecutorService executor = Executors.newFixedThreadPool(nbThreads);
@@ -73,10 +80,10 @@ public class AbstractDictionaryServiceIT extends AbstractIT {
 
             PartProperty entity0 = results.get(0).get();
             for (Future<PartProperty> result : results) {
-                Assert.assertTrue(result.isDone());
+                Assertions.assertTrue(result.isDone());
 
                 PartProperty entity = result.get();
-                Assert.assertEquals(entity0, entity);
+                Assertions.assertEquals(entity0, entity);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

@@ -1,23 +1,27 @@
 package eu.domibus.core.property.encryption;
 
-import eu.domibus.api.cache.CacheConstants;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.util.EncryptionUtil;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.util.DomibusEncryptionException;
 import eu.domibus.core.util.EncryptionUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.codec.binary.Base64;
-import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.IOUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.io.ByteArrayInputStream;
-import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+
+import static eu.domibus.api.property.encryption.PasswordEncryptionContextAbstract.ENCRYPTED_KEY;
 
 /**
  * @author Cosmin Baciu
@@ -34,16 +38,18 @@ public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
         this.encryptionUtil = encryptionUtil;
     }
 
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "encryptionKey", key = "#encryptedKeyFile.getCanonicalPath()")
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "encryptionKey", key = "#encryptedKeyLocation")
     @Override
-    public PasswordEncryptionSecret getSecret(File encryptedKeyFile) {
-        LOG.debug("Getting the secret key from file [{}]", encryptedKeyFile);
+    public PasswordEncryptionSecret getSecret(String encryptedKeyLocation) {
+        LOG.debug("Getting the secret key from file [{}]", encryptedKeyLocation);
+        String fileContent;
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        DomibusResource resource = domibusConfigurationProvider.getResource(encryptedKeyLocation, "encryptedKey");
 
-        String fileContent ;
-        try {
-            fileContent = FileUtils.readFileToString(encryptedKeyFile, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new DomibusEncryptionException(String.format("Could not read secret key from file [%s] ", encryptedKeyFile), e);
+        try (InputStream inputStream = resource.getInputStream()){
+            fileContent = IOUtils.toString(inputStream, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            throw new DomibusEncryptionException(String.format("Could not read secret key from file [%s] ", encryptedKeyLocation), e);
         }
         final byte[] decodeBase64 = Base64.decodeBase64(fileContent);
         int ivBytesLength = EncryptionUtilImpl.INIT_VECTOR_LENGTH;
@@ -63,9 +69,8 @@ public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
         return passwordEncryptionSecret;
     }
 
-
     @Override
-    public PasswordEncryptionSecret createSecret(final File encryptedKeyFile) {
+    public PasswordEncryptionSecret createSecret(final String encryptedKeyLocation) {
         final SecretKey secretKey = encryptionUtil.generateSecretKey();
         final byte[] ivBytes = encryptionUtil.generateIV();
         final byte[] secretKeyBytes = secretKey.getEncoded();
@@ -74,12 +79,13 @@ public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
         System.arraycopy(ivBytes, 0, secret, 0, IVBytesLength);
         System.arraycopy(secretKeyBytes, 0, secret, IVBytesLength, secretKeyBytes.length);
         final String encodeBase64String = Base64.encodeBase64String(secret);
-
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try (ByteArrayInputStream inputStream = new ByteArrayInputStream(encodeBase64String.getBytes())) {
-            FileUtils.copyToFile(inputStream, encryptedKeyFile);
+            domibusConfigurationProvider.storeResource(new DomibusResource(ENCRYPTED_KEY, ENCRYPTED_KEY, encryptedKeyLocation, null, inputStream, null));
         } catch (IOException e) {
-            throw new DomibusEncryptionException(String.format("Could not persist secret key into [%s]", encryptedKeyFile));
+            throw new DomibusEncryptionException(String.format("Could not persist secret key into [%s]", encryptedKeyLocation));
         }
+
         final PasswordEncryptionSecret passwordEncryptionSecret = new PasswordEncryptionSecret();
         passwordEncryptionSecret.setInitVector(ivBytes);
         passwordEncryptionSecret.setSecretKey(secretKeyBytes);

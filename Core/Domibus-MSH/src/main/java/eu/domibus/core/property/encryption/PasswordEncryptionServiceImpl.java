@@ -1,14 +1,20 @@
 package eu.domibus.core.property.encryption;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionResult;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.api.util.EncryptionUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.DomibusEncryptionException;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
@@ -23,16 +29,14 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
-import java.io.File;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static eu.domibus.core.property.PropertyChangeManager.LINE_COMMENT_PREFIX;
 import static eu.domibus.core.property.PropertyChangeManager.PROPERTY_VALUE_DELIMITER;
@@ -55,7 +59,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     protected DomainService domainService;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected PasswordEncryptionDao passwordEncryptionDao;
@@ -92,7 +96,7 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         final PasswordEncryptionContext passwordEncryptionContext = passwordEncryptionContextFactory.getObject().getPasswordEncryptionContext(null);
         encryptPasswords(passwordEncryptionContext);
 
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             final List<Domain> domains = domainService.getDomains();
             encryptPasswords(domains);
         }
@@ -141,16 +145,18 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             return;
         }
 
-        final File encryptedKeyFile = passwordEncryptionContext.getEncryptedKeyFile();
+        final String encryptedKeyLocation = passwordEncryptionContext.getEncryptedKeyLocation();
+
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
         PasswordEncryptionSecret secret;
-        if (encryptedKeyFile.exists()) {
-            secret = passwordEncryptionDao.getSecret(encryptedKeyFile);
+        if (domibusConfigurationProvider.exists(encryptedKeyLocation)) {
+            secret = passwordEncryptionDao.getSecret(encryptedKeyLocation);
         } else {
-            secret = passwordEncryptionDao.createSecret(encryptedKeyFile);
+            secret = passwordEncryptionDao.createSecret(encryptedKeyLocation);
         }
 
-        LOG.debug("Using encrypted key file [{}]", encryptedKeyFile);
+        LOG.debug("Using encrypted key file [{}]", encryptedKeyLocation);
         final SecretKey secretKey = encryptionUtil.getSecretKey(secret.getSecretKey());
         final GCMParameterSpec secretKeySpec = encryptionUtil.getSecretKeySpec(secret.getInitVector());
         final List<PasswordEncryptionResult> encryptedProperties = encryptProperties(passwordEncryptionContext, propertiesToEncrypt, secretKey, secretKeySpec);
@@ -188,13 +194,15 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
             throw new DomibusEncryptionException(String.format("Password encryption is not active for domain [%s]", domain));
         }
 
-        final File encryptedKeyFile = passwordEncryptionContext.getEncryptedKeyFile();
-        if (!encryptedKeyFile.exists()) {
-            throw new DomibusEncryptionException(String.format("Could not find encrypted key file for domain [%s]", domain));
+        final String encryptedKeyLocation = passwordEncryptionContext.getEncryptedKeyLocation();
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
+        if (!domibusConfigurationProvider.exists(encryptedKeyLocation)) {
+            throw new DomibusEncryptionException(String.format("Could not find encrypted key [%s] file for domain [%s]",encryptedKeyLocation, domain));
         }
 
-        PasswordEncryptionSecret secret = passwordEncryptionDao.getSecret(encryptedKeyFile);
-        LOG.debug("Using encrypted key file [{}]", encryptedKeyFile);
+        PasswordEncryptionSecret secret = passwordEncryptionDao.getSecret(encryptedKeyLocation);
+        LOG.debug("Using encrypted key file [{}]", encryptedKeyLocation);
 
         final SecretKey secretKey = encryptionUtil.getSecretKey(secret.getSecretKey());
         final GCMParameterSpec secretKeySpec = encryptionUtil.getSecretKeySpec(secret.getInitVector());
@@ -232,10 +240,13 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
     }
 
     protected void replacePropertiesInFile(PasswordEncryptionContext passwordEncryptionContext, List<PasswordEncryptionResult> encryptedProperties) {
-        final File configurationFile = passwordEncryptionContext.getConfigurationFile();
+        final String configurationFile = passwordEncryptionContext.getConfigurationLocation();
 
-        LOG.debug("Replacing configured properties in file [{}] with encrypted values", configurationFile);
-        final List<String> replacedLines = getReplacedLines(encryptedProperties, configurationFile);
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
+
+        LOG.debug("Replacing configured properties in resource [{}] with encrypted values", domibusResource.getLocation());
+        final List<String> replacedLines = getReplacedLines(encryptedProperties, domibusResource);
 
         if (!arePropertiesNewlyEncrypted(configurationFile, replacedLines)) {
             LOG.debug("No new properties encrypted in file [{}]", configurationFile);
@@ -244,46 +255,55 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
 
         try {
             backupService.backupFile(configurationFile);
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new DomibusEncryptionException(String.format("Could not back up [%s]", configurationFile), e);
         }
 
         LOG.info("Writing encrypted values in file [{}]", configurationFile);
 
         try {
-            Files.write(configurationFile.toPath(), replacedLines);
-        } catch (IOException e) {
+            final byte[] bytes = backupService.writeLinesAsBytes(replacedLines);
+            final DomibusResource domibusResourceWithReplacedLines = new DomibusResource(configurationFile, configurationFile, configurationFile, null,  new ByteArrayInputStream(bytes), null);
+            domibusConfigurationProvider.storeResource(domibusResourceWithReplacedLines);
+        } catch (DomibusCoreException e) {
             throw new DomibusEncryptionException(String.format("Could not write encrypted values to file [%s] ", configurationFile), e);
         }
 
     }
 
-    protected boolean arePropertiesNewlyEncrypted(File configurationFile, List<String> replacedLines) {
+    protected boolean arePropertiesNewlyEncrypted(String configurationFile, List<String> replacedLines) {
         boolean arePropertiesNewlyEncrypted;
 
-        if (configurationFile == null) {
+        if (StringUtils.isBlank(configurationFile)) {
             LOG.debug("Configuration file should not be null!");
             return false;
         }
 
         try {
-            List<String> originalLines = Files.readAllLines(configurationFile.toPath());
+            final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+            final DomibusResource domibusResource = domibusConfigurationProvider.getResource(configurationFile, configurationFile);
+            DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+            List<String> originalLines = domibusResourceUtil.getAsLines(domibusResource);
+
             arePropertiesNewlyEncrypted = !CollectionUtils.containsAll(originalLines, replacedLines);
             LOG.debug("Are properties newly encrypted?: [{}]", arePropertiesNewlyEncrypted);
-        } catch (IOException e) {
+        } catch (Exception e) {
             throw new DomibusEncryptionException("Could not read configuration file " + configurationFile, e);
         }
         return arePropertiesNewlyEncrypted;
     }
 
-    protected List<String> getReplacedLines(List<PasswordEncryptionResult> encryptedProperties, File configurationFile) {
-        try (final Stream<String> lines = Files.lines(configurationFile.toPath())) {
-            return lines
-                    .map(line -> replaceLine(encryptedProperties, line))
-                    .collect(Collectors.toList());
-        } catch (IOException e) {
-            throw new DomibusEncryptionException(String.format("Could not replace properties: could not read configuration file [%s]", configurationFile), e);
-        }
+    /**
+     * Will close domibusResource.
+     */
+    protected List<String> getReplacedLines(List<PasswordEncryptionResult> encryptedProperties, DomibusResource domibusResource) {
+        DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+
+        List<String> lines = domibusResourceUtil.getAsLines(domibusResource);
+
+        return lines.stream()
+                .map(line -> replaceLine(encryptedProperties, line))
+                .collect(Collectors.toList());
     }
 
     protected String replaceLine(List<PasswordEncryptionResult> encryptedProperties, String line) {

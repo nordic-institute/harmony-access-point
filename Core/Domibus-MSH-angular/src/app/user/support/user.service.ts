@@ -8,6 +8,7 @@ import {DomainService} from '../../security/domain.service';
 
 @Injectable()
 export class UserService {
+  private url = 'rest/internal/admin/user';
 
   constructor(private http: HttpClient,
               private alertService: AlertService,
@@ -16,20 +17,20 @@ export class UserService {
   }
 
   getUsers(): Promise<UserResponseRO[]> {
-    return this.http.get<UserResponseRO[]>('rest/user/users').toPromise();
+    return this.http.get<UserResponseRO[]>(this.url + '/users').toPromise();
   }
 
   getUserNames(): Observable<string[]> {
-    return this.http.get<UserResponseRO[]>('rest/user/users')
+    return this.http.get<UserResponseRO[]>(this.url + '/users')
       .map((users: UserResponseRO[]) => users.map(u => u.userName))
   }
 
   getUserRoles(): Observable<string[]> {
-    return this.http.get<string[]>('rest/user/userroles')
+    return this.http.get<string[]>(this.url + '/roles')
   }
 
   deleteUsers(users: Array<UserResponseRO>): void {
-    this.http.post('rest/user/delete', users).subscribe(res => {
+    this.http.post(this.url + '/delete', users).subscribe(res => {
       this.alertService.success('User(s) deleted');
     }, err => {
       this.alertService.exception('Error deleting user: ', err);
@@ -37,12 +38,12 @@ export class UserService {
   }
 
   async isDomainVisible(): Promise<boolean> {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     return isMultiDomain && this.securityService.isCurrentUserSuperAdmin();
   }
 
   async checkConfiguredCorrectlyForMultitenancy(users: UserResponseRO[]) {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     if (isMultiDomain) {
       const usersWithoutDomain = users.filter(user => !user.deleted && !user.domain);
       if (usersWithoutDomain.length > 0) {

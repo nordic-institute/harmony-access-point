@@ -2,6 +2,7 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.model.*;
 import eu.domibus.api.usermessage.UserMessageLogService;
+import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
@@ -10,6 +11,7 @@ import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.util.Date;
 import java.util.List;
+import java.util.function.Consumer;
 
 import static eu.domibus.logging.DomibusLogger.MDC_MESSAGE_ENTITY_ID;
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -60,15 +63,12 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         return userMessageLogDao.findById(entityId);
     }
 
-    private UserMessageLog createUserMessageLog(UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, Integer maxAttempts, String backendName) {
+    private UserMessageLog createUserMessageLog(UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, ProcessingType processingType, Integer maxAttempts, String backendName, Boolean asyncNotificationForLeg) {
         UserMessageLog userMessageLog = new UserMessageLog();
+        userMessageLog.setAsyncNotificationOverride(asyncNotificationForLeg);
         userMessageLog.setUserMessage(userMessage);
         final MessageStatusEntity messageStatusEntity = messageStatusDao.findOrCreate(MessageStatus.valueOf(messageStatus));
         userMessageLog.setMessageStatus(messageStatusEntity);
-
-        if (messageStatusEntity.getMessageStatus() == MessageStatus.READY_TO_PULL) {
-            userMessageLog.setProcessingType(ProcessingType.PULL);
-        }
 
         final MSHRoleEntity mshRoleEntity = mshRoleDao.findOrCreate(MSHRole.valueOf(mshRole));
         userMessageLog.setMshRole(mshRoleEntity);
@@ -78,18 +78,35 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
 
         userMessageLog.setSendAttemptsMax(maxAttempts);
         userMessageLog.setBackend(backendName);
+        userMessageLog.setProcessingType(processingType);
+
+        if (processingType == null) {
+            // we expect to already have the correct processing type set at this point;
+            // if not, we'll set it now based on the message status
+            // (we can only do this for sending messages; but for receiving messages, the status is RECEIVED for both pull and push use cases)
+            if (MSHRole.valueOf(mshRole) == MSHRole.SENDING) {
+                if (MessageStatus.READY_TO_PULL != messageStatusEntity.getMessageStatus()) {
+                    userMessageLog.setProcessingType(ProcessingType.PUSH);
+                } else {
+                    userMessageLog.setProcessingType(ProcessingType.PULL);
+                }
+                LOG.warn("Processing type set to [{}] for message with role [{}] and status [{}]", userMessageLog.getProcessingType(), mshRole, messageStatus);
+            } else {
+                LOG.warn("Processing type not set for message with role [{}] and status [{}]", mshRole, messageStatus);
+            }
+        }
 
         return userMessageLog;
     }
 
     @Transactional
-    public UserMessageLog save(UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, Integer maxAttempts, String backendName) {
+    public UserMessageLog save(LegConfiguration legConfiguration, UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, ProcessingType processingType, Integer maxAttempts, String backendName) {
         final MessageStatus status = MessageStatus.valueOf(messageStatus);
         // Builds the user message log
-        final UserMessageLog userMessageLog = createUserMessageLog(userMessage, messageStatus, notificationStatus, mshRole, maxAttempts, backendName);
+        final UserMessageLog userMessageLog = createUserMessageLog(userMessage, messageStatus, notificationStatus, mshRole, processingType, maxAttempts, backendName, legConfiguration.isAsyncNotification());
         userMessageLog.setUserMessage(userMessage);
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, status, new Timestamp(System.currentTimeMillis()));
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, status, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());
 
         userMessageLogDao.create(userMessageLog);
         LOG.putMDC(MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
@@ -100,10 +117,15 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     }
 
     public void updateUserMessageStatus(final UserMessage userMessage, final UserMessageLog messageLog, final MessageStatus newStatus) {
+        updateUserMessageStatus(userMessage, messageLog, newStatus, null);
+    }
+
+    public void updateUserMessageStatus(final UserMessage userMessage, final UserMessageLog messageLog, final MessageStatus newStatus, Boolean asyncNotification) {
         LOG.debug("Updating message status to [{}]", newStatus);
 
         if (!userMessage.isTestMessage()) {
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, newStatus, new Timestamp(System.currentTimeMillis()));
+            boolean asyncNotificationOverride = BooleanUtils.isTrue(messageLog.getAsyncNotificationOverride()) ||  BooleanUtils.isTrue(asyncNotification);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, newStatus, new Timestamp(System.currentTimeMillis()), asyncNotificationOverride);
         } else {
             eventService.enqueueMonitoringEvent(userMessage.getMessageId(), messageLog.getMshRole().getRole(), messageLog.getMessageStatus(),
                     newStatus, userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
@@ -155,26 +177,25 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     }
 
     @Override
+    @Transactional
     public MessageStatus getMessageStatus(String messageId, MSHRole mshRole) {
         return userMessageLogDao.getMessageStatus(messageId, mshRole);
     }
 
     @Override
+    @Transactional
     public MessageStatus getMessageStatusById(String messageId) {
         return userMessageLogDao.getMessageStatusById(messageId);
     }
 
     @Override
+    @Transactional
     public MessageStatus getMessageStatus(final Long messageEntityId) {
         return userMessageLogDao.getMessageStatus(messageEntityId);
     }
 
     @Override
-    public UserMessageLog findByMessageId(String messageId) {
-        return userMessageLogDao.findByMessageId(messageId);
-    }
-
-    @Override
+    @Transactional
     public UserMessageLog findByMessageId(String messageId, MSHRole mshRole) {
         return userMessageLogDao.findByMessageId(messageId, mshRole);
     }
@@ -189,11 +210,43 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         userMessageLogDao.updateExported(entityIds);
     }
 
+    public List<String> findFailedMessages(String finalRecipient, String originalUser, Long failedStartDate, Long failedEndDate) {
+        return userMessageLogDao.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
+    }
+
+    public List<String> findFailedMessages(String finalRecipient, String originalUser) {
+        return userMessageLogDao.findFailedMessages(finalRecipient, originalUser);
+    }
+
     public void update(UserMessageLog userMessageLog) {
         userMessageLogDao.update(userMessageLog);
     }
 
-    public List<String> findFailedMessages(String finalRecipient, String originalUser, Long failedStartDate, Long failedEndDate) {
-        return userMessageLogDao.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
+    public void update(List<Long> entityIds, Consumer<List<Long>> updateArchivedBatched) {
+        userMessageLogDao.update(entityIds, updateArchivedBatched);
+    }
+
+    public List<UserMessageLogDto> findMessagesToDeleteNotInFinalStatus(String originalUser, Long start, Long end) {
+        return userMessageLogDao.findMessagesToDeleteNotInFinalStatus(originalUser, start, end);
+    }
+
+    public List<UserMessageLogDto> findMessagesToDeleteInFinalStatus(String originalUser, Long start, Long end) {
+        return userMessageLogDao.findMessagesToDeleteInFinalStatus(originalUser, start, end);
+    }
+
+    public UserMessageLog findByMessageIdSafely(String messageId, MSHRole mshRole) {
+        return userMessageLogDao.findByMessageIdSafely(messageId, mshRole);
+    }
+
+    public int deleteMessageLogs(List<Long> ids) {
+        return userMessageLogDao.deleteMessageLogs(ids);
+    }
+
+    public void updateDeletedBatched(List<Long> entityIds) {
+        userMessageLogDao.updateDeletedBatched(entityIds);
+    }
+
+    public UserMessageLog findByEntityId(Long eid) {
+        return userMessageLogDao.findByEntityId(eid);
     }
 }

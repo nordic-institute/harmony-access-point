@@ -3,18 +3,19 @@ package eu.domibus.common;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
-import eu.domibus.core.message.*;
-import eu.domibus.core.message.acknowledge.MessageAcknowledgeConverter;
-import eu.domibus.core.message.acknowledge.MessageAcknowledgementDao;
+import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.ReceiptDao;
+import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
+import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
-import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.test.ITTestsService;
 import joptsimple.internal.Strings;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -34,7 +35,7 @@ import java.util.List;
  */
 @Component
 public class MessageDaoTestUtil {
-    public static final String MPC = "mpc";
+    public static final String MPC = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
     public static final String DEFAULT_MPC = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
     public static final String PULL_MPC = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull";
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageDaoTestUtil.class);
@@ -78,25 +79,23 @@ public class MessageDaoTestUtil {
     PartyIdDao partyIdDao;
 
     @Autowired
-    UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
+    private ITTestsService itTestsService;
 
     @Autowired
-    MessageAcknowledgementDao messageAcknowledgementDao;
+    UserMessageRawEnvelopeDao userMessageRawEnvelopeDao;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
     @Autowired
-    MessageAcknowledgeConverter messageAcknowledgeConverter;
-
-    @Autowired
-    UserMessageDefaultService userMessageDefaultService;
+    UserMessageDeletionService deletionService;
 
     final static String PARTY_ID_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
-    final static String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator";
-    final static String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    final static String SENDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender";
+    final static String RECEIVER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
     @Autowired
     private ReceiptDao receiptDao;
+
 
     @Transactional
     public SignalMessage createSignalMessageLog(String msgId, Date received) {
@@ -132,18 +131,18 @@ public class MessageDaoTestUtil {
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, boolean properties, String mpc, Date archivedAndExported, boolean fragment) {
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, boolean properties, String mpc, Date archivedAndExported, boolean fragment) {
         String originalSender = null, finalRecipient = null;
         if (properties) {
             originalSender = "originalSender1";
             finalRecipient = "finalRecipient2";
         }
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, isTestMessage, mpc, archivedAndExported, originalSender, finalRecipient, fragment);
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, isTestMessage, mpc, archivedAndExported, originalSender, finalRecipient, fragment);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, String mpc, Date archivedAndExported,
-                                               String originalSender, String finalRecipient, boolean fragment) {
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, String mpc, Date archivedAndExported,
+                                                             String originalSender, String finalRecipient, boolean fragment) {
         LOG.info("Create UserMessageLog [{}]", msgId);
         UserMessage userMessage = new UserMessage();
         userMessage.setMessageId(msgId);
@@ -157,12 +156,9 @@ public class MessageDaoTestUtil {
         }
 
         PartyInfo partyInfo = new PartyInfo();
-        partyInfo.setFrom(createFrom(INITIATOR_ROLE, "domibus-blue"));
-        partyInfo.setTo(createTo(RESPONDER_ROLE, "domibus-red"));
-        if (StringUtils.contains(mpc, "pull")) {
-            partyInfo.setFrom(createFrom(RESPONDER_ROLE, "domibus-blue"));
-            partyInfo.setTo(createTo(INITIATOR_ROLE, "domibus-red"));
-        }
+
+        partyInfo.setFrom(createFrom(SENDER_ROLE, "domibus-blue"));
+        partyInfo.setTo(createTo(RECEIVER_ROLE, "domibus-red"));
         userMessage.setPartyInfo(partyInfo);
 
         final String serviceValue = isTestMessage ? "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/service" : "bdx:noprocess";
@@ -180,7 +176,10 @@ public class MessageDaoTestUtil {
         UserMessageLog userMessageLog = new UserMessageLog();
         userMessageLog.setMshRole(mshRoleDao.findOrCreate(mshRole));
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(messageStatus));
-        setUserMessageLogDates(userMessageLog, received, archivedAndExported);
+        if (messageStatus == MessageStatus.SEND_FAILURE) {
+            userMessageLog.setFailed(new Date());
+        }
+        itTestsService.setUserMessageLogDates(userMessageLog, received, archivedAndExported);
         userMessageLog.setNotificationStatus(notificationStatusDao.findOrCreate(NotificationStatus.NOTIFIED));
 
         userMessageLog.setUserMessage(userMessage);
@@ -189,75 +188,49 @@ public class MessageDaoTestUtil {
         return userMessageLog;
     }
 
-    public static void setUserMessageLogDates(UserMessageLog userMessageLog, Date received, Date archivedAndExported) {
-        userMessageLog.setExported(archivedAndExported);
-        userMessageLog.setArchived(archivedAndExported);
-        userMessageLog.setReceived(received);
-        switch (userMessageLog.getMessageStatus()) {
-            case SEND_ENQUEUED:
-                userMessageLog.setReceived(received);
-                break;
-            case DELETED:
-                userMessageLog.setDeleted(received);
-                break;
-            case RECEIVED:
-                userMessageLog.setReceived(received);
-                break;
-            case DOWNLOADED:
-                userMessageLog.setDownloaded(received);
-                break;
-            case WAITING_FOR_RETRY:
-                userMessageLog.setNextAttempt(new DateUtilImpl().fromString("2019-01-01T12:00:00Z"));
-                userMessageLog.setSendAttempts(1);
-                userMessageLog.setSendAttemptsMax(5);
-                userMessageLog.setScheduled(false);
-                break;
-        }
+    @Transactional
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean properties, String mpc, Date archived) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, properties, mpc, archived, false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean properties, String mpc, Date archived) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, properties, mpc, archived, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, true, MPC, new Date(), false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, true, MPC, new Date(), false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MessageStatus messageStatus) {
+        return createUserMessageAndUserMessageLog(msgId, received, messageStatus, MPC, false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MessageStatus messageStatus) {
-        return createUserMessageLog(msgId, received, messageStatus, MPC, false);
-    }
-
-    @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received) {
-        return createUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received) {
+        return createUserMessageAndUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, false);
     }
 
     @Transactional
     public UserMessageLog createUserMessageLogFragment(String msgId, Date received) {
-        return createUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, true);
+        return createUserMessageAndUserMessageLog(msgId, received, MessageStatus.RECEIVED, MPC, true);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, String originalSender, String finalRecipient) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, MPC, new Date(), originalSender, finalRecipient, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, String originalSender, String finalRecipient) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, MPC, new Date(), originalSender, finalRecipient, false);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, Date received, MessageStatus messageStatus, String mpc, boolean fragment) {
-        return createUserMessageLog(msgId, received, MSHRole.RECEIVING, messageStatus, false, true, mpc, null, fragment);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, Date received, MessageStatus messageStatus, String mpc, boolean fragment) {
+        return createUserMessageAndUserMessageLog(msgId, received, MSHRole.RECEIVING, messageStatus, false, true, mpc, null, fragment);
     }
 
     @Transactional
-    public UserMessageLog createUserMessageLog(String msgId, MSHRole mshRole, Date received, MessageStatus messageStatus, String mpc) {
-        return createUserMessageLog(msgId, received, mshRole, messageStatus, false, true, mpc, null, false);
+    public UserMessageLog createUserMessageAndUserMessageLog(String msgId, MSHRole mshRole, Date received, MessageStatus messageStatus, String mpc) {
+        return createUserMessageAndUserMessageLog(msgId, received, mshRole, messageStatus, false, true, mpc, null, false);
     }
 
     @Transactional
     public UserMessageLog createTestMessage(String msgId) {
-        UserMessageLog userMessageLog = createUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.ACKNOWLEDGED, true, true, MPC, new Date(), false);
+        UserMessageLog userMessageLog = createUserMessageAndUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.ACKNOWLEDGED, true, true, MPC, new Date(), false);
 
         SignalMessage signal = new SignalMessage();
         signal.setUserMessage(userMessageLog.getUserMessage());
@@ -278,7 +251,7 @@ public class MessageDaoTestUtil {
     }
 
     public UserMessageLog createTestMessageInSend_Failure(String msgId) {
-        UserMessageLog userMessageLog = createUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
+        UserMessageLog userMessageLog = createUserMessageAndUserMessageLog(msgId, new Date(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, false, MPC, new Date());
 
         SignalMessage signal = new SignalMessage();
         signal.setUserMessage(userMessageLog.getUserMessage());
@@ -334,11 +307,12 @@ public class MessageDaoTestUtil {
     @Transactional
     public void clear() {
         final List<UserMessageLogDto> allMessages = userMessageLogDao.getAllMessages();
-        userMessageDefaultService.deleteMessages(allMessages);
+        deletionService.deleteMessages(allMessages);
     }
 
     @Transactional
     public void deleteMessages(List<Long> ids) {
+        receiptDao.deleteReceipts(ids);
         LOG.info("Delete UserMessage [{}]", ids);
 
         receiptDao.deleteReceipts(ids);

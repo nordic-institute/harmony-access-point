@@ -1,20 +1,23 @@
 package eu.domibus.core.error;
 
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.common.ErrorResult;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessageNotFoundException;
+import eu.domibus.plugin.handler.MessageRetriever;
 import org.apache.commons.lang3.time.DateUtils;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
@@ -23,9 +26,10 @@ import java.util.*;
  * @author Catalin Enache
  * @since 5.0
  */
-public class ErrorLogDaoIT extends AbstractIT {
+public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
+    public static final long USER_MESSAGE_ENTITY_ID = 19700101L;
 
     @Autowired
     private ErrorLogDao errorLogDao;
@@ -35,9 +39,12 @@ public class ErrorLogDaoIT extends AbstractIT {
 
     @Autowired
     private MshRoleDao mshRoleDao;
-    private ArrayList<ErrorLogEntry> logEntries;
+    private List<ErrorLogEntry> logEntries;
 
-    @Before
+    @Autowired
+    MessageRetriever messageRetriever;
+
+    @BeforeEach
     public void setUp() {
         errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
         logEntries = new ArrayList<>();
@@ -50,19 +57,19 @@ public class ErrorLogDaoIT extends AbstractIT {
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }
 
-    @After
-    public void tearDown() throws Exception {
+    @AfterEach
+    void tearDown() {
         errorLogDao.deleteAll(logEntries);
     }
 
     private ErrorLogEntry createErrorLog(MSHRole mshRole, String messageInErrorId, ErrorCode errorCode, String errorDetail, Date timestamp) {
-        UserMessage byEntityId = userMessageDao.findByEntityId(19700101L);
+        UserMessage byEntityId = userMessageDao.findByEntityId(USER_MESSAGE_ENTITY_ID);
 
         ErrorLogEntry errorLogEntry = new ErrorLogEntry();
         MSHRoleEntity mshRole1 = mshRoleDao.findOrCreate(mshRole);
         errorLogEntry.setMshRole(mshRole1);
         errorLogEntry.setMessageInErrorId(messageInErrorId);
-        errorLogEntry.setErrorCode(errorCode);
+        errorLogEntry.setErrorCode(errorCode.getErrorCodeName());
         errorLogEntry.setErrorDetail(errorDetail);
         errorLogEntry.setTimestamp(timestamp);
         errorLogEntry.setUserMessage(byEntityId);
@@ -73,8 +80,8 @@ public class ErrorLogDaoIT extends AbstractIT {
 
     @Test
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
-        int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
-        Assert.assertEquals(2, result);
+        int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
+        Assertions.assertEquals(1, result);
     }
 
     @Test
@@ -84,13 +91,21 @@ public class ErrorLogDaoIT extends AbstractIT {
 
         List<ErrorLogEntry> list = errorLogDao.findPaged(0, 10, "timestamp", false, filters);
         for (ErrorLogEntry errorLogEntry : list) {
-
             LOG.info(errorLogEntry.toString());
         }
-        Assert.assertEquals(1, list.size());
+        Assertions.assertEquals(1, list.size());
 
         long count = errorLogDao.countEntries(filters);
-        Assert.assertEquals(1, count);
+        Assertions.assertEquals(1, count);
+    }
+
+    @Test
+    public void getErrorsForMessage() throws MessageNotFoundException {
+        final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(USER_MESSAGE_ENTITY_ID);
+        for (ErrorResult errorResult : errorsForMessage) {
+            LOG.info(errorResult.toString());
+        }
+        Assertions.assertEquals(5, errorsForMessage.size());
     }
 
 }

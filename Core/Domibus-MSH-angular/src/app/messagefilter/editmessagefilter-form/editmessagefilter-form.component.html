@@ -19,7 +19,7 @@
         <span class="help-block" *ngIf="shouldShowErrors(from)">
             <div *ngIf="from.errors?.pattern" style="color:red; font-size: 70%">{{partyPatternMessage}}</div>
           </span>
-      </mat-form-field>
+        </mat-form-field>
 
       <mat-form-field [style.width]="'100%'">
         <mat-label>To</mat-label>
@@ -28,7 +28,7 @@
         <span class="help-block" *ngIf="shouldShowErrors(to)">
             <div *ngIf="to.errors?.pattern" style="color:red; font-size: 70%">{{partyPatternMessage}}</div>
           </span>
-      </mat-form-field>
+        </mat-form-field>
 
       <mat-form-field [style.width]="'100%'">
         <mat-label>Action</mat-label>
@@ -37,7 +37,7 @@
         <span class="help-block" *ngIf="shouldShowErrors(action)">
             <div *ngIf="action.errors?.pattern" style="color:red; font-size: 70%">{{actionPatternMessage}}</div>
           </span>
-      </mat-form-field>
+        </mat-form-field>
 
       <mat-form-field [style.width]="'100%'">
         <mat-label>Service</mat-label>
@@ -46,7 +46,7 @@
         <span class="help-block" *ngIf="shouldShowErrors(service)">
             <div *ngIf="service.errors?.pattern" style="color:red; font-size: 70%">{{servicePatternMessage}}</div>
           </span>
-      </mat-form-field>
+        </mat-form-field>
 
       <popup-edit-footer [parent]="this"></popup-edit-footer>
 

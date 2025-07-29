@@ -3,6 +3,7 @@ package eu.domibus.core.alerts.service;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.model.configuration.Party;
@@ -24,7 +25,6 @@ import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDao;
-import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -72,14 +72,12 @@ public class EventServiceImpl implements EventService {
 
     private final Queue alertMessageQueue;
 
-    protected final MpcService mpcService;
-
     private final AlertConfigurationService alertConfigurationService;
 
     public EventServiceImpl(EventDao eventDao, PModeProvider pModeProvider, UserMessageDao userMessageDao,
                             ErrorLogService errorLogService, EventMapper eventMapper, JMSManager jmsManager,
                             @Qualifier(ALERT_MESSAGE_QUEUE) Queue alertMessageQueue,
-                            MpcService mpcService, AlertConfigurationService alertConfigurationService) {
+                            AlertConfigurationService alertConfigurationService) {
         this.eventDao = eventDao;
         this.pModeProvider = pModeProvider;
         this.userMessageDao = userMessageDao;
@@ -87,7 +85,6 @@ public class EventServiceImpl implements EventService {
         this.eventMapper = eventMapper;
         this.jmsManager = jmsManager;
         this.alertMessageQueue = alertMessageQueue;
-        this.mpcService = mpcService;
         this.alertConfigurationService = alertConfigurationService;
     }
 
@@ -102,7 +99,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public void enqueueMessageStatusChangedEvent(final String messageId, final MessageStatus oldStatus, final MessageStatus newStatus, final MSHRole role) {
+    public void enqueueMessageStatusChangedEvent(final String messageId, final MessageStatus oldStatus, final MessageStatus newStatus, final MSHRole role, final ProcessingType processingType) {
         AlertType alertType = EventType.MSG_STATUS_CHANGED.geDefaultAlertType();
         MessagingModuleConfiguration configuration = (MessagingModuleConfiguration) alertConfigurationService.getConfiguration(alertType);
         if (!configuration.isActive()) {
@@ -120,7 +117,7 @@ public class EventServiceImpl implements EventService {
         event.addStringKeyValue(NEW_STATUS.name(), newStatus.name());
         event.addStringKeyValue(MESSAGE_ID.name(), messageId);
         event.addStringKeyValue(ROLE.name(), role.name());
-
+        event.addStringKeyValue(PROCESSING_TYPE.name(), processingType.name());
         enrichMessageEvent(event);
 
         enqueueEvent(event);
@@ -185,10 +182,10 @@ public class EventServiceImpl implements EventService {
             LOG.error("Message id and role are mandatory for message event[{}].", event);
             throw new IllegalStateException("Message id and role are mandatory for message event.");
         }
+        final ProcessingType processingType = ProcessingType.valueOf(event.findStringProperty(PROCESSING_TYPE.name()).orElseThrow(() -> new IllegalStateException("Processing type is mandatory for message event.")));
         final String messageId = messageIdProperty.get();
         final MSHRole role = MSHRole.valueOf(roleProperty.get());
         final UserMessage userMessage = userMessageDao.findByMessageId(messageId, role);
-        final MessageExchangeConfiguration userMessageExchangeContext;
         try {
             String errors = errorLogService
                     .getErrorsForMessage(messageId, role)
@@ -201,23 +198,12 @@ public class EventServiceImpl implements EventService {
                 event.addStringKeyValue(DESCRIPTION.name(), StringUtils.truncate(errors, MAX_DESCRIPTION_LENGTH));
             }
 
-            String receiverPartyName = null;
-            if (mpcService.forcePullOnMpc(userMessage.getMpcValue())) {
-                LOG.debug("Find UserMessage exchange context (pull context)");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, true);
-                LOG.debug("Extract receiverPartyName from mpc");
-                receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
-            } else {
-                LOG.debug("Find UserMessage exchange context");
-                userMessageExchangeContext = pModeProvider.findUserMessageExchangeContext(userMessage, role);
-                LOG.debug("Get receiverPartyName from exchange context pModeKey");
-                receiverPartyName = pModeProvider.getReceiverParty(userMessageExchangeContext.getPmodeKey()).getName();
-            }
+            final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, role, processingType);
+            LOG.debug("Found UserMessage exchange context [{}]", exchangeConfig);
 
-            final Party senderParty = pModeProvider.getSenderParty(userMessageExchangeContext.getPmodeKey());
-            LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", receiverPartyName, senderParty.getName());
-            event.addStringKeyValue(FROM_PARTY.name(), senderParty.getName());
-            event.addStringKeyValue(TO_PARTY.name(), receiverPartyName);
+            LOG.debug("Create message event with receiverParty name: [{}], senderParty name: [{}]", exchangeConfig.getReceiverParty(), exchangeConfig.getSenderParty());
+            event.addStringKeyValue(FROM_PARTY.name(), exchangeConfig.getSenderParty());
+            event.addStringKeyValue(TO_PARTY.name(), exchangeConfig.getReceiverParty());
         } catch (EbMS3Exception e) {
             LOG.error("Message:[{}] Errors while enriching message event", messageId, e);
         }

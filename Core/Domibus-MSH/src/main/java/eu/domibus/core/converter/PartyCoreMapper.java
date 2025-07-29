@@ -36,8 +36,10 @@ public interface PartyCoreMapper {
     @Mapping(ignore = true, target = "processesWithPartyAsResponder")
     Party configurationPartyToParty(eu.domibus.common.model.configuration.Party party);
 
-    @WithoutAudit
     @Mapping(ignore = true, target = "password")
+    @Mapping(ignore = true, target = "creationTime")
+    @Mapping(ignore = true, target = "createdBy")
+    @Mapping(ignore = true, target = "modifiedBy")
     eu.domibus.common.model.configuration.Party partyToConfigurationParty(Party party);
 
     @WithoutAuditAndEntityId

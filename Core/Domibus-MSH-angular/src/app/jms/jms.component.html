@@ -49,7 +49,7 @@
             <mat-form-field *ngIf="isDLQQueue()" class="domibus" style="display: inline-block;width: 40% !important;">
               <mat-label>Original Queue</mat-label>
               <mat-select [(ngModel)]="originalQueueName" (selectionChange)="onSelectOriginalQueue()"
-                          name="sourceQueue" id="sourceQueue_id" style="width:100%">
+                           name="sourceQueue" id="sourceQueue_id" style="width:100%">
                 <input matInput placeholder="type so filter" (keyup)="onFilterOriginalQueuesKey($event.target.value)"
                        style="width: 90%; padding: 10px 20px; border-bottom: grey solid 0.5px">
                 <mat-option value=""></mat-option>
@@ -120,7 +120,7 @@
         </button>
       </span>
       <button id="jmsDeleteAllButton" mat-raised-button color="primary" (click)="deleteAll()" [disabled]="!canDeleteAll()"
-              button-click-behaviour style="margin-left: 10px;" matTooltip="Delete all messages">
+             button-click-behaviour style="margin-left: 10px;" matTooltip="Delete all messages">
         <mat-icon>delete_forever</mat-icon>
         <span>Delete All</span>
       </button>

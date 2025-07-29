@@ -9,14 +9,16 @@ import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.eb
 
 import javax.activation.DataHandler;
 import javax.activation.FileDataSource;
+import javax.xml.bind.JAXBElement;
+import javax.xml.namespace.QName;
 import javax.xml.ws.Holder;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Properties;
 
 import static eu.domibus.plugin.ws.client.WebserviceClient.DEFAULT_WEBSERVICE_LOCATION;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author François Gautier
@@ -90,7 +92,10 @@ public class SubmitLargeFileLocal {
 
         for (String messageIdCurrentMessage : listPendingMessagesResponse.getMessageID()) {
             RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-            retrieveMessageRequest.setMessageID(messageIdCurrentMessage);
+            retrieveMessageRequest.setMessageID(
+                    new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                            String.class, messageIdCurrentMessage));
 
             Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
             Holder<Messaging> messagingHolder = new Holder<>();

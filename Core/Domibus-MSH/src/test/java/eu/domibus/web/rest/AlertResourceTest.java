@@ -2,8 +2,9 @@ package eu.domibus.web.rest;
 
 import com.google.common.collect.Lists;
 import eu.domibus.api.alerts.AlertLevel;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.alerts.model.common.AlertCriteria;
@@ -18,17 +19,18 @@ import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.web.rest.ro.AlertFilterRequestRO;
 import eu.domibus.web.rest.ro.AlertResult;
 import mockit.*;
-import org.junit.Assert;
-import org.junit.Ignore;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import javax.xml.bind.ValidationException;
 import java.util.*;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 
-import static org.junit.Assert.*;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
+import static org.junit.jupiter.api.Assertions.*;
 
+@SuppressWarnings({"unchecked", "ResultOfMethodCallIgnored"})
 public class AlertResourceTest {
     @Tested
     AlertResource alertResource;
@@ -46,10 +48,13 @@ public class AlertResourceTest {
     AuthUtils authUtils;
 
     @Injectable
-    DomainTaskExecutor domainTaskExecutor;
+    DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     AlertCriteria alertCriteria;
     List<Alert> alerts;
@@ -77,9 +82,9 @@ public class AlertResourceTest {
         }};
         AlertResult result = alertResource.findAlerts(req);
 
-        Assert.assertEquals(2, result.getCount());
-        Assert.assertEquals(1, result.getAlertsEntries().size());
-        Assert.assertEquals("PASSWORD_EXPIRED", result.getAlertsEntries().get(0).getAlertType());
+        Assertions.assertEquals(2, result.getCount());
+        Assertions.assertEquals(1, result.getAlertsEntries().size());
+        Assertions.assertEquals("PASSWORD_EXPIRED", result.getAlertsEntries().get(0).getAlertType());
     }
 
     @Test
@@ -96,9 +101,9 @@ public class AlertResourceTest {
 
         AlertResult result = alertResource.retrieveAlerts(alertCriteria, true);
 
-        Assert.assertEquals(2, result.getCount());
-        Assert.assertEquals(1, result.getAlertsEntries().size());
-        Assert.assertEquals(true, result.getAlertsEntries().get(0).isSuperAdmin());
+        Assertions.assertEquals(2, result.getCount());
+        Assertions.assertEquals(1, result.getAlertsEntries().size());
+        Assertions.assertEquals(true, result.getAlertsEntries().get(0).isSuperAdmin());
     }
 
     private void initAlertsData() {
@@ -116,11 +121,11 @@ public class AlertResourceTest {
     @Test
     public void getAlertParametersTest() {
         List<String> result = alertResource.getAlertParameters("PASSWORD_EXPIREDxxx");
-        Assert.assertEquals(0, result.size());
+        Assertions.assertEquals(0, result.size());
 
         result = alertResource.getAlertParameters("PASSWORD_EXPIRED");
-        Assert.assertEquals(3, result.size());
-        Assert.assertEquals("USER", result.get(0));
+        Assertions.assertEquals(3, result.size());
+        Assertions.assertEquals("USER", result.get(0));
     }
 
     @Test
@@ -143,12 +148,11 @@ public class AlertResourceTest {
         alertResource.processAlerts(alertRos);
 
         // THEN
-        new Verifications(1) {{
+        new FullVerifications(1) {{
             List<Alert> domainAlerts;
-            alertService.updateAlertProcessed(domainAlerts = withCapture());
-            times = 1;
-            assertEquals("Should have updated the domain alerts with the correct alert",
-                    Lists.newArrayList(alert), domainAlerts);
+            alertService.updateAlertProcessed(domainAlerts = withCapture()); times = 1;
+            assertEquals(Lists.newArrayList(alert),
+                    domainAlerts, "Should have updated the domain alerts with the correct alert");
         }};
     }
 
@@ -181,10 +185,9 @@ public class AlertResourceTest {
         // THEN
         new FullVerifications() {{
             List<List<Alert>> invocations = new ArrayList<>();
-            alertService.updateAlertProcessed(withCapture(invocations));
-            times = 2;
-            assertEquals("Should have scheduled the update of super alerts with the correct alert",
-                    Lists.newArrayList(alert), invocations.get(1));
+            alertService.updateAlertProcessed(withCapture(invocations)); times = 2;
+            assertEquals(Lists.newArrayList(alert),
+                    invocations.get(1), "Should have scheduled the update of super alerts with the correct alert");
         }};
     }
 
@@ -210,7 +213,7 @@ public class AlertResourceTest {
         new Verifications() {{
             List<Alert> deletedAlerts;
             alertService.deleteAlerts(deletedAlerts = withCapture());
-            assertEquals("Should have deleted the correct alerts", Lists.newArrayList(alert), deletedAlerts);
+            assertEquals(Lists.newArrayList(alert), deletedAlerts, "Should have deleted the correct alerts");
         }};
     }
 
@@ -243,45 +246,44 @@ public class AlertResourceTest {
         // THEN
         new FullVerifications() {{
             List<List<Alert>> invocations = new ArrayList<>();
-            alertService.deleteAlerts(withCapture(invocations));
-            times = 2;
-            assertEquals("Should have deleted the correct super alerts",
-                    Lists.newArrayList(alert), invocations.get(1));
+            alertService.deleteAlerts(withCapture(invocations)); times = 2;
+            assertEquals(Lists.newArrayList(alert),
+                    invocations.get(1), "Should have deleted the correct super alerts");
         }};
     }
 
-    @Test
-    @Ignore
-    public void filterDomainAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
-                                   @Injectable AlertRo deletedDomainAlert, @Injectable AlertRo deletedSuperAlert,
-                                   @Injectable Alert filteredAlert) {
-        // GIVEN
-        new Expectations(alertResource) {{
-            domainAlert.isSuperAdmin();
-            result = false;
-            domainAlert.isSuperAdmin();
-            result = true;
-            domainAlert.isDeleted();
-            result = false;
-            deletedDomainAlert.isSuperAdmin();
-            result = false;
-            deletedDomainAlert.isDeleted();
-            result = true;
-            deletedSuperAlert.isSuperAdmin();
-            result = true;
-
-            alertResource.toAlert(domainAlert);
-            result = filteredAlert;
-        }};
-
-        // WHEN
-        List<Alert> result = alertResource.filterDomainAlerts(Lists.newArrayList(domainAlert, superAlert, deletedDomainAlert, deletedSuperAlert));
-
-        // THEN
-        new Verifications() {{
-            assertEquals("Should have filtered out the correct domain alerts", Lists.newArrayList(filteredAlert), result);
-        }};
-    }
+//    @Test
+//    @Ignore
+//    public void filterDomainAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
+//                                   @Injectable AlertRo deletedDomainAlert, @Injectable AlertRo deletedSuperAlert,
+//                                   @Injectable Alert filteredAlert) {
+//        // GIVEN
+//        new Expectations(alertResource) {{
+//            domainAlert.isSuperAdmin();
+//            result = false;
+//            domainAlert.isSuperAdmin();
+//            result = true;
+//            domainAlert.isDeleted();
+//            result = false;
+//            deletedDomainAlert.isSuperAdmin();
+//            result = false;
+//            deletedDomainAlert.isDeleted();
+//            result = true;
+//            deletedSuperAlert.isSuperAdmin();
+//            result = true;
+//
+//            alertResource.toAlert(domainAlert);
+//            result = filteredAlert;
+//        }};
+//
+//        // WHEN
+//        List<Alert> result = alertResource.filterDomainAlerts(Lists.newArrayList(domainAlert, superAlert, deletedDomainAlert, deletedSuperAlert));
+//
+//        // THEN
+//        new Verifications() {{
+//            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct domain alerts");
+//        }};
+//    }
 
     @Test
     public void filterSuperAlerts(@Injectable AlertRo domainAlert, @Injectable AlertRo superAlert,
@@ -311,7 +313,7 @@ public class AlertResourceTest {
 
         // THEN
         new Verifications() {{
-            assertEquals("Should have filtered out the correct super alerts", Lists.newArrayList(filteredAlert), result);
+            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct super alerts");
         }};
     }
 
@@ -343,7 +345,7 @@ public class AlertResourceTest {
 
         // THEN
         new Verifications() {{
-            assertEquals("Should have filtered out the correct deleted domain alerts", Lists.newArrayList(filteredAlert), result);
+            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct deleted domain alerts");
         }};
     }
 
@@ -375,7 +377,7 @@ public class AlertResourceTest {
 
         // THEN
         new Verifications() {{
-            assertEquals("Should have filtered out the correct deleted super alerts", Lists.newArrayList(filteredAlert), result);
+            assertEquals(Lists.newArrayList(filteredAlert), result, "Should have filtered out the correct deleted super alerts");
         }};
     }
 
@@ -395,8 +397,8 @@ public class AlertResourceTest {
 
         //THEN
         new FullVerifications() {{
-            assertEquals("Should have set the correct entity ID when converting", 13, result.getEntityId());
-            assertTrue("Should have set the correct processed flag when converting", result.isProcessed());
+           assertEquals( 13, result.getEntityId(), "Should have set the correct entity ID when converting");
+           assertTrue( result.isProcessed(), "Should have set the correct processed flag when converting");
         }};
     }
 
@@ -425,7 +427,7 @@ public class AlertResourceTest {
     @Test
     public void test_getAlertTypesAsStrings() {
         new Expectations() {{
-            domibusConfigurationService.isExtAuthProviderEnabled();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED);
             result = false;
         }};
 
@@ -437,7 +439,7 @@ public class AlertResourceTest {
     @Test
     public void test_getAlertTypesAsStrings_ExtAuthProvider() {
         new Expectations() {{
-            domibusConfigurationService.isExtAuthProviderEnabled();
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED);
             result = true;
         }};
 
@@ -453,19 +455,19 @@ public class AlertResourceTest {
         Set<String> set1 = new HashSet<>(Arrays.asList("alertDescription", "deleted", "superAdmin"));
         boolean containsAll = excludedCert.stream().map(Object::toString)
                 .anyMatch(s -> set1.remove(s) && set1.isEmpty());
-        assertTrue("Checking excluded columns in ST mode:", containsAll);
+        assertTrue(containsAll, "Checking excluded columns in ST mode:");
 
         excludedCert = alertResource.getExcludedColumns(false);
         assertEquals(excludedCert.size(), 4);
-        Set<String> set2 = new HashSet<>(Arrays.asList("superAdmin"));
+        Set<String> set2 = new HashSet<>(Collections.singletonList("superAdmin"));
         containsAll = excludedCert.stream().map(Object::toString)
                 .anyMatch(s -> set2.remove(s) && set2.isEmpty());
-        assertFalse("Checking excluded columns in MT mode:", containsAll);
+        assertFalse(containsAll, "Checking excluded columns in MT mode:");
     }
 
     @Test
     public void getAlertParametersForPluginTest(@Injectable AlertType alertType, @Injectable EventType sourceEvent) {
         List<String> list = alertResource.getAlertParameters("PLUGIN");
-        Assert.assertEquals(0, list.size());
+        Assertions.assertEquals(0, list.size());
     }
 }

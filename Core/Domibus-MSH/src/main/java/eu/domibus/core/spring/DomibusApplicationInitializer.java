@@ -1,29 +1,15 @@
 package eu.domibus.core.spring;
 
-import com.google.common.collect.Sets;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.plugin.PluginException;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
-import eu.domibus.core.logging.LogbackLoggingConfigurator;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.core.metrics.DomibusAdminServlet;
 import eu.domibus.core.metrics.HealthCheckServletContextListener;
 import eu.domibus.core.metrics.MetricsServletContextListener;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
-import eu.domibus.core.property.DomibusConfigLocationProvider;
-import eu.domibus.core.property.DomibusPropertiesPropertySource;
-import eu.domibus.core.property.DomibusPropertyConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.spring.DomibusWebConfiguration;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.transport.servlet.CXFServlet;
-import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.core.annotation.Order;
-import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.MapPropertySource;
-import org.springframework.core.env.MutablePropertySources;
-import org.springframework.core.env.PropertySource;
-import org.springframework.jndi.JndiPropertySource;
 import org.springframework.web.WebApplicationInitializer;
 import org.springframework.web.context.request.RequestContextListener;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
@@ -31,12 +17,10 @@ import org.springframework.web.filter.DelegatingFilterProxy;
 import org.springframework.web.servlet.DispatcherServlet;
 
 import javax.servlet.*;
-import java.io.File;
-import java.io.IOException;
-import java.net.MalformedURLException;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 
 import static eu.domibus.core.spring.DomibusSessionInitializer.SESSION_INITIALIZER_ORDER;
 
@@ -50,38 +34,17 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusApplicationInitializer.class);
 
-    public static final String PLUGINS_LOCATION = "/plugins/lib";
-    public static final String EXTENSIONS_LOCATION = "/extensions/lib";
-
     @Override
     public void onStartup(ServletContext servletContext) throws ServletException {
-        String domibusConfigLocation = new DomibusConfigLocationProvider().getDomibusConfigLocation(servletContext);
-        String normalizedDomibusConfigLocation = Paths.get(domibusConfigLocation).normalize().toString();
-        LOG.debug("Configured property [{}] with value [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, normalizedDomibusConfigLocation);
+        DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
 
+        AnnotationConfigWebApplicationContext rootContext = null;
         try {
-            DomibusPropertiesPropertySource propertySource = createDomibusPropertiesPropertySource(normalizedDomibusConfigLocation);
-            BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
-            bouncyCastleInitializer.registerBouncyCastle();
-            bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
-        } catch (IOException e) {
-            throw new ServletException("Error creating property source for " + normalizedDomibusConfigLocation, e);
+            rootContext = domibusApplicationInitializerHelper.onStartup();
+        } catch (DomibusCoreException e) {
+            throw new ServletException(e.getMessage(), e);
         }
-
-        configureLogging(normalizedDomibusConfigLocation);
-
-        PluginClassLoader pluginClassLoader = createPluginClassLoader(normalizedDomibusConfigLocation);
-        Thread.currentThread().setContextClassLoader(pluginClassLoader);
-
-        AnnotationConfigWebApplicationContext rootContext = new AnnotationConfigWebApplicationContext();
-        rootContext.register(DomibusRootConfiguration.class, DomibusSessionConfiguration.class);
-        rootContext.setClassLoader(pluginClassLoader);
-
-        try {
-            configurePropertySources(rootContext, normalizedDomibusConfigLocation);
-        } catch (IOException e) {
-            throw new ServletException("Error configuring property sources", e);
-        }
+        final PluginClassLoader pluginClassLoader = (PluginClassLoader) rootContext.getClassLoader();
 
         servletContext.addListener(new DomibusContextLoaderListener(rootContext, pluginClassLoader));
         servletContext.addListener(new RequestContextListener());
@@ -117,79 +80,6 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
 
         ServletRegistration.Dynamic servlet = servletContext.addServlet("metrics", DomibusAdminServlet.class);
         servlet.addMapping("/metrics/*");
-    }
-
-    protected PluginClassLoader createPluginClassLoader(String domibusConfigLocation) {
-        String normalizedDomibusConfigLocation = Paths.get(domibusConfigLocation).normalize().toString();
-        String pluginsLocation = normalizedDomibusConfigLocation + PLUGINS_LOCATION;
-        String extensionsLocation = normalizedDomibusConfigLocation + EXTENSIONS_LOCATION;
-
-        LOG.info("Using plugins location [{}]", pluginsLocation);
-
-        Set<File> pluginsDirectories = Sets.newHashSet(new File(pluginsLocation));
-        if (StringUtils.isNotEmpty(extensionsLocation)) {
-            LOG.info("Using extension location [{}]", extensionsLocation);
-            pluginsDirectories.add(new File(extensionsLocation));
-        }
-
-        PluginClassLoader pluginClassLoader = null;
-        try {
-            pluginClassLoader = new PluginClassLoader(pluginsDirectories, Thread.currentThread().getContextClassLoader());
-        } catch (MalformedURLException e) {
-            throw new PluginException(DomibusCoreErrorCode.DOM_001, "Malformed URL Exception", e);
-        }
-        return pluginClassLoader;
-    }
-
-    protected void configureLogging(String domibusConfigLocation) {
-        try {
-            //we need to initialize the logging before Spring is being initialized
-            LogbackLoggingConfigurator logbackLoggingConfigurator = new LogbackLoggingConfigurator(domibusConfigLocation);
-            logbackLoggingConfigurator.configureLogging();
-        } catch (RuntimeException e) {
-            //logging configuration problems should not prevent the application to startup
-            LOG.warn("Error occurred while configuring logging", e);
-        }
-    }
-
-    protected void configurePropertySources(AnnotationConfigWebApplicationContext rootContext, String domibusConfigLocation) throws IOException {
-        ConfigurableEnvironment configurableEnvironment = rootContext.getEnvironment();
-        MutablePropertySources propertySources = configurableEnvironment.getPropertySources();
-
-        DomibusPropertiesPropertySource updatedDomibusProperties = createUpdatedDomibusPropertiesSource();
-        propertySources.addFirst(updatedDomibusProperties);
-
-        MapPropertySource domibusConfigLocationSource = createDomibusConfigLocationSource(domibusConfigLocation);
-        propertySources.addAfter(updatedDomibusProperties.getName(), domibusConfigLocationSource);
-
-        DomibusPropertiesPropertySource domibusPropertiesPropertySource = createDomibusPropertiesPropertySource(domibusConfigLocation);
-        propertySources.addLast(domibusPropertiesPropertySource);
-
-        Set<PropertySource> toRemove = propertySources.stream()
-                .filter(ps -> ps instanceof JndiPropertySource)
-                .collect(Collectors.toSet());
-        toRemove.forEach(ps -> {
-            LOG.debug("Removing Jndi property source: [{}]", ps.getName());
-            propertySources.remove(ps.getName());
-        });
-    }
-
-    public DomibusPropertiesPropertySource createDomibusPropertiesPropertySource(String domibusConfigLocation) throws IOException {
-        PropertiesFactoryBean propertiesFactoryBean = new DomibusPropertyConfiguration().domibusProperties(domibusConfigLocation);
-        propertiesFactoryBean.setSingleton(false);
-        Properties properties = propertiesFactoryBean.getObject();
-        return new DomibusPropertiesPropertySource(DomibusPropertiesPropertySource.NAME, properties);
-    }
-
-    protected MapPropertySource createDomibusConfigLocationSource(String domibusConfigLocation) {
-        Map domibusConfigLocationMap = new HashMap();
-        domibusConfigLocationMap.put(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigLocation);
-        return new MapPropertySource("domibusConfigLocationSource", domibusConfigLocationMap);
-    }
-
-    public DomibusPropertiesPropertySource createUpdatedDomibusPropertiesSource() {
-        Properties properties = new Properties();
-        return new DomibusPropertiesPropertySource(DomibusPropertiesPropertySource.UPDATED_PROPERTIES_NAME, properties);
     }
 
 }

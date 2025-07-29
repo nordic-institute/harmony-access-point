@@ -12,6 +12,8 @@ export class PartyResponseRo {
 
   name: string;
 
+  dynamic: boolean;
+
   endpoint: string;
 
   processes;

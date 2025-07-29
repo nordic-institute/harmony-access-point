@@ -7,7 +7,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomainTaskException;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.user.User;
@@ -27,7 +27,6 @@ import eu.domibus.web.rest.ro.UserResponseRO;
 import eu.domibus.web.rest.ro.UserResultRO;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.http.HttpStatus;
@@ -46,36 +45,41 @@ import java.util.Objects;
  * @since 3.3
  */
 @RestController
-@RequestMapping(value = "/rest/user")
+@RequestMapping(value = "/rest/internal/admin/user")
 @Validated
 public class UserResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserResource.class);
 
-    @Autowired
-    @Lazy
-    @Qualifier(AllUsersManagementServiceImpl.BEAN_NAME)
-    private UserService allUserManagementService;
+    private final UserService allUserManagementService;
 
-    @Autowired
-    @Lazy
-    @Qualifier(UserManagementServiceImpl.BEAN_NAME)
-    private UserService userManagementService;
+    private final UserService userManagementService;
 
-    @Autowired
-    private AuthCoreMapper authCoreMapper;
+    private final AuthCoreMapper authCoreMapper;
 
-    @Autowired
-    private AuthUtils authUtils;
+    private final AuthUtils authUtils;
 
-    @Autowired
-    private ErrorHandlerService errorHandlerService;
+    private final ErrorHandlerService errorHandlerService;
 
-    @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    private DomainService domainService;
+    private final DomainService domainService;
+
+    public UserResource(@Lazy @Qualifier(AllUsersManagementServiceImpl.BEAN_NAME) UserService allUserManagementService,
+                        @Lazy @Qualifier(UserManagementServiceImpl.BEAN_NAME) UserService userManagementService,
+                        AuthCoreMapper authCoreMapper,
+                        AuthUtils authUtils,
+                        ErrorHandlerService errorHandlerService,
+                        DomibusPropertyProvider domibusPropertyProvider,
+                        DomainService domainService) {
+        this.allUserManagementService = allUserManagementService;
+        this.userManagementService = userManagementService;
+        this.authCoreMapper = authCoreMapper;
+        this.authUtils = authUtils;
+        this.errorHandlerService = errorHandlerService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.domainService = domainService;
+    }
 
     @ExceptionHandler({UserManagementException.class})
     public ResponseEntity<ErrorRO> handleUserManagementException(UserManagementException ex) {
@@ -113,7 +117,7 @@ public class UserResource extends BaseResource {
         getUserService().updateUsers(users);
     }
 
-    @GetMapping(value = {"/userroles"})
+    @GetMapping(value = {"/roles"})
     public List<String> userRoles() {
         List<String> result = new ArrayList<>();
         List<UserRole> userRoles = getUserService().findUserRoles();
@@ -147,11 +151,11 @@ public class UserResource extends BaseResource {
         return exportToCSV(result.getEntries(),
                 UserResponseRO.class,
                 ImmutableMap.of(
-                        "UserName".toUpperCase(), "User Name",
-                        "Roles".toUpperCase(), "Role",
-                        "DomainName".toUpperCase(), "Domain"
+                        "UserName" .toUpperCase(), "User Name",
+                        "Roles" .toUpperCase(), "Role",
+                        "DomainName" .toUpperCase(), "Domain"
                 ),
-                domibusConfigurationService.isMultiTenantAware() ?
+                domibusPropertyProvider.isMultiTenantAware() ?
                         Arrays.asList("authorities", "status", "password", "suspended", "domain") :
                         Arrays.asList("authorities", "status", "password", "suspended", "domain", "domainName"),
                 "users");

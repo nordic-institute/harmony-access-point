@@ -3,7 +3,6 @@ package eu.domibus.core.pmode.provider;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
@@ -20,7 +19,6 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullProcessValidator;
@@ -28,17 +26,19 @@ import eu.domibus.core.pmode.*;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.test.common.PojoInstaciatorUtil;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.util.ReflectionUtils;
 
 import javax.jms.Topic;
@@ -52,16 +52,16 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.*;
 
-import static eu.domibus.api.pmode.PModeConstants.PMODEKEY_SEPARATOR;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Arun Raj, Soumya Chandran
  * @since 3.3
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
+@Disabled("EDELIVERY-6896")
 public class CachingPModeProviderTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CachingPModeProviderTest.class);
@@ -71,9 +71,7 @@ public class CachingPModeProviderTest {
     private static final String PULL_PMODE_CONFIG_URI = "samplePModes/domibus-pmode-with-pull-processes.xml";
     private static final String DEFAULT_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMpc";
     private static final String ANOTHER_MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/anotherMpc";
-    private static final String DEFAULTMPC = "defaultMpc";
-    private static final String ANOTHERMPC = "anotherMpc";
-    private static final String NONEXISTANTMPC = "NonExistantMpc";
+
 
     // Values for findLeg tests
     final String senderParty = "blue_gw";
@@ -81,8 +79,8 @@ public class CachingPModeProviderTest {
     final String agreement = "agreement1110";
     final String service = "noSecService";
     final String action = "noSecAction";
-    final Role initiatorRole = new Role("defaultInitiatorRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
-    final Role responderRole = new Role("defaultResponderRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+    final Role initiatorRole = new Role("defaultSenderRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
+    final Role responderRole = new Role("defaultReceiverRole", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
     final ProcessTypePartyExtractor pushProcessPartyExtractor = new PushProcessPartyExtractor(senderParty, receiverParty);
 
     @Injectable
@@ -133,9 +131,6 @@ public class CachingPModeProviderTest {
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
 
-    @Tested
-    CachingPModeProvider cachingPModeProvider;
-
     @Injectable
     private MpcService mpcService;
 
@@ -157,14 +152,12 @@ public class CachingPModeProviderTest {
     @Injectable
     ProcessTypePartyExtractor processTypePartyExtractor;
     @Injectable
-    LegFilterCriteria legFilterCriteria;
-    @Injectable
     Role role1;
     @Injectable
     LegConfiguration legConfiguration;
 
-    @Injectable
-    private DomibusLocalCacheService domibusLocalCacheService;
+    @Tested
+    CachingPModeProvider cachingPModeProvider;
 
     public Configuration loadSamplePModeConfiguration(String samplePModeFileRelativeURI) throws JAXBException, NoSuchMethodException, InvocationTargetException, IllegalAccessException {
         LOG.debug("Inside sample PMode configuration");
@@ -181,98 +174,31 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testIsMpcExistant() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(Boolean.TRUE, cachingPModeProvider.isMpcExistant(DEFAULTMPC.toUpperCase()));
-    }
-
-    @Test
-    public void testIsMpcExistantNOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(Boolean.FALSE, cachingPModeProvider.isMpcExistant(NONEXISTANTMPC));
-    }
-
-    @Test
-    public void testGetRetentionDownloadedByMpcName() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(3, cachingPModeProvider.getRetentionDownloadedByMpcName(ANOTHERMPC.toLowerCase()));
-    }
-
-    @Test
-    public void testGetRetentionDownloadedByMpcNameNOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(0, cachingPModeProvider.getRetentionDownloadedByMpcName(NONEXISTANTMPC));
-    }
-
-    @Test
-    public void testGetRetentionUnDownloadedByMpcName() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(5, cachingPModeProvider.getRetentionUndownloadedByMpcName(ANOTHERMPC.toUpperCase()));
-    }
-
-    @Test
-    public void testGetRetentionUnDownloadedByMpcNameNOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(-1, cachingPModeProvider.getRetentionUndownloadedByMpcName(NONEXISTANTMPC));
-    }
-
-    @Test
     public void testGetMpcURIList() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getMpcs();
             result = configuration.getMpcs();
         }};
 
         List<String> result = cachingPModeProvider.getMpcURIList();
-        Assert.assertTrue("URI list should contain DefaultMpc URI", result.contains(DEFAULT_MPC_URI));
-        Assert.assertTrue("URI list should contain AnotherMpc URI", result.contains(ANOTHER_MPC_URI));
+        Assertions.assertTrue(result.contains(DEFAULT_MPC_URI), "URI list should contain DefaultMpc URI");
+        Assertions.assertTrue(result.contains(ANOTHER_MPC_URI), "URI list should contain AnotherMpc URI");
     }
 
     @Test
     public void testFindPartyName() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
 
         try {
             cachingPModeProvider.findPartyName(partyId1);
-            Assert.fail("Expected EbMS3Exception due to invalid URI character present!!");
+            Assertions.fail("Expected EbMS3Exception due to invalid URI character present!!");
         } catch (Exception e) {
-            Assert.assertTrue("Expected EbMS3Exception", e instanceof EbMS3Exception);
+            Assertions.assertTrue(e instanceof EbMS3Exception, "Expected EbMS3Exception");
         }
     }
 
@@ -280,8 +206,8 @@ public class CachingPModeProviderTest {
     public void testFindPartyName_EmptyPartyType() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         configuration.getBusinessProcesses().getParties().forEach(pmodeParty -> pmodeParty.getIdentifiers().forEach(pmodePartyIdentifier -> pmodePartyIdentifier.setPartyIdType(null)));
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
 
             partyId1.getValue();
@@ -291,7 +217,7 @@ public class CachingPModeProviderTest {
             result = "";
         }};
 
-        Assert.assertEquals("blue_gw", cachingPModeProvider.findPartyName(partyId1));
+        Assertions.assertEquals("blue_gw", cachingPModeProvider.findPartyName(partyId1));
     }
 
     @Test
@@ -306,14 +232,14 @@ public class CachingPModeProviderTest {
         }};
 
         cachingPModeProvider.refresh();
-        assertEquals(configuration, cachingPModeProvider.getConfiguration());
+        assertEquals(configuration, cachingPModeProvider.doGetConfiguration());
     }
 
     @Test
     public void testGetBusinessProcessRoleFail() throws Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getRoles();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getRoles();
             result = configuration.getBusinessProcesses().getRoles();
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
             result = true;
@@ -322,7 +248,7 @@ public class CachingPModeProviderTest {
         try {
             cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator");
             fail();
-        } catch (EbMS3Exception cex) {
+        } catch (PModeMismatchException cex) {
             assertEquals("No matching role found with value: http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/notMyInitiator", cex.getMessage());
         }
     }
@@ -330,29 +256,29 @@ public class CachingPModeProviderTest {
     @Test
     public void testGetBusinessProcessRoleOk() throws Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getRoles();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getRoles();
             result = configuration.getBusinessProcesses().getRoles();
         }};
         //TODO Use Mocking instead of real Instances
         Role expectedRole = new Role();
-        expectedRole.setName("defaultInitiatorRole");
-        expectedRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        expectedRole.setName("defaultSenderRole");
+        expectedRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
 
-        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         assertEquals(expectedRole, role);
     }
 
     @Test
     public void testGetBusinessProcessRoleNOk() throws Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getRoles();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getRoles();
             result = configuration.getBusinessProcesses().getRoles();
         }};
 
-        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator123");
-        Assert.assertNull(role);
+        Role role = cachingPModeProvider.getBusinessProcessRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender123");
+        Assertions.assertNull(role);
     }
 
     @Test
@@ -368,6 +294,7 @@ public class CachingPModeProviderTest {
             configurationDAO.readEager();
             result = configuration;
         }};
+
         cachingPModeProvider.init();
 
         List<Process> pullProcessesByInitiator = cachingPModeProvider.findPullProcessesByInitiator(red_gw);
@@ -390,7 +317,7 @@ public class CachingPModeProviderTest {
         }};
         cachingPModeProvider.init();
         List<Process> pullProcessesByInitiator = cachingPModeProvider.findPullProcessesByInitiator(white_gw);
-        Assert.assertNotNull(pullProcessesByInitiator);
+        Assertions.assertNotNull(pullProcessesByInitiator);
     }
 
     @Test
@@ -404,6 +331,7 @@ public class CachingPModeProviderTest {
             configurationDAO.readEager();
             result = configuration;
         }};
+
         cachingPModeProvider.init();
         List<Process> pullProcessesByMpc = cachingPModeProvider.findPullProcessByMpc(mpcName);
         assertEquals(1, pullProcessesByMpc.size());
@@ -411,8 +339,6 @@ public class CachingPModeProviderTest {
         pullProcessesByMpc = cachingPModeProvider.findPullProcessByMpc(emptyMpc);
         assertEquals(1, pullProcessesByMpc.size());
         assertEquals("tc14Process", pullProcessesByMpc.iterator().next().getName());
-
-
     }
 
     @Test
@@ -424,8 +350,8 @@ public class CachingPModeProviderTest {
         expectedList.add("domibus-blue");
         expectedList.add("urn:oasis:names:tc:ebcore:partyid-type:unregistered:holodeck-b2b");
         configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getProcesses();
             result = configuration.getBusinessProcesses().getProcesses();
         }};
 
@@ -446,8 +372,8 @@ public class CachingPModeProviderTest {
         expectedList.add("domibus-red");
         expectedList.add("domibus-blue");
         configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getProcesses();
             result = configuration.getBusinessProcesses().getProcesses();
         }};
 
@@ -472,8 +398,8 @@ public class CachingPModeProviderTest {
         // Given
         String partyIdentifier = "urn:oasis:names:tc:ebcore:partyid-type:unregistered:domibus-de";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
 
@@ -481,7 +407,7 @@ public class CachingPModeProviderTest {
         String partyIdType = cachingPModeProvider.getPartyIdType(partyIdentifier);
 
         // Then
-        Assert.assertTrue(StringUtils.isEmpty(partyIdType));
+        Assertions.assertTrue(StringUtils.isEmpty(partyIdType));
     }
 
     @Test
@@ -489,11 +415,17 @@ public class CachingPModeProviderTest {
         // Given
         String partyIdentifier = "empty";
 
+        new Expectations(cachingPModeProvider) {
+            {
+                cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
+                result = configuration.getBusinessProcesses().getParties();
+            }
+        };
         // When
         String partyIdType = cachingPModeProvider.getPartyIdType(partyIdentifier);
 
         // Then
-        Assert.assertNull(partyIdType);
+        Assertions.assertNull(partyIdType);
     }
 
     @Test
@@ -501,8 +433,8 @@ public class CachingPModeProviderTest {
         //Given
         String serviceValue = "bdx:noprocess";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getServices();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getServices();
             result = configuration.getBusinessProcesses().getServices();
         }};
 
@@ -510,7 +442,7 @@ public class CachingPModeProviderTest {
         String serviceType = cachingPModeProvider.getServiceType(serviceValue);
 
         // Then
-        Assert.assertTrue(Sets.newHashSet("tc1", "tc2", "tc3").contains(serviceType));
+        Assertions.assertTrue(Sets.newHashSet("tc1", "tc2", "tc3").contains(serviceType));
     }
 
     @Test
@@ -518,215 +450,25 @@ public class CachingPModeProviderTest {
         // Given
         String serviceValue = "serviceValue";
 
+        new Expectations(cachingPModeProvider) {
+            {
+                cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getServices();
+                result = configuration.getBusinessProcesses().getServices();
+            }
+        };
         // When
         String serviceType = cachingPModeProvider.getServiceType(serviceValue);
 
         // Then
-        Assert.assertNull(serviceType);
-    }
-
-    @Test
-    public void testGetProcessFromService() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-        }};
-
-        // When
-        List<Process> processFromService = cachingPModeProvider.getProcessFromService(Ebms3Constants.TEST_SERVICE);
-
-        // Then
-        assertEquals(3, processFromService.size());
-        assertEquals("testService", processFromService.get(1).getName());
-    }
-
-    @Test
-    public void testGetProcessFromServiceNull() {
-        // Given
-        String serviceValue = "serviceValue";
-
-        // When
-        List<Process> processFromService = cachingPModeProvider.getProcessFromService(serviceValue);
-
-        // Then
-        Assert.assertTrue(processFromService.isEmpty());
-    }
-
-    @Test
-    public void testGetRoleInitiator() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-
-            cachingPModeProvider.getProcessFromService(Ebms3Constants.TEST_SERVICE);
-            result = getTestProcess(configuration.getBusinessProcesses().getProcesses());
-
-        }};
-
-        // When
-        String initiator = cachingPModeProvider.getRole("INITIATOR", Ebms3Constants.TEST_SERVICE);
-
-        // Then
-        assertEquals("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator", initiator);
-    }
-
-    @Test
-    public void testGetRoleResponder() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-
-            cachingPModeProvider.getProcessFromService(Ebms3Constants.TEST_SERVICE);
-            result = getTestProcess(configuration.getBusinessProcesses().getProcesses());
-
-        }};
-
-        // When
-        String responder = cachingPModeProvider.getRole("RESPONDER", Ebms3Constants.TEST_SERVICE);
-
-        // Then
-        assertEquals("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder", responder);
-    }
-
-    @Test
-    public void testGetRoleNull() {
-        // Given
-        String serviceValue = "serviceValue";
-
-        // When
-        String role = cachingPModeProvider.getRole("", serviceValue);
-
-        // Then
-        Assert.assertNull(role);
-    }
-
-    @Test
-    public void testAgreementRef() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_TEST_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-
-            cachingPModeProvider.getProcessFromService(Ebms3Constants.TEST_SERVICE);
-            result = getTestProcess(configuration.getBusinessProcesses().getProcesses());
-
-        }};
-
-        // When
-        Agreement agreementRef = cachingPModeProvider.getAgreementRef(Ebms3Constants.TEST_SERVICE);
-
-        // Then
-        assertEquals("TestServiceAgreement", agreementRef.getValue());
-        assertEquals("TestServiceAgreementType", agreementRef.getType());
-    }
-
-    @Test
-    public void testAgreementRefNull() {
-        // Given
-        String serviceValue = "serviceValue";
-
-        // When
-        Agreement agreementRef = cachingPModeProvider.getAgreementRef(serviceValue);
-
-        // Then
-        Assert.assertNull(agreementRef);
-    }
-
-    @Test
-    public void testFindPullLegExeption() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-        }};
-
-        try {
-            cachingPModeProvider.findPullLegName("agreementName", "senderParty", "receiverParty", "service", "action", "mpc", new Role("rn", "rv"), new Role("rn", "rv"));
-            fail();
-        } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getErrorCode());
-        }
-    }
-
-    @Test
-    public void testFindPullLeg() throws EbMS3Exception, InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-            cachingPModeProvider.matchAgreement((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchInitiator((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchResponder((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString);
-            result = true;
-        }};
-
-        String legName = cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
-        Assert.assertNotNull(legName);
-    }
-
-    @Test
-    public void testFindPullLegNoCandidate() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-            cachingPModeProvider.matchAgreement((Process) any, anyString);
-            result = false;
-        }};
-
-        try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
-            fail();
-        } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getErrorCode());
-        }
-    }
-
-    @Test
-    public void testFindPullLegNoMatchingCandidate() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        // Given
-        configuration = loadSamplePModeConfiguration(PULL_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getProcesses();
-            result = configuration.getBusinessProcesses().getProcesses();
-            cachingPModeProvider.matchAgreement((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchInitiator((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.matchResponder((Process) any, anyString);
-            result = true;
-            cachingPModeProvider.candidateMatches(withAny(new LegConfiguration()), anyString, anyString, anyString);
-            result = false;
-        }};
-
-        try {
-            cachingPModeProvider.findPullLegName("", "somesender", "somereceiver", "someservice", "someaction", "somempc", new Role("rn", "rv"), new Role("rn", "rv"));
-            fail();
-        } catch (EbMS3Exception exc) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, exc.getErrorCode());
-        }
+        Assertions.assertNull(serviceType);
     }
 
     @Test
     public void testGetGatewayParty() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getParty();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getParty();
             result = configuration.getParty();
         }};
 
@@ -734,35 +476,17 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void testMatchAgreement() {
-        Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:twoway]", "mepBinding[name:push]", "agreement[name:a1,value:v1,type:t1]");
-        Assert.assertTrue(cachingPModeProvider.matchAgreement(process, "a1"));
-    }
-
-    @Test
-    public void testMatchRole() {
-        new Expectations() {{
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "mepBinding[name:push]", "agreement[name:a1,value:v1,type:t1]", "initiatorRole[name:myInitiatorRole,value:iRole]", "responderRole[name:myResponderRole,value:rRole]");
-        Assert.assertFalse(cachingPModeProvider.matchRole(process.getResponderRole(), new Role("myResponderRole", "notrRole")));
-        Assert.assertFalse(cachingPModeProvider.matchRole(process.getInitiatorRole(), new Role("myInitiatorRole", "notiRole")));
-        Assert.assertTrue(cachingPModeProvider.matchRole(process.getResponderRole(), new Role("myResponderRole", "rRole")));
-    }
-
-    @Test
     public void testMatchInitiator() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "initiatorParties{[name:initiator1];[name:initiator2]}");
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "initiator1");
-        Assert.assertTrue(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
+        Assertions.assertTrue(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
     }
 
     @Test
     public void testMatchInitiatorNot() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "initiatorParties{[name:initiator1];[name:initiator2]}");
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "nobodywho");
-        Assert.assertFalse(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
+        Assertions.assertFalse(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
     }
 
     @Test
@@ -775,9 +499,9 @@ public class CachingPModeProviderTest {
         Field dynamicInitiatorField = Process.class.getDeclaredField("dynamicInitiator");
         dynamicInitiatorField.setAccessible(true);
         ReflectionUtils.setField(dynamicInitiatorField, process, true);
-        
+
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "nobodywho");
-        Assert.assertTrue(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
+        Assertions.assertTrue(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
     }
 
     @Test
@@ -792,285 +516,53 @@ public class CachingPModeProviderTest {
         ReflectionUtils.setField(dynamicInitiatorField, process, true);
 
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor(null, "nobodywho");
-        Assert.assertFalse(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
+        Assertions.assertFalse(cachingPModeProvider.matchInitiator(process, processTypePartyExtractor.getSenderParty()));
     }
 
     @Test
     public void testMatchResponder() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "responderParties{[name:responder1];[name:responder2]}");
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor("responder1", null);
-        Assert.assertTrue(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
+        Assertions.assertTrue(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
     }
 
     @Test
     public void testMatchResponderNot() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "responderParties{[name:responder1];[name:responder2]}");
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor("nobody", null);
-        Assert.assertFalse(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
+        Assertions.assertFalse(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
     }
 
     @Test
     public void testMatchResponderEmpty() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:twoway]");
         ProcessTypePartyExtractor processTypePartyExtractor = new PullProcessPartyExtractor("nobody", null);
-        Assert.assertFalse(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
+        Assertions.assertFalse(cachingPModeProvider.matchResponder(process, processTypePartyExtractor.getReceiverParty()));
     }
 
     @Test
-    public void testCandidateMatches() {
-        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assert.assertTrue(cachingPModeProvider.candidateMatches(candidate, "s1", "a1", "mpc_qn"));
-    }
-
-    @Test
-    public void testCandidateNotMatches() {
-        LegConfiguration candidate = PojoInstaciatorUtil.instanciate(LegConfiguration.class, "service[name:s1]", "action[name:a1]", "defaultMpc[qualifiedName:mpc_qn]");
-        Assert.assertFalse(cachingPModeProvider.candidateMatches(candidate, "s2", "a2", "mpc_qn"));
-    }
-
-    @Test
-    public void testFindMpcUri() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
+    public void testGetMpcByName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
         String expectedMpc = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMpc";
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getMpcs();
+            cachingPModeProvider.doGetConfiguration().getMpcs();
             result = configuration.getMpcs();
         }};
 
-        String mpcURI = cachingPModeProvider.findMpcUri("defaultMpc");
+        String mpcURI = cachingPModeProvider.getMpcByName("defaultMpc").getQualifiedName();
 
         assertEquals(expectedMpc, mpcURI);
     }
 
-    @Test(expected = EbMS3Exception.class)
-    public void testFindMpcUriException() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
+    @Test
+    void testGetMpcByNameException() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException, EbMS3Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getMpcs();
+            cachingPModeProvider.doGetConfiguration().getMpcs();
             result = configuration.getMpcs();
         }};
 
-        cachingPModeProvider.findMpcUri("no_mpc");
-    }
-
-    private Process getTestProcess(Collection<Process> processes) {
-        for (Process process : processes) {
-            if (process.getName().equals("testService")) {
-                return process;
-            }
-        }
-        return null;
-    }
-
-    @Test
-    public void testgetMpcList() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        cachingPModeProvider.getMpcList();
-        Assert.assertNotNull(cachingPModeProvider.getMpcList());
-    }
-
-    @Test
-    public void testFindLegNameOK() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException, EbMS3Exception {
-        final String expectedLegName = "pushNoSecnoSecAction";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-        }};
-        String legName = cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
-        assertEquals(expectedLegName, legName);
-    }
-
-    @Test
-    public void testFindLegNameMissingInitiatorRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyInitiatorRole = new Role("defaultInitiatorRole", "notMyInitiator");
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-
-        try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, notMyInitiatorRole, responderRole, null, null);
-            fail("Expected EbMS3Exception to be thrown with InitiatorRole mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue("Expected error message to begin with:" + expectedErrorMsgStart, StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart));
-            assertTrue("Expected error message to contain Role details.", StringUtils.contains(ex.getErrorDetail(), "InitiatorRole:[" + notMyInitiatorRole + "] does not match"));
-        }
-    }
-
-    @Test
-    public void testFindLegNameMismatchResponderRole() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final Role notMyResponderRole = new Role("defaultResponderRole", "notMyResponder");
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, notMyResponderRole, null, null);
-            fail("Expected EbMS3Exception to be thrown with ResponderRole mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue("Expected error message to begin with:" + expectedErrorMsgStart, StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart));
-            assertTrue("Expected error message to contain Role details.", StringUtils.contains(ex.getErrorDetail(), "ResponderRole:[" + notMyResponderRole + "] does not match"));
-        }
-    }
-
-    @Test
-    public void testFindLegNameMismatchInitiatorResponder() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String incorrectSender = "BadSender";
-        String incorrectReceiver = "BadReceiver";
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), incorrectSender, incorrectReceiver);
-            result = new PushProcessPartyExtractor(incorrectSender, incorrectReceiver);
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        try {
-            cachingPModeProvider.findLegName(agreement, incorrectSender, incorrectReceiver, service, action, initiatorRole, responderRole, null, null);
-            fail("Expected EbMS3Exception to be thrown with Initiator and Responder mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue("Expected error message to begin with:" + expectedErrorMsgStart, StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart));
-            assertTrue("Expected error message to contain Sender details.", StringUtils.contains(ex.getErrorDetail(), "Initiator:[" + incorrectSender + "] does not match"));
-            assertTrue("Expected error message to contain Receiver details.", StringUtils.contains(ex.getErrorDetail(), "Responder:[" + incorrectReceiver + "] does not match"));
-        }
-    }
-
-    @Test
-    public void testFindLegNameProcessMismatchCombinationErrors() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        final String expectedErrorMsgStart = "None of the Processes matched with message metadata. Process mismatch details:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String incorrectAgreement = "IncorrectAgreement";
-        String incorrectSender = "BadSender";
-        String incorrectReceiver = "BadReceiver";
-        Role incorrectInitiatorRole = new Role("defaultInitiatorRole", "notMyInitiator");
-        Role incorrectResponderRole = new Role("defaultResponderRole", "notMyResponder");
-
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), incorrectSender, incorrectReceiver);
-            result = new PushProcessPartyExtractor(incorrectSender, incorrectReceiver);
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-        }};
-        try {
-            cachingPModeProvider.findLegName(incorrectAgreement, incorrectSender, incorrectReceiver, service, action, incorrectInitiatorRole, incorrectResponderRole, null, null);
-            fail("Expected EbMS3Exception to be thrown with all mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue("Expected error message to begin with:" + expectedErrorMsgStart, StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart));
-            assertTrue("Expected error message to contain Agreement details.", StringUtils.contains(ex.getErrorDetail(), "Agreement:[" + incorrectAgreement + "] does not match"));
-            assertTrue("Expected error message to contain Initiator details.", StringUtils.contains(ex.getErrorDetail(), "Initiator:[" + incorrectSender + "] does not match"));
-            assertTrue("Expected error message to contain Responder details.", StringUtils.contains(ex.getErrorDetail(), "Responder:[" + incorrectReceiver + "] does not match"));
-            //Validations on InitiatorRoole and ResponderRole cannot be enforced due to 255 characters limit in EbMS3Exception:getErrorDetail()
-        }
-    }
-
-    @Test
-    public void testFindLegNameEmptyLegCandidate() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        String expectedErrorMsgStart = "No matching Legs found among matched Processes:";
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        configuration.getBusinessProcesses().getLegConfigurations().clear();
-        configuration.getBusinessProcesses().getProcesses().forEach(process1 -> process1.getLegs().clear());
-
-        new Expectations() {
-            {
-                cachingPModeProvider.getConfiguration().getBusinessProcesses();
-                result = configuration.getBusinessProcesses();
-
-                domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-                result = true;
-
-                processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-                result = pushProcessPartyExtractor;
-            }
-        };
-
-        try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
-            fail("Expected EbMS3Exception to be thrown with Leg mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue("Expected error message to begin with:" + expectedErrorMsgStart, StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart));
-        }
-    }
-
-    @Test
-    public void testFindLegNameServiceActionMismatch() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        final String service = "MismatchService";
-        final String action = "IncorrectAction";
-        final String expectedErrorMsgStart = "No matching Legs found among matched Processes:";
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses();
-            result = configuration.getBusinessProcesses();
-
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
-            result = true;
-
-            processPartyExtractorProvider.getProcessTypePartyExtractor(MessageExchangePattern.ONE_WAY_PUSH.getUri(), senderParty, receiverParty);
-            result = pushProcessPartyExtractor;
-
-        }};
-        try {
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
-            fail("Expected EbMS3Exception to be thrown with Service and Action mismatch details!");
-        } catch (EbMS3Exception ex) {
-            assertTrue("Expected error message to start with:" + expectedErrorMsgStart, StringUtils.startsWith(ex.getErrorDetail(), expectedErrorMsgStart));
-            assertTrue("Expected error message to contain Service details.", StringUtils.contains(ex.getErrorDetail(), "Service:[" + service + "] does not match"));
-            assertTrue("Expected error message to contain Action details.", StringUtils.contains(ex.getErrorDetail(), "Action:[" + action + "] does not match"));
-        }
+        Assertions.assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.getMpcByName("no_mpc"));
     }
 
     @Test
@@ -1078,13 +570,13 @@ public class CachingPModeProviderTest {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getActions();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getActions();
             result = configuration.getBusinessProcesses().getActions();
         }};
         try {
             cachingPModeProvider.findActionName("action");
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+        } catch (PModeMismatchException ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1092,13 +584,13 @@ public class CachingPModeProviderTest {
     public void testFindMpc() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getMpcs();
+            cachingPModeProvider.doGetConfiguration().getMpcs();
             result = configuration.getMpcs();
         }};
         try {
             cachingPModeProvider.findMpc("no_mpc");
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+        } catch (PModeMismatchException ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1106,13 +598,13 @@ public class CachingPModeProviderTest {
     public void testFindServiceName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getServices();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getServices();
             result = configuration.getBusinessProcesses().getServices();
         }};
         try {
-            cachingPModeProvider.findServiceName(serviceEntity);
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+            cachingPModeProvider.findServiceName(serviceEntity.getValue(), serviceEntity.getType());
+        } catch (PModeMismatchException ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1122,13 +614,13 @@ public class CachingPModeProviderTest {
         new Expectations(cachingPModeProvider) {{
             agreementRef.getValue();
             result = "test";
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getAgreements();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getAgreements();
             result = configuration.getBusinessProcesses().getAgreements();
         }};
         try {
-            cachingPModeProvider.findAgreement(agreementRef);
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getErrorCode());
+            cachingPModeProvider.findAgreementName(agreementRef.getValue(), agreementRef.getType());
+        } catch (PModeMismatchException ex) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0001, ex.getEbMS3ErrorCode());
         }
     }
 
@@ -1136,360 +628,77 @@ public class CachingPModeProviderTest {
     public void testGetPartyByIdentifier() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
-        Assert.assertNull(cachingPModeProvider.getPartyByIdentifier("test"));
+        Assertions.assertNull(cachingPModeProvider.getPartyByIdentifier("test"));
     }
 
     @Test
-    public void testGetSenderParty() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
+    public void testGetPartyByName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String partyKey = "red_gw";
-        String pModeKey = "test";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getSenderPartyNameFromPModeKey(pModeKey);
-            result = partyKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
-        try {
-            cachingPModeProvider.getSenderParty("test");
-        } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "no matching sender party found with name:" + partyKey);
-        }
+        Party party = cachingPModeProvider.getPartyByName(partyKey);
+        assertNotNull(party);
     }
 
     @Test
-    public void testGetReceiverParty() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String partyKey = "red_gw";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
-            result = partyKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
-            result = configuration.getBusinessProcesses().getParties();
-        }};
-        Party receiverParty = cachingPModeProvider.getReceiverParty(pModeKey);
-        assertNotNull(receiverParty);
-    }
-
-    @Test
-    public void testGetReceiverParty_notFound() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
+    public void testGetPartyByName_notFound() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String partyKey = "notfound";
-        String pModeKey = "test";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getReceiverPartyNameFromPModeKey(pModeKey);
-            result = partyKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getParties();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getParties();
             result = configuration.getBusinessProcesses().getParties();
         }};
-        try {
-            cachingPModeProvider.getReceiverParty(pModeKey);
-            fail();
-        } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "No matching receiver party found with name: " + partyKey);
-        }
+        Party party = cachingPModeProvider.getPartyByName(partyKey);
+        assertNull(party);
     }
 
     @Test
-    public void testGetService() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String serviceKey = "testService2";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getServiceNameFromPModeKey(pModeKey);
-            result = serviceKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getServices();
-            result = configuration.getBusinessProcesses().getServices();
-        }};
-        Service service = cachingPModeProvider.getService(pModeKey);
-        assertNotNull(service);
-    }
-
-    @Test
-    public void testGetService_fail() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String serviceKey = "serviceNotFound";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getServiceNameFromPModeKey(pModeKey);
-            result = serviceKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getServices();
-            result = configuration.getBusinessProcesses().getServices();
-        }};
-        try {
-            cachingPModeProvider.getService(pModeKey);
-            fail();
-
-        } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "no matching service found with name: " + serviceKey);
-        }
-    }
-
-    @Test
-    public void testGetAction() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String actionKey = "tc1Action";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getActionNameFromPModeKey(pModeKey);
-            result = actionKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getActions();
-            result = configuration.getBusinessProcesses().getActions();
-        }};
-        Action action = cachingPModeProvider.getAction(pModeKey);
-        assertNotNull(action);
-    }
-
-    @Test
-    public void testGetAction_notFound() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String actionKey = "actionKeyNotFound";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getActionNameFromPModeKey(pModeKey);
-            result = actionKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getActions();
-            result = configuration.getBusinessProcesses().getActions();
-        }};
-        try {
-            cachingPModeProvider.getAction(pModeKey);
-            fail();
-        } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "no matching action found with name: " + actionKey);
-        }
-    }
-
-    @Test
-    public void testGetAgreement() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String agreementKey = "agreementEmpty";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getAgreementRefNameFromPModeKey(pModeKey);
-            result = agreementKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getAgreements();
-            result = configuration.getBusinessProcesses().getAgreements();
-        }};
-        Agreement agreement = cachingPModeProvider.getAgreement(pModeKey);
-        assertNotNull(agreement);
-    }
-
-    @Test
-    public void testGetAgreement_failed() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        String agreementKey = "agreementKeyNotFound";
-        String pModeKey = "test";
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getAgreementRefNameFromPModeKey(pModeKey);
-            result = agreementKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getAgreements();
-            result = configuration.getBusinessProcesses().getAgreements();
-        }};
-        try {
-            cachingPModeProvider.getAgreement(pModeKey);
-            fail();
-        } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "no matching agreement found with name: " + agreementKey);
-        }
-    }
-
-    @Test
-    public void testGetLegConfiguration() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
+    public void testGetLegConfigurationByName() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String legKey = "pushTestcase1tc1Action";
-        String pModeKey = "test";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getLegConfigurationNameFromPModeKey(pModeKey);
-            result = legKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getLegConfigurations();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getLegConfigurations();
             result = configuration.getBusinessProcesses().getLegConfigurations();
         }};
-        LegConfiguration legConfiguration = cachingPModeProvider.getLegConfiguration(pModeKey);
+        LegConfiguration legConfiguration = cachingPModeProvider.getLegConfigurationByName(legKey);
         assertNotNull(legConfiguration);
     }
 
     @Test
-    public void testGetLegConfiguration_failed() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
+    public void testGetLegConfigurationByName_failed() throws JAXBException, NoSuchMethodException, IllegalAccessException, InvocationTargetException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
         String legKey = "legKeyNotFound";
-        String pModeKey = "test";
+        String pModeKey = "blue_gw:red_gw:testService1:tc1Action::legKeyNotFound";
         new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.getLegConfigurationNameFromPModeKey(pModeKey);
-            result = legKey;
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getLegConfigurations();
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getLegConfigurations();
             result = configuration.getBusinessProcesses().getLegConfigurations();
         }};
-        try {
-            cachingPModeProvider.getLegConfiguration(pModeKey);
-            fail();
-
-        } catch (ConfigurationException ex) {
-            assertEquals(ex.getMessage(), "no matching legConfiguration found with name: " + legKey);
-        }
+        LegConfiguration legConfiguration = cachingPModeProvider.getLegConfigurationByName(legKey);
+        assertNull(legConfiguration);
     }
 
     @Test
-    public void testGetRetentionDownloadedByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
+    public void testFindUserMessageExchangeContextSenderNotProvided() throws JAXBException, InvocationTargetException, NoSuchMethodException, IllegalAccessException {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(0, cachingPModeProvider.getRetentionDownloadedByMpcURI(ANOTHERMPC.toLowerCase()));
-    }
-
-    @Test
-    public void testGetRetentionUndownloadedByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        assertEquals(-1, cachingPModeProvider.getRetentionUndownloadedByMpcURI(NONEXISTANTMPC));
-    }
-
-    @Test
-    public void testGetRetentionSentByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        Assert.assertEquals(-1, cachingPModeProvider.getRetentionSentByMpcURI(NONEXISTANTMPC));
-        Assert.assertEquals(-1, cachingPModeProvider.getRetentionSentByMpcURI(DEFAULT_MPC_URI));
-    }
-
-
-    @Test
-    public void getRetentionMaxBatchByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        Assert.assertEquals(10, cachingPModeProvider.getRetentionMaxBatchByMpcURI(NONEXISTANTMPC, 10));
-        Assert.assertEquals(10, cachingPModeProvider.getRetentionMaxBatchByMpcURI(DEFAULT_MPC_URI, 10));
-    }
-
-    @Test
-    public void isDeleteMessageMetadataByMpcURI() throws InvocationTargetException, NoSuchMethodException, IllegalAccessException, JAXBException {
-        configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getMpcs();
-            result = configuration.getMpcs();
-        }};
-
-        Assert.assertFalse(cachingPModeProvider.isDeleteMessageMetadataByMpcURI(NONEXISTANTMPC));
-        Assert.assertFalse(cachingPModeProvider.isDeleteMessageMetadataByMpcURI(DEFAULT_MPC_URI));
-    }
-
-    @Test
-    public void findUserMessageExchangeContextPush() throws EbMS3Exception {
-        String legName = "NoSecNoEnc";
-
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.findAgreement(userMessage.getAgreementRef());
-            result = agreement;
-
-            cachingPModeProvider.findSenderParty(userMessage);
-            result = senderParty;
-
-            cachingPModeProvider.findReceiverParty(userMessage, false, senderParty, false);
-            result = receiverParty;
-
-            cachingPModeProvider.findSenderRole(userMessage);
-            result = initiatorRole;
-
-            cachingPModeProvider.findReceiverRole(userMessage);
-            result = responderRole;
-
-            userMessage.getService();
-            result = serviceEntity;
-
-            cachingPModeProvider.findServiceName(serviceEntity);
-            result = service;
-
-            userMessage.getActionValue();
-            result = action;
-
-            cachingPModeProvider.findActionName(action);
-            result = action;
-
-            cachingPModeProvider.findLegName(agreement, senderParty, receiverParty, service, action, initiatorRole, responderRole, null, null);
-            result = legName;
-        }};
-
-        MessageExchangeConfiguration messageExchangeConfiguration = cachingPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
-        assertEquals(senderParty + PMODEKEY_SEPARATOR + receiverParty + PMODEKEY_SEPARATOR + service + PMODEKEY_SEPARATOR + action + PMODEKEY_SEPARATOR + agreement + PMODEKEY_SEPARATOR + legName, messageExchangeConfiguration.getPmodeKey());
-
-    }
-
-    @Test
-    public void testFindUserMessageExchangeContextSenderNotProvided() {
-
         MSHRole mshRole1 = MSHRole.SENDING;
         new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration();
+            result = configuration;
+
             userMessage.getPartyInfo().getFrom().getFromPartyId();
             result = partyId1;
         }};
-        try {
-            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null);
-            Assert.fail("expected error that sender party is missing");
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
-            assertEquals("Sender party could not be found for the value  " + partyId1, ex.getErrorDetail());
-            assertEquals(mshRole1, ex.getMshRole());
-        }
-    }
 
-    @Test
-    public void findSenderParty() {
-
-        new Expectations() {{
-            userMessage.getPartyInfo().getFrom().getFromPartyId();
-            result = null;
-        }};
-        try {
-            cachingPModeProvider.findSenderParty(userMessage);
-            Assert.fail("expected error that sender party is missing");
-        } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
-            assertEquals("Mandatory field From PartyId is not provided.", ex.getErrorDetail());
-        }
-    }
-
-    @Test
-    public void findSenderParty_IdNotFound() throws EbMS3Exception {
-        final Set<PartyId> fromPartyId = new HashSet<>();
-        PartyId partyId1 = new PartyId();
-        partyId1.setValue("domibus-blue");
-        fromPartyId.add(partyId1);
-
-        Exception expectedException = EbMS3ExceptionBuilder.getInstance()
-                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                .message("No matching party found for type [] and value []")
-                .build();
-        new Expectations(cachingPModeProvider) {{
-            userMessage.getPartyInfo().getFrom().getFromPartyId();
-            result = fromPartyId;
-
-            cachingPModeProvider.findPartyName(partyId1);
-            result = expectedException;
-        }};
-        try {
-            cachingPModeProvider.findSenderParty(userMessage);
-            Assert.fail("expected error:" + expectedException.getMessage());
-        } catch (EbMS3Exception e) {
-            assertEquals(expectedException, e);
-        }
+        EbMS3Exception ex = assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null));
+        assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
+        assertEquals("Sender party could not be found for the value  " + partyId1, ex.getErrorDetail());
+        assertEquals(mshRole1, ex.getMshRole());
     }
 
     @Test
@@ -1500,16 +709,13 @@ public class CachingPModeProviderTest {
         new Expectations(cachingPModeProvider) {{
             userMessage.getPartyInfo().getTo().getToPartyId();
             result = null;
-
-            cachingPModeProvider.findSenderParty(userMessage);
-            result = senderParty;
         }};
 
         try {
-            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, true, null);
-            Assert.fail("expected error that receiver party is missing");
+            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null);
+            Assertions.fail("expected error that receiver party is missing");
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
             assertEquals("Mandatory field To PartyId is not provided.", ex.getErrorDetail());
             assertEquals(mshRole1, ex.getMshRole());
         }
@@ -1534,8 +740,8 @@ public class CachingPModeProviderTest {
             result = expectedException;
         }};
         try {
-            cachingPModeProvider.findReceiverParty(userMessage, false, senderParty, false);
-            Assert.fail("expected error:" + expectedException.getMessage());
+            cachingPModeProvider.findReceiverParty(userMessage, ProcessingType.PUSH, false);
+            Assertions.fail("expected error:" + expectedException.getMessage());
         } catch (EbMS3Exception e) {
             assertEquals(expectedException, e);
         }
@@ -1549,9 +755,9 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findSenderRole(userMessage);
-            Assert.fail("expected error that sender role should be provided");
-        } catch (EbMS3Exception e) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getErrorCode());
+            Assertions.fail("expected error that sender role should be provided");
+        } catch (PModeMismatchException e) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Sender Role is not provided.", e.getErrorDetail());
         }
     }
@@ -1578,9 +784,9 @@ public class CachingPModeProviderTest {
         }};
         try {
             cachingPModeProvider.findReceiverRole(userMessage);
-            Assert.fail("expected error that responder role should be provided");
-        } catch (EbMS3Exception e) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getErrorCode());
+            Assertions.fail("expected error that responder role should be provided");
+        } catch (PModeMismatchException e) {
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
             assertEquals("Mandatory field Receiver Role is not provided.", e.getErrorDetail());
         }
     }
@@ -1602,140 +808,6 @@ public class CachingPModeProviderTest {
     }
 
     @Test
-    public void checkAgreementMismatch() {
-        new Expectations() {{
-            legFilterCriteria.getAgreementName();
-            result = agreement;
-        }};
-        cachingPModeProvider.checkAgreementMismatch(process, legFilterCriteria);
-
-        new FullVerifications() {{
-            cachingPModeProvider.matchAgreement(process, agreement);
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(agreement));
-        }};
-    }
-
-    @Test
-    public void checkInitiatorMismatch() {
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.matchInitiator(process, anyString);
-            result = false;
-
-            processTypePartyExtractor.getSenderParty();
-            result = senderParty;
-        }};
-        cachingPModeProvider.checkInitiatorMismatch(process, processTypePartyExtractor, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(senderParty));
-        }};
-    }
-
-    @Test
-    public void checkResponderMismatch() {
-        new Expectations(cachingPModeProvider) {{
-            cachingPModeProvider.matchResponder(process, anyString);
-            result = false;
-
-            processTypePartyExtractor.getReceiverParty();
-            result = receiverParty;
-        }};
-        cachingPModeProvider.checkResponderMismatch(process, processTypePartyExtractor, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(receiverParty));
-        }};
-    }
-
-    @Test
-    public void checkInitiatorRoleMismatch() {
-        Binding pushBinding = new Binding();
-        pushBinding.setValue(MessageExchangePattern.ONE_WAY_PUSH.getUri());
-        new Expectations(cachingPModeProvider) {{
-            process.getMepBinding();
-            result = pushBinding;
-
-            process.getInitiatorRole();
-            result = role1;
-
-            legFilterCriteria.getSenderRole();
-            result = initiatorRole;
-
-            cachingPModeProvider.matchRole(role1, initiatorRole);
-            result = false;
-        }};
-        cachingPModeProvider.checkInitiatorRoleMismatch(process, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(initiatorRole.toString()));
-        }};
-    }
-
-    @Test
-    public void checkResponderRoleMismatch() {
-        Binding pushBinding = new Binding();
-        pushBinding.setValue(MessageExchangePattern.ONE_WAY_PUSH.getUri());
-        new Expectations(cachingPModeProvider) {{
-            process.getMepBinding();
-            result = pushBinding;
-
-            process.getResponderRole();
-            result = role1;
-
-            legFilterCriteria.getReceiverRole();
-            result = responderRole;
-
-            cachingPModeProvider.matchRole(role1, responderRole);
-            result = false;
-        }};
-        cachingPModeProvider.checkResponderRoleMismatch(process, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendProcessMismatchErrors(process, errorString = withCapture());
-            assertTrue(errorString.contains(responderRole.toString()));
-        }};
-    }
-
-    @Test
-    public void checkServiceMismatch() {
-        new Expectations() {{
-            legConfiguration.getService().getName();
-            result = "anotherServiceName";
-
-            legFilterCriteria.getService();
-            result = service;
-        }};
-        cachingPModeProvider.checkServiceMismatch(legConfiguration, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendLegMismatchErrors(legConfiguration, errorString = withCapture());
-            assertTrue(errorString.contains(service));
-        }};
-    }
-
-    @Test
-    public void checkActionMismatch() {
-        new Expectations() {{
-            legConfiguration.getAction().getName();
-            result = "anotherActionName";
-
-            legFilterCriteria.getAction();
-            result = action;
-        }};
-        cachingPModeProvider.checkActionMismatch(legConfiguration, legFilterCriteria);
-        new FullVerifications() {{
-            final String errorString;
-            legFilterCriteria.appendLegMismatchErrors(legConfiguration, errorString = withCapture());
-            assertTrue(errorString.contains(action));
-        }};
-    }
-
-    @Test
     public void isPartyIdTypeMatching() {
         assertTrue(cachingPModeProvider.isPartyIdTypeMatching(null, null));
         assertTrue(cachingPModeProvider.isPartyIdTypeMatching("", null));
@@ -1750,8 +822,8 @@ public class CachingPModeProviderTest {
     public void getAllLegConfigurations() throws Exception {
         configuration = loadSamplePModeConfiguration(VALID_PMODE_CONFIG_URI);
 
-        new Expectations() {{
-            cachingPModeProvider.getConfiguration().getBusinessProcesses().getLegConfigurations();
+        new Expectations(cachingPModeProvider) {{
+            cachingPModeProvider.doGetConfiguration().getBusinessProcesses().getLegConfigurations();
             result = configuration.getBusinessProcesses().getLegConfigurations();
         }};
         LegConfigurationPerMpc allLegConfigurations = cachingPModeProvider.getAllLegConfigurations();

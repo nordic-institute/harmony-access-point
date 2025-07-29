@@ -15,12 +15,12 @@ import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainsAwareExt;
 import mockit.Expectations;
 import mockit.Injectable;
-import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,10 +30,10 @@ import java.util.List;
  * @author Ion Perpegel
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("DataFlowIssue")
+@ExtendWith(JMockitExtension.class)
 public class DynamicDomainManagementServiceImplTest {
 
-    @Tested
     DynamicDomainManagementServiceImpl dynamicDomainManagementService;
 
     @Injectable
@@ -48,11 +48,9 @@ public class DynamicDomainManagementServiceImplTest {
     @Injectable
     private SignalService signalService;
 
-    @Injectable
-    private List<DomainsAware> domainsAwareList = new ArrayList<>();
+    private final List<DomainsAware> domainsAwareList = new ArrayList<>();
 
-    @Injectable
-    private List<DomainsAwareExt> externalDomainsAwareList = new ArrayList<>();
+    private final List<DomainsAwareExt> externalDomainsAwareList = new ArrayList<>();
 
     @Injectable
     private DomibusCoreMapper coreMapper;
@@ -90,8 +88,13 @@ public class DynamicDomainManagementServiceImplTest {
         });
     }
 
-    @Test(expected = DomibusDomainException.class)
-    public void validateAdditionInvalidName() {
+    @BeforeEach
+    void setUp() {
+        dynamicDomainManagementService = new DynamicDomainManagementServiceImpl(domainService, domibusPropertyProvider, domainDao, signalService, domainsAwareList, externalDomainsAwareList, coreMapper, backendConnectorService);
+    }
+
+    @Test
+    void validateAdditionInvalidName() {
         new Expectations() {{
             domainService.getDomains();
             result = domains;
@@ -99,21 +102,21 @@ public class DynamicDomainManagementServiceImplTest {
             result = allDomains;
         }};
 
-        dynamicDomainManagementService.validateAddition("domain3");
+        Assertions.assertThrows(DomibusDomainException. class,() -> dynamicDomainManagementService.validateAddition("domain3"));
     }
 
-    @Test(expected = DomibusDomainException.class)
-    public void validateAdditionAlreadyAdded() {
+    @Test
+    void validateAdditionAlreadyAdded() {
         new Expectations() {{
             domainService.getDomains();
             result = domains;
         }};
 
-        dynamicDomainManagementService.validateAddition("domain1");
+        Assertions.assertThrows(DomibusDomainException.class, () -> dynamicDomainManagementService.validateAddition("domain1"));
     }
 
     @Test
-    public void internalAddDomain(@Injectable List<DomainsAware> domainsAwareList) throws Exception {
+    public void internalAddDomain() throws Exception {
         new Expectations() {{
             domibusPropertyProvider.loadProperties((Domain) any);
         }};
@@ -126,8 +129,9 @@ public class DynamicDomainManagementServiceImplTest {
         }};
     }
 
-    @Test(expected = DomibusDomainException.class)
-    public void internalAddDomainError() throws Exception {
+    @SuppressWarnings("unchecked")
+    @Test
+    void internalAddDomainError() throws Exception {
         domainsAwareList.add(new DomainsAware() {
             @Override
             public void onDomainAdded(Domain domain) {
@@ -144,9 +148,9 @@ public class DynamicDomainManagementServiceImplTest {
             domibusPropertyProvider.loadProperties((Domain) any);
         }};
 
-        dynamicDomainManagementService.internalAddDomain(domain2);
+        Assertions.assertThrows(DomibusDomainException. class,() -> dynamicDomainManagementService.internalAddDomain(domain2));
 
-        Assert.assertFalse(domainService.getDomains().contains(domain2));
+        Assertions.assertFalse(domainService.getDomains().contains(domain2));
 
         new Verifications() {{
             dynamicDomainManagementService.handleAddDomainException(domain2, (List<DomainsAware>) any, (DomainsAware) any, (Exception) any);

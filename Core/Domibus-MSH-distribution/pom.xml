@@ -13,7 +13,7 @@
         <groupId>eu.domibus</groupId>
         <artifactId>domibus</artifactId>
         <relativePath>../../pom.xml</relativePath>
-        <version>5.1.9-SNAPSHOT</version>
+        <version>5.2-SNAPSHOT</version>
     </parent>
     <packaging>pom</packaging>
     <artifactId>domibus-msh-distribution</artifactId>
@@ -120,6 +120,10 @@
                                                 <file>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat/src/main/conf/domibus</file>
                                                 <todir>conf/domibus</todir>
                                             </file>
+                                            <file>
+                                                <file>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat/src/main/resources/pages/error.html</file>
+                                                <todir>webapps/</todir>
+                                            </file>
                                         </files>
                                     </configuration>
                                 </configuration>
@@ -167,6 +171,13 @@
     <location>/error.jsp</location>
 </error-page>
 </web-app>]]>
+                                            </value>
+                                        </replacement>
+                                        <replacement>
+                                            <token>&lt;/Host&gt;</token>
+                                            <value><![CDATA[
+          <Valve className="org.apache.catalina.valves.ErrorReportValve" errorCode.0="webapps/error.html" />
+      </Host>]]>
                                             </value>
                                         </replacement>
                                         <!-- Cookies -->
@@ -236,6 +247,42 @@
         </profile>
         <profile>
             <id>weblogic</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-assembly-plugin</artifactId>
+                        <dependencies>
+                            <dependency>
+                                <groupId>${project.groupId}</groupId>
+                                <artifactId>domibus-MSH-weblogic</artifactId>
+                                <version>${project.version}</version>
+                                <type>war</type>
+                            </dependency>
+                        </dependencies>
+                        <executions>
+                            <execution>
+                                <id>make-assembly-weblogic</id>
+                                <configuration>
+                                    <descriptors>
+                                        <descriptor>src/main/assembly/weblogic/weblogic-configuration-only.xml</descriptor>
+                                        <descriptor>src/main/assembly/weblogic/weblogic-war.xml</descriptor>
+                                    </descriptors>
+                                </configuration>
+                                <!-- bound to verify because we need to execute cargo-package first
+                                    which is in pre-integration-test -->
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>single</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <profile>
+            <id>weblogic14</id>
             <build>
                 <plugins>
                     <plugin>

@@ -1,29 +1,29 @@
 package eu.domibus.core.ebms3.sender;
 
-import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
-import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
+import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.party.PartyNotReachableException;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogService;
-import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
-import eu.domibus.core.message.PartInfoDao;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityDTOBuilder;
 import eu.domibus.core.message.reliability.ReliabilityService;
@@ -33,9 +33,11 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
-import org.apache.neethi.Policy;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import javax.xml.soap.SOAPMessage;
@@ -79,9 +81,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     protected ResponseHandler responseHandler;
 
     @Autowired
-    protected NonRepudiationService nonRepudiationService;
-
-    @Autowired
     protected MessageExchangeService messageExchangeService;
 
     @Autowired
@@ -94,19 +93,16 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     private ErrorLogService errorLogService;
 
     @Autowired
-    protected PartInfoDao partInfoDao;
-
-    @Autowired
     protected UserMessageServiceHelper userMessageServiceHelper;
 
     @Autowired
     MessageSenderService messageSenderService;
 
     @Autowired
-    UserMessageLogDao userMessageLogDao;
+    SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
 
     @Autowired
-    SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Override
     @Timer(clazz = AbstractUserMessageSender.class, value = "outgoing_user_message")
@@ -125,7 +121,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
         String requestRawXMLMessage = null;
 
         LegConfiguration legConfiguration = null;
-        final String pModeKey;
+        final MessageExchangeConfiguration messageExchangeConfiguration;
 
         ReliabilityDTOBuilder reliabilityDTOBuilder = ReliabilityDTOBuilder.builder()
                 .userMessage(userMessage)
@@ -142,10 +138,9 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-            getLog().debug("PMode found [{}]", pModeKey);
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            getLog().info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            getLog().debug("PMode found [{}]", messageExchangeConfiguration);
+            legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 
             try {
                 smartCheckDestinationParty(userMessage, userMessageLog);
@@ -158,28 +153,35 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            Policy policy;
+            getLog().debug("Message exchange configuration is [{}]", messageExchangeConfiguration);
+            Party sendingParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getSenderParty());
+            Validate.notNull(sendingParty, "Initiator party was not found");
+            Party receiverParty = pModeProvider.getPartyByName(messageExchangeConfiguration.getReceiverParty());
+            Validate.notNull(receiverParty, "Responder party was not found");
+
+
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                policy = policyService.parsePolicy("policies/" + legConfiguration.getSecurity().getPolicy(), legConfiguration.getSecurity().getProfile());
-            } catch (final ConfigurationException e) {
+                //get the security profile configured in the receiver party or in the leg configuration
+                final String configuredSecurityProfile = getSecurityProfile(legConfiguration, receiverParty);
+
+                //set the security profile in the user message log to be saved in the database
+                userMessageLog.setSecurityProfile(configuredSecurityProfile);
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(configuredSecurityProfile);
+                Validate.notNull(securityProfileConfiguration, "Security Profile configuration was not found for security profile: " + configuredSecurityProfile);
+            } catch (final SecurityProfileException | NullPointerException e) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("Policy configuration invalid")
+                        .message("No security configuration found")
                         .mshRole(MSHRole.SENDING)
                         .cause(e)
                         .build();
             }
 
-            getLog().debug("pModeKey is [{}]", pModeKey);
-            Party sendingParty = pModeProvider.getSenderParty(pModeKey);
-            Validate.notNull(sendingParty, "Initiator party was not found");
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
-            Validate.notNull(receiverParty, "Responder party was not found");
-
-            if (!policyService.isNoSecurityPolicy(policy)) {
+            if (!policyService.isNoSecurityPolicy(securityProfileConfiguration)) {
                 try {
-                    messageExchangeService.verifyReceiverCertificate(legConfiguration, receiverParty.getName());
-                    messageExchangeService.verifySenderCertificate(legConfiguration, sendingParty.getName());
+                    messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
+                    messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, sendingParty.getName());
                 } catch (ChainCertificateInvalidException cciEx) {
                     getLog().securityError(DomibusMessageCode.SEC_INVALID_X509CERTIFICATE, cciEx);
                     attempt.setError(cciEx.getMessage());
@@ -192,18 +194,18 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 }
             }
 
-            getLog().debug("PMode found : [{}]", pModeKey);
+            getLog().debug("PMode found : [{}]", messageExchangeConfiguration);
             SOAPMessage requestSoapMessage = createSOAPMessage(userMessage, legConfiguration);
 
             String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage));
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
-            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, policy, legConfiguration, pModeKey);
+            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, messageExchangeConfiguration.getPmodeKey());
             signalMessageSoapEnvelopeSpiDelegate.afterReceiving(responseSoapMessage);
 
             requestRawXMLMessage = soapUtil.getRawXMLMessage(requestSoapMessage);
             responseResult = responseHandler.verifyResponse(responseSoapMessage, messageId);
 
-            reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration);
+            reliabilityCheckResult = reliabilityChecker.check(requestSoapMessage, responseSoapMessage, responseResult, legConfiguration.getReliability());
         } catch (final SOAPFaultException soapFEx) {
             getLog().error("A SOAP fault occurred when sending message with ID [{}]", messageId, soapFEx);
             if (soapFEx.getCause() instanceof Fault && soapFEx.getCause().getCause() instanceof EbMS3Exception) {
@@ -251,6 +253,30 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 getLog().businessError(BUS_MESSAGE_RECEIPT_RECEIVED_FAILED, null, ProcessingType.PUSH);
             }
         }
+    }
+
+    /**
+     *  When dynamic discovery is performed and the receiver party is added dynamically in the PMode, we determine the security profile discovered based on the transport profile from the SMP Document
+     *  and the configured security profiles in domibus.properties. The determined security profile is saved on the receiver party added dynamically in the PMode.
+     *
+     * @param legConfiguration The leg configuration used for sending the message
+     * @param receiverParty The receiver party to which the message is sent
+     * @return The security profile to be used for sending the message
+     */
+    protected String getSecurityProfile(LegConfiguration legConfiguration, Party receiverParty) {
+        final String receiverPartySecurityProfile = receiverParty.getSecurityProfile();
+        if (StringUtils.isNotBlank(receiverPartySecurityProfile)) {
+            getLog().info("Using security profile [{}] configured in the receiver party [{}]", receiverPartySecurityProfile, receiverParty.getName());
+            return receiverPartySecurityProfile;
+        }
+
+        final String securityProfileConfiguredInPmodeLeg = legConfiguration.getSecurity().getSecurityProfile();
+        if (StringUtils.isNotBlank(securityProfileConfiguredInPmodeLeg)) {
+            getLog().info("Using security profile [{}] configured in the PMode leg [{}]", securityProfileConfiguredInPmodeLeg, legConfiguration.getName());
+            return securityProfileConfiguredInPmodeLeg;
+        }
+        getLog().debug("No security profile configured in the PMode leg [{}] or receiver party [{}]", legConfiguration.getName(), receiverParty.getName());
+        return null; // default security profile will be used
     }
 
     protected void validateBeforeSending(final UserMessage userMessage) {

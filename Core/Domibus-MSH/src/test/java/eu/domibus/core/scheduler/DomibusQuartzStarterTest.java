@@ -10,11 +10,11 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.*;
 import org.quartz.impl.JobDetailImpl;
 import org.quartz.impl.matchers.GroupMatcher;
@@ -29,7 +29,8 @@ import java.util.*;
  * @version 1.0
  * @since 3.3.2
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("ResultOfMethodCallIgnored")
+@ExtendWith(JMockitExtension.class)
 public class DomibusQuartzStarterTest {
 
     private final String groupName = "DEFAULT";
@@ -74,12 +75,9 @@ public class DomibusQuartzStarterTest {
     @Injectable
     BackendConnectorProvider backendConnectorProvider;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         jobKeys.add(jobKey1);
-
-        Domain domain = new Domain();
-        domain.setCode(domainName);
     }
 
     @Test
@@ -110,8 +108,7 @@ public class DomibusQuartzStarterTest {
         //tested method
         domibusQuartzStarter.checkSchedulerJobs(scheduler);
 
-        new FullVerifications() {{
-        }};
+        new FullVerifications() {};
     }
 
     @Test
@@ -140,7 +137,7 @@ public class DomibusQuartzStarterTest {
 
             scheduler.deleteJob(jobKeyActual = withCapture());
             times = 1;
-            Assert.assertEquals(jobKey1, jobKeyActual);
+            Assertions.assertEquals(jobKey1, jobKeyActual);
         }};
     }
 
@@ -148,7 +145,7 @@ public class DomibusQuartzStarterTest {
     public void getTriggerInfoMultiTenantAwareTest(@Injectable QuartzTriggerDetails triggerInfo) throws Exception {
         final List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
         new Expectations(domibusQuartzStarter) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
             domibusQuartzStarter.getGeneralSchedulersInfo(generalSchedulers);
             result = triggerInfoList;
@@ -172,14 +169,14 @@ public class DomibusQuartzStarterTest {
             domibusQuartzStarter.getSchedulersInfo(schedulers);
             result = triggerInfoList;
             times = 1;
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
         }};
 
         QuartzInfo domibusMonitoringInfo = domibusQuartzStarter.getTriggerInfo();
 
-        Assert.assertNotNull(domibusMonitoringInfo);
+        Assertions.assertNotNull(domibusMonitoringInfo);
 
     }
 
@@ -188,37 +185,36 @@ public class DomibusQuartzStarterTest {
         generalSchedulers.add(scheduler);
         final List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
 
-        new Expectations() {{
+        new Expectations(domibusQuartzStarter) {{
             scheduler.getJobGroupNames();
             times = 1;
             result = jobGroups;
-            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, domainName);
+            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, null);
             result = triggerInfoList;
         }};
 
         domibusQuartzStarter.getGeneralSchedulersInfo(generalSchedulers);
         new Verifications() {{
-            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, domainName);
+            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, null);
             times = 1;
         }};
 
     }
 
     @Test
-    public void getSchedulersInfoTest(@Injectable Domain domain,
-                                      @Injectable QuartzTriggerDetails triggerInfo) throws Exception {
-        schedulers.put(domain, scheduler);
+    public void getSchedulersInfoTest(@Injectable QuartzTriggerDetails triggerInfo) throws Exception {
+        schedulers.put(DomainService.DEFAULT_DOMAIN, scheduler);
         final List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
-        new Expectations() {{
+        new Expectations(domibusQuartzStarter) {{
             scheduler.getJobGroupNames();
             times = 1;
             result = jobGroups;
-            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, domainName);
+            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, DomainService.DEFAULT_DOMAIN.getName());
             result = triggerInfoList;
         }};
         domibusQuartzStarter.getSchedulersInfo(schedulers);
         new Verifications() {{
-            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, domainName);
+            domibusQuartzStarter.getTriggerDetails(scheduler, groupName, DomainService.DEFAULT_DOMAIN.getName());
             times = 1;
         }};
     }
@@ -292,13 +288,13 @@ public class DomibusQuartzStarterTest {
         }};
 
         boolean isErrorOrBlockedState = domibusQuartzStarter.isTriggerInErrorOrBlockedState(Trigger.TriggerState.ERROR, trigger, "default");
-        Assert.assertTrue(isErrorOrBlockedState);
+        Assertions.assertTrue(isErrorOrBlockedState);
     }
 
     @Test
     public void checkJobsAndStartSchedulerTest(@Injectable Domain domain,
                                                @Injectable Scheduler scheduler) throws Exception {
-        new Expectations() {{
+        new Expectations(domibusQuartzStarter) {{
             domibusSchedulerFactory.createScheduler(domain);
             result = scheduler;
             domibusQuartzStarter.checkSchedulerJobs(scheduler);
@@ -376,7 +372,7 @@ public class DomibusQuartzStarterTest {
     }
 
     @Test
-    public void pauseJobTest(@Injectable Domain domain) throws Exception {
+    public void pauseJobTest(@Injectable Domain domain)  {
         String jobName = "job1";
         new Expectations(domibusQuartzStarter) {{
             domibusQuartzStarter.pauseJobs((Domain)any, anyString);
@@ -390,7 +386,7 @@ public class DomibusQuartzStarterTest {
     }
 
     @Test
-    public void resumeJobTest(@Injectable Domain domain) throws Exception {
+    public void resumeJobTest(@Injectable Domain domain)  {
         String jobName = "job1";
         new Expectations(domibusQuartzStarter) {{
             domibusQuartzStarter.resumeJobs((Domain)any, anyString);

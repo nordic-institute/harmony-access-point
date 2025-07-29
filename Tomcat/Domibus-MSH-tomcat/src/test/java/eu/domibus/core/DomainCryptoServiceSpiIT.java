@@ -1,31 +1,33 @@
 package eu.domibus.core;
 
-import eu.domibus.test.AbstractIT;
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.core.crypto.spi.DomainCryptoServiceSpi;
 import eu.domibus.core.crypto.spi.DomainSpi;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.security.KeyStore;
 
 /**
  * @author François Gautier
  * @since 5.1
  */
 
-public class DomainCryptoServiceSpiIT extends AbstractIT {
+public class DomainCryptoServiceSpiIT extends AbstractTomcatTestIT {
 
     @Autowired
     private DomainCryptoServiceSpi domainCryptoServiceSpi;
 
     @Test
     public void domainCryptoServiceSpi_init() {
-        Assert.assertThrows(DomibusCertificateException.class, () -> domainCryptoServiceSpi.getKeyStore());
-        Assert.assertThrows(DomibusCertificateException.class, () -> domainCryptoServiceSpi.getTrustStore());
+        Assertions.assertNull(domainCryptoServiceSpi.getKeyStore());
+        Assertions.assertNull(domainCryptoServiceSpi.getTrustStore());
 
         domainCryptoServiceSpi.setDomain(new DomainSpi("default", "default"));
         domainCryptoServiceSpi.init();
-        Assert.assertNotNull(domainCryptoServiceSpi.getKeyStore());
-        Assert.assertNotNull(domainCryptoServiceSpi.getTrustStore());
+        Assertions.assertNotNull(domainCryptoServiceSpi.getKeyStore());
+        Assertions.assertNotNull(domainCryptoServiceSpi.getTrustStore());
     }
 }

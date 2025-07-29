@@ -1,6 +1,6 @@
 package eu.domibus.core.alerts.configuration.password;
 
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationManager;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfigurationManager;
@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
+
+import static eu.domibus.api.property.DomibusConfigurationService.EXTERNAL_AUTH_PROVIDER;
 
 /**
  * Custom manager for console users because we need to check for external authentication
@@ -26,7 +28,7 @@ public class ConsoleUserPasswordExpirationAlertConfigurationManager extends Repe
     private static final Logger LOG = DomibusLoggerFactory.getLogger(ConsoleUserPasswordExpirationAlertConfigurationManager.class);
 
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     public ConsoleUserPasswordExpirationAlertConfigurationManager(AlertType alertType) {
         super(alertType);
@@ -34,7 +36,7 @@ public class ConsoleUserPasswordExpirationAlertConfigurationManager extends Repe
 
     @Override
     public RepetitiveAlertConfiguration readConfiguration() {
-        if (domibusConfigurationService.isExtAuthProviderEnabled()) {
+        if (domibusPropertyProvider.getBooleanProperty(EXTERNAL_AUTH_PROVIDER)) {
             LOG.debug("[{}] module is inactive for the following reason: external authentication provider is enabled", getAlertType().getTitle());
             return createNewInstance(getAlertType());
         }

@@ -1,6 +1,8 @@
 package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.model.AbstractBaseEntity;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 
 import javax.persistence.*;
 import javax.xml.bind.annotation.*;
@@ -17,6 +19,8 @@ import java.util.Set;
 @Table(name = "TB_PM_PAYLOAD_PROFILE")
 public class PayloadProfile extends AbstractBaseEntity {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PayloadProfile.class);
+
     @XmlElement(required = true, name = "attachment")
     @Transient
     protected List<Attachment> attachment; //NOSONAR
@@ -27,7 +31,7 @@ public class PayloadProfile extends AbstractBaseEntity {
 
     @XmlAttribute(name = "maxSize", required = true)
     @Column(name = "MAX_SIZE")
-    protected long maxSize;
+    protected Long maxSize;
 
     @XmlTransient
     @ManyToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
@@ -80,7 +84,7 @@ public class PayloadProfile extends AbstractBaseEntity {
      * @return possible object is
      * {@link Long}
      */
-    public long getMaxSize() {
+    public Long getMaxSize() {
         return this.maxSize;
     }
 
@@ -90,12 +94,16 @@ public class PayloadProfile extends AbstractBaseEntity {
      * @param value allowed object is
      *              {@link Long }
      */
-    public void setMaxSize(final long value) {
+    public void setMaxSize(final Long value) {
         this.maxSize = value;
     }
 
     void init(final Configuration configuration) {
         this.payloads = new HashSet<>();
+        if (this.attachment == null) {
+            LOG.debug("No attachment");
+            return;
+        }
         for (final Attachment att : this.attachment) {
             for (final Payload payload : configuration.getBusinessProcesses().getPayloads()) {
                 if (payload.getName().equalsIgnoreCase(att.getName())) {

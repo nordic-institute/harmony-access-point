@@ -71,6 +71,9 @@ public class AlertConfigurationServiceImpl implements AlertConfigurationService 
     public AlertConfigurationManager getConfigurationManager(AlertType alertType) {
         if (!alertConfigurationManagers.containsKey(alertType)) {
             AlertConfigurationManager configurationManager = createConfigurationManager(alertType);
+            if (configurationManager == null) {
+                return null;
+            }
             applicationContext.getBean(DefaultAlertConfigurationChangeListener.class, alertType, this);
             alertConfigurationManagers.put(alertType, configurationManager);
         }
@@ -108,7 +111,7 @@ public class AlertConfigurationServiceImpl implements AlertConfigurationService 
             return applicationContext.getBean(DefaultFrequencyAlertConfigurationManager.class, alertType);
         }
 
-        LOG.info("Could not create a configuration manager for alert [{}] because the category [{}] doesn't have a configuration manager.", alertType, alertCategory);
+        LOG.info("Could not create a configuration manager for alert [{}] because the category [{}] doesn't have a configuration manager or property specified.", alertType, alertCategory);
         return null;
     }
 

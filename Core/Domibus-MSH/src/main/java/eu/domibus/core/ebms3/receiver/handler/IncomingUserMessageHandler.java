@@ -3,20 +3,16 @@ package eu.domibus.core.ebms3.receiver.handler;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MSHRoleEntity;
-import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.xml.bind.JAXBException;
@@ -37,23 +33,30 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(IncomingUserMessageHandler.class);
 
-    @Autowired
-    protected AttachmentCleanupService attachmentCleanupService;
+    protected final AttachmentCleanupService attachmentCleanupService;
 
-    @Autowired
-    protected AuthorizationServiceImpl authorizationService;
+    protected final AuthorizationServiceImpl authorizationService;
 
-    @Autowired
-    protected UserMessageValidatorSpiService userMessageValidatorSpiService;
+    protected final UserMessageValidatorSpiService userMessageValidatorSpiService;
 
-    @Autowired
-    protected MshRoleDao mshRoleDao;
+    protected final MshRoleDao mshRoleDao;
 
-    @Autowired
-    protected UserMessagePayloadService userMessagePayloadService;
+    protected final UserMessagePayloadService userMessagePayloadService;
+
+    public IncomingUserMessageHandler(AttachmentCleanupService attachmentCleanupService,
+                                      AuthorizationServiceImpl authorizationService,
+                                      UserMessageValidatorSpiService userMessageValidatorSpiService,
+                                      MshRoleDao mshRoleDao,
+                                      UserMessagePayloadService userMessagePayloadService) {
+        this.attachmentCleanupService = attachmentCleanupService;
+        this.authorizationService = authorizationService;
+        this.userMessageValidatorSpiService = userMessageValidatorSpiService;
+        this.mshRoleDao = mshRoleDao;
+        this.userMessagePayloadService = userMessagePayloadService;
+    }
 
     @Override
-    protected SOAPMessage processMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, Ebms3Messaging ebms3Messaging, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
+    protected SOAPMessage processMessage(SecurityProfile securityProfile, MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, Ebms3Messaging ebms3Messaging) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException {
         LOG.debug("Processing UserMessage");
 
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
@@ -72,15 +75,14 @@ public class IncomingUserMessageHandler extends AbstractIncomingMessageHandler {
         List<PartInfo> partInfoList = userMessagePayloadService.handlePayloads(request, ebms3Messaging, ebms3MessageFragmentType);
         partInfoList.stream().forEach(partInfo -> partInfo.setUserMessage(userMessage));
 
-        userMessageValidatorSpiService.validate(userMessage, partInfoList);
+        userMessageValidatorSpiService.validate(request, userMessage, partInfoList);
 
         if (ebms3MessageFragmentType != null) {
             userMessage.setMessageFragment(true);
         }
 
-        SecurityProfile securityProfile = legConfiguration.getSecurity().getProfile();
         authorizationService.authorizeUserMessage(request, userMessage, securityProfile);
-        final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(legConfiguration, pmodeKey, request, userMessage, ebms3MessageFragmentType, partInfoList, testMessage);
+        final SOAPMessage response = userMessageHandlerService.handleNewUserMessage(exchangeConfig, processingType, request, userMessage, ebms3MessageFragmentType, partInfoList);
 
         attachmentCleanupService.cleanAttachments(request);
         return response;
