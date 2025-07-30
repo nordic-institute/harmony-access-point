@@ -5,22 +5,24 @@ import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.core.dao.ListDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang3.time.DateUtils;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
-
 import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.time.DateUtils;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusGeneralConstants.JPA_ESCAPE_CHAR;
 
 
 /**
@@ -75,7 +77,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
                             case "":
                                 break;
                             default:
-                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue()));
+                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
                                 break;
                         }
                     }
@@ -97,7 +99,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
                                 predicates.add(cb.lessThanOrEqualTo(ele.<Date>get("notified"), (Timestamp) filter.getValue()));
                                 break;
                             default:
-                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue()));
+                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
                                 break;
                         }
                     }

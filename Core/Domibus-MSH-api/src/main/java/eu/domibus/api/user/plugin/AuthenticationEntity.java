@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
         @NamedQuery(name = "AuthenticationEntity.getRolesForUsername", query = "select bae.authRoles from AuthenticationEntity bae where bae.userName=:USERNAME"),
         @NamedQuery(name = "AuthenticationEntity.getRolesForCertificateId", query = "select bae.authRoles from AuthenticationEntity bae where bae.certificateId=:CERTIFICATE_ID"),
         @NamedQuery(name = "AuthenticationEntity.findWithPasswordChangedBetween", query = "FROM AuthenticationEntity ae where ae.passwordChangeDate is not null " +
-                "and ae.passwordChangeDate>:START_DATE and ae.passwordChangeDate<:END_DATE " + "and ae.defaultPassword=:DEFAULT_PASSWORD"),
+                "and ae.passwordChangeDate>:START_DATE and ae.passwordChangeDate<:END_DATE and ae.defaultPassword=:DEFAULT_PASSWORD"),
         @NamedQuery(name = "AuthenticationEntity.findSuspendedUsers", query = "FROM AuthenticationEntity u where u.suspensionDate is not null and u.suspensionDate<:SUSPENSION_INTERVAL")
 })
 @Audited(withModifiedFlag = true)
