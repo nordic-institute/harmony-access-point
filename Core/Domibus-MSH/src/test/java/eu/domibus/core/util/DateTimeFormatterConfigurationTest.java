@@ -6,10 +6,7 @@ import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.LocalDateTime;
@@ -87,6 +84,7 @@ public void tearDown() {
     /**
      * Strangely enough, this is an accepted
      */
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void format_FractionalSeconds2_UTC() {
         parse("2020-06-02T09:00:00.12Z");

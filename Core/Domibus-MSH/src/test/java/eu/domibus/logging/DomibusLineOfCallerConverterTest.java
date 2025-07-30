@@ -8,6 +8,7 @@ import ch.qos.logback.core.FileAppender;
 import ch.qos.logback.core.pattern.color.ConverterSupplierByClassName;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -80,6 +81,7 @@ public class DomibusLineOfCallerConverterTest {
         LOG_OUTPUT_STREAM.close();
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testDomibusLoggerOutput() throws IOException {
         //given

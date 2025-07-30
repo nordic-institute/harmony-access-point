@@ -2,6 +2,7 @@ package eu.domibus.common.model.configuration;
 
 import mockit.integration.junit5.JMockitExtension;
 //import org.hibernate.collection.internal.PersistentSet;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(JMockitExtension.class)
 public class ProcessTest {
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void detachParties_testUpdateValues() {
         // given

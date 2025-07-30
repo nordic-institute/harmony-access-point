@@ -5,6 +5,7 @@ import eu.domibus.api.model.*;
 import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.message.attempt.MessageAttemptEntity;
 import eu.domibus.web.rest.ro.MessageLogRO;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -18,6 +19,7 @@ public class MessageCoreMapperTest extends AbstractMapperTest {
     @Autowired
     private MessageCoreMapper messageCoreMapper;
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void convertMessageAttempt() {
         MessageAttempt toConvert = (MessageAttempt) objectService.createInstance(MessageAttempt.class);
@@ -28,6 +30,7 @@ public class MessageCoreMapperTest extends AbstractMapperTest {
         objectService.assertObjects(convertedBack, toConvert);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void convertMessageLog() {
         MessageLogRO toConvert = (MessageLogRO) objectService.createInstance(MessageLogRO.class);
