@@ -13,7 +13,6 @@ import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.Identifier;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.Party;
@@ -261,7 +260,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             if (splitAndJoin) {
                 saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration);
             } else {
-                saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration);
+                saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration, getDynamicDiscoveryTriggerType(submission.getDynamicDiscoveryTriggerType()));
             }
             LOG.info("Message with id: [{}] submitted", messageId);
 
@@ -282,6 +281,13 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             logDiagnosticsData(submission);
             throw MessagingExceptionFactory.transform(ex, ErrorCode.EBMS_0004);
         }
+    }
+
+    private DynamicDiscoveryValueSource getDynamicDiscoveryTriggerType(eu.domibus.common.DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (dynamicDiscoveryValueSource == null) {
+            return null;
+        }
+        return DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.name());
     }
 
     private void validateSplitAndJoinSubmission(UserMessage userMessage, eu.domibus.api.model.ProcessingType processingType) throws EbMS3Exception {
@@ -379,10 +385,16 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
-            final UserMessageLog userMessageLog = userMessageLogService.save(legConfiguration, userMessage,
-                    messageStatus.getMessageStatus().toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
-                    MSHRole.SENDING.toString(), processingType,
-                    messageSubmitterHelper.getMaxAttempts(legConfiguration), backendName);
+            final UserMessageLog userMessageLog = userMessageLogService.save(
+                    legConfiguration,
+                    userMessage,
+                    messageStatus.getMessageStatus().toString(),
+                    pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
+                    MSHRole.SENDING.toString(),
+                    processingType,
+                    messageSubmitterHelper.getMaxAttempts(legConfiguration),
+                    backendName,
+                    null);// DynamicDiscoveryTriggerType is null for message fragments
             messageSubmitterHelper.prepareForPushOrPull(userMessage, userMessageLog, legConfiguration, messageStatus.getMessageStatus());
 
             LOG.info("Message fragment submitted");
@@ -417,11 +429,17 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void saveSplitAndJoinMessage(String backendName, String messageId, UserMessage userMessage, List<PartInfo> partInfos, MessageStatus messageStatus, eu.domibus.api.model.ProcessingType processingType, LegConfiguration legConfiguration) throws EbMS3Exception {
+    private void saveSplitAndJoinMessage(String backendName,
+                                         String messageId,
+                                         UserMessage userMessage,
+                                         List<PartInfo> partInfos,
+                                         MessageStatus messageStatus,
+                                         eu.domibus.api.model.ProcessingType processingType,
+                                         LegConfiguration legConfiguration) throws EbMS3Exception {
         try {
             //we save first the UserMessage and the payloads; the payloads are saved on disk asynchronously in a different thread
             //we update the PartInfo size and encryption fields after the payloads are saved on disk
-            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, processingType, legConfiguration, backendName);
+            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, processingType, legConfiguration, backendName, null);
             messagingService.storeMessagePayloads(userMessage, partInfos, MSHRole.SENDING, legConfiguration, backendName);
         } catch (CompressionException exc) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, messageId);
@@ -451,11 +469,18 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void saveMessage(String backendName, String messageId, UserMessage userMessage, List<PartInfo> partInfos, MessageStatus messageStatus, eu.domibus.api.model.ProcessingType processingType, LegConfiguration legConfiguration) throws EbMS3Exception {
+    private void saveMessage(String backendName,
+                             String messageId,
+                             UserMessage userMessage,
+                             List<PartInfo> partInfos,
+                             MessageStatus messageStatus,
+                             eu.domibus.api.model.ProcessingType processingType,
+                             LegConfiguration legConfiguration,
+                             DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
         try {
             //we save first the payloads so that the payload size and the encryption fields are set before saving
             messagingService.storeMessagePayloads(userMessage, partInfos, MSHRole.SENDING, legConfiguration, backendName);
-            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, processingType, legConfiguration, backendName);
+            messageSubmitterHelper.persistSentMessage(userMessage, messageStatus, partInfos, processingType, legConfiguration, backendName, dynamicDiscoveryValueSource);
         } catch (CompressionException exc) {
             LOG.businessError(DomibusMessageCode.BUS_MESSAGE_PAYLOAD_COMPRESSION_FAILURE, messageId);
             throw EbMS3ExceptionBuilder.getInstance()

@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -43,7 +44,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 
 import javax.net.ssl.SSLContext;
-
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
@@ -155,7 +155,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     protected abstract List<IExtension> getSMPDocumentExtensions();
 
-    
+
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DomibusLocalCacheService.DYNAMIC_DISCOVERY_ENDPOINT, key = "#lookupKey")
     public EndpointInfo lookupInformation(final String lookupKey,
                                           final String finalRecipientValue,
@@ -398,10 +398,27 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
      * Method returns cache key for dynamic discovery lookup.
      *
      * @param userMessage
-     * @return cache key string with format: #domain + #participantId + #participantIdScheme + #documentId + #processId + #processIdScheme";
+     * @return the lookup cache key for dynamic discovery.
      */
     @Override
-    public String getFinalRecipientCacheKeyForDynamicDiscovery(UserMessage userMessage) {
+    public String getLookupKeyCacheKeyForDynamicDiscovery(UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            return getFinalRecipientLookupKeyForDynamicDiscovery(userMessage);
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            return getPartyToLookupKeyForDynamicDiscovery(userMessage);
+        }
+        throw new ConfigurationException("Could not get lookup key for dynamic discovery. Unrecognized DynamicDiscoveryValueSource: " + dynamicDiscoveryValueSource);
+    }
+
+
+    /**
+     * Method returns cache key for dynamic discovery lookup when using final recipient.
+     *
+     * @param userMessage
+     * @return cache key string with format: #domain + #participantId + #participantIdScheme + #documentId + #processId + #processIdScheme";
+     */
+    protected String getFinalRecipientLookupKeyForDynamicDiscovery(UserMessage userMessage) {
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String finalRecipientType = userMessageServiceHelper.getFinalRecipientType(userMessage);
 
@@ -410,6 +427,25 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         String cacheKey = domainProvider.getCurrentDomain().getCode() +
                 finalRecipientValue +
                 finalRecipientType +
+                userMessage.getActionValue() +
+                userMessage.getService().getValue() +
+                userMessage.getService().getType();
+        return cacheKey;
+    }
+
+    /**
+     * Method returns cache key for dynamic discovery lookup when using final recipient.
+     *
+     * @param userMessage
+     * @return cache key string with format: #domain + #partyTo + #documentId + #processId + #processIdScheme";
+     */
+    private String getPartyToLookupKeyForDynamicDiscovery(UserMessage userMessage) {
+        final String toParty = userMessage.getPartyInfo().getToParty();
+
+        // create key
+        //"#domain + #partyTo + #documentId + #processId + #processIdScheme";
+        String cacheKey = domainProvider.getCurrentDomain().getCode() +
+                toParty +
                 userMessage.getActionValue() +
                 userMessage.getService().getValue() +
                 userMessage.getService().getType();

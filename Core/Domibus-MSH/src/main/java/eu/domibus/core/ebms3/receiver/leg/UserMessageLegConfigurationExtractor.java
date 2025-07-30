@@ -67,7 +67,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
 
         // FIXME: This does not work for signalmessages,
         // but if this was a signalMessage we would not be here (in this LegConfigurationExtractor) anyway
-        return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile);
+        return this.pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, processingType, securityProfile, null);
     }
 
 }

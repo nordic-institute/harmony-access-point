@@ -306,6 +306,10 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
     @Column(name = "PROCESSING_TYPE")
     private ProcessingType processingType;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "DYNAMIC_DISCOVERY_VALUE_SOURCE")
+    private DynamicDiscoveryValueSource dynamicDiscoveryValueSource;
+
     @Column(name = "SECURITY_PROFILE")
     private String securityProfile;
 
@@ -493,5 +497,13 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
 
     public void setSecurityProfile(String securityProfile) {
         this.securityProfile = securityProfile;
+    }
+
+    public DynamicDiscoveryValueSource getDynamicDiscoveryValueSource() {
+        return dynamicDiscoveryValueSource;
+    }
+
+    public void setDynamicDiscoveryValueSource(DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        this.dynamicDiscoveryValueSource = dynamicDiscoveryValueSource;
     }
 }

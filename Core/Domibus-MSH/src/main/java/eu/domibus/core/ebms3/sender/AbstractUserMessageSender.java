@@ -138,7 +138,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, userMessageLog.getDynamicDiscoveryValueSource());
             getLog().debug("PMode found [{}]", messageExchangeConfiguration);
             legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 

@@ -1,7 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.core.ebms3.EbMS3Exception;
 
 /**
  * @author Ioana Dragusanu (idragusa)
@@ -19,6 +19,6 @@ public interface DynamicDiscoveryService {
     String getPartyIdType();
     String getResponderRole();
 
-    String getFinalRecipientCacheKeyForDynamicDiscovery(UserMessage userMessage);
+    String getLookupKeyCacheKeyForDynamicDiscovery(UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource);
 
 }

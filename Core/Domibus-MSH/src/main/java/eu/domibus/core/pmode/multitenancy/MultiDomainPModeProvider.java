@@ -109,8 +109,12 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public MessageExchangeConfiguration findUserMessageExchangeContext(UserMessage userMessage, MSHRole mshRole, ProcessingType processingType, SecurityProfile securityProfile) throws EbMS3Exception {
-        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile);
+    public MessageExchangeConfiguration findUserMessageExchangeContext(UserMessage userMessage,
+                                                                       MSHRole mshRole,
+                                                                       ProcessingType processingType,
+                                                                       SecurityProfile securityProfile,
+                                                                       DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        return getCurrentPModeProvider().findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, dynamicDiscoveryValueSource);
     }
 
     @Override
