@@ -28,7 +28,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_CERT_IMMINENT_EXPIRATION_PREFIX = "domibus.alert.cert.imminent_expiration";
     String DOMIBUS_ALERT_CERT_EXPIRED_PREFIX = "domibus.alert.cert.expired";
     String DOMIBUS_ALERT_USER_LOGIN_FAILURE_PREFIX = "domibus.alert.user.login_failure";
-    String DOMIBUS_ALERT_SENDER_SMTP_PREFIX = "domibus.alert.sender.smtp.";
+    String DOMIBUS_MAIL_SMTP_PREFIX = "domibus.mail.smtp.";
     String DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_PREFIX = "domibus.alert.msg.communication_failure";
     String DOMIBUS_ALERT_PASSWORD_EXPIRED_PREFIX = "domibus.alert.password.expired"; //NOSONAR
     String DOMIBUS_ALERT_PASSWORD_IMMINENT_EXPIRATION_PREFIX = "domibus.alert.password.imminent_expiration"; //NOSONAR
@@ -268,11 +268,11 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_MAIL = "domibus.alert.mail";
     String DOMIBUS_ALERT_ACTIVE = "domibus.alert.active";
     String DOMIBUS_ALERT_MAIL_SENDING_ACTIVE = "domibus.alert.mail.sending.active";
-    String DOMIBUS_ALERT_MAIL_SMTP_TIMEOUT = "domibus.alert.mail.smtp.timeout";
-    String DOMIBUS_ALERT_SENDER_SMTP_URL = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "url";
-    String DOMIBUS_ALERT_SENDER_SMTP_PORT = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "port";
-    String DOMIBUS_ALERT_SENDER_SMTP_USER = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "user";
-    String DOMIBUS_ALERT_SENDER_SMTP_PASSWORD = DOMIBUS_ALERT_SENDER_SMTP_PREFIX + "password";//NOSONAR
+    String DOMIBUS_MAIL_SMTP_TIMEOUT = "domibus.mail.smtp.timeout";
+    String DOMIBUS_MAIL_SMTP_URL = DOMIBUS_MAIL_SMTP_PREFIX + "url";
+    String DOMIBUS_MAIL_SMTP_PORT = DOMIBUS_MAIL_SMTP_PREFIX + "port";
+    String DOMIBUS_MAIL_SMTP_USER = DOMIBUS_MAIL_SMTP_PREFIX + "user";
+    String DOMIBUS_MAIL_SMTP_PASSWORD = DOMIBUS_MAIL_SMTP_PREFIX + "password";//NOSONAR
     String DOMIBUS_ALERT_SENDER_EMAIL = "domibus.alert.sender.email";
     String DOMIBUS_ALERT_RECEIVER_EMAIL = "domibus.alert.receiver.email";
     String DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME = "domibus.alert.cleaner.alert.lifetime";

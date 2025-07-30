@@ -1,6 +1,6 @@
 package eu.domibus.core.alerts.service;
 
-import eu.domibus.core.alerts.MailSender;
+import eu.domibus.core.email.EmailDefaultService;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.model.service.Alert;
 import eu.domibus.core.alerts.model.service.Event;
@@ -32,7 +32,7 @@ public class AlertMethodEmail implements AlertMethod {
     private AlertService alertService;
 
     @Autowired
-    private MailSender mailSender;
+    private EmailDefaultService emailService;
 
     @Autowired
     private UserDao userDao;
@@ -47,7 +47,7 @@ public class AlertMethodEmail implements AlertMethod {
 
         String from = alertConfigurationManager.getConfiguration().getSendFrom();
         String to = alertConfigurationManager.getConfiguration().getSendTo();
-        mailSender.sendMail(mailModelForAlert, from, to);
+        emailService.sendMail(mailModelForAlert, from, to);
 
         // if the alert is created from an event related to a user, send the email to the user address also
         Stream<Event> userEvents = alert.getEvents().stream().filter(event -> event.getType().isUserRelated());
@@ -80,7 +80,7 @@ public class AlertMethodEmail implements AlertMethod {
                 LOG.debug("User [{}] does not have an email to send an alert to.", userName);
                 return;
             }
-            mailSender.sendMail(mailModelForAlert, from, userEmail);
+            emailService.sendMail(mailModelForAlert, from, userEmail);
         });
     }
 

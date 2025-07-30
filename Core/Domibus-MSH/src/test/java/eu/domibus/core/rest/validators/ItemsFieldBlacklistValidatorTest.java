@@ -5,8 +5,12 @@ import eu.domibus.web.rest.validators.ItemsWhiteListed;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+
 
 public class ItemsFieldBlacklistValidatorTest {
     @Tested
@@ -16,7 +20,7 @@ public class ItemsFieldBlacklistValidatorTest {
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
-    public void testIsValid() {
+    void testValidateWithEmptyWhitelist() {
         new Expectations(blacklistValidator) {{
             domibusPropertyProvider.getProperty(FieldBlacklistValidator.BLACKLIST_PROPERTY);
             result = "%'\\/";
@@ -25,20 +29,21 @@ public class ItemsFieldBlacklistValidatorTest {
         blacklistValidator.init();
 
         String[] validValue = new String[]{"", "valid value", "also invalid value"};
-        String[] invalidValue = new String[]{"", "valid value", "invalid value%"};
+        String[] invalidValue = new String[]{"", "valid value", "invalid value%", "invalid value/"};
         String[] emptyValue = new String[]{};
 
-        boolean actualValid = blacklistValidator.isValid(validValue);
-        boolean actualInvalid = blacklistValidator.isValid(invalidValue);
-        boolean emptyIsValid = blacklistValidator.isValid(emptyValue);
+        ValidationResult actualValid = blacklistValidator.validate(validValue);
+        ValidationResult actualInvalid = blacklistValidator.validate(invalidValue);
+        ValidationResult emptyIsValid = blacklistValidator.validate(emptyValue);
 
-        Assertions.assertEquals(true, actualValid);
-        Assertions.assertEquals(false, actualInvalid);
-        Assertions.assertEquals(true, emptyIsValid);
+        Assertions.assertTrue(actualValid.isValid());
+        Assertions.assertFalse(actualInvalid.isValid());
+        assertThat(actualInvalid.getForbiddenCharacters(), Matchers.containsInAnyOrder('%', '/'));
+        Assertions.assertTrue(emptyIsValid.isValid());
     }
 
     @Test
-    public void testGetErrorMessage() {
+    void testGetErrorMessage() {
         String actual = blacklistValidator.getErrorMessage();
         Assertions.assertEquals(ItemsWhiteListed.MESSAGE, actual);
     }
