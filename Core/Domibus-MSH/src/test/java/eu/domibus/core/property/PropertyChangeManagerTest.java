@@ -9,16 +9,14 @@ import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.util.RegexUtil;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.util.backup.BackupService;
-import mockit.Expectations;
-import mockit.Injectable;
-import mockit.Tested;
-import mockit.Verifications;
-import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
@@ -29,48 +27,51 @@ import java.util.Properties;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-@ExtendWith(JMockitExtension.class)
-@Disabled("EDELIVERY-6896")
+@ExtendWith(MockitoExtension.class)
 public class PropertyChangeManagerTest {
 
-    @Tested
+    @InjectMocks
+    @Spy
     PropertyChangeManager propertyChangeManager;
 
-
-    @Injectable
+    @Mock
     GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
-    @Injectable
+    @Mock
     PropertyRetrieveManager propertyRetrieveManager;
 
-    @Injectable
+    @Mock
     PropertyProviderHelper propertyProviderHelper;
 
-    @Injectable
+    @Mock
     ConfigurableEnvironment environment;
 
-    @Injectable
+    @Mock
     DomibusPropertyChangeNotifier propertyChangeNotifier;
 
-    @Injectable
+    @Mock
     @Qualifier("domibusProperties")
     protected Properties domibusProperties;
 
-    @Injectable
+    @Mock
     DomibusLocalCacheService domibusLocalCacheService;
 
-    @Injectable
+    @Mock
     DomibusCoreMapper coreMapper;
 
-    @Injectable
+    @Mock
     BackupService backupService;
 
-    @Injectable
+    @Mock
     DomibusConfigurationService domibusConfigurationService;
 
-    @Injectable
+    @Mock
     RegexUtil regexUtil;
+    ;
 
     Map<String, DomibusPropertyMetadata> props;
     String domainCode = "domain1";
@@ -78,6 +79,9 @@ public class PropertyChangeManagerTest {
 
     private String propertyName = "domibus.property.name";
     private String propertyValue = "domibus.property.value";
+    private MutablePropertySources propertySources;
+    private DomibusPropertiesPropertySource propertySourceName;
+    private DomibusPropertiesPropertySource propertySourceUpdated;
 
     @BeforeEach
     public void setUp() {
@@ -86,8 +90,14 @@ public class PropertyChangeManagerTest {
                 new DomibusPropertyMetadata(DOMIBUS_UI_SUPPORT_TEAM_NAME, DomibusPropertyMetadata.Usage.DOMAIN, true),
                 new DomibusPropertyMetadata(DOMIBUS_UI_SUPPORT_TEAM_EMAIL, DomibusPropertyMetadata.Usage.DOMAIN, true),
                 new DomibusPropertyMetadata(DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN, DomibusPropertyMetadata.Usage.DOMAIN, false),
-                DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_ALERT_SENDER_SMTP_PORT),
+                DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_PORT),
         }).collect(Collectors.toMap(DomibusPropertyMetadata::getName, x -> x));
+
+        propertySources = new MutablePropertySources();
+        propertySourceName = new DomibusPropertiesPropertySource(DomibusPropertiesPropertySource.NAME, new Properties());
+        propertySources.addLast(propertySourceName);
+        propertySourceUpdated = new DomibusPropertiesPropertySource(DomibusPropertiesPropertySource.UPDATED_PROPERTIES_NAME, new Properties());
+        propertySources.addLast(propertySourceUpdated);
     }
 
     @Test
@@ -97,21 +107,25 @@ public class PropertyChangeManagerTest {
         DomibusPropertyMetadata propMeta = props.get(DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN);
         String oldValue = "old_value";
 
-        new Expectations(propertyChangeManager) {{
-            globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-            result = props.get(DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN);
-            propertyRetrieveManager.getInternalProperty(domain, propertyName);
-            result = oldValue;
-            propertyChangeManager.setValueInDomibusPropertySource(anyString, propValue);
-            propertyChangeManager.saveInFileOrExternalRepository(null, anyString, anyString, anyString);
-        }};
+        // Mockito stubbing
+        when(globalPropertyMetadataManager.getPropertyMetadata(propertyName))
+                .thenReturn(props.get(DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN));
+        when(propertyRetrieveManager.getInternalProperty(domain, propertyName))
+                .thenReturn(oldValue);
+        when(environment.getPropertySources())
+                .thenReturn(propertySources);
+
+        doNothing()
+                .when(propertyChangeManager).saveInFileOrExternalRepository(
+                        any(),
+                        anyString(),
+                        anyString(),
+                        anyString());
 
         propertyChangeManager.setPropertyValue(domain, propertyName, propValue, true);
 
-        new Verifications() {{
-            propertyChangeManager.doSetPropertyValue(domain, propMeta, propertyName, propValue);
-            propertyChangeManager.signalPropertyValueChanged(domain, propertyName, propValue, true, propMeta, oldValue);
-        }};
+        verify(propertyChangeManager).doSetPropertyValue(domain, propMeta, propertyName, propValue);
+        verify(propertyChangeManager).signalPropertyValueChanged(domain, propertyName, propValue, true, propMeta, oldValue);
     }
 
     @Test
@@ -119,155 +133,112 @@ public class PropertyChangeManagerTest {
         DomibusPropertyMetadata prop = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
         String propKey = domain.getCode() + "." + propertyName;
 
-        new Expectations(propertyChangeManager) {{
-            propertyProviderHelper.isMultiTenantAware();
-            result = true;
-            globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-            result = prop;
-            propertyProviderHelper.getPropertyKeyForDomain(domain, propertyName);
-            this.result = propKey;
-            propertyChangeManager.setValueInDomibusPropertySource(propKey, propertyValue);
-            propertyChangeManager.saveInFileOrExternalRepository(domain, propertyName, propertyValue, anyString);
-        }};
+        when(propertyProviderHelper.isMultiTenantAware()).thenReturn(true);
+        when(globalPropertyMetadataManager.getPropertyMetadata(propertyName)).thenReturn(prop);
+        when(propertyProviderHelper.getPropertyKeyForDomain(domain, propertyName)).thenReturn(propKey);
+
+        doNothing().when(propertyChangeManager).setValueInDomibusPropertySource(propKey, propertyValue);
+        doNothing().when(propertyChangeManager).saveInFileOrExternalRepository(eq(domain), eq(propertyName), eq(propertyValue), anyString());
 
         propertyChangeManager.doSetPropertyValue(domain, prop, propertyName, propertyValue);
 
-        new Verifications() {{
-            propertyChangeManager.setValueInDomibusPropertySource(propKey, propertyValue);
-            times = 1;
-        }};
+        verify(propertyChangeManager, times(1)).setValueInDomibusPropertySource(propKey, propertyValue);
     }
 
     @Test
     void setPropertyValue_MultiTenancy_Domain_NoDomainProp() {
         DomibusPropertyMetadata prop = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.GLOBAL, false);
 
-        new Expectations() {{
-            propertyProviderHelper.isMultiTenantAware();
-            result = true;
-            globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-            result = prop;
-        }};
+        when(propertyProviderHelper.isMultiTenantAware()).thenReturn(true);
+        when(globalPropertyMetadataManager.getPropertyMetadata(propertyName)).thenReturn(prop);
 
-        Assertions.assertThrows(DomibusPropertyException. class,
-        () -> propertyChangeManager.doSetPropertyValue(domain, prop, propertyName, propertyValue));
+        when(environment.getPropertySources())
+                .thenReturn(propertySources);
 
-        new Verifications() {{
-            domibusProperties.setProperty(domain.getCode() + "." + propertyName, propertyValue);
-            times = 0;
-        }};
+        Assertions.assertThrows(DomibusPropertyException.class,
+                () -> propertyChangeManager.doSetPropertyValue(domain, prop, propertyName, propertyValue));
+
+        verify(domibusProperties, times(0)).setProperty(domain.getCode() + "." + propertyName, propertyValue);
     }
 
-    @Test()
+    @Test
     public void setPropertyValue_MultiTenancy_NoDomain_SuperProp() {
         DomibusPropertyMetadata prop = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN_AND_SUPER, true);
         String propKey = "super." + propertyName;
-        new Expectations(propertyChangeManager) {{
-            propertyProviderHelper.isMultiTenantAware();
-            result = true;
-            globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-            result = prop;
-            propertyProviderHelper.getPropertyKeyForSuper(propertyName);
-            this.result = propKey;
-            propertyChangeManager.setValueInDomibusPropertySource("super." + propertyName, propertyValue);
-            propertyChangeManager.saveInFileOrExternalRepository(null, anyString, anyString, anyString);
-        }};
+
+        when(propertyProviderHelper.isMultiTenantAware()).thenReturn(true);
+        when(globalPropertyMetadataManager.getPropertyMetadata(propertyName)).thenReturn(prop);
+        when(propertyProviderHelper.getPropertyKeyForSuper(propertyName)).thenReturn(propKey);
+
+        doNothing().when(propertyChangeManager).setValueInDomibusPropertySource(propKey, propertyValue);
+        doNothing().when(propertyChangeManager).saveInFileOrExternalRepository(eq(null), eq(propertyName), eq(propertyValue), anyString());
 
         propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue);
 
-        new Verifications() {{
-            propertyChangeManager.setValueInDomibusPropertySource("super." + propertyName, propertyValue);
-            times = 1;
-        }};
+        verify(propertyChangeManager, times(1)).setValueInDomibusPropertySource(propKey, propertyValue);
     }
 
-    @Test()
+    @Test
     public void setPropertyValue_MultiTenancy_NoDomain_GlobalProp() {
         DomibusPropertyMetadata prop = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.GLOBAL_AND_DOMAIN, true);
 
-        new Expectations(propertyChangeManager) {{
-            propertyProviderHelper.isMultiTenantAware();
-            result = true;
-            globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-            result = prop;
-            propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
-            propertyChangeManager.saveInFileOrExternalRepository(null, anyString, anyString, anyString);
-        }};
+        when(propertyProviderHelper.isMultiTenantAware()).thenReturn(true);
+        when(globalPropertyMetadataManager.getPropertyMetadata(propertyName)).thenReturn(prop);
+
+        doNothing().when(propertyChangeManager).setValueInDomibusPropertySource(propertyName, propertyValue);
+        doNothing().when(propertyChangeManager).saveInFileOrExternalRepository(eq(null), eq(propertyName), eq(propertyValue), anyString());
 
         propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue);
 
-        new Verifications() {{
-            propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
-            times = 1;
-        }};
+        verify(propertyChangeManager, times(1)).setValueInDomibusPropertySource(propertyName, propertyValue);
     }
 
     @Test
     void setPropertyValue_MultiTenancy_NoDomain_DomainProp() {
         DomibusPropertyMetadata prop = new DomibusPropertyMetadata(propertyName, DomibusPropertyMetadata.Usage.DOMAIN, true);
 
-        new Expectations() {{
-            propertyProviderHelper.isMultiTenantAware();
-            result = true;
-            globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-            result = prop;
-        }};
+        when(propertyProviderHelper.isMultiTenantAware()).thenReturn(true);
+        when(globalPropertyMetadataManager.getPropertyMetadata(propertyName)).thenReturn(prop);
 
-        Assertions.assertThrows(DomibusPropertyException. class,
-        () -> propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue));
+        Assertions.assertThrows(DomibusPropertyException.class,
+                () -> propertyChangeManager.doSetPropertyValue(null, prop, propertyName, propertyValue));
 
-        new Verifications() {{
-            domibusProperties.setProperty(propertyName, propertyValue);
-            times = 0;
-        }};
+        verify(domibusProperties, times(0)).setProperty(propertyName, propertyValue);
     }
 
-    @Test()
+    @Test
     public void setPropertyValue_SingleTenancy() {
-        new Expectations(propertyChangeManager) {{
-            propertyProviderHelper.isMultiTenantAware();
-            result = false;
-            propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
-            propertyChangeManager.saveInFileOrExternalRepository(domain, propertyName, propertyValue, anyString);
-        }};
+        when(propertyProviderHelper.isMultiTenantAware()).thenReturn(false);
+
+        doNothing().when(propertyChangeManager).setValueInDomibusPropertySource(propertyName, propertyValue);
+        doNothing().when(propertyChangeManager).saveInFileOrExternalRepository(eq(domain), eq(propertyName), eq(propertyValue), anyString());
 
         propertyChangeManager.doSetPropertyValue(domain, null, propertyName, propertyValue);
 
-        new Verifications() {{
-            propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
-            times = 1;
-        }};
+        verify(propertyChangeManager, times(1)).setValueInDomibusPropertySource(propertyName, propertyValue);
     }
 
     @Test
-    public void setValueInDomibusPropertySource(@Injectable MutablePropertySources propertySources,
-                                                @Injectable DomibusPropertiesPropertySource domibusPropertiesPropertySource) {
-        new Expectations() {{
-            environment.getPropertySources();
-            result = propertySources;
-            propertySources.get(DomibusPropertiesPropertySource.NAME);
-            result = domibusPropertiesPropertySource;
-        }};
+    public void setValueInDomibusPropertySource() {
+
+        when(environment.getPropertySources())
+                .thenReturn(propertySources);
 
         propertyChangeManager.setValueInDomibusPropertySource(propertyName, propertyValue);
 
-        new Verifications() {{
-            propertySources.get(DomibusPropertiesPropertySource.NAME);
-            domibusPropertiesPropertySource.setProperty(propertyName, propertyValue);
-        }};
+        assertEquals(propertyValue, propertySourceName.getProperty(propertyName));
+        assertEquals(propertyValue, propertySourceUpdated.getProperty(propertyName));
     }
 
     @Test
-    public void getPropertyValueAsInteger(@Injectable Domain domain) {
+    public void getPropertyValueAsInteger() {
         String propertyName = DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN;
         String propertyValue = "12.555";
         Integer defaultValue = 24;
-        Integer propIntValue;
-        new Expectations(propertyChangeManager) {{
-            propertyChangeManager.getInternalPropertyValue(domain, propertyName);
-            result = propertyValue;
-        }};
-        propIntValue = propertyChangeManager.getPropertyValueAsInteger(domain, propertyName, defaultValue);
-        Assertions.assertEquals(propIntValue, defaultValue);
+
+        when(propertyChangeManager.getInternalPropertyValue(domain, propertyName)).thenReturn(propertyValue);
+
+        Integer propIntValue = propertyChangeManager.getPropertyValueAsInteger(domain, propertyName, defaultValue);
+        assertEquals(defaultValue, propIntValue);
     }
 }

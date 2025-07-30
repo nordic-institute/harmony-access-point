@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -94,7 +95,7 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
         final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
 
         // WHEN
-        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout();
+        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
 
         // THEN
         Assertions.assertEquals(12, maxRetryTimeout);
@@ -109,7 +110,7 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
         final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
 
         // WHEN
-        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout();
+        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
 
         // THEN
         Assertions.assertEquals(2, maxRetryTimeout);
@@ -124,7 +125,7 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
         final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
 
         // WHEN
-        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout();
+        int maxRetryTimeout = pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
 
         // THEN
         Assertions.assertEquals(0, maxRetryTimeout);

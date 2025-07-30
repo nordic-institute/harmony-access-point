@@ -7,7 +7,6 @@ import eu.domibus.core.alerts.model.persist.Event;
 import eu.domibus.core.alerts.model.persist.StringEventProperty;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 
@@ -18,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author François GAUTIER
  * @since 5.2
  */
-@Transactional
 class EventDaoIT extends AbstractTomcatTestIT {
 
     public static final String FROM_PARTY = "FROM_PARTY";

@@ -7,7 +7,6 @@ import mockit.Injectable;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -49,7 +48,7 @@ public class RestQueryParamsValidationInterceptorTest {
         queryParams.put("param2", arr2);
 
         new Expectations() {{
-            blacklistValidator.validate((ObjectPropertiesMapBlacklistValidator.Parameter) any);
+            blacklistValidator.validateWithEmptyWhitelist((ObjectPropertiesMapBlacklistValidator.Parameter) any);
             result = new ValidationException("");
         }};
 
