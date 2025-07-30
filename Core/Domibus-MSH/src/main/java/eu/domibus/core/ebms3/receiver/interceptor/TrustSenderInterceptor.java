@@ -135,9 +135,6 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             receiverPartyName = getReceiverPartyName(message);
         }
 
-        LOG.putMDC(DomibusLogger.MDC_FROM, senderPartyName);
-        LOG.putMDC(DomibusLogger.MDC_TO, receiverPartyName);
-
         LOG.debug("Message intercepted. inbound:[{}], messageTypeIn:[{}], messageId:[{}], senderPartyName:[{}], receiverPartyName:[{}]", inbound, messageTypeIn, messageId, senderPartyName, receiverPartyName);
 
         if (isSynchronousSignal && BooleanUtils.isFalse(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_TRUST_VALIDATION_SIGNAL_SYNC_ONRECEIVING))) {

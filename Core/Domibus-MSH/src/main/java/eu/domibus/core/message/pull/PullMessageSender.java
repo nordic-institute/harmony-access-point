@@ -167,6 +167,7 @@ public class PullMessageSender {
             pullFrequencyHelper.success(legConfiguration.getDefaultMpc().getName());
 
             userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+            UserMessageDefaultService.setMDCContext(userMessage);
             messageId = userMessage.getMessageId();
             LOG.trace("Message [{}] received in response to pull request [{}] with mpc:[{}]", messageId, signalMessage.getMessageInfo() == null ? null : signalMessage.getMessageInfo().getMessageId(), mpcQualifiedName);
 

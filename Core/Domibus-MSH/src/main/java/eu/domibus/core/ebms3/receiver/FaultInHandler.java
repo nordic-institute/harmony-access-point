@@ -20,6 +20,7 @@ import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.SoapService;
 import eu.domibus.core.message.TestMessageValidator;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.NoMatchingPModeFoundException;
@@ -320,7 +321,7 @@ public class FaultInHandler extends AbstractFaultHandler {
             LOG.warn("Could not notify plugins for receive failure: UserMessage is null");
             return;
         }
-
+        UserMessageDefaultService.setMDCContext(userMessage);
         final Map<String, String> properties = new HashMap<>();
         if (faultCause.getErrorCode() != null) {
             properties.put(MessageConstants.ERROR_CODE, faultCause.getErrorCode().name());

@@ -9,6 +9,7 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -87,6 +88,7 @@ public class MSHSourceMessageWebservice implements Provider<SOAPMessage> {
             userMessageRequest = splitAndJoinService.getUserMessage(new File(sourceMessageFileName), contentTypeString);
             Ebms3Messaging ebms3Messaging = messageUtil.getMessaging(userMessageRequest);
             userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+            UserMessageDefaultService.setMDCContext(userMessage);
         } catch (Exception e) {
             LOG.error("Error getting the Messaging object from the SOAPMessage", e);
             throw new WebServiceException(e);
