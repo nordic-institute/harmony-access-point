@@ -3,7 +3,9 @@ package eu.domibus.core.earchive.job;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.uuid.NoArgGenerator;
 import eu.domibus.api.earchive.DomibusEArchiveException;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.TsidUtil;
@@ -18,6 +20,7 @@ import eu.domibus.core.earchive.alerts.EArchivingEventService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.util.DateUtilImpl;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
@@ -25,6 +28,7 @@ import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.ZoneOffset;
@@ -33,8 +37,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_BATCH_MPCS;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_START_DATE_STOPPED_ALLOWED_HOURS;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static java.util.Arrays.asList;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,7 +51,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(JMockitExtension.class)
 public class EArchivingJobServiceTest {
 
-    @Tested
     private EArchivingJobService eArchivingJobService;
 
     @Injectable
@@ -76,9 +78,16 @@ public class EArchivingJobServiceTest {
     private EArchivingEventService eArchivingEventService;
     @Injectable
     private PartInfoService partInfoService;
+    private DateUtilImpl dateUtil;
 
-    @Injectable
-    private DateUtil dateUtil;
+    @BeforeEach
+    public void setUp() throws Exception {
+        //DateUtil is a utility class, so we need to inject it manually to override the mocked instance
+        dateUtil = new DateUtilImpl();
+        eArchivingJobService = new EArchivingJobService(eArchiveBatchUserMessageDao, domibusPropertyProvider, pModeProvider,
+                eArchiveBatchDao, eArchiveBatchStartDao, uuidGenerator, userMessageLogDao, eArchivingEventService, partInfoService,
+                dateUtil, tsidUtil);
+    }
 
     @Test
     public void getMpcs() {
@@ -159,6 +168,24 @@ public class EArchivingJobServiceTest {
         Assertions.assertThrows(DomibusEArchiveException.class, () -> eArchivingJobService.getEArchiveBatchStartId(EArchiveRequestType.MANUAL));
     }
 
+    @Test
+    public void createEventOnNonFinalMessages_activated() {
+        String messageId = "someMessageId";
+        new Expectations() {{
+            eArchivingEventService.isEventMessageNotFinalActive();
+            result = true;
+
+            userMessageLogDao.findMessagesNotFinalAsc(0L, 1L);
+            result = singletonList(new EArchiveBatchUserMessage(123L, messageId, MessageStatus.NOT_FOUND));
+        }};
+        eArchivingJobService.createEventOnNonFinalMessages(0L, 1L);
+
+        new FullVerifications() {{
+            eArchivingEventService.sendEventMessageNotFinal(messageId, MessageStatus.NOT_FOUND);
+            times = 1;
+        }};
+    }
+
 //    @Test
 //
 //    public void createEventOnNonFinalMessages() {
@@ -180,6 +207,18 @@ public class EArchivingJobServiceTest {
 //            times = 1;
 //        }};
 //    }
+
+    @Test
+    public void createEventOnNonFinalMessages_NotActivated() {
+        new Expectations() {{
+            eArchivingEventService.isEventMessageNotFinalActive();
+            result = false;
+        }};
+        eArchivingJobService.createEventOnNonFinalMessages(0L, 1L);
+
+        new FullVerifications() {
+        };
+    }
 
     @Test
     public void createEventOnNonFinalMessages_noAlert() {

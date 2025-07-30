@@ -580,38 +580,38 @@ public class PasswordEncryptionServiceImplTest {
 
     @Test
     public void replaceLineWithPropertyNameContainingPropertyValue() {
-        String line = "domibus.alert.sender.smtp.password=password";
+        String line = "domibus.mail.smtp.password=password";
         String encryptedValue = "myEncryptedValue";
 
         List<PasswordEncryptionResult> encryptedProperties = new ArrayList<>();
-        PasswordEncryptionResult passwordEncryptionResult = getPasswordEncryptionResult(encryptedValue, "domibus.alert.sender.smtp.password", "password");
+        PasswordEncryptionResult passwordEncryptionResult = getPasswordEncryptionResult(encryptedValue, "domibus.mail.smtp.password", "password");
         encryptedProperties.add(passwordEncryptionResult);
 
         final String replacedLine = passwordEncryptionService.replaceLine(encryptedProperties, line);
-        assertEquals("domibus.alert.sender.smtp.password=ENC(myEncryptedValue)", replacedLine);
+        assertEquals("domibus.mail.smtp.password=ENC(myEncryptedValue)", replacedLine);
     }
 
     @Test
     public void replaceLineWithPropertyNameContainingNoPropertyValue() {
-        String line = "domibus.alert.sender.smtp.password=password";
+        String line = "domibus.mail.smtp.password=password";
 
         List<PasswordEncryptionResult> encryptedProperties = new ArrayList<>();
 
         final String replacedLine = passwordEncryptionService.replaceLine(encryptedProperties, line);
-        assertEquals("domibus.alert.sender.smtp.password=password", replacedLine);
+        assertEquals("domibus.mail.smtp.password=password", replacedLine);
     }
 
     @Test
     public void replaceLineWithPropertyNameContainingPropertyValueWithEquals() {
-        String line = "domibus.alert.sender.smtp.password=password=1";
+        String line = "domibus.mail.smtp.password=password=1";
         String encryptedValue = "myEncryptedValue";
 
         List<PasswordEncryptionResult> encryptedProperties = new ArrayList<>();
-        PasswordEncryptionResult passwordEncryptionResult = getPasswordEncryptionResult(encryptedValue, "domibus.alert.sender.smtp.password", "password");
+        PasswordEncryptionResult passwordEncryptionResult = getPasswordEncryptionResult(encryptedValue, "domibus.mail.smtp.password", "password");
         encryptedProperties.add(passwordEncryptionResult);
 
         final String replacedLine = passwordEncryptionService.replaceLine(encryptedProperties, line);
-        assertEquals("domibus.alert.sender.smtp.password=ENC(myEncryptedValue)", replacedLine);
+        assertEquals("domibus.mail.smtp.password=ENC(myEncryptedValue)", replacedLine);
     }
 
     @Test

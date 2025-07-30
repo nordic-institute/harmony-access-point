@@ -11,7 +11,7 @@ import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.scheduler.DomibusScheduler;
-import eu.domibus.core.alerts.MailSender;
+import eu.domibus.core.email.EmailDefaultService;
 import eu.domibus.core.alerts.configuration.account.AccountDisabledModuleConfiguration;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
@@ -142,7 +142,7 @@ public class DomibusPropertiesChangeListenersTest {
     DomibusScheduler domibusScheduler;
 
     @Injectable
-    private MailSender mailSender;
+    private EmailDefaultService emailService;
 
     @Injectable
     private AlertConfigurationService alertConfigurationService;
@@ -219,10 +219,10 @@ public class DomibusPropertiesChangeListenersTest {
             pModeProvider.refresh();
 //            blacklistValidators.forEach((Consumer) any);
 
-            mailSender.reset();
+            emailService.reset();
             alertConfigurationService.resetAll();
 
-            mailSender.reset();
+            emailService.reset();
             certificateRevocationCheckStrategy.resetAndClearCache();
 
             loggingFeature.setLimit(anyInt);

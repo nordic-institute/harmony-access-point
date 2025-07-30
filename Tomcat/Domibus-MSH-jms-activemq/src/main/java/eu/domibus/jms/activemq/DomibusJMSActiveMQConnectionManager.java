@@ -8,6 +8,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.activemq.broker.jmx.BrokerViewMBean;
 import org.apache.activemq.broker.jmx.QueueViewMBean;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
@@ -20,8 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_JMXURL;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * Connection manager that handles reconnections in case of a Master-Slave ActiveMQ cluster.
@@ -62,6 +62,15 @@ public class DomibusJMSActiveMQConnectionManager {
         List<String> brokerNames = domibusPropertyProvider.getCommaSeparatedPropertyValues(ACTIVE_MQ_BROKER_NAME);
         LOG.info("Configured brokerNames {}", brokerNames);
 
+        String username = domibusPropertyProvider.getProperty(ACTIVE_MQ_JMX_USER);
+        String password = domibusPropertyProvider.getProperty(ACTIVE_MQ_JMX_PASSWORD);
+        if (StringUtils.isNotBlank(username)) {
+            LOG.info("Using JMX authentication with username [{}]", username);
+            if (StringUtils.isBlank(password)) {
+                throw new DomibusPropertyException("Missing the JMX password");
+            }
+        }
+
         if (brokerNames.isEmpty()) {
             LOG.debug("At least one ActiveMQ broker configuration is required");
             throw new DomibusPropertyException("At least one ActiveMQ broker configuration is required");
@@ -78,7 +87,7 @@ public class DomibusJMSActiveMQConnectionManager {
                     String brokerName = brokerNames.get(index);
 
                     LOG.trace("Creating an ActiveMQ broker using the service URL [{}] and the broker name [{}]", serviceUrl, brokerName);
-                    brokerCluster.add(domibusJMSActiveMQBrokers.getObject(brokerName, serviceUrl, mBeanServerConnections, mBeanProxyFactoryBeans));
+                    brokerCluster.add(domibusJMSActiveMQBrokers.getObject(brokerName, serviceUrl, username, password, mBeanServerConnections, mBeanProxyFactoryBeans));
                 });
     }
 

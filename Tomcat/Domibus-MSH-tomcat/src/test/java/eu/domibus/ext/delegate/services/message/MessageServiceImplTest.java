@@ -2,9 +2,10 @@ package eu.domibus.ext.delegate.services.message;
 
 import eu.domibus.api.util.DomibusStringUtil;
 import mockit.Injectable;
-import mockit.Tested;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * @author Sebastian-Ion TINCU

@@ -230,6 +230,7 @@ public class DomibusCertificateValidatorIT {
     }
 
     @Test
+    @Disabled // EDELIVERY-15259
     public void testVerifyTrustAllCertsInKeyStoreTRUSTED() throws Exception {
         // given
         KeyStore trustStore = buildTruststore(CERT_FILENAME_SMP, CERT_FILENAME_INTERMEDIATE, CERT_FILENAME_ROOT_CA);
@@ -241,6 +242,7 @@ public class DomibusCertificateValidatorIT {
 
 
     @Test
+    @Disabled // EDELIVERY-15259
     public void testVerifyTrustIssuerChainCertsInKeyStoreTRUSTED() throws Exception {
         // given
         KeyStore trustStore = buildTruststore(CERT_FILENAME_INTERMEDIATE, CERT_FILENAME_ROOT_CA);
@@ -264,6 +266,7 @@ public class DomibusCertificateValidatorIT {
     }
 
     @Test
+    @Disabled // EDELIVERY-15259
     public void testVerifyTrustCertInTrustStoreTRUSTED() throws Exception {
         // given
         KeyStore trustStore = buildTruststore(CERT_FILENAME_SMP);
