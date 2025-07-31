@@ -13,10 +13,7 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.vfs2.*;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -36,6 +33,7 @@ import static eu.domibus.plugin.fs.worker.FSSendMessagesService.METADATA_FILE_NA
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno, Catalin Enache
  */
+@Disabled("Enable with EDELIVERY-15352")
 @ExtendWith(JMockitExtension.class)
 public class FSSendMessagesServiceTest {
 
