@@ -59,7 +59,7 @@
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
         <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
         <jaxws-rt.version>2.3.7</jaxws-rt.version>
-        <hibernate.validator.version>9.0.1.Final</hibernate.validator.version>
+        <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
 <!--        <glassfish.jakarta.el.version>4.0.2</glassfish.jakarta.el.version>-->
         <jakarta.el-api.version>6.0.1</jakarta.el-api.version>
         <h2.version>2.3.230</h2.version>
@@ -633,7 +633,7 @@
             <dependency>
                 <groupId>org.hibernate.validator</groupId>
                 <artifactId>hibernate-validator</artifactId>
-                <version>${hibernate.validator.version}</version>
+                <version>${hibernate-validator.version}</version>
             </dependency>
 <!--            <dependency>-->
 <!--                <groupId>org.glassfish</groupId>-->
