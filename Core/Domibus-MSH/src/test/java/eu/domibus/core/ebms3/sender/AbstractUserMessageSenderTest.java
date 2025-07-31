@@ -158,7 +158,7 @@ public class AbstractUserMessageSenderTest {
             userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage);
             result = soapMessage;
 
-            pModeService.getReceiverPartyEndpoint(receiverName, receiverParty.getEndpoint(), finalRecipient);
+            pModeService.getReceiverPartyEndpoint(receiverName, receiverParty.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
             result = receiverURL;
 
             mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);
@@ -339,7 +339,7 @@ public class AbstractUserMessageSenderTest {
             userMessageServiceHelper.getFinalRecipientValue(userMessage);
             result = finalRecipient;
 
-            pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient);
+            pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
             result = receiverURL;
 
             mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);

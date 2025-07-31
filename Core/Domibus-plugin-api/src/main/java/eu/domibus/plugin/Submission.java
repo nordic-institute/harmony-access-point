@@ -550,15 +550,15 @@ public class Submission {
     }
 
     /**
-     * Returns the {@link DynamicDiscoveryValueSource} indicating how the dynamic discovery should be triggered.
+     * Returns the {@link DynamicDiscoveryValueSource} indicating the value which will be used to perform the dynamic discovery.
      * @return a {@link DynamicDiscoveryValueSource}
      */
-    public DynamicDiscoveryValueSource getDynamicDiscoveryTriggerType() {
+    public DynamicDiscoveryValueSource getDynamicDiscoveryValueSource() {
         return dynamicDiscoveryValueSource;
     }
 
     /**
-     * Sets the {@link DynamicDiscoveryValueSource} indicating how the dynamic discovery should be triggered.
+     * Sets the {@link DynamicDiscoveryValueSource} indicating the value which will be used to perform the dynamic discovery.
      * @param dynamicDiscoveryValueSource {@link DynamicDiscoveryValueSource}
      */
     public void setDynamicDiscoveryValueSource(DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {

@@ -47,11 +47,11 @@ public class DynamicDiscoveryServiceOASISIT extends AbstractTomcatTestIT {
             return new DynamicDiscoveryServiceOASIS() {
 
                 @Override
-                protected SMPEndpoint discoverEndpoint(String finalRecipientValue, String finalRecipientType, String documentId, String processId, String processIdScheme) throws TechnicalException {
-                    if (StringUtils.contains(finalRecipientValue, "expired")) {
+                protected SMPEndpoint discoverEndpoint(String dynamicDiscoveryIdentifierValue, String dynamicDiscoveryIdentifierType, String documentId, String processId, String processIdScheme) throws TechnicalException {
+                    if (StringUtils.contains(dynamicDiscoveryIdentifierValue, "expired")) {
                         return expired_endpoint;
                     }
-                    if (StringUtils.contains(finalRecipientValue, "empty_cert")) {
+                    if (StringUtils.contains(dynamicDiscoveryIdentifierValue, "empty_cert")) {
                         return emptyCertificate_endpoint;
                     }
                     return endpoint;

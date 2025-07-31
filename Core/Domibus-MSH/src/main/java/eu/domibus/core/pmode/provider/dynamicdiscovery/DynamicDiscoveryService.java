@@ -10,8 +10,8 @@ import eu.domibus.api.model.UserMessage;
 public interface DynamicDiscoveryService {
 
     EndpointInfo lookupInformation(String lookupCacheKey,
-                                   final String finalRecipientValue,
-                                   final String finalRecipientType,
+                                   final String dynamicDiscoveryIdentifierValue,
+                                   final String dynamicDiscoveryIdentifierType,
                                    final String documentId,
                                    final String processId,
                                    final String processIdScheme);

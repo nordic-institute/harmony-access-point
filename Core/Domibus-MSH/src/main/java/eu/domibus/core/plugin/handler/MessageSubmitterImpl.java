@@ -225,7 +225,10 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             } else {
                 processingType = eu.domibus.api.model.ProcessingType.valueOf(submission.getProcessingType().name());
             }
-            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+
+            final DynamicDiscoveryValueSource dynamicDiscoveryValueSource = getDynamicDiscoveryValueSource(submission.getDynamicDiscoveryValueSource());
+
+            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
             final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatusForProcessingType(processingType);
             messageStatus = messageStatusEntity.getMessageStatus();
 
@@ -260,7 +263,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             if (splitAndJoin) {
                 saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration);
             } else {
-                saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration, getDynamicDiscoveryTriggerType(submission.getDynamicDiscoveryTriggerType()));
+                saveMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration, dynamicDiscoveryValueSource);
             }
             LOG.info("Message with id: [{}] submitted", messageId);
 
@@ -283,7 +286,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private DynamicDiscoveryValueSource getDynamicDiscoveryTriggerType(eu.domibus.common.DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+    private DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(eu.domibus.common.DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         if (dynamicDiscoveryValueSource == null) {
             return null;
         }

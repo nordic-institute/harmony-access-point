@@ -1,6 +1,7 @@
 package eu.domibus.api.dynamicdyscovery;
 
 import eu.domibus.api.model.AbstractBaseEntity;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -18,6 +19,7 @@ import java.util.List;
  * @since 5.1.1
  */
 @NamedQueries({
+        @NamedQuery(name = "DynamicDiscoveryLookupEntity.findByPartyName", query = "select lookup from DynamicDiscoveryLookupEntity lookup where lookup.partyName=:PARTY_NAME"),
         @NamedQuery(name = "DynamicDiscoveryLookupEntity.findByFinalRecipient", query = "select lookup from DynamicDiscoveryLookupEntity lookup where lookup.finalRecipientValue=:FINAL_RECIPIENT"),
         @NamedQuery(name = "DynamicDiscoveryLookupEntity.findCertificatesNotDiscoveredInTheLastPeriod", query = "select lookup.cn from DynamicDiscoveryLookupEntity lookup group by lookup.cn having max(lookup.dynamicDiscoveryTime) < :DDC_TIME"),
         @NamedQuery(name = "DynamicDiscoveryLookupEntity.findPartiesNotDiscoveredInTheLastPeriod", query = "select lookup.partyName from DynamicDiscoveryLookupEntity lookup group by lookup.partyName having max(lookup.dynamicDiscoveryTime) < :DDC_TIME"),
@@ -65,6 +67,10 @@ public class DynamicDiscoveryLookupEntity extends AbstractBaseEntity {
      */
     @Column(name = "DDC_LOOKUP_TIME")
     protected Date dynamicDiscoveryTime;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "DYNAMIC_DISCOVERY_VALUE_SOURCE")
+    private DynamicDiscoveryValueSource dynamicDiscoveryValueSource;
 
     public String getIssuerSubject() {
         return issuerSubject;
@@ -159,6 +165,14 @@ public class DynamicDiscoveryLookupEntity extends AbstractBaseEntity {
         this.partyProcesses = partyProcessesAsString;
     }
 
+    public DynamicDiscoveryValueSource getDynamicDiscoveryValueSource() {
+        return dynamicDiscoveryValueSource;
+    }
+
+    public void setDynamicDiscoveryValueSource(DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        this.dynamicDiscoveryValueSource = dynamicDiscoveryValueSource;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this)
@@ -174,6 +188,7 @@ public class DynamicDiscoveryLookupEntity extends AbstractBaseEntity {
                 .append("serial", serial)
                 .append("fingerprint", fingerprint)
                 .append("dynamicDiscoveryTime", dynamicDiscoveryTime)
+                .append("dynamicDiscoveryValueSource", dynamicDiscoveryValueSource)
                 .toString();
     }
 

@@ -213,9 +213,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     .cause(pme)
                     .build();
         } catch (final EbMS3Exception e) {
+            LOG.debug("Error while finding UserMessageExchangeContext", e);
+
             if (useDynamicDiscovery()) {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
                         + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
+
+                //if the user didn't provide a dynamicDiscoveryValueSource, we use the default configured one
+                if (dynamicDiscoveryValueSource == null) {
+                    final String dynamicDiscoveryLookupSourceConfigurationValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE);
+                    dynamicDiscoveryValueSource = DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryLookupSourceConfigurationValue);
+                    LOG.debug("Retrieved the configured dynamic discovery lookup source [{}]", dynamicDiscoveryValueSource);
+                }
+
                 doDynamicDiscovery(userMessage, mshRole, dynamicDiscoveryValueSource);
             } else {
                 // TODO: EDELIVERY-15178 recheck if this message is correct
@@ -281,18 +291,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole, DynamicDiscoveryValueSource userProvidedDynamicDiscoveryValueSource) throws EbMS3Exception {
+    protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
         if (MSHRole.RECEIVING.equals(mshRole)) {
             synchronizedCall(() -> addSenderParty(userMessage));
         } else {//MSHRole.SENDING
-
-            DynamicDiscoveryValueSource dynamicDiscoveryValueSource = null;
-            //if the user didn't provide a dynamicDiscoveryValueSource from the plugins, we use the default one
-            if (userProvidedDynamicDiscoveryValueSource == null) {
-                final String dynamicDiscoveryLookupSourceConfigurationValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE);
-                dynamicDiscoveryValueSource = DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryLookupSourceConfigurationValue);
-            }
-
             Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
 
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates, dynamicDiscoveryValueSource);
@@ -300,13 +302,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             final String dynamicDiscoveryLookupCacheKey = dynamicDiscoveryCheckResult.getDynamicDiscoveryLookupCacheKey();
             if (dynamicDiscoveryCheckResult.isPerformDynamicDiscovery()) {
                 // do the lookup
-                lookupAndUpdateConfigurationForToPartyId(dynamicDiscoveryLookupCacheKey, userMessage);
+                lookupAndUpdateConfigurationForToPartyId(dynamicDiscoveryLookupCacheKey, userMessage, dynamicDiscoveryValueSource);
             } else {
-                if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == userProvidedDynamicDiscoveryValueSource) {
+                if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
                     LOG.debug("Skip DDC lookup and add 'To Party' to UserMessage retrieved from the cache using key [{}]", dynamicDiscoveryLookupCacheKey);
 
                     final Party receiverPartyFromPmode = dynamicDiscoveryCheckResult.getPmodeReceiverParty();
-                    final PartyId receiverPartyTo = getPartyToIdForDynamicDiscovery(receiverPartyFromPmode.getName());
+                    final PartyId receiverPartyTo = getPartyToIdForDynamicDiscovery(dynamicDiscoveryValueSource, receiverPartyFromPmode.getName(), null);
 
                     userMessage.getPartyInfo().getTo().setToPartyId(receiverPartyTo);
                     if (userMessage.getPartyInfo().getTo().getToRole() == null) {
@@ -425,29 +427,47 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         final PartyEndpointInfo partyEndpointInfo = getPartyEndpointInfo(endpointInfo, userMessage.getMessageId());
         result.setPartyEndpointInfo(partyEndpointInfo);
 
-        final String partyNameToFind = partyEndpointInfo.getCertificateCn();
-        final Party pmodeReceiverParty = findPartyInTheProcessResponderParties(foundProcesses, partyNameToFind);
+        final String dynamicDiscoveryPartyName = getDynamicDiscoveryPartyName(partyEndpointInfo, userMessage, dynamicDiscoveryValueSource);
+        final Party pmodeReceiverParty = findPartyInTheProcessResponderParties(foundProcesses, dynamicDiscoveryPartyName);
         result.setPmodeReceiverParty(pmodeReceiverParty);
 
         //receiver party was not found in the Pmode receiver parties; it could be that the Pmode was overridden after the final recipient was discovered
         if (pmodeReceiverParty == null) {
-            LOG.debug("Dynamic discovery will be performed: could not find Party [{}] in Pmode in none of the processes [{}]", partyNameToFind, getProcessNames(foundProcesses));
+            LOG.debug("Dynamic discovery will be performed: could not find Party [{}] in Pmode in none of the processes [{}]", dynamicDiscoveryPartyName, getProcessNames(foundProcesses));
             result.setPerformDynamicDiscovery(true);
             return result;
         }
 
-        X509Certificate receiverCertificateFromTruststore = getCertificateFromTruststore(partyNameToFind, userMessage.getMessageId());
+        X509Certificate receiverCertificateFromTruststore = getCertificateFromTruststore(dynamicDiscoveryPartyName, userMessage.getMessageId());
         result.setReceiverCertificate(receiverCertificateFromTruststore);
 
         //the public certificate of the receiver was not found in the truststore; it could be that the truststore was overridden after the final recipient was discovered
         if (receiverCertificateFromTruststore == null) {
-            LOG.debug("Dynamic discovery will be performed: could not find public certificate with alias [{}] in the truststore", partyNameToFind);
+            LOG.debug("Dynamic discovery will be performed: could not find public certificate with alias [{}] in the truststore", dynamicDiscoveryPartyName);
             result.setPerformDynamicDiscovery(true);
             return result;
         }
         LOG.debug("Dynamic discovery will be skipped: found all details in cache/pmode/truststore");
         result.setPerformDynamicDiscovery(false);
         return result;
+    }
+
+    protected String getDynamicDiscoveryPartyName(PartyEndpointInfo partyEndpointInfo, UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            final String certificateCn = partyEndpointInfo.getCertificateCn();
+            LOG.debug("Using the certificate common name [{}] as the dynamic discovery party name", certificateCn);
+            return certificateCn;
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            final String toParty = userMessage.getPartyInfo().getToParty();
+            LOG.debug("Using the party to [{}] as the dynamic discovery party name", toParty);
+            return toParty;
+        }
+        throw EbMS3ExceptionBuilder.getInstance()
+                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
+                .message("Error while getting the party name for dynamic discovery")
+                .refToMessageId(userMessage.getMessageId())
+                .build();
     }
 
     protected X509Certificate getCertificateFromTruststore(String alias, String messageId) throws EbMS3Exception {
@@ -472,11 +492,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * @param userMessage    lookupAndUpdateConfigurationForToPartyId   - user message which triggered the dynamic discovery search
      * @throws EbMS3Exception
      */
-    public void lookupAndUpdateConfigurationForToPartyId(String lookupCacheKey, UserMessage userMessage) throws EbMS3Exception {
+    public void lookupAndUpdateConfigurationForToPartyId(String lookupCacheKey, UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
         //we look up in SMP based on the combination of (domain, participantId, participantIdScheme, action, serviceValue, serviceType)
         //if the lookup was previously done, it is retrieved from cache
         //cache is domain specific
-        EndpointInfo endpointInfo = lookupByFinalRecipient(lookupCacheKey, userMessage);
+        EndpointInfo endpointInfo = performSmpLookup(lookupCacheKey, userMessage, dynamicDiscoveryValueSource);
         LOG.debug("Found endpoint [{}]. Configuring PMode and truststore", endpointInfo.getAddress());
 
         //extract the party information from the Endpoint eg X509 certificate, cn, endpoint URL
@@ -486,10 +506,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         final String certificateCn = partyEndpointInfo.getCertificateCn();
 
         //we create or get the partyTo based on the certificate common name
-        final PartyId receiverParty = getPartyToIdForDynamicDiscovery(certificateCn);
+        final PartyId receiverParty = getPartyToIdForDynamicDiscovery(dynamicDiscoveryValueSource, certificateCn, userMessage);
 
-        //we add the partyTo in the UserMessage
-        addPartyToInUserMessage(userMessage, receiverParty);
+        //we add the partyTo in the UserMessage only when using the final recipient
+        //when using the partyTo, the user should have already provided it in the UserMessage
+        if(DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            addPartyToInUserMessage(userMessage, receiverParty);
+        }
 
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
@@ -504,14 +527,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //we add the certificate in the Domibus truststore, domain specific
         //save certificate in the truststore using synchronization
-        addCertificatesReceivedFromSmp(userMessage, signatureX509Certificate, certificateCn, endpointInfo.getCertificates());
+        addInTruststoreCertificatesReceivedFromSmp(userMessage, signatureX509Certificate, partyName, endpointInfo.getCertificates());
 
         if (CollectionUtils.isNotEmpty(pModeEventListeners)) {
             //we call the PMode event listeners
             pModeEventListeners.stream().forEach(pModeEventListener -> {
                 try {
                     LOG.debug("Notifying listener [{}] for event afterDynamicDiscoveryLookup", pModeEventListener.getName());
-                    pModeEventListener.afterDynamicDiscoveryLookup(finalRecipientValue, receiverURL, partyName, partyType, partyProcessNames, certificateCn, signatureX509Certificate);
+                    pModeEventListener.afterDynamicDiscoveryLookup(finalRecipientValue, receiverURL, partyName, partyType, partyProcessNames, certificateCn, signatureX509Certificate, dynamicDiscoveryValueSource);
                 } catch (Exception e) {
                     LOG.error("Error in PMode event listener [{}]: afterDynamicDiscoveryLookup", pModeEventListener.getName(), e);
                 }
@@ -541,10 +564,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
      * @param allCertificates      In case of security profiles, it will contain the signature and encryption certificate
      * @throws EbMS3Exception
      */
-    private void addCertificatesReceivedFromSmp(UserMessage userMessage,
-                                                X509Certificate signatureCertificate,
-                                                String certificateCn,
-                                                Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
+    private void addInTruststoreCertificatesReceivedFromSmp(UserMessage userMessage,
+                                                            X509Certificate signatureCertificate,
+                                                            String certificateCn,
+                                                            Map<String, X509Certificate> allCertificates) throws EbMS3Exception {
         //it is important to call the findUserMessageExchangeContext from the super class so that we avoid recursion(endless loop)
         final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH /* TODO: EDELIVERY-14841 */, null /* securityProfile */, false /* beforeDynamicDiscovery */);
         LegConfiguration legConfiguration = getLegConfigurationByName(exchangeConfig.getLeg());
@@ -1005,17 +1028,39 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /**
      * It creates or gets the receiver party based on the certificate common name
      */
-    private PartyId getPartyToIdForDynamicDiscovery(String certificateCn) {
-        String type = dynamicDiscoveryService.getPartyIdType();
-        LOG.debug("DDC: using configured party type [{}]", type);
+    private PartyId getPartyToIdForDynamicDiscovery(DynamicDiscoveryValueSource dynamicDiscoveryValueSource, String certificateCn, UserMessage userMessage) throws EbMS3Exception {
+        String partyName = null;
+        String partyType = null;
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            partyName = certificateCn;
+            LOG.debug("DDC: using certificate common name [{}] as party name", partyName);
 
-        // double check not to add empty value as a type
-        // because it is invalid by the oasis messaging  xsd
-        if (StringUtils.isEmpty(type)) {
-            type = null;
+            String configuredPartyType = dynamicDiscoveryService.getPartyIdType();
+            LOG.debug("DDC: using configured party type [{}]", configuredPartyType);
+
+            // double check not to add empty value as a type
+            // because it is invalid by the oasis messaging  xsd
+            if (StringUtils.isNotBlank(configuredPartyType)) {
+                LOG.debug("DDC: using configured party type [{}]", configuredPartyType);
+                partyType = configuredPartyType;
+            }
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            final PartyId partyTo = userMessageServiceHelper.getPartyTo(userMessage);
+            if (partyTo == null) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("Could not find PartyTo in UserMessage")
+                        .refToMessageId(userMessage.getMessageId())
+                        .build();
+            }
+            partyName = partyTo.getValue();
+            LOG.debug("DDC: using PartyTo value as party name [{}]", partyName);
+            partyType = partyTo.getType();
+            LOG.debug("DDC: using PartyTo type as party type [{}]", partyType);
         }
 
-        final PartyId receiverParty = partyIdDictionaryService.findOrCreateParty(certificateCn, type);
+        final PartyId receiverParty = partyIdDictionaryService.findOrCreateParty(partyName, partyType);
         return receiverParty;
     }
 
@@ -1036,22 +1081,27 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    protected EndpointInfo lookupByFinalRecipient(String lookupCacheKey, UserMessage userMessage) throws EbMS3Exception {
-        final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
-        final String finalRecipientType = userMessageServiceHelper.getFinalRecipientType(userMessage);
+    protected EndpointInfo performSmpLookup(String lookupCacheKey, UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        final String dynamicDiscoveryIdentifierValue = getDynamicDiscoveryIdentifierValue(userMessage, dynamicDiscoveryValueSource);
+        final String dynamicDiscoveryIdentifierType = getDynamicDiscoveryIdentifierType(userMessage, dynamicDiscoveryValueSource);
 
-        if (StringUtils.isBlank(finalRecipientValue)) {
+        if (StringUtils.isBlank(dynamicDiscoveryIdentifierValue)) {
+            String errorMessage = "Dynamic discovery processes found for message but finalRecipient information is missing in messageProperties.";
+            if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+                errorMessage = "Dynamic discovery processes found for message but PartyTo type is missing.";
+            }
+
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("Dynamic discovery processes found for message but finalRecipient information is missing in messageProperties.")
+                    .message(errorMessage)
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        LOG.info("Perform lookup by finalRecipient type [{}] and value [{}]", finalRecipientType, finalRecipientValue);
+        LOG.info("Perform lookup by identifier type [{}] and value [{}]", dynamicDiscoveryIdentifierType, dynamicDiscoveryIdentifierValue);
 
         //lookup sml/smp - result is cached
-        final EndpointInfo endpoint = dynamicDiscoveryService.lookupInformation(lookupCacheKey, finalRecipientValue,
-                finalRecipientType,
+        final EndpointInfo endpoint = dynamicDiscoveryService.lookupInformation(lookupCacheKey, dynamicDiscoveryIdentifierValue,
+                dynamicDiscoveryIdentifierType,
                 userMessage.getActionValue(),
                 userMessage.getService().getValue(),
                 userMessage.getService().getType());
@@ -1064,8 +1114,38 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        LOG.debug("Lookup successful: " + endpoint.getAddress());
+        LOG.debug("Lookup successful: [{}]", endpoint.getAddress());
         return endpoint;
+    }
+
+    protected String getDynamicDiscoveryIdentifierValue(UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
+            LOG.debug("Dynamic discovery identifier for FINAL_RECIPIENT: [{}]", finalRecipientValue);
+            return finalRecipientValue;
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            final String toParty = userMessage.getPartyInfo().getToParty();
+            LOG.debug("Dynamic discovery identifier for PARTY_TO: [{}]", toParty);
+            return toParty;
+        }
+        LOG.error("Dynamic discovery identifier is not supported for value source [{}]", dynamicDiscoveryValueSource);
+        return null;
+    }
+
+    protected String getDynamicDiscoveryIdentifierType(UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            final String finalRecipientType = userMessageServiceHelper.getFinalRecipientType(userMessage);
+            LOG.debug("Dynamic discovery identifier type for FINAL_RECIPIENT: [{}]", finalRecipientType);
+            return finalRecipientType;
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            final String toPartyType = userMessageServiceHelper.getPartyTo(userMessage).getType();
+            LOG.debug("Dynamic discovery identifier type for PARTY_TO: [{}]", toPartyType);
+            return toPartyType;
+        }
+        LOG.error("Dynamic discovery type is not supported for value source [{}]", dynamicDiscoveryValueSource);
+        return null;
     }
 
     /*
