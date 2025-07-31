@@ -50,6 +50,7 @@ public class ReceiptLegConfigurationExtractor extends AbstractSignalLegConfigura
             throw new MessageAcknowledgeException(DomibusCoreErrorCode.DOM_001, "Message with ID [" + messageId + "] does not exist");
         }
         MessageExchangeConfiguration exchangeConfig;
+        // FIXME: EDELIVERY-14841 Check if securityProfile needs to be passed to findUserMessageExchangeContext() here
         if(userMessage.isSplitAndJoin()) {
             // FIXME: split and join with pull - EDELIVERY-4092
             exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
