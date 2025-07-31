@@ -29,6 +29,8 @@ export class PartyResponseRo {
   certificate: CertificateRo;
 
   certificateContent: string;
+
+  securityProfile: string;
 }
 
 export class IdentifierRo {
