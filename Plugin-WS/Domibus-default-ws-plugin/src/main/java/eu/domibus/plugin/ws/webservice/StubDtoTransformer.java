@@ -195,6 +195,10 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
 
     private eu.domibus.common.DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(final UserMessage messaging) {
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.DynamicDiscoveryValueSource dynamicDiscoveryValueSource = messaging.getDynamicDiscoveryValueSource();
+        if(dynamicDiscoveryValueSource == null) {
+            return null;
+        }
+
         try {
             return eu.domibus.common.DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.value());
         } catch (IllegalArgumentException e) {

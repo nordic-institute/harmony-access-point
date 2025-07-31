@@ -112,6 +112,9 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
 
     private eu.domibus.common.DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(UserMessage metadata) {
         eu.domibus.plugin.fs.ebms3.DynamicDiscoveryValueSource dynamicDiscoveryValueSource = metadata.getDynamicDiscoveryValueSource();
+        if(dynamicDiscoveryValueSource == null) {
+            return null;
+        }
         try {
             return eu.domibus.common.DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.value());
         } catch (IllegalArgumentException e) {
