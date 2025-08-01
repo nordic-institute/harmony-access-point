@@ -30,6 +30,8 @@ public class Party {
 
     protected Date modificationTime;
 
+    protected String securityProfile;
+
     public Long getEntityId() {
         return entityId;
     }
@@ -110,6 +112,14 @@ public class Party {
         this.modificationTime = modificationTime;
     }
 
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
+    }
+
     @Override
     public String toString() {
         return "Party{" +
@@ -122,6 +132,7 @@ public class Party {
                 ", endpoint='" + endpoint + '\'' +
                 ", dynamic='" + dynamic + '\'' +
                 ", modificationTime='" + modificationTime + '\'' +
+                ", securityProfile='" + securityProfile + '\'' +
                 '}';
     }
 }
