@@ -287,7 +287,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
     }
 
     private DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(eu.domibus.common.DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
-        if (dynamicDiscoveryValueSource == null) {
+        if (dynamicDiscoveryValueSource == null || StringUtils.isBlank(dynamicDiscoveryValueSource.name())) {
             return null;
         }
         return DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.name());
