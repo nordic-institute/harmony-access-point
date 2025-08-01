@@ -1,5 +1,6 @@
 package eu.domibus.core.cxf;
 
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupInterceptor;
 import eu.domibus.core.ssl.offload.SslOffloadService;
 import org.apache.cxf.Bus;
@@ -24,10 +25,12 @@ import static java.util.Collections.singletonList;
 public class CxfConfiguration {
 
     @Bean(name = Bus.DEFAULT_BUS_ID, destroyMethod = "shutdown")
-    public DomibusBus busCore(AttachmentCleanupInterceptor attachmentCleanupInterceptor) {
+    public DomibusBus busCore(AttachmentCleanupInterceptor attachmentCleanupInterceptor, DomibusPropertyProvider domibusPropertyProvider) {
         DomibusBus domibusBus = new DomibusBus();
         domibusBus.setOutInterceptors(singletonList(attachmentCleanupInterceptor));
         domibusBus.setOutFaultInterceptors(singletonList(attachmentCleanupInterceptor));
+        domibusBus.getProperties().put("bus.io.CachedOutputStreamCleaner.Delay", domibusPropertyProvider.getProperty("domibus.cxf.CachedOutputStreamCleaner.Delay"));
+
         return domibusBus;
     }
 
