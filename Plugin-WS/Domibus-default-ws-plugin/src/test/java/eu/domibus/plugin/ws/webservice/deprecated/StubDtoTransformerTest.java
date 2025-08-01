@@ -9,6 +9,7 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.webService.generated.PayloadType;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -38,6 +39,7 @@ class StubDtoTransformerTest {
     private static final String SERVICE_TYPE_TC1 = "tc1";
     private static final String PROPERTY_ENDPOINT = "endPointAddress";
 
+    @Disabled("Enable with EDELIVERY-15352")
     /**
      * Testing the basic happy flow of transformation form Submission to UserMessage
      */

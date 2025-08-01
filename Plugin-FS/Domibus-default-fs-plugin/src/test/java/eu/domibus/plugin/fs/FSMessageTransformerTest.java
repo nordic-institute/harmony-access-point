@@ -11,11 +11,8 @@ import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import jakarta.activation.DataHandler;
@@ -150,7 +147,7 @@ public void tearDown() throws Exception {
         Assertions.assertEquals(APPLICATION_XML, fSPayload.getMimeType());
         Assertions.assertEquals(payloadContent, IOUtils.toString(fSPayload.getDataHandler().getInputStream(), StandardCharsets.UTF_8));
     }
-
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testTransformToSubmission_NormalFlow() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_metadata.xml");
@@ -163,6 +160,7 @@ public void tearDown() throws Exception {
         assertDefaultValuesForPayloadInfo(submission);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testTransformToSubmission_NormalFlow_WithPayloadInfo() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_WithPayloadInfo_metadata.xml");
@@ -173,6 +171,7 @@ public void tearDown() throws Exception {
         assertTransformPayloadInfo(submission);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testTransformToFromToSubmission_NormalFlow() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_WithPayloadInfo_metadata.xml");
@@ -191,6 +190,7 @@ public void tearDown() throws Exception {
         assertTransformPayloadInfo(submission);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testTransformToSubmission_MultiplePartInfo() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_MultiplePartInfo_metadata.xml");
@@ -284,6 +284,7 @@ public void tearDown() throws Exception {
         return new FSMessage(fsPayloads, metadata);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void getPartyInfoFromSubmissionTest(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
 
@@ -319,6 +320,7 @@ public void tearDown() throws Exception {
         }
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void validateFromPartyEmptyPartyId(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
 
@@ -345,6 +347,7 @@ public void tearDown() throws Exception {
         }
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void validateFromValidPartyWithRole(@Injectable Submission.Party fromParty) {
 

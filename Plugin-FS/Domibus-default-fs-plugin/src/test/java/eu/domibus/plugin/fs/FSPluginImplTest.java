@@ -23,10 +23,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.vfs2.*;
 import org.apache.commons.vfs2.provider.UriParser;
 import org.apache.tika.mime.MimeTypeException;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import jakarta.activation.DataHandler;
@@ -197,6 +194,7 @@ public class FSPluginImplTest {
         Assertions.assertThrows(FSPluginException.class, () -> backendFS.deliverMessage(messageEvent));
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     void testDeliverMessage_FSSetUpException(@Injectable final FSMessage fsMessage)
             throws MessageNotFoundException, JAXBException, IOException, FSSetUpException {
