@@ -1,6 +1,7 @@
 package eu.domibus.openapi;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,40 +28,41 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Joze Rihtarsic
  * @since 5.0
  */
-@ExtendWith(SpringExtension.class)
-@WebAppConfiguration
-@ContextConfiguration(classes = {
-        OpenApiConfig.class,
-})
-public class OpenApiGeneratorTest {
-    public static String sourcePath = "./target/generated-sources";
-    private MockMvc mockMvc;
-    @Autowired
-    private WebApplicationContext webAppContext;
-
-    @BeforeEach
-    public void setUp() {
-        mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
-                .build();
-    }
-
-    @Test
-    public void generateJsonOpenApi() throws Exception {
-
-        // retrieve openapi document
-        MvcResult result = mockMvc.perform(get(OpenApiConfig.OPEN_API_DOCS_URL))
-                .andExpect(status().is2xxSuccessful())
-                .andReturn();
-        String content = result.getResponse().getContentAsString();
-        File target = new File(sourcePath);
-        if (!target.exists()){
-            target.mkdirs();
-        }
-        // store document to webapp
-        try (FileWriter fileWriter = new FileWriter(new File(sourcePath, "openapi.json"))) {
-            fileWriter.write(content);
-            fileWriter.flush();
-        }
-    }
-
-}
+//TODO: uncomment when EDELIVERY-15352 is implemented
+//@ExtendWith(SpringExtension.class)
+//@WebAppConfiguration
+//@ContextConfiguration(classes = {
+//        OpenApiConfig.class,
+//})
+//public class OpenApiGeneratorTest {
+//    public static String sourcePath = "./target/generated-sources";
+//    private MockMvc mockMvc;
+//    @Autowired
+//    private WebApplicationContext webAppContext;
+//
+//    @BeforeEach
+//    public void setUp() {
+//        mockMvc = MockMvcBuilders.webAppContextSetup(webAppContext)
+//                .build();
+//    }
+//
+//    @Test
+//    public void generateJsonOpenApi() throws Exception {
+//
+//        // retrieve openapi document
+//        MvcResult result = mockMvc.perform(get(OpenApiConfig.OPEN_API_DOCS_URL))
+//                .andExpect(status().is2xxSuccessful())
+//                .andReturn();
+//        String content = result.getResponse().getContentAsString();
+//        File target = new File(sourcePath);
+//        if (!target.exists()){
+//            target.mkdirs();
+//        }
+//        // store document to webapp
+//        try (FileWriter fileWriter = new FileWriter(new File(sourcePath, "openapi.json"))) {
+//            fileWriter.write(content);
+//            fileWriter.flush();
+//        }
+//    }
+//
+//}

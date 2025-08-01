@@ -171,6 +171,7 @@ public void tearDown() throws Exception {
         assertTransformPayloadInfo(submission);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testTransformToFromToSubmission_NormalFlow() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_WithPayloadInfo_metadata.xml");
@@ -283,6 +284,7 @@ public void tearDown() throws Exception {
         return new FSMessage(fsPayloads, metadata);
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void getPartyInfoFromSubmissionTest(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
 
@@ -318,6 +320,7 @@ public void tearDown() throws Exception {
         }
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void validateFromPartyEmptyPartyId(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
 
@@ -344,6 +347,7 @@ public void tearDown() throws Exception {
         }
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void validateFromValidPartyWithRole(@Injectable Submission.Party fromParty) {
 

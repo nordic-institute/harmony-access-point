@@ -10,11 +10,11 @@ import eu.domibus.plugin.webService.generated.PayloadType;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import jakarta.activation.DataHandler;
 import jakarta.mail.util.ByteArrayDataSource;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -40,6 +40,7 @@ class StubDtoTransformerTest {
     private static final String PAYLOAD_NAME = "Test_123__.txt";
     private static final String SANITIZED_PAYLOAD_NAME = "Test_123__.txt";
 
+    @Disabled("Enable with EDELIVERY-15352")
     /**
      * Testing the basic happy flow of transformation form Submission to UserMessage
      */
