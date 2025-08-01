@@ -54,7 +54,7 @@
         <dom4j.version>2.1.5</dom4j.version>
         <tika.version>2.9.4</tika.version>
         <peppol.version>2.4.0</peppol.version>
-        <dynamic.discovery.client.version>2.4-SNAPSHOT</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>3.0</dynamic.discovery.client.version>
         <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version> <!-- check if it can be removed -->
         <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
