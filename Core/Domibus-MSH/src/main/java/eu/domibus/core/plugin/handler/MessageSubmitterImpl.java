@@ -397,7 +397,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                     processingType,
                     messageSubmitterHelper.getMaxAttempts(legConfiguration),
                     backendName,
-                    null);// DynamicDiscoveryTriggerType is null for message fragments
+                    null);// DynamicDiscoveryValueSource is null for message fragments
             messageSubmitterHelper.prepareForPushOrPull(userMessage, userMessageLog, legConfiguration, messageStatus.getMessageStatus());
 
             LOG.info("Message fragment submitted");

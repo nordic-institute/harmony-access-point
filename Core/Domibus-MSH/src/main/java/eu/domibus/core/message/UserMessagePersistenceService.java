@@ -67,7 +67,7 @@ public class UserMessagePersistenceService {
                 processingType,
                 0,
                 backendName,
-                null);//DynamicDiscoveryTriggerType is null for incoming messages
+                null);//DynamicDiscoveryValueSource is null for incoming messages
         userMessageRaw.setUserMessage(userMessage);
         rawEnvelopeLogDao.create(userMessageRaw);
 
