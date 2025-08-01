@@ -23,6 +23,7 @@ import javax.management.openmbean.CompositeData;
 import javax.management.openmbean.CompositeDataSupport;
 import java.util.*;
 
+import static eu.domibus.jms.activemq.InternalJMSManagerActiveMQ.JMS_CORRELATION_ID;
 import static eu.domibus.jms.spi.InternalJMSConstants.*;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -191,6 +192,7 @@ public class JMSManagerActiveMQTest {
         final String jmsType = "mytype";
         final Date jmsTimestamp = new Date();
         final String jmsId1 = "jmsId1";
+        final String jmsCorrelationId = "theCorrelationId";
         final String textMessage = "textmessage";
 
 
@@ -210,6 +212,9 @@ public class JMSManagerActiveMQTest {
 
                 jmsManagerActiveMQ.getCompositeValue(data, "JMSMessageID");
                 result = jmsId1;
+
+                jmsManagerActiveMQ.getCompositeValue(data, JMS_CORRELATION_ID);
+                result = jmsCorrelationId;
 
                 jmsManagerActiveMQ.getCompositeValue(data, "Text");
                 result = textMessage;
@@ -250,6 +255,7 @@ public class JMSManagerActiveMQTest {
         assertEquals(jmsType, internalJmsMessage.getType());
         assertEquals(jmsTimestamp, internalJmsMessage.getTimestamp());
         assertEquals(jmsId1, internalJmsMessage.getId());
+        assertEquals(jmsCorrelationId, internalJmsMessage.getJmsCorrelationId());
         assertEquals(textMessage, internalJmsMessage.getContent());
 
         Map<String, String> properties = internalJmsMessage.getProperties();
