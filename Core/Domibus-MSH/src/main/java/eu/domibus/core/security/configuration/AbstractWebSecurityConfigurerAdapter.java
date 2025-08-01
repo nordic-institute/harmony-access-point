@@ -126,7 +126,15 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
                         .contentTypeOptions(withDefaults())
                         .xssProtection(withDefaults())
                         .contentSecurityPolicy(contentSecurityPolicy -> contentSecurityPolicy
-                                .policyDirectives("default-src 'self'; script-src 'self'; child-src 'none'; connect-src 'self'; img-src * 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'; form-action 'self';")
+                                .policyDirectives("default-src 'self'; " +
+                                        // update the two hashes below whenever changing the corresponding inline scripts present in the main index.html
+                                        "script-src 'self' 'sha256-Vr4zvAfiigtBounFqi1djciUZMnwSa6Ref8uwIkj4rs=' 'sha256-7GstmVwvH5YO3L0gIYQ7n7fOjRchQ1GZEZBc9NOP+mA='; " +
+                                        "child-src 'none'; " +
+                                        "connect-src 'self'; " +
+                                        "img-src * 'self' data: https:; " +
+                                        "style-src 'self' 'unsafe-inline'; " +
+                                        "frame-ancestors 'self'; " +
+                                        "form-action 'self';")
                         )
                 )
                 .httpBasic(httpSecurityHttpBasic -> httpSecurityHttpBasic
