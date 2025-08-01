@@ -219,13 +219,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
                         + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
 
-                //if the user didn't provide a dynamicDiscoveryValueSource, we use the default configured one
-                if (dynamicDiscoveryValueSource == null) {
-                    final String dynamicDiscoveryLookupSourceConfigurationValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE);
-                    dynamicDiscoveryValueSource = DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryLookupSourceConfigurationValue);
-                    LOG.debug("Retrieved the configured dynamic discovery lookup source [{}]", dynamicDiscoveryValueSource);
-                }
-
                 doDynamicDiscovery(userMessage, mshRole, dynamicDiscoveryValueSource);
             } else {
                 // TODO: EDELIVERY-15178 recheck if this message is correct
@@ -296,6 +289,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             synchronizedCall(() -> addSenderParty(userMessage));
         } else {//MSHRole.SENDING
             Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
+
+            //if the user didn't provide a dynamicDiscoveryValueSource, we use the default configured one
+            if (dynamicDiscoveryValueSource == null) {
+                final String dynamicDiscoveryLookupSourceConfigurationValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE);
+                dynamicDiscoveryValueSource = DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryLookupSourceConfigurationValue);
+                LOG.debug("Retrieved the configured dynamic discovery lookup source [{}]", dynamicDiscoveryValueSource);
+            }
 
             final DynamicDiscoveryCheckResult dynamicDiscoveryCheckResult = checkIfDynamicDiscoveryShouldBePerformed(userMessage, candidates, dynamicDiscoveryValueSource);
 
