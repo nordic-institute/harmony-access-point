@@ -115,6 +115,10 @@
       <mat-icon mat-tooltip="Add or Delete Domains">dns</mat-icon>
       <span>Domains</span>
     </button>
+    <button mat-raised-button class="sideNavButton" [routerLink]="['/cachemanagement']" *ngIf="isAdmin()" id="caches_id">
+      <mat-icon mat-tooltip="List and clear caches">folder_special</mat-icon>
+      <span>Cache Management</span>
+    </button>
 
     <div class="collapse-button">
       <button *ngIf="fullMenu" mat-raised-button id="expand_id" (click)="toggleMenu()">
