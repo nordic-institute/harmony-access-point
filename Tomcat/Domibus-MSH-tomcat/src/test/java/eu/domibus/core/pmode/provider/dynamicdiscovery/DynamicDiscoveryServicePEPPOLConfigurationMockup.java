@@ -52,6 +52,7 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
 
     public static final String PARTY_NAME5 = "partyConfiguredInPmode";
     public static final String PARTY_NAME6 = "domibus-dyn-disc-party";
+    public static final String PARTY_NAME7 = "domibus-dyn-disc-party-with-party-name-not-matching-certificate-cn";
 
     public static final String PARTY_NAME_20 = "party20";
 
@@ -80,6 +81,7 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
         final X509Certificate expiredCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(300L), "CN=" + PARTY_NAME3 + ",OU=Domibus,O=eDelivery,C=EU", DateUtils.addDays(Calendar.getInstance().getTime(), -30), DateUtils.addDays(Calendar.getInstance().getTime(), -20));
         final X509Certificate party4Certificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(PARTY_NAME2_CERTIFICATE_SERIAL_NUMBER), "CN=" + PARTY_NAME4 + ",OU=Domibus,O=eDelivery,C=EU");
         final X509Certificate party6Certificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(600L), "CN=" + PARTY_NAME6 + ",OU=Domibus,O=eDelivery,C=EU");
+        final X509Certificate party7Certificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(600L), "CN=domibus-dyn-disc-party-with-different-cn,OU=Domibus,O=eDelivery,C=EU");
 
         final X509Certificate blueGw = CertificateTestUtils.loadCertificateFromJKSFile(DynamicDiscoveryServiceTestIT.KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS, "blue_gw", DynamicDiscoveryServiceTestIT.KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS_PASSWORD);
         addParticipantConfiguration(FINAL_RECIPIENT10, "blue_gw", TRANSPORT_PROFILE, PROCESS_IDENTIFIER, blueGw);
@@ -100,6 +102,7 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
         //PARTY_NAME6 is configured on party6 Access Point
         //we add the configuration with PARTY_NAME6 identifier instead of final recipient because the dynamic discovery identifier is based on the party name
         addParticipantConfiguration(PARTY_NAME6, PARTY_NAME6, TRANSPORT_PROFILE, PROCESS_IDENTIFIER, party6Certificate);
+        addParticipantConfiguration(PARTY_NAME7, PARTY_NAME7, TRANSPORT_PROFILE, PROCESS_IDENTIFIER, party7Certificate);//PARTY_NAME6 with a certificate with a different CN than the party name
 
         Map<String, X509Certificate> finalRecipient20Certificates = new HashMap<>();
         final X509Certificate part20SignatureCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(PARTY_NAME20_SIGNATURE_CERTIFICATE_SERIAL_NUMBER), "CN=" + PARTY_NAME_20 + ",OU=Domibus,O=eDelivery,C=EU");

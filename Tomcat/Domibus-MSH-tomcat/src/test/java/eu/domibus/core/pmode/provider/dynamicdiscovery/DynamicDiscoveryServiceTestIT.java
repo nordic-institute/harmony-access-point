@@ -492,6 +492,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void dynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain() throws EbMS3Exception, XmlProcessingException, IOException {
+        dpDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain("domibus-dyn-disc-party");
+    }
+
+    private void dpDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain(String partyName) throws IOException, EbMS3Exception {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
@@ -501,7 +505,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final String finalRecipient1 = null;
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         final PartyId toPartyId = new PartyId();
-        final String partyName = "domibus-dyn-disc-party";
         toPartyId.setValue(partyName);
         toPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
         final PartyRole partyRole = new PartyRole();
@@ -512,7 +515,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //it triggers dynamic discovery lookup in SMP because toParty cannot be found in the PMode
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.PARTY_TO));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.PARTY_TO));
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByPartyName(partyName);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -531,11 +534,16 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //it should not trigger a dynamic discovery because the receiver party is not missing from the Pmode this time as it was persistet in the db the first time it was found;
         // to verify if dynamic discovery lookup in SMP is not triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was triggered again
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByPartyName(partyName).getDynamicDiscoveryTime();
         assertEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+    }
+
+    @Test
+    public void dynamicDiscoveryBasedOnPartyWithCNDifferentThanPartyNameToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain() throws EbMS3Exception, XmlProcessingException, IOException {
+        dpDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain(PARTY_NAME7);
     }
 
     @Test

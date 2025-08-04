@@ -191,7 +191,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
     }
 
-    /* Method finds MessageExchangeConfiguration for given user message and role. If property domibus.smlzone
+    /* Method finds MessageExchangeConfiguration for the given parameters. If property domibus.smlzone
      * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
      */
     @Override
@@ -317,7 +317,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                         userMessage.getPartyInfo().getTo().setToRole(partyRole);
                     }
                 } else {
-                    LOG.debug("Skip DDC lookup. No need to add the 'To Party' is the UserMessage, as it was already provided by the user at message submission");
+                    LOG.debug("Skip DDC lookup. No need to add the 'To Party' in the UserMessage, as it was already provided by the user at message submission");
                 }
             }
         }
@@ -420,7 +420,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //final recipient or party to was not previously discovered
         if (endpointInfo == null) {
-            LOG.debug("Dynamic discovery will be performed: could not find EndpointInfo in the cache for dynamic discovery lookup key key [{}]", dynamicDiscoveryLookupCacheKey);
+            LOG.debug("Dynamic discovery will be performed: could not find EndpointInfo in the cache using lookup key key [{}]", dynamicDiscoveryLookupCacheKey);
             result.setPerformDynamicDiscovery(true);
             return result;
         }
