@@ -27,6 +27,8 @@ public class PartyResponseRo {
 
     protected Date modificationTime;
 
+    protected String securityProfile;
+
     /**
      * Custom annotation to add some additional characters to be permitted by black-list/white-list validation
      * The endpoint property can contain the specified characters so we must permit this
@@ -151,5 +153,13 @@ public class PartyResponseRo {
 
     public void setModificationTime(Date modificationTime) {
         this.modificationTime = modificationTime;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
     }
 }

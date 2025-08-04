@@ -48,6 +48,11 @@
       </mat-form-field>
 
       <mat-form-field style="width:100%">
+        <mat-label>Security Profile</mat-label>
+        <input matInput  value="{{message?.securityProfile}}" readonly/>
+      </mat-form-field>
+
+      <mat-form-field style="width:100%">
         <mat-label>Send Attempts</mat-label>
         <input matInput  value="{{message?.sendAttempts}}" readonly/>
       </mat-form-field>

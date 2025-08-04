@@ -101,6 +101,11 @@ public class TruststoreExtResource {
         return extExceptionHelper.handleExtException(e);
     }
 
+    @ExceptionHandler(RequestValidationException.class)
+    protected ResponseEntity<ErrorDTO> handleTrustStoreExtException(RequestValidationException e) {
+        return extExceptionHelper.handleExtException(e);
+    }
+
     @Operation(summary = "Download truststore", description = "Upload the truststore file",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @GetMapping(value = "/download", produces = {MediaType.APPLICATION_OCTET_STREAM_VALUE, MediaType.APPLICATION_JSON_VALUE})

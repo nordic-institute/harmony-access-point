@@ -314,6 +314,12 @@ export class MessageLogComponent extends mix(BaseListComponent)
         width: 200,
         minWidth: 190
       },
+      {
+        name: 'Security Profile',
+        prop: 'securityProfile',
+        width: 170,
+        minWidth: 160
+      },
     ];
 
     this.columnPicker.allColumns.push(
