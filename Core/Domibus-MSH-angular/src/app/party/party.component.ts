@@ -157,6 +157,12 @@ export class PartyComponent extends mix(BaseListComponent)
         minWidth: 190
       },
       {
+        name: 'Security Profile',
+        prop: 'securityProfile',
+        width: 200,
+        minWidth: 190,
+      },
+      {
         cellTemplate: this.rowActions,
         name: 'Actions',
         prop: 'actions',

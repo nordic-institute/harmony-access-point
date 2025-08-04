@@ -93,6 +93,8 @@ public class MessageLogInfo {
 
     private Date acknowledged;
 
+    private String securityProfile;
+
     public MessageLogInfo() {
     }
 
@@ -156,7 +158,8 @@ public class MessageLogInfo {
                           final Date exported,
                           final Date downloaded,
                           final Date acknowledged,
-                          final ProcessingType processingType
+                          final ProcessingType processingType,
+                          final String securityProfile
     ) {
         this(messageId, messageStatusId, mshRoleId, deleted, received, conversationId, fromPartyIdPk, toPartyIdPk,
                 originalSender, finalRecipient, refToMessageId, testMessage);
@@ -181,6 +184,7 @@ public class MessageLogInfo {
         this.downloaded = downloaded;
         this.acknowledged = acknowledged;
         this.processingType = processingType;
+        this.securityProfile = securityProfile;
     }
 
     public void setMessageId(String messageId) {
@@ -472,6 +476,13 @@ public class MessageLogInfo {
         this.acknowledged = acknowledged;
     }
 
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
+    }
 
     public ProcessingType getProcessingType() {
         return processingType;
@@ -522,6 +533,7 @@ public class MessageLogInfo {
                 .append(exported, that.exported)
                 .append(downloaded, that.downloaded)
                 .append(acknowledged, that.acknowledged)
+                .append(securityProfile, that.securityProfile)
                 .isEquals();
     }
 
@@ -559,6 +571,7 @@ public class MessageLogInfo {
                 .append(exported)
                 .append(downloaded)
                 .append(acknowledged)
+                .append(securityProfile)
                 .toHashCode();
     }
 }

@@ -26,6 +26,12 @@
                     <div *ngIf="party_endPoint.errors?.pattern" style="color:red; font-size: 70%">Endpoint should follow the URL pattern<br></div>
                   </span>
                 </mat-form-field>
+
+                <mat-form-field style="width:100%">
+                  <mat-label>Security Profile</mat-label>
+                  <input matInput name="securityProfile" id="securityProfile" [(ngModel)]="party.securityProfile" input-debounce
+                         #party_securityProfile="ngModel" [maxlength]="255">
+                </mat-form-field>
               </div>
             </mat-card-content>
           </mat-card>

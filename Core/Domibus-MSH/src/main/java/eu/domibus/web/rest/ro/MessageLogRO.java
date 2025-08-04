@@ -81,6 +81,8 @@ public class MessageLogRO implements Serializable {
 
     private Date acknowledged;
 
+    private String securityProfile;
+
     public String getMessageId() {
         return messageId;
     }
@@ -363,5 +365,13 @@ public class MessageLogRO implements Serializable {
 
     public void setAcknowledged(Date acknowledged) {
         this.acknowledged = acknowledged;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
     }
 }
