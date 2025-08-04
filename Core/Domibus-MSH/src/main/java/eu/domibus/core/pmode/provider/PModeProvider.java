@@ -297,10 +297,14 @@ public abstract class PModeProvider {
     }
 
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */);
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */, null);
     }
 
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
+                                                                       final MSHRole mshRole,
+                                                                       final ProcessingType processingType,
+                                                                       final SecurityProfile securityProfile,
+                                                                       DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
         return findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true /* beforeDynamicDiscovery */);
     }
 

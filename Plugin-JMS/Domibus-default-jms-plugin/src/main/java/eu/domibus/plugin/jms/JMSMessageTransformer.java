@@ -1,6 +1,7 @@
 package eu.domibus.plugin.jms;
 
 
+import eu.domibus.common.DynamicDiscoveryValueSource;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.FileUtilExtService;
@@ -287,6 +288,7 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         try {
             target.setMpc(messageIn.getStringProperty(MPC));
             target.setProcessingType(getProcessingType(messageIn));
+            target.setDynamicDiscoveryValueSource(getDynamicDiscoveryValueSource(messageIn));
             populateMessageInfo(target, messageIn);
             populatePartyInfo(target, messageIn);
             populateCollaborationInfo(target, messageIn);
@@ -305,7 +307,7 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         try {
             processingTypeProperty = messageIn.getStringProperty(PROCESSING_TYPE);
         } catch (JMSException e) {
-            LOG.debug("Property:[{}] is empty, setting processing type to default PUSH", PROCESSING_TYPE);
+            LOG.debug("Property:[{}] is empty, setting processing type to default PUSH", PROCESSING_TYPE, e);
             return ProcessingType.PUSH;
         }
         if (StringUtils.isEmpty(processingTypeProperty)) {
@@ -315,7 +317,27 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
             LOG.debug("Processing Type specified explicitly: [{}]", processingTypeProperty);
             return ProcessingType.valueOf(processingTypeProperty);
         } catch (IllegalArgumentException e) {
-            throw new DefaultJmsPluginException("Value for processingType property:[" + processingTypeProperty + "] is incorrect. Should be PUSH or PULL.", e);
+            throw new DefaultJmsPluginException("Value for processingType property:[" + processingTypeProperty + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
+        }
+    }
+
+    private DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(MapMessage messageIn) {
+        String dynamicDiscoveryValueSourceProperty;
+        try {
+            dynamicDiscoveryValueSourceProperty = messageIn.getStringProperty(DYNAMIC_DISCOVERY_VALUE_SOURCE);
+        } catch (JMSException e) {
+            LOG.debug("Property:[{}] is empty", DYNAMIC_DISCOVERY_VALUE_SOURCE, e);
+            return null;
+        }
+        if (StringUtils.isEmpty(dynamicDiscoveryValueSourceProperty)) {
+            LOG.debug("Property:[{}] is empty", DYNAMIC_DISCOVERY_VALUE_SOURCE);
+            return null;
+        }
+        try {
+            LOG.debug("DynamicDiscoveryValueSource was specified explicitly: [{}]", dynamicDiscoveryValueSourceProperty);
+            return DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSourceProperty);
+        } catch (IllegalArgumentException e) {
+            throw new DefaultJmsPluginException("Value for processingType property:[" + dynamicDiscoveryValueSourceProperty + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
         }
     }
 

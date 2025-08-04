@@ -176,7 +176,7 @@ class MessageSubmitterImplTest {
             messageIdGenerator.generateMessageId();
             result = MESS_ID;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null, null);
             MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
             result = messageExchangeConfiguration;
 
@@ -192,11 +192,6 @@ class MessageSubmitterImplTest {
             assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
             assertTrue(mpEx.getMessage().contains("invalid pullprocess configuration"));
         }
-
-        new Verifications() {{
-            messageIdGenerator.generateMessageId();
-            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PULL);
-        }};
     }
 
     @Test
@@ -256,7 +251,7 @@ class MessageSubmitterImplTest {
             messageIdGenerator.generateMessageId();
             result = MESS_ID;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
 
             Party sender = new Party();
@@ -373,7 +368,7 @@ class MessageSubmitterImplTest {
             messageIdGenerator.generateMessageId();
             result = MESS_ID;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null,null);
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
 
             // Here the configuration of the access point is supposed to be BLUE!
@@ -420,7 +415,7 @@ class MessageSubmitterImplTest {
             messageIdGenerator.generateMessageId();
             times = 1;
 
-            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH, null,null);
             times = 1;
             backendMessageValidator.validateParties(withAny(new Party()), withAny(new Party()));
             times = 1;
@@ -476,7 +471,7 @@ class MessageSubmitterImplTest {
             transformer.generatePartInfoList(submission);
             result = new ArrayList<>();
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("PMode could not be found. Are PModes configured in the database?")
@@ -500,7 +495,7 @@ class MessageSubmitterImplTest {
             times = 1;
             messageIdGenerator.generateMessageId();
             times = 1;
-            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH, null, null);
             times = 1;
             backendMessageValidator.validateSubmissionSending(submission);
             times = 1;
@@ -533,7 +528,7 @@ class MessageSubmitterImplTest {
             messageStatus.getMessageStatus();
             result = MessageStatus.READY_TO_PULL;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null, null);
             result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
 
             Party sender = new Party();

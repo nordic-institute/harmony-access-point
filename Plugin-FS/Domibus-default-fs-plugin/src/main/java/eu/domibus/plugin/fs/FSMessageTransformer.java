@@ -101,12 +101,25 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
         setPartyInfoToSubmission(submission, metadata.getPartyInfo());
         setCollaborationInfoToSubmission(submission, metadata.getCollaborationInfo());
         setMessagePropertiesToSubmission(submission, metadata.getMessageProperties());
+        submission.setDynamicDiscoveryValueSource(getDynamicDiscoveryValueSource(metadata));
         try {
             setPayloadToSubmission(submission, messageIn.getPayloads(), metadata);
         } catch (FSPayloadException ex) {
             throw new FSPluginException("Could not set payload to Submission", ex);
         }
         return submission;
+    }
+
+    private eu.domibus.common.DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(UserMessage metadata) {
+        eu.domibus.plugin.fs.ebms3.DynamicDiscoveryValueSource dynamicDiscoveryValueSource = metadata.getDynamicDiscoveryValueSource();
+        if(dynamicDiscoveryValueSource == null) {
+            return null;
+        }
+        try {
+            return eu.domibus.common.DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.value());
+        } catch (IllegalArgumentException e) {
+            throw new FSPluginException("Value for dynamicDiscoveryValueSource property:[" + dynamicDiscoveryValueSource.value() + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
+        }
     }
 
     protected void setPayloadToSubmission(Submission submission, final Map<String, FSPayload> dataHandlers, UserMessage metadata) {

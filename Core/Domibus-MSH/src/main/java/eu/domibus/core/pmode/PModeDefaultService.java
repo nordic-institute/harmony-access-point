@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.NotificationStatus;
 import eu.domibus.api.pmode.*;
 import eu.domibus.api.pmode.domain.LegConfiguration;
@@ -141,9 +142,14 @@ public class PModeDefaultService implements PModeService {
     }
 
     @Override
-    public String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient) {
+    public String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         final boolean useDynamicDiscovery = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY));
         if (useDynamicDiscovery) {
+            if(DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+                LOG.debug("Dynamic discovery is enabled and the dynamic discovery value source is PARTY_TO, using the party endpoint [{}]", partyEndpoint);
+                return partyEndpoint;
+            }
+
             //try to get the party URL from the cached final participant URLs
             String finalRecipientAPUrl = dynamicDiscoveryLookupService.getEndpointURL(finalRecipient);
 
@@ -152,7 +158,7 @@ public class PModeDefaultService implements PModeService {
                 return finalRecipientAPUrl;
             }
         }
-        //in case of dynamic discovery, we default to the endpoint from the PMode which is added dynamically at runtime
+        //in case of dynamic discovery (if above the URL was not determined based on the final recipient), we default to the endpoint from the PMode which is added dynamically at runtime
         final String receiverPartyEndpoint = partyEndpoint;
         LOG.debug("Determined from PMode the endpoint URL [{}] for party [{}]", receiverPartyEndpoint, partyName);
         return receiverPartyEndpoint;
