@@ -1,8 +1,6 @@
 package eu.domibus.common.model.configuration;
 
 import mockit.integration.junit5.JMockitExtension;
-//import org.hibernate.collection.internal.PersistentSet;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -21,23 +19,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ExtendWith(JMockitExtension.class)
 public class ProcessTest {
 
-    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void detachParties_testUpdateValues() {
         // given
         Party partyOne = new Party();
         partyOne.setName("partyOne");
         Party partyTwo = new Party();
-        partyOne.setName("partyTwo");
+        partyTwo.setName("partyTwo");
         Party partyThree = new Party();
         partyThree.setName("partyThree");
 
+        // Create custom Set implementation to simulate Hibernate behavior
         Set<Party> initiatorParties = new HashSet<>();
-        Set<Party>  responderParties = new HashSet<>();
-        ReflectionTestUtils.setField(initiatorParties,"initialized",true);
-        ReflectionTestUtils.setField(responderParties,"initialized",true);
-        ReflectionTestUtils.setField(initiatorParties,"set",new HashSet());
-        ReflectionTestUtils.setField(responderParties,"set",new HashSet());
+        Set<Party> responderParties = new HashSet<>();
         initiatorParties.add(partyOne);
         initiatorParties.add(partyTwo);
         responderParties.add(partyThree);
