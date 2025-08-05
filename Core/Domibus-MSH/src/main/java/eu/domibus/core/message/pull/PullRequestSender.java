@@ -241,7 +241,7 @@ public class PullRequestSender {
         LOG.trace("handle message");
 
         // Find legConfiguration for the received UserMessage
-        MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL, securityProfile);
+        MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.RECEIVING, ProcessingType.PULL, securityProfile, null);
         LOG.debug("Message exchange configuration for received userMessage is [{}]", exchangeConfig);
 
         userMessageHandlerService.handleNewUserMessage(exchangeConfig, ProcessingType.PULL, response, userMessage, null, partInfos);
