@@ -6,6 +6,7 @@ import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
@@ -47,6 +48,9 @@ public class AbstractUserMessageSenderTest {
 
     @Injectable
     protected UserMessageSoapEnvelopeSpiDelegate userMessageSoapEnvelopeSpiDelegate;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     SecurityProfileProviderImpl securityProfileProvider;
@@ -131,7 +135,7 @@ public class AbstractUserMessageSenderTest {
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
             result = messageExchangeConfiguration;
 
             pModeProvider.getLegConfigurationByName("pushTestLeg");
@@ -158,7 +162,7 @@ public class AbstractUserMessageSenderTest {
             userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage);
             result = soapMessage;
 
-            pModeService.getReceiverPartyEndpoint(receiverName, receiverParty.getEndpoint(), finalRecipient);
+            pModeService.getReceiverPartyEndpoint(receiverName, receiverParty.getEndpoint(), finalRecipient, null);
             result = receiverURL;
 
             mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);
@@ -221,7 +225,7 @@ public class AbstractUserMessageSenderTest {
             userMessage.getMessageId();
             result = messageId;
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
             result = messageExchangeConfiguration;
 
             pModeProvider.getLegConfigurationByName("pushTestLeg");
@@ -312,7 +316,7 @@ public class AbstractUserMessageSenderTest {
             abstractUserMessageSender.getLog();
             result = DomibusLoggerFactory.getLogger(AbstractUserMessageSenderTest.class);
 
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
             result = messageExchangeConfiguration;
 
             pModeProvider.getLegConfigurationByName("pushTestLeg");
@@ -339,7 +343,7 @@ public class AbstractUserMessageSenderTest {
             userMessageServiceHelper.getFinalRecipientValue(userMessage);
             result = finalRecipient;
 
-            pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient);
+            pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient, null);
             result = receiverURL;
 
             mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);

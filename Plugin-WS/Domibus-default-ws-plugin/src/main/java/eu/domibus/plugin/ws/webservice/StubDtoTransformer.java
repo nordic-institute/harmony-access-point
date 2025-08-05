@@ -19,7 +19,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 
-import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_PATH;
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.SUBMISSION_PROCESSINGTYPE_DEFAULT;
 import static org.apache.commons.lang3.StringUtils.trim;
 
@@ -175,22 +174,38 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         populateMessageProperties(result, messaging);
         populatePayloadInfo(result, messaging);
         result.setProcessingType(getProcessingType(messaging));
+        result.setDynamicDiscoveryValueSource(getDynamicDiscoveryValueSource(messaging));
         return result;
     }
 
     private eu.domibus.plugin.ProcessingType getProcessingType(final UserMessage messaging) {
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.ProcessingType processingType = messaging.getProcessingType();
-        if(processingType==null){
+        if (processingType == null) {
             ProcessingType defaultProcessingType = getDefaultProcessingType();
             LOG.debug("Processing type is empty, setting processing type to default [{}]", defaultProcessingType);
             return defaultProcessingType;
         }
         try {
             return ProcessingType.valueOf(processingType.value());
-        }catch (IllegalArgumentException e){
-            throw new WSPluginException("Value for processingType property:["+ processingType.value() +"] is incorrect. Should be PUSH or PULL.",e);
+        } catch (IllegalArgumentException e) {
+            throw new WSPluginException("Value for processingType property:[" + processingType.value() + "] is incorrect. Should be PUSH or PULL.", e);
         }
     }
+
+
+    private eu.domibus.common.DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(final UserMessage messaging) {
+        eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.DynamicDiscoveryValueSource dynamicDiscoveryValueSource = messaging.getDynamicDiscoveryValueSource();
+        if(dynamicDiscoveryValueSource == null) {
+            return null;
+        }
+
+        try {
+            return eu.domibus.common.DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.value());
+        } catch (IllegalArgumentException e) {
+            throw new WSPluginException("Value for dynamicDiscoveryValueSource property:[" + dynamicDiscoveryValueSource.value() + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
+        }
+    }
+
 
     private ProcessingType getDefaultProcessingType() {
         final String defaultProcessingType = wsPluginPropertyManager.getKnownPropertyValue(SUBMISSION_PROCESSINGTYPE_DEFAULT);
@@ -266,7 +281,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
             return;
         }
         LOG.debug("Populating PayloadInfo");
-        int bodyloadCount =0;
+        int bodyloadCount = 0;
         for (final PartInfo partInfo : payloadInfo.getPartInfo()) {
             ExtendedPartInfo extPartInfo = (ExtendedPartInfo) partInfo;
             final Collection<Submission.TypedProperty> properties = new ArrayList<>();

@@ -147,7 +147,7 @@ class UserMessageLogDefaultServiceTest {
             result = notificationStatusEntity;
         }};
 
-        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, ProcessingType.PUSH, maxAttempts, backendName);
+        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, ProcessingType.PUSH, maxAttempts, backendName, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
 
         new Verifications() {{
             backendNotificationService.notifyOfMessageStatusChange(userMessage, withAny(new UserMessageLog()), SEND_ENQUEUED, withAny(new Timestamp(System.currentTimeMillis())), anyBoolean);
@@ -162,6 +162,7 @@ class UserMessageLogDefaultServiceTest {
             Assertions.assertEquals(SENDING, userMessageLog.getMshRole().getRole());
             Assertions.assertEquals(maxAttempts.intValue(), userMessageLog.getSendAttemptsMax());
             Assertions.assertEquals(backendName, userMessageLog.getBackend());
+            Assertions.assertEquals(DynamicDiscoveryValueSource.FINAL_RECIPIENT, userMessageLog.getDynamicDiscoveryValueSource());
         }};
     }
 
@@ -283,7 +284,7 @@ class UserMessageLogDefaultServiceTest {
             result = notifStatus;
         }};
 
-        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, ProcessingType.PUSH, maxAttempts, backendName);
+        userMessageLogDefaultService.save(new LegConfiguration(), userMessage, messageStatus, notificationStatus, mshRole, ProcessingType.PUSH, maxAttempts, backendName, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
 
         new Verifications() {{
 
@@ -295,6 +296,7 @@ class UserMessageLogDefaultServiceTest {
             assertEquals(mshRoleEntity, userMessageLog.getMshRole());
             assertEquals(maxAttempts.intValue(), userMessageLog.getSendAttemptsMax());
             assertEquals(backendName, userMessageLog.getBackend());
+            assertEquals(DynamicDiscoveryValueSource.FINAL_RECIPIENT, userMessageLog.getDynamicDiscoveryValueSource());
         }};
     }
 

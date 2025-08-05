@@ -1,5 +1,7 @@
 package eu.domibus.api.pmode;
 
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
+
 import java.security.cert.X509Certificate;
 import java.util.List;
 
@@ -22,5 +24,6 @@ public interface PModeEventListener {
                                      String partyType,
                                      List<String> partyProcessNames,
                                      String certificateCn,
-                                     final X509Certificate certificate);
+                                     final X509Certificate certificate,
+                                     DynamicDiscoveryValueSource dynamicDiscoveryValueSource);
 }

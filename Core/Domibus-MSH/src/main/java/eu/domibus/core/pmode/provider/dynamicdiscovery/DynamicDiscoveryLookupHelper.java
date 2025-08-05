@@ -3,6 +3,7 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -13,8 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.cert.X509Certificate;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -57,12 +56,13 @@ public class DynamicDiscoveryLookupHelper {
                                                String partyType,
                                                List<String> partyProcessNames,
                                                String certificateCn,
-                                               final X509Certificate certificate) {
+                                               final X509Certificate certificate,
+                                               DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         LOG.debug("Saving the certificate discovery date for certificate with alias [{}]", finalRecipientValue);
 
-        DynamicDiscoveryLookupEntity lookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipientValue);
+        DynamicDiscoveryLookupEntity lookupEntity = getDynamicDiscoveryLookupEntity(finalRecipientValue, partyName, dynamicDiscoveryValueSource);
         if (lookupEntity == null) {
-            LOG.info("Creating DDC lookup entity for final recipient [{}]", finalRecipientValue);
+            LOG.info("Creating DDC lookup entity for final recipient [{}] and party name [{}]", finalRecipientValue, partyName);
             lookupEntity = new DynamicDiscoveryLookupEntity();
             lookupEntity.setFinalRecipientValue(finalRecipientValue);
         }
@@ -72,6 +72,7 @@ public class DynamicDiscoveryLookupHelper {
         lookupEntity.setPartyType(partyType);
         lookupEntity.setPartyProcesses(partyProcessNames);
         lookupEntity.setCn(certificateCn);
+        lookupEntity.setDynamicDiscoveryValueSource(dynamicDiscoveryValueSource);
 
         if (certificate == null) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_004, "Could not save the dynamic discovery lookup entity: provided X509 certificate is null");
@@ -95,6 +96,31 @@ public class DynamicDiscoveryLookupHelper {
             //in case a constraint violation occurs we don't do anything because the other node added the latest data in parallel
             LOG.warn("Could not create or update DDC lookup entity with entity id [{}]. It could be that another node updated the same entity in parallel", lookupEntity.getEntityId(), e);
         }
+    }
+
+    protected DynamicDiscoveryLookupEntity getDynamicDiscoveryLookupEntity(String finalRecipientValue,
+                                                                           String partyName,
+                                                                           DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            LOG.debug("Looking for DDC lookup entity by final recipient value [{}]", finalRecipientValue);
+            DynamicDiscoveryLookupEntity lookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipientValue);
+            if (lookupEntity == null) {
+                LOG.warn("No DDC lookup entity found for final recipient [{}]", finalRecipientValue);
+                return null;
+            }
+            return lookupEntity;
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            LOG.debug("Looking for DDC lookup entity by party name [{}]", partyName);
+            DynamicDiscoveryLookupEntity lookupEntity = dynamicDiscoveryLookupDao.findByPartyName(partyName);
+            if (lookupEntity == null) {
+                LOG.warn("No DDC lookup entity found for party name [{}]", partyName);
+                return null;
+            }
+            return lookupEntity;
+        }
+        throw new DomibusCoreException("Unsupported dynamic discovery value source: " + dynamicDiscoveryValueSource);
+
     }
 
 }

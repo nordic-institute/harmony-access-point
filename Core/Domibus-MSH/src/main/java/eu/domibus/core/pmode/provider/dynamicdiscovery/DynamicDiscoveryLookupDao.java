@@ -36,6 +36,16 @@ public class DynamicDiscoveryLookupDao extends BasicDao<DynamicDiscoveryLookupEn
         return DataAccessUtils.singleResult(query.getResultList());
     }
 
+    public DynamicDiscoveryLookupEntity findByPartyName(String partyName) {
+        if (StringUtils.isBlank(partyName)) {
+            return null;
+        }
+
+        final TypedQuery<DynamicDiscoveryLookupEntity> query = this.em.createNamedQuery("DynamicDiscoveryLookupEntity.findByPartyName", DynamicDiscoveryLookupEntity.class);
+        query.setParameter("PARTY_NAME", partyName);
+        return DataAccessUtils.singleResult(query.getResultList());
+    }
+
     @Transactional
     public void createOrUpdate(DynamicDiscoveryLookupEntity discoveryLookupEntity) {
         if (discoveryLookupEntity.getEntityId() > 0) {

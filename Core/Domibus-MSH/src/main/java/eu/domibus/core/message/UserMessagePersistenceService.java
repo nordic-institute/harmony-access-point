@@ -66,7 +66,8 @@ public class UserMessagePersistenceService {
                 MSHRole.RECEIVING.toString(),
                 processingType,
                 0,
-                backendName);
+                backendName,
+                null);//DynamicDiscoveryValueSource is null for incoming messages
         userMessageRaw.setUserMessage(userMessage);
         rawEnvelopeLogDao.create(userMessageRaw);
 

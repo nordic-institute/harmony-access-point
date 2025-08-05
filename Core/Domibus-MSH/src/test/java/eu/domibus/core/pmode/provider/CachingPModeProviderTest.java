@@ -695,7 +695,7 @@ public class CachingPModeProviderTest {
             result = partyId1;
         }};
 
-        EbMS3Exception ex = assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null));
+        EbMS3Exception ex = assertThrows(EbMS3Exception.class, () -> cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null, null));
         assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
         assertEquals("Sender party could not be found for the value  " + partyId1, ex.getErrorDetail());
         assertEquals(mshRole1, ex.getMshRole());
@@ -712,7 +712,7 @@ public class CachingPModeProviderTest {
         }};
 
         try {
-            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null);
+            cachingPModeProvider.findUserMessageExchangeContext(userMessage, mshRole1, ProcessingType.PULL, null, null);
             Assertions.fail("expected error that receiver party is missing");
         } catch (EbMS3Exception ex) {
             assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
