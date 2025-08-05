@@ -151,23 +151,25 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             refresh();
         }
 
-        Collection<eu.domibus.common.model.configuration.Process> res;
+        Collection<eu.domibus.common.model.configuration.Process> processes;
         if (processingType == ProcessingType.PUSH) {
-            res = MSHRole.SENDING.equals(mshRole) ? dynamicResponderProcesses : dynamicInitiatorProcesses;
+            processes = MSHRole.SENDING == mshRole ? dynamicResponderProcesses : dynamicInitiatorProcesses;
         } else {
-            res = MSHRole.SENDING.equals(mshRole) ? dynamicInitiatorProcesses : dynamicResponderProcesses;
+            processes = MSHRole.SENDING == mshRole ? dynamicInitiatorProcesses : dynamicResponderProcesses;
         }
-        res = res.stream()
+        LOG.debug("Filtering dynamic processes for processingType [{}] and MSHRole [{}]. Found [{}] processes", processingType, mshRole, processes.size());
+        processes = processes.stream()
                 .filter(process -> getProcessingType(process) == processingType)
                 .collect(Collectors.toList());
-        return res;
+        LOG.debug("After filtering, found [{}] processes for processingType [{}] and MSHRole [{}]", processes.size(), processingType, mshRole);
+        return processes;
     }
 
     public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(final MSHRole mshRole) {
         // TODO investigate why the configuration is empty when these lists are initialized in the first place
         if (CollectionUtils.isEmpty(dynamicResponderProcesses) && CollectionUtils.isEmpty(dynamicInitiatorProcesses)) {
             // this is needed when the processes were not initialized in the init()
-            LOG.debug("Refreshing the configuration.");
+            LOG.info("Refreshing the configuration.");
             refresh();
         }
 
@@ -235,13 +237,13 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } catch (final EbMS3Exception e) {
             LOG.debug("Error while finding UserMessageExchangeContext", e);
 
+            String message = (mshRole == MSHRole.SENDING ? "pModeKey/receiver public certificate" : "pModeKey/sender") + "not found";
             if (useDynamicDiscovery()) {
-                LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
-                        + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
+                LOG.info(message + ", starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole, processingType, dynamicDiscoveryValueSource);
             } else {
-                // TODO: EDELIVERY-15179 recheck if this message is correct
-                LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
+                // TODO: EDELIVERY-14353 Inappropriate info message in sender logs - dynamic discovery
+                LOG.error(message + " and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
         }
@@ -550,7 +552,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //we add the partyTo in the UserMessage only when using the final recipient
         //when using the partyTo, the user should have already provided it in the UserMessage
-        if(DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
             addPartyToInUserMessage(userMessage, receiverParty);
         }
 
