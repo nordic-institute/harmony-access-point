@@ -512,5 +512,6 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES = "domibus.messages.stuck.ignore.recent.minutes";
     String DOMIBUS_MESSAGES_STUCK_MAX_COUNT = "domibus.messages.stuck.maxMessageCount";
     String DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED = "domibus.message.submission.diagnostics.enabled";
+    String DOMIBUS_CXF_CACHED_OUTPUT_STREAM_CLEANER_DELAY = "domibus.cxf.cachedOutputStreamCleaner.delay";
 
 }
