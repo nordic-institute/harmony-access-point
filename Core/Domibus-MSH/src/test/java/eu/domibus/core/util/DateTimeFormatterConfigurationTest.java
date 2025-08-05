@@ -81,18 +81,14 @@ public void tearDown() {
         Assertions.assertThrows(DateTimeParseException. class,() -> parse("2020-06-02T09:00:00.0Z"));
     }
 
-    /**
-     * Strangely enough, this is an accepted
-     */
-    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void format_FractionalSeconds2_UTC() {
-        parse("2020-06-02T09:00:00.12Z");
+        Assertions.assertThrows(DateTimeParseException.class, () -> parse("2020-06-02T09:00:00.12Z"));
     }
 
     @Test
     public void format_FractionalSeconds2() {
-        Assertions.assertThrows(DateTimeParseException. class,() -> parse("2020-06-02T09:00:00.12"));
+        Assertions.assertThrows(DateTimeParseException.class, () -> parse("2020-06-02T09:00:00.12"));
     }
 
     @Test
