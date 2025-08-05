@@ -1488,7 +1488,11 @@
                                 <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} ${jmockit.agent.path} @{argLine}</argLine>
+                                <argLine>
+                                    -server -ea -Duser.language=en -Xms512m -Xmx1024m
+                                    --add-opens java.base/java.lang=ALL-UNNAMED
+                                    ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
+                                </argLine>
                                 <excludes>
                                     <exclude>**/IT*.java</exclude>
                                 </excludes>
