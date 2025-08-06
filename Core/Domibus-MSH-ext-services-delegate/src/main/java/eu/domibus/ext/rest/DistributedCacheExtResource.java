@@ -32,7 +32,7 @@ import java.util.List;
 @Validated
 @RestController
 @RequestMapping(value = "/ext/distributed-cache")
-@Tag(name = "cache", description = "Domibus Distributed Cache service")
+@Tag(name = "distributed-cache", description = "Domibus Distributed Cache service")
 @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
 public class DistributedCacheExtResource {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DistributedCacheExtResource.class);
