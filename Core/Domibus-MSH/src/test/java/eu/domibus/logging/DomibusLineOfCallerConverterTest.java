@@ -8,7 +8,6 @@ import ch.qos.logback.core.FileAppender;
 import ch.qos.logback.core.pattern.color.ConverterSupplierByClassName;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -81,7 +80,6 @@ public class DomibusLineOfCallerConverterTest {
         LOG_OUTPUT_STREAM.close();
     }
 
-    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testDomibusLoggerOutput() throws IOException {
         //given
@@ -104,7 +102,9 @@ public class DomibusLineOfCallerConverterTest {
 
     private int logTextAndReturnLineNumber() {
         int currentLine;
-        LOG.info("Expecting line number {}", currentLine = new Throwable().getStackTrace()[0].getLineNumber());   //do not split this line
+        // do not split this line because in this test we check that
+        // the line number from Throwable is equal with the line number of the LOG.info
+        LOG.info("Expecting line number {}", currentLine = new Throwable().getStackTrace()[0].getLineNumber());
         return currentLine;
     }
 
