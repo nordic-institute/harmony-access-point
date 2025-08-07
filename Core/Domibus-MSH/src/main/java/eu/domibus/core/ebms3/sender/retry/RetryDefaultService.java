@@ -216,23 +216,5 @@ public class RetryDefaultService implements RetryService {
             pullMessageService.deleteInNewTransaction(deletedLock.getMessageId());
         }
     }
-
-//    public long createMaxEntityId(int delay) {
-//        final ZonedDateTime zonedDateTime = ZonedDateTime
-//                .now(ZoneOffset.UTC)
-//                .minusMinutes(delay);
-//        return tsidUtil.zonedTimeDateToMaxTsid(zonedDateTime);
-//    }
-//
-//    public long createMinEntityId(int delay) {
-//        final ZonedDateTime zonedDateTime = ZonedDateTime
-//                .now(ZoneOffset.UTC)
-//                .minusMinutes(delay);
-//        return tsidUtil.zonedTimeDateToTsid(zonedDateTime);
-//    }
-//
-//    public long getCurrentTimeMaxEntityId() {
-//        return createMaxEntityId(0);
-//    }
-
+    
 }
