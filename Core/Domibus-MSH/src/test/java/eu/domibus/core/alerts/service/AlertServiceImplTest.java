@@ -4,6 +4,8 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.api.util.DateUtil;
@@ -75,6 +77,9 @@ public class AlertServiceImplTest {
     private JMSManager jmsManager;
 
     @Injectable
+    private DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
     private Queue alertMessageQueue;
 
     @Injectable
@@ -85,6 +90,9 @@ public class AlertServiceImplTest {
 
     @Injectable
     private CommonConfigurationManager commonConfigurationManager;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     @Injectable
     private ReprogrammableService reprogrammableService;
