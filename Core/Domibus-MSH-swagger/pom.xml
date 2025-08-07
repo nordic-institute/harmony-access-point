@@ -200,7 +200,7 @@
                                     <arg value="-Dproject.reporting.outputEncoding=UTF-8"/>
                                     <arg value="org.codehaus.classworlds.Launcher"/>
                                     <arg value="org.apache.maven.plugins:maven-failsafe-plugin:${maven-failsafe-plugin.version}:integration-test"/>
-                                    <arg value="-Dit.test=OpenApiGeneratorIT"/>
+                                    <arg value="-Dit.test=OpenApiGeneratorTest"/>
                                 </exec>
                             </target>
                         </configuration>
