@@ -2,7 +2,6 @@ package eu.domibus.ext.rest;
 
 import eu.domibus.ext.domain.ErrorDTO;
 import eu.domibus.ext.domain.SecurityProfileConfigurationDTO;
-import eu.domibus.ext.exceptions.CacheExtServiceException;
 import eu.domibus.ext.exceptions.SecurityProfileExtException;
 import eu.domibus.ext.rest.error.ExtExceptionHelper;
 import eu.domibus.ext.rest.validator.ValidString;
@@ -42,7 +41,7 @@ public class SecurityProfileExtResource {
     @Autowired
     private ExtExceptionHelper extExceptionHelper;
 
-    @ExceptionHandler(CacheExtServiceException.class)
+    @ExceptionHandler(SecurityProfileExtException.class)
     protected ResponseEntity<ErrorDTO> handleSecurityProfileExtServiceException(SecurityProfileExtException e) {
         return extExceptionHelper.handleExtException(e);
     }
@@ -56,9 +55,13 @@ public class SecurityProfileExtResource {
             @ApiResponse(responseCode = "403", description = "Admin role needed")
     })
     @GetMapping(path = "/{securityProfileCode}")
-    public SecurityProfileConfigurationDTO getSecurityProfileConfiguration(@ValidString @PathVariable(name = "securityProfileCode") String securityProfileCode) {
+    public ResponseEntity<SecurityProfileConfigurationDTO> getSecurityProfileConfiguration(@ValidString @PathVariable(name = "securityProfileCode") String securityProfileCode) {
         LOG.info("Getting security profile configuration for security profile code [{}]", securityProfileCode);
-        return securityProfileExtService.getSecurityProfileConfiguration(securityProfileCode);
+        final SecurityProfileConfigurationDTO securityProfileConfiguration = securityProfileExtService.getSecurityProfileConfiguration(securityProfileCode);
+        if(securityProfileConfiguration == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(securityProfileConfiguration);
     }
 
 }
