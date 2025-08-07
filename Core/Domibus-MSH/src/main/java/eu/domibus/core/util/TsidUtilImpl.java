@@ -77,18 +77,18 @@ public class TsidUtilImpl implements TsidUtil {
     }
 
     @Override
-    public long createMaxEntityId(int delay) {
+    public long createMaxEntityId(int delayInMin) {
         final ZonedDateTime zonedDateTime = ZonedDateTime
                 .now(ZoneOffset.UTC)
-                .minusMinutes(delay);
+                .minusMinutes(delayInMin);
         return zonedTimeDateToMaxTsid(zonedDateTime);
     }
 
     @Override
-    public long createMinEntityId(int delay) {
+    public long createMinEntityId(int delayInMin) {
         final ZonedDateTime zonedDateTime = ZonedDateTime
                 .now(ZoneOffset.UTC)
-                .minusMinutes(delay);
+                .minusMinutes(delayInMin);
         return zonedTimeDateToTsid(zonedDateTime);
     }
 

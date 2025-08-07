@@ -33,9 +33,9 @@ public interface TsidUtil {
 
     Long zonedTimeDateToMaxTsid(ZonedDateTime zonedDateTime);
 
-    long createMaxEntityId(int delay);
+    long createMaxEntityId(int delayInMin);
 
-    long createMinEntityId(int delay);
+    long createMinEntityId(int delayInMin);
 
     long getCurrentTimeMaxEntityId();
 }
