@@ -135,6 +135,13 @@ public class SecurityProfileProviderImpl implements SecurityProfileProvider {
     }
 
     @Override
+    public SecurityProfileConfiguration getSecurityProfileConfiguration(String securityProfileCode) {
+        Domain domain = domainContextProvider.getCurrentDomain();
+        final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
+        return securityProfileProvider.getSecurityProfileConfiguration(securityProfileCode);
+    }
+
+    @Override
     public SecurityProfile getSecurityProfileBasedOnTransportProfile(String transportProfile) {
         Domain domain = domainContextProvider.getCurrentDomain();
         final DomainSecurityProfileProvider securityProfileProvider = getDomainSecurityProfileProvider(domain);
