@@ -28,22 +28,13 @@
                 <module>Domibus-MSH-weblogic</module>
             </modules>
             <properties>
-                <com.oracle.weblogic.version>14.1.1.0</com.oracle.weblogic.version>
+                <com.oracle.weblogic.version>14.1.2.0</com.oracle.weblogic.version>
             </properties>
         </profile>
         <profile>
             <id>weblogic-ecas</id>
             <modules>
                 <module>Domibus-MSH-weblogic-eu-login</module>
-            </modules>
-            <properties>
-                <com.oracle.weblogic.version>14.1.1.0</com.oracle.weblogic.version>
-            </properties>
-        </profile>
-        <profile>
-            <id>weblogic1412</id>
-            <modules>
-                <module>Domibus-MSH-weblogic</module>
             </modules>
             <properties>
                 <com.oracle.weblogic.version>14.1.2.0</com.oracle.weblogic.version>
