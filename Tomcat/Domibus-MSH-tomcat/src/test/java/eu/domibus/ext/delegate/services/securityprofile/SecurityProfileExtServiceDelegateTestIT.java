@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+/**
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public class SecurityProfileExtServiceDelegateTestIT extends AbstractTomcatTestIT {
 
     @Autowired

@@ -7,6 +7,11 @@ import eu.domibus.ext.domain.SecurityProfileConfigurationDTO;
 import eu.domibus.ext.services.SecurityProfileExtService;
 import org.springframework.stereotype.Service;
 
+/**
+ *
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 @Service
 public class SecurityProfileExtServiceDelegate implements SecurityProfileExtService {
 
