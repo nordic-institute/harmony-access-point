@@ -135,10 +135,7 @@ public class EmailDefaultService implements EmailService {
             throw new DomibusPropertyException("The 'from' property cannot be null");
         }
         try {
-
-            Template template = freemarkerConfig.getTemplate(model.getTemplatePath());
-            final Object model1 = model.getModel();
-            String html = FreeMarkerTemplateUtils.processTemplateIntoString(template, model1);
+            final String html = getEmailBody(model);
             String subject = model.getSubject();
 
             send(subject, from, to, html, null);
@@ -146,6 +143,13 @@ public class EmailDefaultService implements EmailService {
             LOG.error("Exception while sending mail from[{}] to[{}]", from, to, e);
             throw new EmailException(e);
         }
+    }
+
+    protected <T extends MailModel<Map<String, String>>> String getEmailBody(T model) throws IOException, TemplateException {
+        Template template = freemarkerConfig.getTemplate(model.getTemplatePath());
+        final Object model1 = model.getModel();
+        String html = FreeMarkerTemplateUtils.processTemplateIntoString(template, model1);
+        return html;
     }
 
     private void init() {

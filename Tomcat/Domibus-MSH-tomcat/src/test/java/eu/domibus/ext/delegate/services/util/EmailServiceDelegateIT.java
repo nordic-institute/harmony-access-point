@@ -1,7 +1,7 @@
 package eu.domibus.ext.delegate.services.util;
 
 import eu.domibus.AbstractTomcatTestIT;
-import eu.domibus.core.email.EmailDefaultService;
+import eu.domibus.core.email.EmailDefaultServiceTestIT;
 import eu.domibus.ext.domain.EmailAttachmentDTO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +31,7 @@ public class EmailServiceDelegateIT extends AbstractTomcatTestIT {
     private EmailServiceDelegate emailServiceDelegateIT;
 
     @Autowired
-    private EmailDefaultService emailDefaultService;
+    private EmailDefaultServiceTestIT emailDefaultService;
 
     @Spy
     private JavaMailSenderImpl javaMailSender;

@@ -2,6 +2,9 @@ package eu.domibus.core.alerts.service;
 
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.jms.JMSManager;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.api.util.DateUtil;
@@ -61,6 +64,8 @@ public class AlertServiceImpl implements AlertService {
      * server name on which Domibus is running
      */
     static final String SERVER_NAME = "SERVER_NAME";
+    static final String IS_MULTITENANCY = "IS_MULTITENANCY";
+    static final String DOMAIN = "DOMAIN";
 
     public static final String DESCRIPTION = "DESCRIPTION";
 
@@ -78,6 +83,8 @@ public class AlertServiceImpl implements AlertService {
 
     private final JMSManager jmsManager;
 
+    private final DomainContextProvider domainContextProvider;
+
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final Queue alertMessageQueue;
 
@@ -89,6 +96,8 @@ public class AlertServiceImpl implements AlertService {
 
     private final ReprogrammableService reprogrammableService;
 
+    private final DomibusConfigurationService domibusConfigurationService;
+
     public AlertServiceImpl(EventDao eventDao,
                             AlertDao alertDao,
                             DomibusPropertyProvider domibusPropertyProvider,
@@ -98,7 +107,9 @@ public class AlertServiceImpl implements AlertService {
                             AlertConfigurationService alertConfigurationService,
                             ServerInfoService serverInfoService,
                             CommonConfigurationManager alertConfigurationManager,
-                            ReprogrammableService reprogrammableService) {
+                            ReprogrammableService reprogrammableService,
+                            DomibusConfigurationService domibusConfigurationService,
+                            DomainContextProvider domainContextProvider) {
         this.eventDao = eventDao;
         this.alertDao = alertDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -109,6 +120,8 @@ public class AlertServiceImpl implements AlertService {
         this.serverInfoService = serverInfoService;
         this.alertConfigurationManager = alertConfigurationManager;
         this.reprogrammableService = reprogrammableService;
+        this.domibusConfigurationService = domibusConfigurationService;
+        this.domainContextProvider = domainContextProvider;
     }
 
     protected eu.domibus.core.alerts.model.service.Alert createAlertOnEvent(eu.domibus.core.alerts.model.service.Event event) {
@@ -191,6 +204,11 @@ public class AlertServiceImpl implements AlertService {
         mailModel.put(REPORTING_TIME, DateUtil.DEFAULT_FORMATTER.withZone(ZoneOffset.UTC).format(alertEntity.getReportingTime().toInstant()));
         mailModel.put(DESCRIPTION, getDescription(alertEntity, next));
         mailModel.put(SERVER_NAME, serverInfoService.getServerName());
+        mailModel.put(IS_MULTITENANCY, domibusConfigurationService.isMultiTenantAware() + "");
+        final Domain currentDomain = domainContextProvider.getCurrentDomainSafely();
+        if(currentDomain != null) {
+            mailModel.put(DOMAIN, currentDomain.getCode());
+        }
 
         if (LOG.isDebugEnabled()) {
             mailModel.forEach((key, value) -> LOG.debug("Mail template key[{}] value[{}]", key, value));
