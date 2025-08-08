@@ -186,7 +186,7 @@
         <hazelcast.version>5.3.8</hazelcast.version>
 
         <!-- For increased readability, please leave these Java properties at the very end -->
-        <jdk.version>11</jdk.version>
+        <jdk.version>21</jdk.version>
         <enforcer-api.version>3.5.0</enforcer-api.version>
         <maven-core.version>3.9.7</maven-core.version>
         <javassist.version>3.30.2-GA</javassist.version>
