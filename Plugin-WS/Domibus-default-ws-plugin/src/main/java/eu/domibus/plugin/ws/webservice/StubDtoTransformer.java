@@ -34,16 +34,17 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformer.class);
 
-    protected final MessageExtService messageExtService;
-    protected final WSPluginPropertyManager wsPluginPropertyManager;
-    protected final WSPluginDateUtil wsPluginDateUtil;
 
-    public StubDtoTransformer(MessageExtService messageExtService,
-                              WSPluginPropertyManager wsPluginPropertyManager,
-                              WSPluginDateUtil wsPluginDateUtil) {
+    protected final MessageExtService messageExtService;
+
+    @Autowired
+    WSPluginDateUtil wsPluginDateUtil;
+
+    protected final WSPluginPropertyManager wsPluginPropertyManager;
+
+    public StubDtoTransformer(MessageExtService messageExtService, WSPluginPropertyManager wsPluginPropertyManager) {
         this.messageExtService = messageExtService;
         this.wsPluginPropertyManager = wsPluginPropertyManager;
-        this.wsPluginDateUtil = wsPluginDateUtil;
     }
 
     @Override
