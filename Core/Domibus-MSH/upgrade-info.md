@@ -10,6 +10,10 @@ Release checklist:
     Wildfly only: Upgrade the file standalone-full.xml present in "domibus/standalone/configuration"
     WebLogic only: Execute the WLST API script import.py (from "/conf/domibus/scripts/upgrades") 5.0-to-5.0.8-WeblogicCluster.properties or 5.0-to-5.0.8-WeblogicSingleServer.properties
                      wlstapi.cmd ../scripts/import.py --property ../5.0-to-5.0.8-WeblogicCluster.properties
+    MySQL only:Changed MySQL dialect property from MySQL8Dialect to MySQLDialect in the domibus.properties file:
+                            domibus.entityManagerFactory.jpaProperty.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+    Oracle only:Changed Oracle dialect property from Oracle10gDialect to Oracle19gDialect in the domibus.properties file:
+                            domibus.entityManagerFactory.jpaProperty.hibernate.dialect=org.hibernate.dialect.Oracle19gDialect
 ```
 
 
