@@ -2,7 +2,6 @@ package eu.domibus.core.email;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.alerts.AlertLevel;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.alerts.dao.AlertDao;
 import eu.domibus.core.alerts.model.common.AlertStatus;
 import eu.domibus.core.alerts.model.common.AlertType;
