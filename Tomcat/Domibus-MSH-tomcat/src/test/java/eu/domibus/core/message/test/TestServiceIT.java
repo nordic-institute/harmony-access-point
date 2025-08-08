@@ -19,7 +19,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@Disabled("Enable with EDELIVERY-15352")
+@Disabled("Enable with EDELIVERY-15414")
 public class TestServiceIT extends AbstractTomcatTestIT {
 
     @Autowired

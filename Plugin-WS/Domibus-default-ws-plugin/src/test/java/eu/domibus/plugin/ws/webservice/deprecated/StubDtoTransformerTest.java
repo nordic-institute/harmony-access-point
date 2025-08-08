@@ -39,7 +39,6 @@ class StubDtoTransformerTest {
     private static final String SERVICE_TYPE_TC1 = "tc1";
     private static final String PROPERTY_ENDPOINT = "endPointAddress";
 
-    @Disabled("Enable with EDELIVERY-15352")
     /**
      * Testing the basic happy flow of transformation form Submission to UserMessage
      */
