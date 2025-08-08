@@ -296,10 +296,6 @@ public class FSMessageTransformerTest {
         
         // Create a spy on fsMessageTransformer to verify method calls
         FSMessageTransformer spyTransformer = spy(fsMessageTransformer);
-        
-        // Set up the spy to throw exception when validateFromParty is called
-        doThrow(new FSPluginException("Mandatory field From PartyId is not provided."))
-            .when(spyTransformer).validateFromParty(fromParty, INITIATOR_ROLE);
 
         try {
             spyTransformer.getPartyInfoFromSubmission(submission);
