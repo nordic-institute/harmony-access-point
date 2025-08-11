@@ -1424,6 +1424,9 @@
                     <configuration>
                         <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
+                        <!-- add-opens java.base/java.net=ALL-UNNAMED is needed for
+                        eu.domibus.core.ssl.offload.SslOffloadServiceImpl.revertProtocol
+                        EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need add-opens-->
                         <compilerArgs>
                             <arg>--add-opens=java.base/java.net=ALL-UNNAMED</arg>
                         </compilerArgs>
