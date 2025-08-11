@@ -249,7 +249,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 LOG.info(message + ", starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole, processingType, dynamicDiscoveryValueSource);
             } else {
-                // TODO: EDELIVERY-14353 Inappropriate info message in sender logs - dynamic discovery
                 LOG.error(message + " and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
