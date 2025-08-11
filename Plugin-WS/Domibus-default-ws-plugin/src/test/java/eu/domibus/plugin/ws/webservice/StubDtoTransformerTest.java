@@ -40,7 +40,6 @@ class StubDtoTransformerTest {
     private static final String PAYLOAD_NAME = "Test_123__.txt";
     private static final String SANITIZED_PAYLOAD_NAME = "Test_123__.txt";
 
-    @Disabled("Enable with EDELIVERY-15352")
     /**
      * Testing the basic happy flow of transformation form Submission to UserMessage
      */
