@@ -1424,6 +1424,9 @@
                     <configuration>
                         <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
+                        <compilerArgs>
+                            <arg>--add-opens=java.base/java.net=ALL-UNNAMED</arg>
+                        </compilerArgs>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -1490,7 +1493,8 @@
                                 <!--suppress UnresolvedMavenProperty -->
                                 <argLine>
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
-                                    --add-opens java.base/java.lang=ALL-UNNAMED
+                                    --add-opens=java.base/java.lang=ALL-UNNAMED
+                                    --add-opens=java.base/java.net=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
                                 <excludes>
