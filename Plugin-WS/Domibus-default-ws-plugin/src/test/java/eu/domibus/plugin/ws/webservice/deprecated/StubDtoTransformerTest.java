@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 
 @Deprecated
-@Disabled
+@Disabled("Enable with EDELIVERY-15352")
 class StubDtoTransformerTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformerTest.class);
 
