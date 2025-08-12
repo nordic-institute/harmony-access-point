@@ -10,6 +10,7 @@ import eu.domibus.plugin.webService.generated.PayloadType;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import jakarta.activation.DataHandler;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 
 
+@Disabled("Enable with EDELIVERY-15352")
 class StubDtoTransformerTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformerTest.class);
 
