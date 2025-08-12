@@ -222,11 +222,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                                        ProcessingType processingType,
                                                                        final SecurityProfile securityProfile,
                                                                        DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        String logMessage = null;
         try {
             final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
+                try {
+                    verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
+                } catch (final EbMS3Exception e) {
+                    // if the receiver's public certificate is not in the truststore, we just prepare the error message and rethrow the exception
+                    logMessage = "Receiver public certificate not found in the truststore";
+                    throw e;
+                }
             }
             return exchangeConfig;
         } catch (final PModeMismatchException pme) {
@@ -237,12 +244,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } catch (final EbMS3Exception e) {
             LOG.debug("Error while finding UserMessageExchangeContext", e);
 
-            String message = (mshRole == MSHRole.SENDING ? "pModeKey/receiver public certificate" : "pModeKey/sender") + "not found";
+            String message = StringUtils.defaultIfBlank(logMessage, "pModeKey/" + (mshRole == MSHRole.SENDING ? "receiver" : "sender") + " not found");
             if (useDynamicDiscovery()) {
                 LOG.info(message + ", starting the dynamic discovery process: [{}]", e.getMessage());
                 doDynamicDiscovery(userMessage, mshRole, processingType, dynamicDiscoveryValueSource);
             } else {
-                // TODO: EDELIVERY-14353 Inappropriate info message in sender logs - dynamic discovery
                 LOG.error(message + " and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
