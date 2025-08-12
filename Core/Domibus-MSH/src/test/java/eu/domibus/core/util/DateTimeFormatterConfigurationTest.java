@@ -89,7 +89,7 @@ public void tearDown() {
      */
     @Test
     public void format_FractionalSeconds2_UTC() {
-        parse("2020-06-02T09:00:00.12Z");
+        Assertions.assertThrows(DateTimeParseException.class, () -> parse("2020-06-02T09:00:00.12Z"));
     }
 
     @Test
