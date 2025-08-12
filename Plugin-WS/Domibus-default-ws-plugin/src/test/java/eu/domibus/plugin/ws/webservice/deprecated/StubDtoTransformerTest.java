@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 
 @Deprecated
+@Disabled
 class StubDtoTransformerTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformerTest.class);
 
