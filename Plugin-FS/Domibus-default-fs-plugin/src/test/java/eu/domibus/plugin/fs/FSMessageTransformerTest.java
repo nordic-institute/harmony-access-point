@@ -20,7 +20,6 @@ import java.util.*;
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
-// TODO IB verify all changes to this file
 @SuppressWarnings("ResultOfMethodCallIgnored")
 public class FSMessageTransformerTest {
 
