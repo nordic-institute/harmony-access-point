@@ -85,7 +85,7 @@ public void tearDown() {
     }
 
     /**
-     * Strangely enough, this is an accepted
+     * This format is not accepted
      */
     @Test
     public void format_FractionalSeconds2_UTC() {
