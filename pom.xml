@@ -1424,12 +1424,6 @@
                     <configuration>
                         <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
-                        <!-- add-opens java.base/java.net=ALL-UNNAMED is needed for
-                        eu.domibus.core.ssl.offload.SslOffloadServiceImpl.revertProtocol
-                        EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need add-opens-->
-                        <compilerArgs>
-                            <arg>--add-opens=java.base/java.net=ALL-UNNAMED</arg>
-                        </compilerArgs>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -1494,6 +1488,9 @@
                                 <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
+                                <!-- add-opens java.base/java.net=ALL-UNNAMED is needed for
+                                eu.domibus.core.ssl.offload.SslOffloadServiceImpl.revertProtocol
+                                EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need add-opens-->
                                 <argLine>
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
                                     --add-opens=java.base/java.lang=ALL-UNNAMED
