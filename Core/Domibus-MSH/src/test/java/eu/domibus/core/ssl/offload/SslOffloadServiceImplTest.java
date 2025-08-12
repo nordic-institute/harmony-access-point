@@ -7,7 +7,6 @@ import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.cxf.transport.http.Address;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -105,7 +104,6 @@ public class SslOffloadServiceImplTest {
         Assertions.assertEquals("http://ec.europa.eu", result.getString(), "Should have switched the address URL to HTTP when offloading");
     }
 
-    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void offloadAddress_revertsProtocolToHttps() throws Exception {
         // GIVEN

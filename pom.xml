@@ -6,7 +6,7 @@
 
     <groupId>eu.domibus</groupId>
     <artifactId>domibus</artifactId>
-    <version>5.2-SNAPSHOT</version>
+    <version>5.2-JEE10-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Domibus MSH</name>
     <modules>
@@ -1424,6 +1424,12 @@
                     <configuration>
                         <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
+                        <!-- add-opens java.base/java.net=ALL-UNNAMED is needed for
+                        eu.domibus.core.ssl.offload.SslOffloadServiceImpl.revertProtocol
+                        EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need add-opens-->
+                        <compilerArgs>
+                            <arg>--add-opens=java.base/java.net=ALL-UNNAMED</arg>
+                        </compilerArgs>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -1488,7 +1494,12 @@
                                 <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <argLine>-server -ea -Duser.language=en -Xms512m -Xmx1024m ${maven.test.argLine} ${jmockit.agent.path} @{argLine}</argLine>
+                                <argLine>
+                                    -server -ea -Duser.language=en -Xms512m -Xmx1024m
+                                    --add-opens=java.base/java.lang=ALL-UNNAMED
+                                    --add-opens=java.base/java.net=ALL-UNNAMED
+                                    ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
+                                </argLine>
                                 <excludes>
                                     <exclude>**/IT*.java</exclude>
                                 </excludes>
