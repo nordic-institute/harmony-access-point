@@ -237,6 +237,7 @@
             <!--            </plugin>-->
         </plugins>
     </build>
+
 <!--    <profiles>-->
 <!--        <profile>-->
 <!--            <id>license-generate-notice</id>-->
