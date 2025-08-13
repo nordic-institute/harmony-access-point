@@ -11,9 +11,9 @@ import java.util.List;
 @Entity
 @Table(name = "TB_PM_PARTY")
 @NamedQueries({
-        @NamedQuery(name = "DynamicParty.findAll", query = "select p from DynamicParty p where p.dynamic = true"),
-        @NamedQuery(name = "DynamicParty.deleteByName", query = "delete from DynamicParty p where p.dynamic = true and p.name = :NAME"),
-        @NamedQuery(name = "DynamicParty.findByName", query = "select p from DynamicParty p where p.dynamic = true and p.name = :NAME"),
+        @NamedQuery(name = "DynamicParty.findAll", query = "select p from DynamicParty p where p.isDynamic = true"),
+        @NamedQuery(name = "DynamicParty.deleteByName", query = "delete from DynamicParty p where p.isDynamic = true and p.name = :NAME"),
+        @NamedQuery(name = "DynamicParty.findByName", query = "select p from DynamicParty p where p.isDynamic = true and p.name = :NAME"),
         @NamedQuery(name = "DynamicParty.findAnyByName", query = "select p from DynamicParty p where p.name = :NAME")
 })
 public class DynamicParty extends AbstractBaseEntity {
@@ -45,8 +45,8 @@ public class DynamicParty extends AbstractBaseEntity {
     @Column(name = "ENDPOINT")
     protected String endpoint;
 
-    @Column(name = "`DYNAMIC`")
-    protected Boolean dynamic;
+    @Column(name = "IS_DYNAMIC")
+    protected Boolean isDynamic;
 
     @Column(name = "SECURITY_PROFILE")
     protected String securityProfile;
@@ -119,11 +119,11 @@ public class DynamicParty extends AbstractBaseEntity {
     }
 
     public Boolean isDynamic() {
-        return dynamic;
+        return isDynamic;
     }
 
-    public void setDynamic(Boolean dynamic) {
-        this.dynamic = dynamic;
+    public void setDynamic(Boolean isDynamic) {
+        this.isDynamic = isDynamic;
     }
 
     public String getSecurityProfile() {

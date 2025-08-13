@@ -1374,7 +1374,7 @@
             <column name="PASSWORD" type="VARCHAR(255)"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="FK_BUSINESSPROCESS" type="BIGINT"/>
-            <column name="DYNAMIC" type="BOOLEAN" defaultValueBoolean="false">
+            <column name="IS_DYNAMIC" type="BOOLEAN" defaultValueBoolean="false">
                 <constraints nullable="false"/>
             </column>
             <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
@@ -2241,8 +2241,8 @@
             <column name="PASSWORD_MOD" type="BOOLEAN"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="USERNAME_MOD" type="BOOLEAN"/>
-            <column name="DYNAMIC" type="BOOLEAN"/>
-            <column name="DYNAMIC_MOD" type="BOOLEAN"/>
+            <column name="IS_DYNAMIC" type="BOOLEAN"/>
+            <column name="ISDYNAMIC_MOD" type="BOOLEAN"/>
             <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
             <column name="SECURITYPROFILE_MOD" type="BOOLEAN"/>
         </createTable>
