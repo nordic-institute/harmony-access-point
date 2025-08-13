@@ -32,6 +32,7 @@ import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
+import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageSubmitResult;
 import eu.domibus.plugin.handler.MessageSubmitter;
@@ -441,6 +442,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     @Test
     void submitWithNoToPartyId() throws MessagingProcessingException, IOException {
         Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
         submission.getToParties().clear();
 
         uploadPMode();

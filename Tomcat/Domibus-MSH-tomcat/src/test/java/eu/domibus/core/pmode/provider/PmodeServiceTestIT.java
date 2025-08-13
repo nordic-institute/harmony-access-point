@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.Party;
@@ -67,7 +68,7 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         final String partyEndpoint = "http://localhost:8080/domibus/services/msh?domain=default";
         party.setEndpoint(partyEndpoint);
 
-        final String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient);
+        final String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         //no final recipients saved in the database after we retrieved the URL
         assertTrue(dynamicDiscoveryLookupDao.findAll().isEmpty());
         assertEquals(partyEndpoint, receiverPartyEndpoint);
@@ -90,24 +91,24 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
 
         //the final recipient URL is not saved in DB; the endpoint URL is retrieved from the Pmode Party
-        String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient);
+        String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         assertEquals(partyEndpoint, receiverPartyEndpoint);
 
         //we save the final recipient URL in the database
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, finalRecipientURL, partyName, "myPartyType", Arrays.asList("process1"), partyName, partyCertificate, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
 
         //final recipient should be saved in the database after we retrieved the URL
         assertEquals(1, dynamicDiscoveryLookupDao.findAll().size());
 
         //the retrieved URL should be taken from the final recipient database
-        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient);
+        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         assertEquals(finalRecipientURL, receiverPartyEndpoint);
 
         //clear the cache to simulate a second server which doesn't have the endpoint URL in the cache
         dynamicDiscoveryLookupService.clearFinalRecipientAccessPointUrlsCache();
 
         //the retrieved URL should be taken from the final recipient database
-        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient);
+        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         assertEquals(finalRecipientURL, receiverPartyEndpoint);
     }
 }

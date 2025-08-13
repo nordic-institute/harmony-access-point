@@ -81,8 +81,8 @@ public class Party extends AbstractBaseEntity {
     protected String endpoint;
 
     @XmlTransient
-    @Column(name = "`DYNAMIC`")
-    protected boolean dynamic;
+    @Column(name = "IS_DYNAMIC")
+    protected boolean isDynamic;
 
     @XmlAttribute(name = "securityProfile")
     @Column(name = "SECURITY_PROFILE")
@@ -202,11 +202,11 @@ public class Party extends AbstractBaseEntity {
     }
 
     public boolean isDynamic() {
-        return dynamic;
+        return isDynamic;
     }
 
-    public void setDynamic(boolean dynamic) {
-        this.dynamic = dynamic;
+    public void setDynamic(boolean isDynamic) {
+        this.isDynamic = isDynamic;
     }
 
     public String getSecurityProfile() {

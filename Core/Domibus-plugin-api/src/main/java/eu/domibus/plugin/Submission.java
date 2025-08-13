@@ -1,5 +1,6 @@
 package eu.domibus.plugin;
 
+import eu.domibus.common.DynamicDiscoveryValueSource;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -45,6 +46,7 @@ public class Submission {
     private String toRole;
     private String mpc;
     private ProcessingType processingType;
+    private DynamicDiscoveryValueSource dynamicDiscoveryValueSource;
 
 
     public String format() {
@@ -545,6 +547,22 @@ public class Submission {
      */
     public void setProcessingType(ProcessingType processingType) {
         this.processingType = processingType;
+    }
+
+    /**
+     * Returns the {@link DynamicDiscoveryValueSource} indicating the value which will be used to perform the dynamic discovery.
+     * @return a {@link DynamicDiscoveryValueSource}
+     */
+    public DynamicDiscoveryValueSource getDynamicDiscoveryValueSource() {
+        return dynamicDiscoveryValueSource;
+    }
+
+    /**
+     * Sets the {@link DynamicDiscoveryValueSource} indicating the value which will be used to perform the dynamic discovery.
+     * @param dynamicDiscoveryValueSource {@link DynamicDiscoveryValueSource}
+     */
+    public void setDynamicDiscoveryValueSource(DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        this.dynamicDiscoveryValueSource = dynamicDiscoveryValueSource;
     }
 
     /**

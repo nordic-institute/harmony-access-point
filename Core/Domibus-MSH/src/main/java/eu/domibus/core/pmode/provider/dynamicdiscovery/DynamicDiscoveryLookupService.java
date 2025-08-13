@@ -2,6 +2,7 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -70,13 +71,20 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     }
 
     /**
-     * Save the final recipient URL in the database and in the memory cache
-     * Save the time when the DDC lookup was performed last time
-     * We use the discovered time as retention parameter to clean up using a job the dynamically discovered certificates and parties
+     * Save the final recipient URL in the database and in the memory cache.
+     * Save the time when the DDC lookup was performed last time.
+     * We use the discovered time as retention parameter to clean up using a job the dynamically discovered certificates and parties.
      */
     @Override
-    public void afterDynamicDiscoveryLookup(String finalRecipientValue, String finalRecipientUrl, String partyName, String partyType, List<String> partyProcessNames, String certificateCn, X509Certificate x509Certificate) {
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+    public void afterDynamicDiscoveryLookup(String finalRecipientValue,
+                                            String finalRecipientUrl,
+                                            String partyName,
+                                            String partyType,
+                                            List<String> partyProcessNames,
+                                            String certificateCn,
+                                            X509Certificate x509Certificate,
+                                            DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate, dynamicDiscoveryValueSource);
         //update the final recipient URL cache
         finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
 

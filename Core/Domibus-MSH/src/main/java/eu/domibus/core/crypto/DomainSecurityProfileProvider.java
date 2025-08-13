@@ -94,10 +94,7 @@ public class DomainSecurityProfileProvider {
         }
 
         LOG.debug("Searching for security profile configuration with code [{}] for domain [{}]", securityProfileCode, domain);
-        return securityProfileAliasConfigurations.stream()
-                .filter(securityProfileConfiguration -> securityProfileConfiguration.getSecurityProfile().getCode().equalsIgnoreCase(securityProfileCode))
-                .findFirst()
-                .orElse(null);
+        return getSecurityProfileConfiguration(securityProfileCode);
     }
 
     public SecurityProfile getSecurityProfileBasedOnTransportProfile(String transportProfile) {
@@ -128,8 +125,7 @@ public class DomainSecurityProfileProvider {
             return null;
         }
 
-        final List<SecurityProfileConfiguration> securityProfileConfigurations = getSecurityProfileConfigurations();
-        return securityProfileConfigurations.stream()
+        return securityProfileAliasConfigurations.stream()
                 .map(SecurityProfileConfiguration::getSecurityProfile)
                 .filter(securityProfile -> securityProfile.getCode().equalsIgnoreCase(securityProfileName))
                 .findFirst()
@@ -153,7 +149,6 @@ public class DomainSecurityProfileProvider {
         if (StringUtils.isBlank(securityProfileCode)) {
             throw new SecurityProfileException("No security profile configuration found: provided code is null");
         }
-        final List<SecurityProfileConfiguration> securityProfileAliasConfigurations = getSecurityProfileConfigurations();
         return securityProfileAliasConfigurations.stream()
                 .filter(securityProfileConfiguration -> securityProfileConfiguration.getSecurityProfile().getCode().equalsIgnoreCase(securityProfileCode))
                 .findFirst()

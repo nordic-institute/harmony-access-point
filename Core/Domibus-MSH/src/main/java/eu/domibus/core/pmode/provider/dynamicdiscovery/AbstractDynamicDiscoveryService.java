@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -43,7 +44,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
 
 import javax.net.ssl.SSLContext;
-
 import java.security.KeyManagementException;
 import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
@@ -155,27 +155,27 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     protected abstract List<IExtension> getSMPDocumentExtensions();
 
-    
+
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DomibusLocalCacheService.DYNAMIC_DISCOVERY_ENDPOINT, key = "#lookupKey")
     public EndpointInfo lookupInformation(final String lookupKey,
-                                          final String finalRecipientValue,
-                                          final String finalRecipientType,
+                                          final String dynamicDiscoveryIdentifierValue,
+                                          final String dynamicDiscoveryIdentifierType,
                                           final String documentId,
                                           final String processId,
                                           final String processIdScheme) {
 
         LOG.info("[SMP] Do the lookup by participant identifier [{}] and scheme [{}], document identifier [{}], process identifier [{}] and scheme [{}]",
-                finalRecipientValue,
-                finalRecipientType,
+                dynamicDiscoveryIdentifierValue,
+                dynamicDiscoveryIdentifierType,
                 documentId,
                 processId,
                 processIdScheme);
 
         try {
-            final SMPEndpoint endpoint = discoverEndpoint(finalRecipientValue, finalRecipientType, documentId, processId, processIdScheme);
+            final SMPEndpoint endpoint = discoverEndpoint(dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType, documentId, processId, processIdScheme);
 
             final Map<String, X509Certificate> certificates = endpoint.getCertificates();
-            checkForEmptyCertificates(certificates, finalRecipientValue, finalRecipientType);
+            checkForEmptyCertificates(certificates, dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType);
 
             x509CertificateService.validateClientX509Certificates(certificates.values().toArray(new X509Certificate[0]));
 
@@ -188,13 +188,13 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         }
     }
 
-    protected SMPEndpoint discoverEndpoint(String finalRecipientValue, String finalRecipientType, String documentId, String processId, String processIdScheme) throws TechnicalException {
+    protected SMPEndpoint discoverEndpoint(String dynamicDiscoveryIdentifierValue, String dynamicDiscoveryIdentifierType, String documentId, String processId, String processIdScheme) throws TechnicalException {
         DynamicDiscovery smpClient = createDynamicDiscoveryClient();
 
         eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = (eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService) smpClient.getService();
 
         LOG.debug("Getting Request details for ServiceMetadata");
-        final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(finalRecipientValue, finalRecipientType);
+        final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType);
         final SMPDocumentIdentifier documentIdentifier = createDocumentIdentifier(documentId);
         LOG.debug("Getting ServiceMetadata using Participant Identifier [{}] and scheme [{}], Document Identifier [{}] and scheme [{}]",
                 participantIdentifier.getIdentifier(),
@@ -209,7 +209,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfiles, endpoint);
 
         if (endpoint == null || StringUtils.isBlank(endpoint.getAddress())) {
-            throw new ConfigurationException("Could not fetch metadata for: " + finalRecipientValue + " " + finalRecipientType + " " + documentId +
+            throw new ConfigurationException("Could not fetch metadata for: " + dynamicDiscoveryIdentifierValue + " " + dynamicDiscoveryIdentifierType + " " + documentId +
                     " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfiles);
         }
         return endpoint;
@@ -398,10 +398,27 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
      * Method returns cache key for dynamic discovery lookup.
      *
      * @param userMessage
-     * @return cache key string with format: #domain + #participantId + #participantIdScheme + #documentId + #processId + #processIdScheme";
+     * @return the lookup cache key for dynamic discovery.
      */
     @Override
-    public String getFinalRecipientCacheKeyForDynamicDiscovery(UserMessage userMessage) {
+    public String getLookupKeyCacheKeyForDynamicDiscovery(UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            return getFinalRecipientLookupKeyForDynamicDiscovery(userMessage);
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            return getPartyToLookupKeyForDynamicDiscovery(userMessage);
+        }
+        throw new ConfigurationException("Could not get lookup key for dynamic discovery. Unrecognized DynamicDiscoveryValueSource: " + dynamicDiscoveryValueSource);
+    }
+
+
+    /**
+     * Method returns cache key for dynamic discovery lookup when using final recipient.
+     *
+     * @param userMessage
+     * @return cache key string with format: #domain + #participantId + #participantIdScheme + #documentId + #processId + #processIdScheme";
+     */
+    protected String getFinalRecipientLookupKeyForDynamicDiscovery(UserMessage userMessage) {
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String finalRecipientType = userMessageServiceHelper.getFinalRecipientType(userMessage);
 
@@ -410,6 +427,25 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         String cacheKey = domainProvider.getCurrentDomain().getCode() +
                 finalRecipientValue +
                 finalRecipientType +
+                userMessage.getActionValue() +
+                userMessage.getService().getValue() +
+                userMessage.getService().getType();
+        return cacheKey;
+    }
+
+    /**
+     * Method returns cache key for dynamic discovery lookup when using final recipient.
+     *
+     * @param userMessage
+     * @return cache key string with format: #domain + #partyTo + #documentId + #processId + #processIdScheme";
+     */
+    private String getPartyToLookupKeyForDynamicDiscovery(UserMessage userMessage) {
+        final String toParty = userMessage.getPartyInfo().getToParty();
+
+        // create key
+        //"#domain + #partyTo + #documentId + #processId + #processIdScheme";
+        String cacheKey = domainProvider.getCurrentDomain().getCode() +
+                toParty +
                 userMessage.getActionValue() +
                 userMessage.getService().getValue() +
                 userMessage.getService().getType();

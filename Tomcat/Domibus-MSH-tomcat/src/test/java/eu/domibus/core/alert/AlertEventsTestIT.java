@@ -112,8 +112,9 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(EventType.MSG_STATUS_CHANGED, event.getType());
         Map<String, AbstractPropertyValue> properties = event.getProperties();
 
+        // for the message status change event (MSG_STATUS_CHANGED),
         // we expect the alerts to always have these 5 properties: OLD_STATUS, NEW_STATUS, MESSAGE_ID, ROLE, PROCESSING_TYPE
-        // and 2-3 additional properties for the message status change event (MSG_STATUS_CHANGED), if the enriching of the event succeeds
+        // and 2-3 additional properties if the enriching of the event succeeds
         Assertions.assertEquals(7, properties.size());
         Assertions.assertEquals(properties.get("OLD_STATUS").getValue(), MessageStatus.SEND_ENQUEUED.name());
         Assertions.assertEquals(properties.get("NEW_STATUS").getValue(), MessageStatus.SEND_FAILURE.name());

@@ -1,5 +1,6 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.common.model.configuration.Party;
 
 import java.security.cert.X509Certificate;
@@ -20,7 +21,12 @@ public class DynamicDiscoveryCheckResult {
     /**
      * The key in the SMP lookup cache for the final recipient
      */
-    protected String finalRecipientCacheKey;
+    protected String dynamicDiscoveryLookupCacheKey;
+
+    /**
+     * The source of the value used for performing the dynamic discovery eg finalRecipient or partyTo
+     */
+    protected DynamicDiscoveryValueSource dynamicDiscoveryValueSource;
 
     /**
      * The SMP dynamic discovery result if it is present in the cache
@@ -82,11 +88,19 @@ public class DynamicDiscoveryCheckResult {
         this.receiverCertificate = receiverCertificate;
     }
 
-    public String getFinalRecipientCacheKey() {
-        return finalRecipientCacheKey;
+    public String getDynamicDiscoveryLookupCacheKey() {
+        return dynamicDiscoveryLookupCacheKey;
     }
 
-    public void setFinalRecipientCacheKey(String finalRecipientCacheKey) {
-        this.finalRecipientCacheKey = finalRecipientCacheKey;
+    public void setDynamicDiscoveryLookupCacheKey(String finalRecipientCacheKey) {
+        this.dynamicDiscoveryLookupCacheKey = finalRecipientCacheKey;
+    }
+
+    public DynamicDiscoveryValueSource getDynamicDiscoveryValueSource() {
+        return dynamicDiscoveryValueSource;
+    }
+
+    public void setDynamicDiscoveryValueSource(DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        this.dynamicDiscoveryValueSource = dynamicDiscoveryValueSource;
     }
 }

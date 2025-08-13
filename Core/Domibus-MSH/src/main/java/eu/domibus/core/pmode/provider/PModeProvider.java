@@ -299,10 +299,14 @@ public abstract class PModeProvider {
     }
 
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */);
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */, null);
     }
 
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType, final SecurityProfile securityProfile) throws EbMS3Exception {
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
+                                                                       final MSHRole mshRole,
+                                                                       final ProcessingType processingType,
+                                                                       final SecurityProfile securityProfile,
+                                                                       DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
         return findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true /* beforeDynamicDiscovery */);
     }
 
@@ -404,13 +408,10 @@ public abstract class PModeProvider {
             if (processingType == ProcessingType.PULL && mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                 receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
                 LOG.info("Receiver party not found in pMode, extracted from MPC is [{}]", receiverPartyName);
-                //TODO throw an exception to trigger dynamic discovery EDELIVERY-15179
-//                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverPartyName );
-            } else {
-                LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
-                exc.setErrorDetail("Receiver party could not be found for the value " + toPartyId);
-                throw exc;
             }
+            exc.setErrorDetail("Receiver party could not be found for the value " + toPartyId);
+            LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
+            throw exc;
         }
         LOG.debug("Receiver Party in Pmode is [{}]", receiverPartyName);
         return receiverPartyName;
@@ -785,9 +786,7 @@ public abstract class PModeProvider {
                             .collect(Collectors.joining(",")));
         }
         if (matchingLegs.isEmpty()) {
-            //pmode mismatch??
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,"Matching leg configurations are empty");
-//            throw new ConfigurationException("Matching leg configurations are empty");
         }
         return getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
     }
@@ -802,10 +801,6 @@ public abstract class PModeProvider {
 
             String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
             throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
-//            throw EbMS3ExceptionBuilder.getInstance()
-//                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                    .message(errorDetail)
-//                    .build();
         }
         return matchingLegs;
     }
@@ -974,15 +969,22 @@ public abstract class PModeProvider {
                 return false; // not a match - the process doesn't match the responder role from the message
             }
         }
-        if (initiatorParty != null && !matchInitiator(process, initiatorParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
-            return false; // not a match - the process doesn't contain the initiator party from the message
+        if (!matchInitiator(process, initiatorParty)) {
+            if (initiatorParty != null) {
+                matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
+            } else {
+                matchingErrors.addProcessMismatchError(process, "Process does not match dynamic initiator party", false);
+            }
+            return false; // not a match - the process doesn't contain the initiator party from the message (or the initiator is unknown and the process doesn't support dynamic initiators)
         }
-        if (responderParty != null && !matchResponder(process, responderParty)) {
-            matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
-            return false; //  not a match - the process doesn't contain the responder party from the message
+        if (!matchResponder(process, responderParty)) {
+            if (responderParty != null) {
+                matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
+            } else {
+                matchingErrors.addProcessMismatchError(process, "Process does not match dynamic responder party", false);
+            }
+            return false; //  not a match - the process doesn't contain the responder party from the message (or the receiver is unknown and the process doesn't support dynamic responders)
         }
-
         return true; // it's a match
     }
 

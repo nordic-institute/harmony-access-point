@@ -19,6 +19,7 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.9)
+                - Remove the property domibus.pull.force_by_mpc
                 - Rename the properties 
                       domibus.alert.mail.smtp.timeout       -> domibus.mail.smtp.timeout
                       domibus.alert.sender.smtp.url         -> domibus.mail.smtp.url

@@ -75,4 +75,25 @@ public class TsidUtilImpl implements TsidUtil {
         final Date date = Date.from(localDateTime.atZone(ZoneOffset.UTC).toInstant());
         return dateToTsid(date);
     }
+
+    @Override
+    public long createMaxEntityId(int delayInMin) {
+        final ZonedDateTime zonedDateTime = ZonedDateTime
+                .now(ZoneOffset.UTC)
+                .minusMinutes(delayInMin);
+        return zonedTimeDateToMaxTsid(zonedDateTime);
+    }
+
+    @Override
+    public long createMinEntityId(int delayInMin) {
+        final ZonedDateTime zonedDateTime = ZonedDateTime
+                .now(ZoneOffset.UTC)
+                .minusMinutes(delayInMin);
+        return zonedTimeDateToTsid(zonedDateTime);
+    }
+
+    @Override
+    public long getCurrentTimeMaxEntityId() {
+        return createMaxEntityId(0);
+    }
 }
