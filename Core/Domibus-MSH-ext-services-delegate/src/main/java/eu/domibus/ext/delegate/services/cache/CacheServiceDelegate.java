@@ -1,5 +1,6 @@
 package eu.domibus.ext.delegate.services.cache;
 
+import eu.domibus.api.cache.CacheEntryValueSanitizer;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.ext.exceptions.CacheExtServiceException;
 import eu.domibus.ext.services.CacheExtService;
@@ -9,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Delegate external Cache service to core
@@ -22,9 +24,12 @@ public class CacheServiceDelegate implements CacheExtService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CacheServiceDelegate.class);
 
     protected DomibusLocalCacheService cacheService;
+    protected CacheEntryValueSanitizer cacheEntryValueSanitizer;
 
-    public CacheServiceDelegate(DomibusLocalCacheService cacheService) {
+    public CacheServiceDelegate(DomibusLocalCacheService cacheService,
+                                CacheEntryValueSanitizer cacheEntryValueSanitizer) {
         this.cacheService = cacheService;
+        this.cacheEntryValueSanitizer = cacheEntryValueSanitizer;
     }
 
     @Override
@@ -65,9 +70,9 @@ public class CacheServiceDelegate implements CacheExtService {
 
     @Override
     public Object getEntryFromCache(String cacheName, String key) {
-        //TODO mask value in case it's a password or sensitive information
         LOG.info("Retrieving entry for key [{}] from cache [{}] via external API call", key, cacheName);
-        return cacheService.getEntryFromCache(cacheName, key);
+        final Object entryFromCache = cacheService.getEntryFromCache(cacheName, key);
+        return cacheEntryValueSanitizer.sanitizeValue(key, entryFromCache);
     }
 
     @Override
@@ -78,8 +83,13 @@ public class CacheServiceDelegate implements CacheExtService {
 
     @Override
     public Map<String, Object> getEntriesFromCache(String cacheName) {
-        //TODO mask value in case it's a password or sensitive information
         LOG.info("Retrieving all entries from cache [{}] via external API call", cacheName);
-        return cacheService.getEntriesFromCache(cacheName);
+        final Map<String, Object> entriesFromCache = cacheService.getEntriesFromCache(cacheName);
+
+        return entriesFromCache.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        entry -> cacheEntryValueSanitizer.sanitizeValue(entry.getKey(), entry.getValue())
+                ));
     }
 }
