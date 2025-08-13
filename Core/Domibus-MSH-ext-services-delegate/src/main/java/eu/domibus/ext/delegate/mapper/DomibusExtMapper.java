@@ -13,6 +13,7 @@ import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.process.Process;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.api.usermessage.domain.UserMessage;
@@ -46,6 +47,8 @@ public interface DomibusExtMapper {
 
     @Mapping(target = "properties", ignore = true)
     JmsMessageDTO jmsMessageToJmsMessageDTO(JmsMessage jmsMessage);
+
+    SecurityProfileConfigurationDTO securityProfileConfigurationDTO(SecurityProfileConfiguration securityProfileConfiguration);
 
     UserMessage userMessageDTOToUserMessage(UserMessageDTO userMessageDTO);
 

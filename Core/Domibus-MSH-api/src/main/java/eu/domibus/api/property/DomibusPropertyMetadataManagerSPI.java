@@ -351,7 +351,6 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_PULL_REQUEST_FREQUENCY_ERROR_COUNT = "domibus.pull.request.frequency.error.count";
     String DOMIBUS_PULL_DYNAMIC_INITIATOR = "domibus.pull.dynamic.initiator";
     String DOMIBUS_PULL_MULTIPLE_LEGS = "domibus.pull.multiple_legs";
-    String DOMIBUS_PULL_FORCE_BY_MPC = "domibus.pull.force_by_mpc";
     String DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR = "domibus.pull.mpc_initiator_separator";
     String DOMIBUS_PULL_RECEIPT_TIMEOUT = "domibus.pull.receipt.timeout";
     String DOMIBUS_PULL_RECEIPT_RELIABILITY_RETRY = "domibus.pull.receipt.reliability.retry";
@@ -472,6 +471,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DIAGNOSTICS_LIST = "domibus.diagnostics.list";
     String DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED = "domibus.security.ext.auth.provider.enabled";
     String DOMIBUS_SECURITY_PROVIDER_BOUNCY_CASTLE_POSITION = "domibus.security.provider.bouncyCastle.position";
+    String DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_ENABLED = "domibus.security.cache.sanitize.entries.enabled";
+    String DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_PATTERN = "domibus.security.cache.sanitize.entries.pattern";
     String DOMIBUS_JMX_PASSWORD = "domibus.jmx.password"; //NOSONAR
     String DOMIBUS_JMX_USER = "domibus.jmx.user";
     String DOMIBUS_JMX_URL = "domibus.jmx.url";

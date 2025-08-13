@@ -8,7 +8,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
-import eu.domibus.core.ebms3.sender.retry.RetryDefaultService;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.EventProperties;
 import eu.domibus.core.alerts.service.EventService;
@@ -62,7 +62,7 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
     private PModeProvider pModeProvider;
 
     @Autowired
-    RetryDefaultService retryDefaultService;
+    TsidUtil tsidUtil;
 
     @Autowired
     private EventService eventService;
@@ -93,11 +93,11 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
             return;
         }
 
-        long maxEntityId = retryDefaultService.createMaxEntityId((int)MINUTES.toSeconds(retryIgnoreMinutes));
+        long maxEntityId = tsidUtil.createMaxEntityId((int)MINUTES.toSeconds(retryIgnoreMinutes));
 
         // check the SendRetryWorker properties and log WARN if any apparent overlap
         int sendRetryTimeoutDelay = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_TIMEOUT_DELAY);
-        long minEntityIdOfSendRetryWorker = retryDefaultService.createMinEntityId(maxRetryTimeout + sendRetryTimeoutDelay);
+        long minEntityIdOfSendRetryWorker = tsidUtil.createMinEntityId(maxRetryTimeout + sendRetryTimeoutDelay);
         if (minEntityIdOfSendRetryWorker <= maxEntityId) {
             // minEntityIdOfSendRetryWorker is the min entity id that the SendRetryWorker would process if started at the same moment;
             // this does not cover the case when the SendRetryWorker is already running (and runs for an unexpectedly long time),

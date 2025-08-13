@@ -24,6 +24,11 @@ variables:
     -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
     -Dorg.slf4j.simpleLogger.showDateTime=true
     -Djava.awt.headless=true
+    --add-opens java.base/java.lang=ALL-UNNAMED
+    --add-opens java.base/java.lang.reflect=ALL-UNNAMED
+    --add-opens java.base/java.text=ALL-UNNAMED
+    --add-opens java.base/java.util=ALL-UNNAMED
+    --add-opens java.desktop/java.awt.font=ALL-UNNAMED
 
   # As of Maven 3.3.0 instead of this you MAY define these options in `.mvn/maven.config` so the same config is used
   # when running from the command line.
@@ -71,5 +76,5 @@ deploy-domibus:jdk11:
             \<url\>${CI_API_V4_URL}\/projects\/${CI_PROJECT_ID}\/packages\/maven\</url\>\
           \</snapshotRepository\>\
         \</distributionManagement\>' pom.xml && cat pom.xml
-    - export JAVA_HOME=/home/edelivery/.sdkman/candidates/java/11.0.12-open
+    - export JAVA_HOME=/usr/lib/jvm/temurin-21-jdk-amd64
     - 'mvn $MAVEN_CLI_OPTS deploy --settings ci_settings.xml'

@@ -11,6 +11,7 @@ import eu.domibus.messaging.MessageNotFoundException;
 import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
+import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.handler.MessageRetriever;
 import eu.domibus.plugin.handler.MessageSubmitResult;
@@ -160,9 +161,9 @@ public class MessageRetrieverTestIT extends AbstractTomcatTestIT {
         uploadPMode();
 
         Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
         submission.getToParties().clear();
         final String messageId = submission.getMessageId();
-
 
         assertThrows(MessagingProcessingException.class, () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(messageId, MSHRole.SENDING);

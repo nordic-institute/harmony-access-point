@@ -12,8 +12,8 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.configuration.Process;
+import eu.domibus.common.model.configuration.*;
 import eu.domibus.common.model.parties.DynamicIdentifier;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -143,11 +143,33 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(final MSHRole mshRole) {
+    public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(ProcessingType processingType, final MSHRole mshRole) {
         // TODO investigate why the configuration is empty when these lists are initialized in the first place
         if (CollectionUtils.isEmpty(dynamicResponderProcesses) && CollectionUtils.isEmpty(dynamicInitiatorProcesses)) {
             // this is needed when the processes were not initialized in the init()
             LOG.debug("Refreshing the configuration.");
+            refresh();
+        }
+
+        Collection<eu.domibus.common.model.configuration.Process> processes;
+        if (processingType == ProcessingType.PUSH) {
+            processes = MSHRole.SENDING == mshRole ? dynamicResponderProcesses : dynamicInitiatorProcesses;
+        } else {
+            processes = MSHRole.SENDING == mshRole ? dynamicInitiatorProcesses : dynamicResponderProcesses;
+        }
+        LOG.debug("Filtering dynamic processes for processingType [{}] and MSHRole [{}]. Found [{}] processes", processingType, mshRole, processes.size());
+        processes = processes.stream()
+                .filter(process -> getProcessingType(process) == processingType)
+                .collect(Collectors.toList());
+        LOG.debug("After filtering, found [{}] processes for processingType [{}] and MSHRole [{}]", processes.size(), processingType, mshRole);
+        return processes;
+    }
+
+    public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(final MSHRole mshRole) {
+        // TODO investigate why the configuration is empty when these lists are initialized in the first place
+        if (CollectionUtils.isEmpty(dynamicResponderProcesses) && CollectionUtils.isEmpty(dynamicInitiatorProcesses)) {
+            // this is needed when the processes were not initialized in the init()
+            LOG.info("Refreshing the configuration.");
             refresh();
         }
 
@@ -200,11 +222,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                                                                        ProcessingType processingType,
                                                                        final SecurityProfile securityProfile,
                                                                        DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        String logMessage = null;
         try {
             final MessageExchangeConfiguration exchangeConfig = super.findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true);
 
             if (useDynamicDiscovery() && mshRole == MSHRole.SENDING) { // on the sending side only
-                verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
+                try {
+                    verifyIfReceiverPublicCertificateIsInTheTruststore(userMessage, exchangeConfig);
+                } catch (final EbMS3Exception e) {
+                    // if the receiver's public certificate is not in the truststore, we just prepare the error message and rethrow the exception
+                    logMessage = "Receiver public certificate not found in the truststore";
+                    throw e;
+                }
             }
             return exchangeConfig;
         } catch (final PModeMismatchException pme) {
@@ -215,14 +244,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } catch (final EbMS3Exception e) {
             LOG.debug("Error while finding UserMessageExchangeContext", e);
 
+            String message = StringUtils.defaultIfBlank(logMessage, "pModeKey/" + (mshRole == MSHRole.SENDING ? "receiver" : "sender") + " not found");
             if (useDynamicDiscovery()) {
-                LOG.info((mshRole == MSHRole.SENDING ? "PmodeKey/receiver public certificate" : "PmodeKey/sender")
-                        + " not found, starting the dynamic discovery process: [{}]", e.getMessage());
-
-                doDynamicDiscovery(userMessage, mshRole, dynamicDiscoveryValueSource);
+                LOG.info(message + ", starting the dynamic discovery process: [{}]", e.getMessage());
+                doDynamicDiscovery(userMessage, mshRole, processingType, dynamicDiscoveryValueSource);
             } else {
-                // TODO: EDELIVERY-15178 recheck if this message is correct
-                LOG.error("PmodeKey/receiver public certificate not found and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
+                LOG.error(message + " and dynamic discovery is not enabled! Check property [{}] for current domain [{}]: [{}]", DOMIBUS_SMLZONE, domainProvider.getCurrentDomain(), e.getMessage());
                 throw e;
             }
         }
@@ -284,11 +311,20 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+    protected void doDynamicDiscovery(final UserMessage userMessage, final MSHRole mshRole, ProcessingType processingType, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        if (processingType == ProcessingType.PULL) {
+            doDynamicDiscoveryForPull(userMessage, mshRole);
+        } else {
+            doDynamicDiscoveryForPush(userMessage, mshRole, dynamicDiscoveryValueSource);
+        }
+    }
+
+    private void doDynamicDiscoveryForPush(UserMessage userMessage, MSHRole mshRole, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
         if (MSHRole.RECEIVING.equals(mshRole)) {
             synchronizedCall(() -> addSenderParty(userMessage));
-        } else {//MSHRole.SENDING
-            Collection<Process> candidates = getCandidateProcesses(userMessage, mshRole);
+        } else {
+            //MSHRole.SENDING
+            Collection<Process> candidates = getCandidateProcesses(userMessage, ProcessingType.PUSH, mshRole);
 
             //if the user didn't provide a dynamicDiscoveryValueSource, we use the default configured one
             if (dynamicDiscoveryValueSource == null) {
@@ -323,10 +359,24 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    private Collection<Process> getCandidateProcesses(UserMessage userMessage, MSHRole mshRole) throws EbMS3Exception {
-        Collection<Process> candidates = findDynamicCandidateProcesses(userMessage, mshRole);
+    private void doDynamicDiscoveryForPull(UserMessage userMessage, MSHRole mshRole) throws EbMS3Exception {
+        // for processingType PULL, we skip DDC lookup for both SENDING and RECEIVING modes
+        // we just add the party to the pMode, and link it to the matching candidate process(es?)
+        if (MSHRole.RECEIVING == mshRole) {
+            LOG.info("Dynamic discovery is not performed for PULL processing type in RECEIVING mode.");
+        } else {
+            //MSHRole.SENDING
+            PartyId partyId = getToPartyId(userMessage);
+            synchronizedCall(() -> addReceiverPartyInPull(userMessage, partyId));
+        }
+    }
 
-        if (candidates == null || candidates.isEmpty()) {
+    private Collection<Process> getCandidateProcesses(UserMessage userMessage, ProcessingType processingType, MSHRole mshRole) throws EbMS3Exception {
+        Collection<Process> candidates = findDynamicCandidateProcesses(userMessage, processingType, mshRole);
+        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. Processing type:[{}], MSHRole: [{}]",
+                candidates.size(), getProcessNames(candidates), processingType, mshRole);
+
+        if (candidates.isEmpty()) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("No matching dynamic discovery processes found for message.")
@@ -391,9 +441,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     private void addSenderParty(UserMessage userMessage) throws EbMS3Exception {
-        Collection<Process> candidates = getCandidateProcesses(userMessage, MSHRole.RECEIVING);
-
-        LOG.info("Found [{}] dynamic discovery process candidates: [{}]. MSHRole: [{}]", candidates.size(), getProcessNames(candidates), MSHRole.RECEIVING);
+        Collection<Process> candidates = getCandidateProcesses(userMessage, ProcessingType.PUSH, MSHRole.RECEIVING);
 
         PartyId fromPartyId = getFromPartyId(userMessage);
         Party party = createOrUpdateParty(fromPartyId.getValue(), fromPartyId.getType(), null, null);
@@ -510,19 +558,19 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
         //we add the partyTo in the UserMessage only when using the final recipient
         //when using the partyTo, the user should have already provided it in the UserMessage
-        if(DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
             addPartyToInUserMessage(userMessage, receiverParty);
         }
 
         //update party in the Pmode with the latest discovered values; synchronized
         final String partyName = receiverParty.getValue();
         final String partyType = receiverParty.getType();
-        synchronizedCall(() -> addReceiverParty(userMessage, partyEndpointInfo, receiverParty));
+        synchronizedCall(() -> addReceiverPartyInPush(userMessage, partyEndpointInfo, receiverParty));
 
         //save the final recipient value and URL in the database
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String receiverURL = endpointInfo.getAddress();
-        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
+        Collection<Process> processCandidates = getCandidateProcesses(userMessage, ProcessingType.PUSH, MSHRole.SENDING);
         final List<String> partyProcessNames = getProcessNames(processCandidates);
 
         //we add the certificate in the Domibus truststore, domain specific
@@ -542,16 +590,22 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         }
     }
 
-    private void addReceiverParty(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId receiverParty) throws EbMS3Exception {
-        Collection<Process> processCandidates = getCandidateProcesses(userMessage, MSHRole.SENDING);
+    private void addReceiverPartyInPush(UserMessage userMessage, PartyEndpointInfo partyEndpointInfo, PartyId party) throws EbMS3Exception {
+        addReceiverParty(ProcessingType.PUSH, userMessage, party.getValue(), party.getType(), partyEndpointInfo.getEndpointUrl(), partyEndpointInfo.getSecurityProfile());
+    }
 
-        final String partyName = receiverParty.getValue();
-        final String partyType = receiverParty.getType();
+    private void addReceiverPartyInPull(UserMessage userMessage, PartyId partyId) throws EbMS3Exception {
+        addReceiverParty(ProcessingType.PULL, userMessage, partyId.getValue(), partyId.getType(), null, null);
+    }
 
-        Party party = createOrUpdateParty(partyName, partyType, partyEndpointInfo.getEndpointUrl(), partyEndpointInfo.getSecurityProfile());
+    private void addReceiverParty(ProcessingType processingType, UserMessage userMessage, String partyName, String partyType,
+                                  String partyEndpointUrl, String partySecurityProfile) throws EbMS3Exception {
+        Collection<Process> processes = getCandidateProcesses(userMessage, processingType, MSHRole.SENDING);
+
+        Party party = createOrUpdateParty(partyName, partyType, partyEndpointUrl, partySecurityProfile);
 
         //party is added in the responder parties only if it doesn't exist; synchronized
-        updateToPartyInPmodeResponderParties(processCandidates, party);
+        updateToPartyInPmodeResponderParties(processes, party);
 
         //we persist the newly added party so that it can be retrieved on any node
         persistAndSignal(party);
@@ -701,6 +755,24 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return null;
     }
 
+    protected PartyId getToPartyId(UserMessage userMessage) throws EbMS3Exception {
+        PartyId to = null;
+        String messageId = getMessageId(userMessage);
+        if (userMessage != null &&
+                userMessage.getPartyInfo() != null &&
+                userMessage.getPartyInfo().getTo() != null) {
+            to = userMessage.getPartyInfo().getTo().getToPartyId();
+        }
+        if (to == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
+                    .message("Invalid To party identifier")
+                    .refToMessageId(messageId)
+                    .build();
+        }
+
+        return to;
+    }
 
     protected PartyId getFromPartyId(UserMessage userMessage) throws EbMS3Exception {
         PartyId from = null;
@@ -1151,10 +1223,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     /*
      * Check all dynamic processes to find candidates for dynamic discovery lookup.
      */
-    protected Collection<eu.domibus.common.model.configuration.Process> findDynamicCandidateProcesses(UserMessage userMessage, final MSHRole mshRole) {
+    protected Collection<eu.domibus.common.model.configuration.Process> findDynamicCandidateProcesses(UserMessage userMessage,
+                                                                                                      ProcessingType processingType, final MSHRole mshRole) {
         LOG.debug("Finding dynamic candidate processes for msh role [{}]", mshRole);
         Collection<eu.domibus.common.model.configuration.Process> candidates = new HashSet<>();
-        Collection<eu.domibus.common.model.configuration.Process> processes = getDynamicProcesses(mshRole);
+        Collection<eu.domibus.common.model.configuration.Process> processes = getDynamicProcesses(processingType, mshRole);
         LOG.debug("[{}] dynamic processes for msh role [{}]", CollectionUtils.size(processes), mshRole);
 
         for (final Process process : processes) {
