@@ -89,8 +89,8 @@ public class CacheResource {
                 .map(o ->
                         {
                             final Object sanitizedValue = cacheEntryValueSanitizer.sanitizeValue(o.getKey(), o.getValue());
-                            String valueType = sanitizedValue != null ? String.valueOf(sanitizedValue) : null;
-                            return new CacheEntryDTO(o.getKey(), valueType);
+                            String value = sanitizedValue != null ? String.valueOf(sanitizedValue) : null;
+                            return new CacheEntryDTO(o.getKey(), value);
                         }
                 )
                 .collect(Collectors.toList());
