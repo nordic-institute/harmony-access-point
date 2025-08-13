@@ -9,6 +9,7 @@ import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.party.PartyNotReachableException;
 import eu.domibus.api.pmode.PModeService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.ChainCertificateInvalidException;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
@@ -33,17 +34,18 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusMessageCode;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import jakarta.xml.soap.SOAPMessage;
 import jakarta.xml.ws.soap.SOAPFaultException;
 import java.sql.Timestamp;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
 import static eu.domibus.core.message.reliability.ReliabilityServiceImpl.SUCCESS;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED_FAILED;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED_SUCCESS;
@@ -64,6 +66,9 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
     @Autowired
     protected PModeService pModeService;
+
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected SoapUtil soapUtil;
@@ -138,7 +143,8 @@ public abstract class AbstractUserMessageSender implements MessageSender {
                 return;
             }
 
-            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            final DynamicDiscoveryValueSource dynamicDiscoveryValueSource = getDynamicDiscoveryValueSource(userMessageLog.getDynamicDiscoveryValueSource());
+            messageExchangeConfiguration = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, dynamicDiscoveryValueSource);
             getLog().debug("PMode found [{}]", messageExchangeConfiguration);
             legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 
@@ -197,7 +203,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             getLog().debug("PMode found : [{}]", messageExchangeConfiguration);
             SOAPMessage requestSoapMessage = createSOAPMessage(userMessage, legConfiguration);
 
-            String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage));
+            String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage), dynamicDiscoveryValueSource);
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
             responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, messageExchangeConfiguration.getPmodeKey());
             signalMessageSoapEnvelopeSpiDelegate.afterReceiving(responseSoapMessage);
@@ -255,12 +261,29 @@ public abstract class AbstractUserMessageSender implements MessageSender {
         }
     }
 
+    protected DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(DynamicDiscoveryValueSource userProvidedDynamicDiscoveryValueSource) {
+        if (BooleanUtils.isFalse(domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY))) {
+            getLog().debug("Dynamic discovery is disabled, no dynamic discovery value source will be retrieved");
+            return null;
+        }
+
+        DynamicDiscoveryValueSource dynamicDiscoveryValueSource = null;
+        //if the user didn't provide a dynamicDiscoveryValueSource from the plugins, we use the default one
+        if (userProvidedDynamicDiscoveryValueSource == null) {
+            final String dynamicDiscoveryLookupSourceConfigurationValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE);
+            dynamicDiscoveryValueSource = DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryLookupSourceConfigurationValue);
+            getLog().debug("Retrieved the configured dynamic discovery lookup source [{}]", dynamicDiscoveryValueSource);
+        }
+        getLog().debug("Using dynamic discovery value source [{}] for dynamic discovery", dynamicDiscoveryValueSource);
+        return dynamicDiscoveryValueSource;
+    }
+
     /**
-     *  When dynamic discovery is performed and the receiver party is added dynamically in the PMode, we determine the security profile discovered based on the transport profile from the SMP Document
-     *  and the configured security profiles in domibus.properties. The determined security profile is saved on the receiver party added dynamically in the PMode.
+     * When dynamic discovery is performed and the receiver party is added dynamically in the PMode, we determine the security profile discovered based on the transport profile from the SMP Document
+     * and the configured security profiles in domibus.properties. The determined security profile is saved on the receiver party added dynamically in the PMode.
      *
      * @param legConfiguration The leg configuration used for sending the message
-     * @param receiverParty The receiver party to which the message is sent
+     * @param receiverParty    The receiver party to which the message is sent
      * @return The security profile to be used for sending the message
      */
     protected String getSecurityProfile(LegConfiguration legConfiguration, Party receiverParty) {

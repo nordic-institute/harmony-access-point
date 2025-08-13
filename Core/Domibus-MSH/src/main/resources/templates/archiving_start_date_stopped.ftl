@@ -78,6 +78,9 @@
                             <tr>
                               <td valign="top" align="left" style=" font-size: 13px; font-family: Arial, Helvetica, sans-serif; color: #000;"><br/>
                                 <br/>
+                                  <#if IS_MULTITENANCY?? && IS_MULTITENANCY == "true">
+                                      <p><strong>Domain:</strong> ${DOMAIN}</p>
+                                  </#if>
                                 <p>The EArchive continuous job has not updated it's start date for some time. Please investigate.</p>
 								</td>
                             </tr>

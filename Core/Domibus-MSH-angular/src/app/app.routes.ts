@@ -30,6 +30,7 @@ import {TruststoreComponent} from './truststore/truststore.component';
 import {KeystoreComponent} from './truststore/keystore.component';
 import {DomainsComponent} from './domains/domains.component';
 import {LandingPageGuard} from './common/guards/landing-page.guard';
+import {CacheManagementComponent} from "./cachemanagement/cachemanagement.component";
 
 export const appRoutes: Routes = [
   {
@@ -254,6 +255,16 @@ export const appRoutes: Routes = [
     data: {
       checkRoles: SecurityService.ADMIN_ROLES,
       helpPage: 'Properties'
+    },
+    runGuardsAndResolvers: 'always'
+  },
+  {
+    path: 'cachemanagement',
+    component: CacheManagementComponent,
+    canActivate: [AuthenticatedAuthorizedGuard, DefaultPasswordGuard],
+    data: {
+      checkRoles: SecurityService.ADMIN_ROLES,
+      helpPage: 'CacheManagement'
     },
     runGuardsAndResolvers: 'always'
   },

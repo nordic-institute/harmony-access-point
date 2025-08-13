@@ -21,7 +21,6 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.UUID;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_FORCE_BY_MPC;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -84,15 +83,12 @@ public class MessageResourceIT extends AbstractTomcatTestIT {
 
     @Test
     public void getMessageFilter_Locked() throws Exception {
-
-        domibusPropertyProvider.setProperty(DOMIBUS_PULL_FORCE_BY_MPC, "true");
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR, "#");
 
         mockMvc.perform(put(TEST_ENDPOINT_RESTORE)
                         .param("messageId", pulledFailed))
                 .andExpect(status().is2xxSuccessful());
 
-        domibusPropertyProvider.setProperty(DOMIBUS_PULL_FORCE_BY_MPC, "false");
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR, "");
     }
 

@@ -1257,6 +1257,12 @@
                 <scope>test</scope>
             </dependency>
             <dependency>
+                <groupId>net.bytebuddy</groupId>
+                <artifactId>byte-buddy</artifactId>
+                <version>${bytebuddy.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
                 <groupId>com.h2database</groupId>
                 <artifactId>h2</artifactId>
                 <version>${h2.version}</version>
@@ -1495,6 +1501,12 @@
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
                                     --add-opens=java.base/java.lang=ALL-UNNAMED
                                     --add-opens=java.base/java.net=ALL-UNNAMED
+                                    ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
+                                </argLine>
+                                <argLine>
+                                    -server -ea -Duser.language=en -Xms512m -Xmx1024m
+                                    --add-opens java.base/java.net=ALL-UNNAMED
+                                    --add-opens java.base/java.lang=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
                                 <excludes>

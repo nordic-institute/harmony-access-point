@@ -241,4 +241,9 @@ public class OpenApiConfig {
         return Mockito.mock(eu.domibus.api.property.DomibusConfigurationService.class);
     }
 
+    @Bean
+    public SecurityProfileExtService securityProfileExtService() {
+        return Mockito.mock(SecurityProfileExtService.class);
+    }
+
 }

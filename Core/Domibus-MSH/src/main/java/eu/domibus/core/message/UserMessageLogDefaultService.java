@@ -63,7 +63,15 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         return userMessageLogDao.findById(entityId);
     }
 
-    private UserMessageLog createUserMessageLog(UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, ProcessingType processingType, Integer maxAttempts, String backendName, Boolean asyncNotificationForLeg) {
+    private UserMessageLog createUserMessageLog(UserMessage userMessage,
+                                                String messageStatus,
+                                                String notificationStatus,
+                                                String mshRole,
+                                                ProcessingType processingType,
+                                                Integer maxAttempts,
+                                                String backendName,
+                                                Boolean asyncNotificationForLeg,
+                                                DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         UserMessageLog userMessageLog = new UserMessageLog();
         userMessageLog.setAsyncNotificationOverride(asyncNotificationForLeg);
         userMessageLog.setUserMessage(userMessage);
@@ -79,6 +87,7 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
         userMessageLog.setSendAttemptsMax(maxAttempts);
         userMessageLog.setBackend(backendName);
         userMessageLog.setProcessingType(processingType);
+        userMessageLog.setDynamicDiscoveryValueSource(dynamicDiscoveryValueSource);
 
         if (processingType == null) {
             // we expect to already have the correct processing type set at this point;
@@ -100,10 +109,27 @@ public class UserMessageLogDefaultService implements UserMessageLogService {
     }
 
     @Transactional
-    public UserMessageLog save(LegConfiguration legConfiguration, UserMessage userMessage, String messageStatus, String notificationStatus, String mshRole, ProcessingType processingType, Integer maxAttempts, String backendName) {
+    public UserMessageLog save(LegConfiguration legConfiguration,
+                               UserMessage userMessage,
+                               String messageStatus,
+                               String notificationStatus,
+                               String mshRole,
+                               ProcessingType processingType,
+                               Integer maxAttempts,
+                               String backendName,
+                               DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         final MessageStatus status = MessageStatus.valueOf(messageStatus);
         // Builds the user message log
-        final UserMessageLog userMessageLog = createUserMessageLog(userMessage, messageStatus, notificationStatus, mshRole, processingType, maxAttempts, backendName, legConfiguration.isAsyncNotification());
+        final UserMessageLog userMessageLog = createUserMessageLog(
+                userMessage,
+                messageStatus,
+                notificationStatus,
+                mshRole,
+                processingType,
+                maxAttempts,
+                backendName,
+                legConfiguration.isAsyncNotification(),
+                dynamicDiscoveryValueSource);
         userMessageLog.setUserMessage(userMessage);
 
         backendNotificationService.notifyOfMessageStatusChange(userMessage, userMessageLog, status, new Timestamp(System.currentTimeMillis()), legConfiguration.isAsyncNotification());

@@ -127,6 +127,7 @@ import {
 import {NgxMatMomentModule} from '@angular-material-components/moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
 import {DateService} from './common/customDate/date.service';
+import { CacheManagementComponent } from './cachemanagement/cachemanagement.component';
 
 const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
   parse: {
@@ -208,7 +209,8 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     SessionExpiredDialogComponent,
     AddNestedPropertyDialogComponent,
     DomainsComponent,
-    DataTablePagerComponent
+    DataTablePagerComponent,
+    CacheManagementComponent
   ],
   imports: [
     NgxMatDatetimePickerModule,
