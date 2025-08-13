@@ -202,6 +202,7 @@
         <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
         <junit.version>5.13.4</junit.version>
         <mockito.version>5.18.0</mockito.version>
+        <bytebuddy.version>1.15.3</bytebuddy.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
@@ -1430,12 +1431,6 @@
                     <configuration>
                         <release>${jdk.version}</release>
                         <encoding>UTF-8</encoding>
-                        <!-- add-opens java.base/java.net=ALL-UNNAMED is needed for
-                        eu.domibus.core.ssl.offload.SslOffloadServiceImpl.revertProtocol
-                        EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need add-opens-->
-                        <compilerArgs>
-                            <arg>--add-opens=java.base/java.net=ALL-UNNAMED</arg>
-                        </compilerArgs>
                     </configuration>
                 </plugin>
                 <plugin>
@@ -1504,6 +1499,12 @@
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
                                     --add-opens=java.base/java.lang=ALL-UNNAMED
                                     --add-opens=java.base/java.net=ALL-UNNAMED
+                                    ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
+                                </argLine>
+                                <argLine>
+                                    -server -ea -Duser.language=en -Xms512m -Xmx1024m
+                                    --add-opens java.base/java.net=ALL-UNNAMED
+                                    --add-opens java.base/java.lang=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
                                 <excludes>

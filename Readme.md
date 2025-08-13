@@ -112,6 +112,10 @@ MAVEN_OPTS="--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/ja
 
 How to install and run Domibus can be read in the Quick Start Guide and more advanced documentation is available in the Administration Guide, both available on the [Domibus Release Page](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus).
 
+### Java 21
+Use this additional JVM argument to run Domibus with Java 21:
+--add-opens=java.base/java.net=ALL-UNNAMED
+
 ### H2 Configuration
 
 Be aware the use of H2 is not recommended for production. This implementation should be restricted for testing and development.
