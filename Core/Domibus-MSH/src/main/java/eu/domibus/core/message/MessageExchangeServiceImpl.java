@@ -337,9 +337,9 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     protected Set<String> getPartyIds(String mpc, Party initiator) {
         if (initiator != null && CollectionUtils.isNotEmpty(initiator.getIdentifiers())) {
-            Set<String> collect = initiator.getIdentifiers().stream().map(Identifier::getPartyId).collect(Collectors.toSet());
-            LOG.trace("Retrieving party id(s), initiator list with size:[{}] found", collect.size());
-            return collect;
+            Set<String> ids = initiator.getIdentifiers().stream().map(Identifier::getPartyId).collect(Collectors.toSet());
+            LOG.trace("Retrieving party id(s), initiator list with size:[{}] found", ids.size());
+            return ids;
         }
         if (pullProcessValidator.allowDynamicInitiatorInPullProcess()) {
             LOG.debug("Pmode initiator list is empty, extracting partyId from mpc [{}]", mpc);
@@ -492,7 +492,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                 .filter(p -> p.getIdentifiers().stream().anyMatch(i -> StringUtils.equalsIgnoreCase(i.getPartyId(), initiatorPartyId)))
                 .findFirst()
                 .orElse(createParty(mpcAttribute, initiatorPartyId));
-//              .orElseThrow(() -> new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process initiator on mpc " + mpcAttribute));
     }
 
     private Party createParty(String mpcAttribute, String initiatorPartyId) {

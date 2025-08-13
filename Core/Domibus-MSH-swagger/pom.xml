@@ -205,7 +205,7 @@
                                     <arg value="-Dproject.reporting.outputEncoding=UTF-8"/>
                                     <arg value="org.codehaus.classworlds.Launcher"/>
                                     <arg value="org.apache.maven.plugins:maven-failsafe-plugin:${maven-failsafe-plugin.version}:integration-test"/>
-                                    <arg value="-Dit.test=OpenApiGenerator"/>
+                                    <arg value="-Dit.test=OpenApiGeneratorTest"/>
                                 </exec>
                             </target>
                         </configuration>
@@ -237,4 +237,21 @@
             <!--            </plugin>-->
         </plugins>
     </build>
+
+<!--    <profiles>-->
+<!--        <profile>-->
+<!--            <id>license-generate-notice</id>-->
+<!--            <build>-->
+<!--                <plugins>-->
+<!--                    <plugin>-->
+<!--                        <groupId>org.codehaus.mojo</groupId>-->
+<!--                        <artifactId>license-maven-plugin</artifactId>-->
+<!--                        <configuration>-->
+<!--                            <licenseResolver>${project.baseUri}../../license</licenseResolver>-->
+<!--                        </configuration>-->
+<!--                    </plugin>-->
+<!--                </plugins>-->
+<!--            </build>-->
+<!--        </profile>-->
+<!--    </profiles>-->
 </project>

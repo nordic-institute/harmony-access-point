@@ -5,8 +5,7 @@ import eu.domibus.common.model.configuration.Party;
 
 /**
  * User Messages submitted with the optional attribute mpc filled in
- * could be put in READY_TO_PULL state if the configuration property DOMIBUS_PULL_FORCE_BY_MPC is
- * enabled and the mpc value includes the initiator name.
+ * could be put in READY_TO_PULL state if the mpc value includes the initiator name.
  *
  * e.g. mpc="urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/BE1234567890"
  * baseMpc=urn:fdc:ec.europa.eu:2019:eu_ics2_c2t

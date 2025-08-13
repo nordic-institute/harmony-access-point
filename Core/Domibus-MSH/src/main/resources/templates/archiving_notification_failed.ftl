@@ -78,6 +78,9 @@
                             <tr>
                               <td valign="top" align="left" style=" font-size: 13px; font-family: Arial, Helvetica, sans-serif; color: #000;"><br/>
                                 <br/>
+                                  <#if IS_MULTITENANCY?? && IS_MULTITENANCY == "true">
+                                      <p><strong>Domain:</strong> ${DOMAIN}</p>
+                                  </#if>
                                 <p><strong>Batch id:</strong> ${BATCH_ID}</p>
                                 <p><strong>Batch status:</strong> ${BATCH_STATUS}</p>
 								<p><strong>Alert level:</strong> ${ALERT_LEVEL}</p>

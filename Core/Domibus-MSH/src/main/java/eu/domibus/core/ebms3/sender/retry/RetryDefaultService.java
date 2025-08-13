@@ -152,8 +152,8 @@ public class RetryDefaultService implements RetryService {
         LOG.trace("maxRetryTimeout [{}] retryTimeoutDelay [{}]", maxRetryTimeout, retryTimeoutDelay);
 
         int timeOutMin = maxRetryTimeout + retryTimeoutDelay; // total delay interval in minutes
-        long minEntityId = createMinEntityId(timeOutMin);
-        long maxEntityId = getCurrentTimeMaxEntityId();
+        long minEntityId = tsidUtil.createMinEntityId(timeOutMin);
+        long maxEntityId = tsidUtil.getCurrentTimeMaxEntityId();
 
         int maxMessageCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_MAX_MESSAGE_COUNT);
         LOG.trace("minEntityId [{}], maxEntityId [{}], maxMessageCount [{}]", minEntityId, maxEntityId, maxMessageCount);
@@ -216,23 +216,5 @@ public class RetryDefaultService implements RetryService {
             pullMessageService.deleteInNewTransaction(deletedLock.getMessageId());
         }
     }
-
-    public long createMaxEntityId(int delay) {
-        final ZonedDateTime zonedDateTime = ZonedDateTime
-                .now(ZoneOffset.UTC)
-                .minusMinutes(delay);
-        return tsidUtil.zonedTimeDateToMaxTsid(zonedDateTime);
-    }
-
-    public long createMinEntityId(int delay) {
-        final ZonedDateTime zonedDateTime = ZonedDateTime
-                .now(ZoneOffset.UTC)
-                .minusMinutes(delay);
-        return tsidUtil.zonedTimeDateToTsid(zonedDateTime);
-    }
-
-    public long getCurrentTimeMaxEntityId() {
-        return createMaxEntityId(0);
-    }
-
+    
 }

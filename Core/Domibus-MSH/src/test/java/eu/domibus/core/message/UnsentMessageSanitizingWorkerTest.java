@@ -11,7 +11,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DateUtil;
-import eu.domibus.core.ebms3.sender.retry.RetryDefaultService;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
@@ -57,7 +57,7 @@ public class UnsentMessageSanitizingWorkerTest {
     private DomainService domainService;
 
     @Injectable
-    protected RetryDefaultService retryDefaultService;
+    protected TsidUtil tsidUtil;
 
     @Injectable
     protected DomainContextProvider domainContextProvider;
@@ -91,13 +91,13 @@ public class UnsentMessageSanitizingWorkerTest {
             pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
             result = 60;
 
-            retryDefaultService.createMinEntityId(70); // delay = 70 min (10 min from domibus.msh.retry.timeoutDelay + 60 min from pmode)
+            tsidUtil.createMinEntityId(70); // delay = 70 min (10 min from domibus.msh.retry.timeoutDelay + 60 min from pmode)
             result = 0L;
 
             dateUtil.getDateMinutesAgo(360);
             result = delayedDate;
 
-            retryDefaultService.createMaxEntityId((int)MINUTES.toSeconds(420));
+            tsidUtil.createMaxEntityId((int)MINUTES.toSeconds(420));
             result = maxEntityId;
 
             userMessageLogDao.findUnsentMessageIds(delayedDate, maxEntityId, 1000 /* maxMessageCount */);
@@ -128,7 +128,7 @@ public class UnsentMessageSanitizingWorkerTest {
         unsentMessageSanitizingWorker.sanitize();
 
         new FullVerifications() {{
-            retryDefaultService.createMaxEntityId(anyInt);
+            tsidUtil.createMaxEntityId(anyInt);
             times = 0;
             userMessageLogDao.findUnsentMessageIds((Date) any, anyLong, anyInt);
             times = 0;

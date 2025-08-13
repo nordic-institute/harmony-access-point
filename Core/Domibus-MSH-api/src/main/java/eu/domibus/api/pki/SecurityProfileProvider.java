@@ -19,6 +19,8 @@ public interface SecurityProfileProvider {
 
     SecurityProfileConfiguration getSecurityProfileConfigurationWithRSAAsDefault(String securityProfileCode);
 
+    SecurityProfileConfiguration getSecurityProfileConfiguration(String securityProfileCode);
+
     SecurityProfile getSecurityProfileWithRSAAsDefault(String securityProfileCode);
 
     List<SecurityProfile> getSecurityProfilesPriorityList(Domain domain);

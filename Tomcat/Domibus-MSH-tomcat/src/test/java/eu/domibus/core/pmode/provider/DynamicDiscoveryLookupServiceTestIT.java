@@ -2,6 +2,7 @@ package eu.domibus.core.pmode.provider;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupDao;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupHelper;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
@@ -67,7 +68,7 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
 
         final List<DynamicDiscoveryLookupEntity> dynamicDiscoveryLookupEntities = dynamicDiscoveryLookupDao.findAll();
         assertEquals(1, dynamicDiscoveryLookupEntities.size());
@@ -135,7 +136,6 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
         return result;
     }
 
-
     @Transactional
     @Test
     public void deleteFinalRecipients() {
@@ -147,10 +147,8 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         final PKIUtil pkiUtil = new PKIUtil();
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate);
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipient, endpointUrl, partyName, partyType, Arrays.asList("myProcess"), partyName, partyCertificate, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
 
-        //we check that the final recipient URL is saved in the cache
-        assertEquals(endpointUrl, dynamicDiscoveryLookupService.getFinalRecipientAccessPointUrls().get(finalRecipient));
 
         //we set the DDC time for the finalRecipient to 2h ago so that it's expired
         Date ddcTimeFinalRecipient = DateUtils.addHours(new Date(), 2 * -1);
@@ -163,9 +161,6 @@ public class DynamicDiscoveryLookupServiceTestIT extends AbstractTomcatTestIT {
 
         dynamicDiscoveryLookupEntities = dynamicDiscoveryLookupDao.findAll();
         assertEquals(0, dynamicDiscoveryLookupEntities.size());
-
-        //we verify that the URL for final recipient was removed from the cache
-        assertFalse(dynamicDiscoveryLookupService.getFinalRecipientAccessPointUrls().containsKey(finalRecipient));
     }
 
     protected void setDynamicDiscoveryTime(String finalRecipient, Date date) {

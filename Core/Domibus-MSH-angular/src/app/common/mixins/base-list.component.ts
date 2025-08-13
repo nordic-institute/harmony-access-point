@@ -31,6 +31,7 @@ export default class BaseListComponent<T> implements IBaseList<T>, OnInit {
   public count: number;
   public columnPicker: ColumnPickerBase;
   public isLoading: boolean;
+  public hasDownloadButton: boolean;
   private propertiesService: PropertiesService;
   @ViewChild(PageGridComponent) pageGrid: PageGridComponent;
 
@@ -43,6 +44,7 @@ export default class BaseListComponent<T> implements IBaseList<T>, OnInit {
     this.selected = [];
     this.count = 0;
     this.isLoading = false;
+    this.hasDownloadButton = true;
   }
 
   public get name(): string {

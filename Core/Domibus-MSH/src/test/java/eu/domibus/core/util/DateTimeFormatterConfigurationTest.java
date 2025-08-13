@@ -6,7 +6,10 @@ import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.LocalDateTime;
@@ -81,6 +84,9 @@ public void tearDown() {
         Assertions.assertThrows(DateTimeParseException. class,() -> parse("2020-06-02T09:00:00.0Z"));
     }
 
+    /**
+     * This format is not accepted
+     */
     @Test
     public void format_FractionalSeconds2_UTC() {
         Assertions.assertThrows(DateTimeParseException.class, () -> parse("2020-06-02T09:00:00.12Z"));
@@ -88,7 +94,7 @@ public void tearDown() {
 
     @Test
     public void format_FractionalSeconds2() {
-        Assertions.assertThrows(DateTimeParseException.class, () -> parse("2020-06-02T09:00:00.12"));
+        Assertions.assertThrows(DateTimeParseException. class,() -> parse("2020-06-02T09:00:00.12"));
     }
 
     @Test

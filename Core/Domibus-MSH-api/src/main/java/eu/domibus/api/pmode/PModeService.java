@@ -1,5 +1,6 @@
 package eu.domibus.api.pmode;
 
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 
 import java.util.List;
@@ -59,5 +60,5 @@ public interface PModeService {
     /**
      * It returns the endpoint URL for the receiver party. When using dynamic discovery, it will get the URL of the party discovered from SMP. The party discovery is based on the final recipient value
      */
-    String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient);
+    String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient, DynamicDiscoveryValueSource dynamicDiscoveryValueSource);
 }

@@ -223,8 +223,10 @@ public class XMLUtilImpl implements XMLUtil {
         String schemaFactoryClassName = domibusPropertyProvider.getProperty(DOMIBUS_SCHEMAFACTORY);
         try {
             LOG.trace("Found [{}] class name for [{}]", schemaFactoryClassName, DOMIBUS_SCHEMAFACTORY);
-            return (SchemaFactory) Class.forName(schemaFactoryClassName).newInstance();
-        } catch (InstantiationException | IllegalAccessException | ClassNotFoundException | NullPointerException e) {
+//            return (SchemaFactory) Class.forName(schemaFactoryClassName).newInstance();
+            return SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
+//        } catch (InstantiationException | IllegalAccessException | ClassNotFoundException | NullPointerException e) {
+        } catch (NullPointerException e) {
             LOG.error("Could not instantiate [{}]", schemaFactoryClassName, e);
         }
         LOG.trace("Using default XML Schema factory");
