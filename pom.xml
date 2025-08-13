@@ -202,7 +202,6 @@
         <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
         <junit.version>5.13.4</junit.version>
         <mockito.version>5.18.0</mockito.version>
-        <bytebuddy.version>1.15.3</bytebuddy.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
@@ -1258,12 +1257,6 @@
                 <scope>test</scope>
             </dependency>
             <dependency>
-                <groupId>net.bytebuddy</groupId>
-                <artifactId>byte-buddy</artifactId>
-                <version>${bytebuddy.version}</version>
-                <scope>test</scope>
-            </dependency>
-            <dependency>
                 <groupId>com.h2database</groupId>
                 <artifactId>h2</artifactId>
                 <version>${h2.version}</version>
@@ -1495,9 +1488,6 @@
                                 <!--Always run the tests in the same order for consistency of test results-->
                                 <runOrder>alphabetical</runOrder>
                                 <!--suppress UnresolvedMavenProperty -->
-                                <!-- add-opens java.base/java.net=ALL-UNNAMED is needed for
-                                eu.domibus.core.ssl.offload.SslOffloadServiceImpl.revertProtocol
-                                EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need add-opens-->
                                 <argLine>
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
                                     --add-opens=java.base/java.lang=ALL-UNNAMED
