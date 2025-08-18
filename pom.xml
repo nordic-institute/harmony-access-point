@@ -177,7 +177,7 @@
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
-        <!--        <swagger-maven-plugin-jakarta.version>2.2.31</swagger-maven-plugin-jakarta.version>-->
+        <swagger-maven-plugin-jakarta.version>2.2.31</swagger-maven-plugin-jakarta.version>
         <swagger-maven-plugin.version>2.2.20</swagger-maven-plugin.version>
         <swagger-codegen-maven-plugin.version>3.0.52</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.4.0</license-maven-plugin.version>
@@ -1012,6 +1012,7 @@
                 <groupId>org.ehcache</groupId>
                 <artifactId>ehcache</artifactId>
                 <version>${ehcache.version}</version>
+                <classifier>jakarta</classifier>
                 <exclusions>
                     <exclusion>
                         <groupId>com.sun.istack</groupId>

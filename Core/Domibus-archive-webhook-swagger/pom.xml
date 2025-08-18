@@ -55,6 +55,7 @@
             <plugin>
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-maven-plugin-jakarta</artifactId>
+                <version>${swagger-maven-plugin-jakarta.version}</version>
                 <configuration>
                     <outputFileName>${openapi.output.document}</outputFileName>
                     <outputPath>${generator.resourcesDirectory}</outputPath>
