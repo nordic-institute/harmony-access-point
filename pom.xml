@@ -61,6 +61,7 @@
         <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
         <!--        <glassfish.jakarta.el.version>4.0.2</glassfish.jakarta.el.version>-->
         <jakarta.el-api.version>6.0.1</jakarta.el-api.version>
+        <expressly.version>6.0.0</expressly.version>
         <h2.version>2.3.232</h2.version>
         <liquibase.version>4.33.0</liquibase.version>
         <mysql.connector.java.version>9.3.0</mysql.connector.java.version>
@@ -639,11 +640,6 @@
             <!--                <artifactId>jakarta.el</artifactId>-->
             <!--                <version>${glassfish.jakarta.el.version}</version>-->
             <!--            </dependency>-->
-            <dependency>
-                <groupId>jakarta.el</groupId>
-                <artifactId>jakarta.el-api</artifactId>
-                <version>${jakarta.el-api.version}</version>
-            </dependency>
             <dependency>
                 <groupId>jakarta.validation</groupId>
                 <artifactId>jakarta.validation-api</artifactId>
@@ -1317,6 +1313,18 @@
                 <groupId>com.oracle.weblogic</groupId>
                 <artifactId>com.oracle.css.weblogic.security.wls_7.0.0.0</artifactId>
                 <version>${com.oracle.css.weblogic.security.wls_7.0.0.0.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.el</groupId>
+                <artifactId>jakarta.el-api</artifactId>
+                <version>${jakarta.el-api.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.expressly</groupId>
+                <artifactId>expressly</artifactId>
+                <version>${expressly.version}</version>
+                <scope>test</scope>
             </dependency>
             <!-- End Test dependencies -->
         </dependencies>
