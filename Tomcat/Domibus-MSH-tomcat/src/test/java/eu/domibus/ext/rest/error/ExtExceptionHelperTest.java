@@ -2,9 +2,13 @@ package eu.domibus.ext.rest.error;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
+import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.ext.domain.ErrorDTO;
+import eu.domibus.ext.exceptions.CryptoExtException;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.DomibusServiceExtException;
 import mockit.Expectations;
@@ -98,5 +102,31 @@ public class ExtExceptionHelperTest {
     public void identifyExtErrorCodeFromCoreErrorCode() {
         Assertions.assertEquals(DomibusErrorCode.DOM_009, extExceptionHelper.identifyExtErrorCodeFromCoreErrorCode(DomibusCoreErrorCode.DOM_009));
         Assertions.assertEquals(DomibusErrorCode.DOM_002, extExceptionHelper.identifyExtErrorCodeFromCoreErrorCode(DomibusCoreErrorCode.DOM_002));
+    }
+
+    @Test
+    public void test_HandlingDomibusCertificateException1Level(){
+        final String errorMessage = "Duplicate Issuer and Serial Number found for certificates: dupissuersn2_new, dupissuersn2.";
+        DomibusCertificateException domibusCertificateException = new DomibusCertificateException(errorMessage);
+        CryptoExtException cryptoExtException = new CryptoExtException(domibusCertificateException);
+
+        ResponseEntity<ErrorDTO> errorDTOResponseEntity = extExceptionHelper.handleExtException(cryptoExtException);
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, errorDTOResponseEntity.getStatusCode());
+        Assertions.assertNotNull(errorDTOResponseEntity.getBody());
+        Assertions.assertEquals(errorMessage, errorDTOResponseEntity.getBody().getMessage());
+    }
+
+    @Test
+    public void test_HandlingDomibusCertificateExceptionNested(){
+        final String errorMessage = "Duplicate Issuer and Serial Number found for certificates: dupissuersn2_new, dupissuersn2.";
+        DomibusCertificateException domibusCertificateException = new DomibusCertificateException(errorMessage);
+        DomibusSynchronizationException domibusSynchronizationException = new DomibusSynchronizationException(domibusCertificateException);
+        CryptoSpiException cryptoSpiException = new CryptoSpiException(domibusSynchronizationException);
+        CryptoExtException cryptoExtException = new CryptoExtException(cryptoSpiException);
+
+        ResponseEntity<ErrorDTO> errorDTOResponseEntity = extExceptionHelper.handleExtException(cryptoExtException);
+        Assertions.assertEquals(HttpStatus.BAD_REQUEST, errorDTOResponseEntity.getStatusCode());
+        Assertions.assertNotNull(errorDTOResponseEntity.getBody());
+        Assertions.assertEquals(errorMessage, errorDTOResponseEntity.getBody().getMessage());
     }
 }
