@@ -1,6 +1,7 @@
 import {Component} from "@angular/core";
 import {SecurityService} from "../security.service";
 import {SessionService} from "../session.service";
+import {SecurityEventService} from "../security.event.service";
 
 @Component({
   templateUrl: 'logout.component.html',
@@ -10,7 +11,8 @@ import {SessionService} from "../session.service";
 export class LogoutAuthExtProviderComponent {
 
   constructor(private securityService: SecurityService,
-              private sessionService: SessionService) {
+              private sessionService: SessionService,
+              private securityEventService: SecurityEventService) {
   }
 
   ngOnInit() {
@@ -19,8 +21,10 @@ export class LogoutAuthExtProviderComponent {
 
   logout() {
     console.log('Forcing logout');
+    this.securityEventService.onLogoutSuccessEvent().subscribe(data => {
+        this.sessionService.setManuallyLoggedOutInThisTab();
+      });
     this.securityService.logout();
-    this.sessionService.setManuallyLoggedOutInThisTab();
   }
 
   login_again(): void {
