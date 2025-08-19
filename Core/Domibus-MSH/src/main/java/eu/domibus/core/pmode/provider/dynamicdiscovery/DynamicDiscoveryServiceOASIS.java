@@ -8,6 +8,8 @@ import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis20.OasisSMP20Exten
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -30,7 +32,9 @@ public class DynamicDiscoveryServiceOASIS extends AbstractDynamicDiscoveryServic
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceOASIS.class);
 
-    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new OasisSMP10Extension(), new OasisSMP20Extension());
+    // enable after fixing EDELIVERY-15413
+    //    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new OasisSMP10Extension(), new OasisSMP20Extension());
+    private static final List<IExtension> DOCUMENT_EXTENSIONS = List.of();
 
     @Override
     protected String getPartyIdTypePropertyName() {
@@ -50,5 +54,5 @@ public class DynamicDiscoveryServiceOASIS extends AbstractDynamicDiscoveryServic
     @Override
     protected List<IExtension> getSMPDocumentExtensions() {
         return DOCUMENT_EXTENSIONS;
+        }
     }
-}
