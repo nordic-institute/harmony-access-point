@@ -2438,6 +2438,9 @@
             <column name="DTYPE" type="VARCHAR(31)"/>
             <column name="STRING_VALUE" type="VARCHAR(255)"/>
             <column name="DATE_VALUE" type="TIMESTAMP"/>
+            <column name="EVENT_TYPE" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -2453,6 +2456,12 @@
                                  referencedTableName="TB_EVENT"/>
         <createIndex indexName="IDX_FK_EVENT_PROPERTY" tableName="TB_EVENT_PROPERTY">
             <column name="FK_EVENT"/>
+        </createIndex>
+        <createIndex indexName="IDX_EVENT_TYPE_PROPERTY_VALUE" tableName="TB_EVENT_PROPERTY">
+            <column name="DTYPE"/>
+            <column name="EVENT_TYPE"/>
+            <column name="PROPERTY_TYPE"/>
+            <column name="STRING_VALUE"/>
         </createIndex>
     </changeSet>
     <!-- End Alert Tables -->
