@@ -1,9 +1,8 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.cache.CacheEntryValueSanitizer;
 import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.core.cache.CacheEntryValueSanitizer;
 import eu.domibus.ext.domain.CacheEntryDTO;
-import eu.domibus.ext.services.CacheExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,11 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.Collections;
 import java.util.List;
@@ -70,7 +65,7 @@ public class CacheResource {
     })
     @DeleteMapping(path = "/caches/{cacheName}/{entryKey}")
     public void deleteCacheEntry(@PathVariable(name = "cacheName") String cacheName,
-                                            @PathVariable(name = "entryKey") String entryKey) {
+                                 @PathVariable(name = "entryKey") String entryKey) {
         LOG.info("Deleting entry key [{}] from cache [{}]", entryKey, cacheName);
         cacheService.evictEntryFromCache(cacheName, entryKey);
     }
@@ -84,14 +79,20 @@ public class CacheResource {
             @ApiResponse(responseCode = "403", description = "Admin role needed")
     })
     @GetMapping(path = "/caches/{cacheName}")
-    public List<CacheEntryDTO> getCacheEntries( @PathVariable(name = "cacheName") String cacheName) {
+    public List<CacheEntryDTO> getCacheEntries(@PathVariable(name = "cacheName") String cacheName) {
         LOG.info("Getting all entries from cache [{}]", cacheName);
         Map<String, Object> cacheEntries = cacheService.getEntriesFromCache(cacheName);
         if (cacheEntries == null) {
             return Collections.emptyList();
         }
         return cacheEntries.entrySet().stream()
-                .map(o -> new CacheEntryDTO(o.getKey(), cacheEntryValueSanitizer.sanitizeValue(o.getKey(), o.getValue())))
+                .map(o ->
+                        {
+                            final Object sanitizedValue = cacheEntryValueSanitizer.sanitizeValue(o.getKey(), o.getValue());
+                            String value = sanitizedValue != null ? String.valueOf(sanitizedValue) : null;
+                            return new CacheEntryDTO(o.getKey(), value);
+                        }
+                )
                 .collect(Collectors.toList());
     }
 

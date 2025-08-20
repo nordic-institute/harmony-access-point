@@ -1,5 +1,6 @@
 package eu.domibus.core.cache;
 
+import eu.domibus.api.cache.CacheEntryValueSanitizer;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.slf4j.Logger;
@@ -15,19 +16,20 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @since 5.2
  */
 @Service
-public class CacheEntryValueSanitizer {
-    private final static Logger LOG = DomibusLoggerFactory.getLogger(CacheEntryValueSanitizer.class);
-    private static final String MASK = "(confidential)";
+public class CacheEntryValueSanitizerImpl implements CacheEntryValueSanitizer {
+    private final static Logger LOG = DomibusLoggerFactory.getLogger(CacheEntryValueSanitizerImpl.class);
+    public static final String MASK = "(confidential)";
 
     private final DomibusPropertyProvider propertyProvider;
 
-    public CacheEntryValueSanitizer(DomibusPropertyProvider propertyProvider) {
+    public CacheEntryValueSanitizerImpl(DomibusPropertyProvider propertyProvider) {
         this.propertyProvider = propertyProvider;
     }
 
-    public String sanitizeValue(String cacheEntryName, Object value) {
+    @Override
+    public Object sanitizeValue(String cacheEntryName, Object value) {
         if (!propertyProvider.getBooleanProperty(DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_ENABLED)) {
-            return String.valueOf(value);
+            return value;
         }
 
         final Pattern passwordPolicyPattern = Pattern.compile(propertyProvider.getProperty(DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_PATTERN));
@@ -36,6 +38,6 @@ public class CacheEntryValueSanitizer {
             return MASK;
         }
 
-        return String.valueOf(value);
+        return value;
     }
 }
