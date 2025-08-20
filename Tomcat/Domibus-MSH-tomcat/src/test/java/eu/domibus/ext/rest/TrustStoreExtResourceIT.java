@@ -17,7 +17,11 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.io.InputStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.KeyStore;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -164,5 +168,33 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
         //then
         String content = result.getResponse().getContentAsString();
         Assertions.assertEquals("\"Certificate [red_gw] has been successfully removed from the truststore.\"", content);
+    }
+
+    /**
+     * Scenario when trying to add a certificate with a matching serial number and issuer as an existing certificate in the truststore.
+     * @throws Exception
+     */
+    @Test
+    public void addCertificateDupSerialNumber() throws Exception {
+        //given
+        uploadTrustStore("keystores/gateway_truststore_dupSerialNumber.jks", "gateway_truststore_dupSerialNumber.jks", TEST_ENDPOINT_RESOURCE);
+
+        final String dupSNCertificate = "keystores/dupissuersn2_new_dupSerialNumber.cer";
+        MvcResult result;
+
+        try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream(dupSNCertificate)) {
+            MockMultipartFile multiPartFile = getMultiPartFile(dupSNCertificate, resourceAsStream);
+
+            result = mockMvc.perform(multipart(TEST_ENDPOINT_ADD)
+                            .file(multiPartFile)
+                            .param("alias", "dupissuersn2_new")
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrf()))
+                    .andExpect(status().is4xxClientError())
+                    .andReturn();
+        }
+
+        String content = result.getResponse().getContentAsString();
+        MatcherAssert.assertThat(content, StringContains.containsString("Duplicate Issuer and Serial Number found for certificates: dupissuersn2_new, dupissuersn2."));
     }
 }
