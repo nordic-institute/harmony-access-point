@@ -214,7 +214,6 @@
         <dependency>
             <groupId>org.ehcache</groupId>
             <artifactId>ehcache</artifactId>
-            <version>${ehcache.version}</version>
             <classifier>jakarta</classifier>
             <scope>provided</scope>
         </dependency>
