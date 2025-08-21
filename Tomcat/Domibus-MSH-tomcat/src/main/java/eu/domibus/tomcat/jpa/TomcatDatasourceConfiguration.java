@@ -10,8 +10,12 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.DataSourceInitializer;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import javax.sql.DataSource;
+import java.sql.SQLException;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static org.apache.commons.lang3.time.DateUtils.MILLIS_PER_SECOND;
@@ -24,11 +28,13 @@ import static org.apache.commons.lang3.time.DateUtils.MILLIS_PER_SECOND;
 public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TomcatDatasourceConfiguration.class);
 
-    private HikariDataSource defaultDataSource;
+    private TomcatDatasourceHelper tomcatDatasourceHelper;
 
     public TomcatDatasourceConfiguration(DomibusPropertyProvider domibusPropertyProvider,
-                                         PrimitivePropertyTypesManager primitivePropertyTypesManager) {
+                                         PrimitivePropertyTypesManager primitivePropertyTypesManager,
+                                         TomcatDatasourceHelper tomcatDatasourceHelper) {
         super(domibusPropertyProvider, primitivePropertyTypesManager);
+        this.tomcatDatasourceHelper = tomcatDatasourceHelper;
     }
 
     @Override
@@ -47,9 +53,51 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
     }
 
     private HikariDataSource getMainDataSource() {
-        return getHikariDataSource(DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME, DOMIBUS_DATASOURCE_URL, DOMIBUS_DATASOURCE_USER,
+        final HikariDataSource hikariDataSource = getHikariDataSource(DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME, DOMIBUS_DATASOURCE_URL, DOMIBUS_DATASOURCE_USER,
                 DOMIBUS_DATASOURCE_PASSWORD, DOMIBUS_DATASOURCE_MAX_LIFETIME, DOMIBUS_DATASOURCE_MAX_POOL_SIZE, DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT,
                 DOMIBUS_DATASOURCE_IDLE_TIMEOUT, DOMIBUS_DATASOURCE_MINIMUM_IDLE, DOMIBUS_DATASOURCE_POOL_NAME);
+
+        final boolean h2Database = tomcatDatasourceHelper.isH2Database();
+        if (h2Database) {
+            try {
+                initializeH2DatabaseIfNeeded();
+            } catch (SQLException e) {
+                LOG.error("Could not initialize H2 database. Application will stop", e);
+                System.exit(1);
+            }
+        }
+
+        return hikariDataSource;
+    }
+
+    private void initializeH2DatabaseIfNeeded() throws SQLException {
+        LOG.info("Checking if we need to initialize H2 database");
+
+        final HikariDataSource h2QuartzDataSourceForInitialization = getH2DataSourceWithoutSchema();
+        boolean schemaInitialized = tomcatDatasourceHelper.sequenceExists(h2QuartzDataSourceForInitialization, "DOMIBUS_SCALABLE_SEQUENCE", "domibus");
+
+        if (schemaInitialized) {
+            LOG.info("No needed to initialize: H2 database has been already initialized");
+            return;
+        }
+
+        LOG.info("Start initializing H2 database");
+        final DataSourceInitializer dataSourceInitializer = dataSourceInitializer(h2QuartzDataSourceForInitialization);
+        dataSourceInitializer.afterPropertiesSet();
+        LOG.info("Finished initializing H2 database");
+
+    }
+
+    private HikariDataSource getH2DataSourceWithoutSchema() {
+        final HikariDataSource hikariDataSource = getHikariDataSource(DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME, DOMIBUS_DATASOURCE_URL, DOMIBUS_DATASOURCE_USER,
+                DOMIBUS_DATASOURCE_PASSWORD, DOMIBUS_DATASOURCE_MAX_LIFETIME, DOMIBUS_DATASOURCE_MAX_POOL_SIZE, DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT,
+                DOMIBUS_DATASOURCE_IDLE_TIMEOUT, DOMIBUS_DATASOURCE_MINIMUM_IDLE, DOMIBUS_DATASOURCE_POOL_NAME);
+
+        LOG.info("Removing schema from H2 URL [{}] to initialize H2 database", hikariDataSource.getJdbcUrl());
+        final String h2UrlWithoutSchema = tomcatDatasourceHelper.removeSchemaFromH2Url(hikariDataSource.getJdbcUrl());
+        LOG.info("Removed schema from H2 URL, new URL is [{}]", h2UrlWithoutSchema);
+        hikariDataSource.setJdbcUrl(h2UrlWithoutSchema);
+        return hikariDataSource;
     }
 
     private HikariDataSource getQuartzDataSource() {
@@ -59,6 +107,20 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
                 DOMIBUS_QUARTZ_DATASOURCE_MINIMUM_IDLE, DOMIBUS_QUARTZ_DATASOURCE_POOL_NAME);
     }
 
+    public DataSourceInitializer dataSourceInitializer(DataSource dataSource) {
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+        populator.addScript(new ClassPathResource("sql-scripts/domibus-h2-init.sql"));
+        populator.addScript(new ClassPathResource("sql-scripts/domibus-h2.sql"));
+        populator.addScript(new ClassPathResource("sql-scripts/domibus-h2-data.sql"));
+        populator.setContinueOnError(false); // Fail on error
+        populator.setIgnoreFailedDrops(false); // Fail if drop statements fail
+
+        DataSourceInitializer initializer = new DataSourceInitializer();
+        initializer.setDataSource(dataSource);
+        initializer.setDatabasePopulator(populator);
+        return initializer;
+    }
+
     private HikariDataSource getHikariDataSource(String datasourceDriverClassName, String datasourceUrl, String datasourceUser, String datasourcePassword,
                                                  String datasourceMaxLifetime, String datasourceMaxPoolSize, String datasourceConnectionTimeout,
                                                  String datasourceIdleTimeout, String datasourceMinimumIdle, String datasourcePoolName) {
@@ -66,7 +128,7 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         final String driverClassName = domibusPropertyProvider.getProperty(datasourceDriverClassName);
         dataSource.setDriverClassName(driverClassName);
 
-        final String dataSourceURL = domibusPropertyProvider.getProperty(datasourceUrl);
+        String dataSourceURL = domibusPropertyProvider.getProperty(datasourceUrl);
         dataSource.setJdbcUrl(dataSourceURL);
 
         final String user = domibusPropertyProvider.getProperty(datasourceUser);
@@ -145,7 +207,7 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
     private String getStringPropertyValueWithfallback(String replicaPropertyName, String mainPropertyName) {
         String propertyValue = domibusPropertyProvider.getProperty(replicaPropertyName);
         if (StringUtils.isNotBlank(propertyValue)) {
-            LOG.debug("Returning replica datasource property value [{}] for property [{}]",propertyValue, replicaPropertyName);
+            LOG.debug("Returning replica datasource property value [{}] for property [{}]", propertyValue, replicaPropertyName);
             return propertyValue;
         }
         // fallback to default datasource property
