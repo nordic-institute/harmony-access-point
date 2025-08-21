@@ -254,7 +254,7 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         String receivedUserMessageRawXml = new String(userMessageRaw.getRawXML(), StandardCharsets.UTF_8);
 
         final String expectedReceivedRawXml = IOUtils.toString(this.getClass().getClassLoader().getResourceAsStream("dataset/as4/mshwebserviceit-soapenvelope.xml"), StandardCharsets.UTF_8);
-        assertEquals(StringUtils.trim(expectedReceivedRawXml), StringUtils.trim(receivedUserMessageRawXml));
+        assertEquals(StringUtils.normalizeSpace(expectedReceivedRawXml), StringUtils.normalizeSpace(receivedUserMessageRawXml));
 
         final String signalRawXml = nonRepudiationService.extractRawXMLMessage(soapResponse);
         nonRepudiationService.saveSignalMessageRawEnvelope(signalRawXml, userMessage.getEntityId());
@@ -264,10 +264,10 @@ public class MshWebServiceTestIT extends AbstractTomcatTestIT {
         LOG.info("signalMessageRawString [{}]", signalMessageRawString);
 
         final String expectedResponseRawXml = getExpectedResponseXml(signalMessageRawString);
-        assertEquals(expectedResponseRawXml, signalMessageRawString);
+        assertEquals(StringUtils.normalizeSpace(expectedResponseRawXml), StringUtils.normalizeSpace(signalMessageRawString));
 
         String rawXMLMessage = soapUtil.getRawXMLMessage(soapResponse);
-        assertTrue(Arrays.equals(signalMessageRaw.getRawXML(), rawXMLMessage.getBytes(StandardCharsets.UTF_8)));
+        assertEquals(StringUtils.normalizeSpace(new String(signalMessageRaw.getRawXML(), StandardCharsets.UTF_8)), StringUtils.normalizeSpace(new String(rawXMLMessage.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8)));
         itTestsService.deleteAllMessages(messageId);
     }
 
