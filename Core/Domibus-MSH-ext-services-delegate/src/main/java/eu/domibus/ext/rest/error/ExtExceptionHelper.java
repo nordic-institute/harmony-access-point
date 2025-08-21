@@ -24,6 +24,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import jakarta.validation.ConstraintViolationException;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -88,12 +89,23 @@ public class ExtExceptionHelper {
             return createResponseFromCoreException(cause, HttpStatus.BAD_REQUEST);
         }
 
-        if (cause instanceof DomibusCertificateException) {
-            return createResponse(cause, HttpStatus.BAD_REQUEST, true);
+        Optional<DomibusCertificateException> domibusCertificateException = findNestedCause(cause, DomibusCertificateException.class);
+        if(domibusCertificateException.isPresent()) {
+            return createResponse(domibusCertificateException.get(), HttpStatus.BAD_REQUEST, true);
         }
 
         //other exceptions wrapped by interceptors
         return createResponse(cause);
+    }
+
+    private <T extends Throwable> Optional<T> findNestedCause(Throwable ex, Class<T> expectedExceptionType) {
+        while(ex != null) {
+            if (expectedExceptionType.isInstance(ex)) {
+                return Optional.of(expectedExceptionType.cast(ex));
+            }
+            ex = ex.getCause();
+        }
+        return Optional.empty();
     }
 
     public ResponseEntity<ErrorDTO> handleExtException(AccessDeniedException accessDeniedException) {
