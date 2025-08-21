@@ -145,16 +145,15 @@
                 <version>${awaitility.version}</version>
                 <scope>compile</scope>
             </dependency>
-<!--            <dependency>-->
-<!--                <groupId>org.glassfish</groupId>-->
-<!--                <artifactId>jakarta.el</artifactId>-->
-<!--                <version>${glassfish.jakarta.el.version}</version>-->
-<!--                <scope>compile</scope>-->
-<!--            </dependency>-->
             <dependency>
                 <groupId>jakarta.el</groupId>
                 <artifactId>jakarta.el-api</artifactId>
                 <version>${jakarta.el-api.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.expressly</groupId>
+                <artifactId>expressly</artifactId>
             </dependency>
             <dependency>
                 <groupId>org.apache.geronimo.specs</groupId>
@@ -371,10 +370,6 @@
 <!--                </exclusion>-->
 <!--            </exclusions>-->
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>org.glassfish</groupId>-->
-<!--            <artifactId>jakarta.el</artifactId>-->
-<!--        </dependency>-->
         <dependency>
             <groupId>jakarta.el</groupId>
             <artifactId>jakarta.el-api</artifactId>

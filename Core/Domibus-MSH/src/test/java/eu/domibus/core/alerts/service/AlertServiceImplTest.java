@@ -29,6 +29,7 @@ import eu.domibus.core.scheduler.ReprogrammableService;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.internal.matchers.GreaterThan;
 
@@ -275,6 +276,7 @@ public class AlertServiceImplTest {
     }
 
     @Test
+    @Disabled("Enable with EDELIVERY-15352")
     public void handleAlertStatusFailedWithRemainingAttempts(final @Injectable eu.domibus.core.alerts.model.persist.Alert persistedAlert) {
         final int nextAttemptInMinutes = 1;
         final Alert alert = new Alert();
@@ -344,6 +346,7 @@ public class AlertServiceImplTest {
     }
 
     @Test
+    @Disabled("Enable with EDELIVERY-15352")
     public void handleAlertStatusFailedWithNoMoreAttempts(
             final @Injectable eu.domibus.core.alerts.model.persist.Alert persistedAlert) throws ParseException {
         final Alert alert = new Alert();

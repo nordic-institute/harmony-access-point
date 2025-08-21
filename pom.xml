@@ -48,7 +48,6 @@
         <commons-test.version>4.3</commons-test.version>
         <freemarker.version>2.3.34</freemarker.version>
         <jakarta.mail.version>2.1.3</jakarta.mail.version>
-        <jaxb-api.version>2.3.1</jaxb-api.version><!-- check if it can be removed -->
         <!--        <jaxb-impl.version>4.0.5</jaxb-impl.version>-->
         <jaxb-runtime.version>4.0.5</jaxb-runtime.version><!-- check if it can be removed -->
         <dom4j.version>2.1.5</dom4j.version>
@@ -62,6 +61,7 @@
         <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
         <!--        <glassfish.jakarta.el.version>4.0.2</glassfish.jakarta.el.version>-->
         <jakarta.el-api.version>6.0.1</jakarta.el-api.version>
+        <expressly.version>6.0.0</expressly.version>
         <h2.version>2.3.232</h2.version>
         <liquibase.version>4.33.0</liquibase.version>
         <mysql.connector.java.version>9.3.0</mysql.connector.java.version>
@@ -178,7 +178,7 @@
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
-        <!--        <swagger-maven-plugin-jakarta.version>2.2.31</swagger-maven-plugin-jakarta.version>-->
+        <swagger-maven-plugin-jakarta.version>2.2.31</swagger-maven-plugin-jakarta.version>
         <swagger-maven-plugin.version>2.2.20</swagger-maven-plugin.version>
         <swagger-codegen-maven-plugin.version>3.0.52</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.4.0</license-maven-plugin.version>
@@ -641,11 +641,6 @@
             <!--                <version>${glassfish.jakarta.el.version}</version>-->
             <!--            </dependency>-->
             <dependency>
-                <groupId>jakarta.el</groupId>
-                <artifactId>jakarta.el-api</artifactId>
-                <version>${jakarta.el-api.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>jakarta.validation</groupId>
                 <artifactId>jakarta.validation-api</artifactId>
                 <version>${jakarta.validation.api.version}</version>
@@ -948,12 +943,14 @@
             </dependency>
             <!-- End CXF -->
 
-            <!-- JAXB -->
+
             <dependency>
                 <groupId>com.sun.xml.messaging.saaj</groupId>
                 <artifactId>saaj-impl</artifactId>
                 <version>${messaging.saaj.version}</version>
             </dependency>
+
+            <!-- JAXB -->
             <!--            <dependency>-->
             <!--                <groupId>com.sun.xml.bind</groupId>-->
             <!--                <artifactId>jaxb-impl</artifactId>-->
@@ -1011,6 +1008,7 @@
                 <groupId>org.ehcache</groupId>
                 <artifactId>ehcache</artifactId>
                 <version>${ehcache.version}</version>
+                <classifier>jakarta</classifier>
                 <exclusions>
                     <exclusion>
                         <groupId>com.sun.istack</groupId>
@@ -1074,11 +1072,6 @@
                 <groupId>javax.servlet</groupId>
                 <artifactId>javax.servlet-api</artifactId>
                 <version>${javax.servlet-api.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>javax.xml.bind</groupId>
-                <artifactId>jaxb-api</artifactId>
-                <version>${jaxb-api.version}</version>
             </dependency>
 
             <!-- Java mail -->
@@ -1321,6 +1314,18 @@
                 <artifactId>com.oracle.css.weblogic.security.wls_7.0.0.0</artifactId>
                 <version>${com.oracle.css.weblogic.security.wls_7.0.0.0.version}</version>
             </dependency>
+            <dependency>
+                <groupId>jakarta.el</groupId>
+                <artifactId>jakarta.el-api</artifactId>
+                <version>${jakarta.el-api.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.expressly</groupId>
+                <artifactId>expressly</artifactId>
+                <version>${expressly.version}</version>
+                <scope>test</scope>
+            </dependency>
             <!-- End Test dependencies -->
         </dependencies>
     </dependencyManagement>
@@ -1508,7 +1513,11 @@
                     <configuration>
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
-                        <argLine>${maven.test.argLine} ${jmockit.agent.path} @{argLine}</argLine>
+                        <argLine>
+                            --add-opens=java.base/java.lang=ALL-UNNAMED
+                            --add-opens=java.base/java.net=ALL-UNNAMED
+                            ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
+                        </argLine>
                         <includes>
                             <include>**/*IT.java</include>
                         </includes>
