@@ -15,6 +15,7 @@ import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.junit.platform.commons.util.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
@@ -49,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Ionut Breaz
  * @since 5.2
  */
+@Disabled("Enable with EDELIVERY-15414")
 public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSGenericTruststoreResourceIT.class);
 

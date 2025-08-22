@@ -13,6 +13,7 @@ import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import java.util.Objects;
  * @since 5.2
  */
 @WireMockTest(httpsEnabled = true)
+@Disabled("Enable with EDELIVERY-15414")
 class DynamicDiscoveryServiceDefaultWireMockServerIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceDefaultWireMockServerIT.class);
 

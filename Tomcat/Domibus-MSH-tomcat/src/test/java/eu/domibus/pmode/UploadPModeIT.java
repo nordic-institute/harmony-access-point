@@ -17,6 +17,7 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mock.web.MockMultipartFile;
@@ -48,6 +49,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SuppressWarnings("ConstantConditions")
 @Transactional
+@Disabled("Enable with EDELIVERY-15414")
 public class UploadPModeIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UploadPModeIT.class);

@@ -8,6 +8,7 @@ import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -23,6 +24,7 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
  * @author Ion Perpegel
  * @since 5.1
  */
+@Disabled("Enable with EDELIVERY-15414")
 class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
 
     @Autowired

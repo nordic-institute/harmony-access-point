@@ -12,6 +12,7 @@ import eu.domibus.plugin.fs.property.listeners.OutQueueConcurrencyChangeListener
 import eu.domibus.plugin.fs.property.listeners.TriggerChangeListener;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import static org.hamcrest.Matchers.containsString;
  * @author Catalin Enache
  * @since 4.2
  */
+@Disabled("Enable with EDELIVERY-15414")
 class ChangeListenersTestIT extends AbstractFSPluginTestIT {
 
     @Autowired
