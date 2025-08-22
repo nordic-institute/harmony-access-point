@@ -114,11 +114,12 @@
             <artifactId>domibus-msh-jms-spi-helper</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-msh-jms-weblogic</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+        //TODO: uncomment when weblogic supports Jakarta EE 10
+        <!--        <dependency>-->
+        <!--            <groupId>${project.groupId}</groupId>-->
+        <!--            <artifactId>domibus-msh-jms-weblogic</artifactId>-->
+        <!--            <version>${project.version}</version>-->
+        <!--        </dependency>-->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-jms-wildfly-artemis</artifactId>
@@ -134,11 +135,12 @@
             <artifactId>domibus-msh-taskexecutor-tomcat</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-msh-taskexecutor-weblogic</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+        //TODO: uncomment when weblogic supports Jakarta EE 10
+        <!--        <dependency>-->
+        <!--            <groupId>${project.groupId}</groupId>-->
+        <!--            <artifactId>domibus-msh-taskexecutor-weblogic</artifactId>-->
+        <!--            <version>${project.version}</version>-->
+        <!--        </dependency>-->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>domibus-msh-taskexecutor-wildfly</artifactId>
@@ -154,23 +156,24 @@
             <artifactId>domibus-MSH-tomcat</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-MSH-weblogic</artifactId>
-            <version>${project.version}</version>
-            <type>war</type>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-MSH-weblogic-common</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>domibus-MSH-weblogic-eu-login</artifactId>
-            <version>${project.version}</version>
-            <type>war</type>
-        </dependency>
+        //TODO: uncomment when weblogic supports Jakarta EE 10
+        <!--        <dependency>-->
+        <!--            <groupId>${project.groupId}</groupId>-->
+        <!--            <artifactId>domibus-MSH-weblogic</artifactId>-->
+        <!--            <version>${project.version}</version>-->
+        <!--            <type>war</type>-->
+        <!--        </dependency>-->
+        <!--        <dependency>-->
+        <!--            <groupId>${project.groupId}</groupId>-->
+        <!--            <artifactId>domibus-MSH-weblogic-common</artifactId>-->
+        <!--            <version>${project.version}</version>-->
+        <!--        </dependency>-->
+        <!--        <dependency>-->
+        <!--            <groupId>${project.groupId}</groupId>-->
+        <!--            <artifactId>domibus-MSH-weblogic-eu-login</artifactId>-->
+        <!--            <version>${project.version}</version>-->
+        <!--            <type>war</type>-->
+        <!--        </dependency>-->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>domibus-MSH-wildfly</artifactId>
