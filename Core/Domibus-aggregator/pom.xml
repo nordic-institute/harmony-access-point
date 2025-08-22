@@ -114,7 +114,7 @@
             <artifactId>domibus-msh-jms-spi-helper</artifactId>
             <version>${project.version}</version>
         </dependency>
-        //TODO: uncomment when weblogic supports Jakarta EE 10
+        <!--TODO: uncomment when weblogic supports Jakarta EE 10-->
         <!--        <dependency>-->
         <!--            <groupId>${project.groupId}</groupId>-->
         <!--            <artifactId>domibus-msh-jms-weblogic</artifactId>-->
@@ -135,7 +135,7 @@
             <artifactId>domibus-msh-taskexecutor-tomcat</artifactId>
             <version>${project.version}</version>
         </dependency>
-        //TODO: uncomment when weblogic supports Jakarta EE 10
+        <!--TODO: uncomment when weblogic supports Jakarta EE 10-->
         <!--        <dependency>-->
         <!--            <groupId>${project.groupId}</groupId>-->
         <!--            <artifactId>domibus-msh-taskexecutor-weblogic</artifactId>-->
@@ -156,7 +156,7 @@
             <artifactId>domibus-MSH-tomcat</artifactId>
             <version>${project.version}</version>
         </dependency>
-        //TODO: uncomment when weblogic supports Jakarta EE 10
+        <!--TODO: uncomment when weblogic supports Jakarta EE 10-->
         <!--        <dependency>-->
         <!--            <groupId>${project.groupId}</groupId>-->
         <!--            <artifactId>domibus-MSH-weblogic</artifactId>-->
