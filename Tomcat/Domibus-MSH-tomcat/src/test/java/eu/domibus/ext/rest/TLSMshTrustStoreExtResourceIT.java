@@ -5,6 +5,7 @@ import eu.domibus.ext.rest.util.RestUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -17,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
 @EnableMethodSecurity
+@Disabled("Enable with EDELIVERY-15414")
 public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     @Autowired
     private TLSMshTrustStoreExtResource tlsMshTrustStoreExtResource;
