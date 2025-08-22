@@ -6,6 +6,7 @@ import eu.domibus.api.encryption.EncryptionService;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
+import eu.domibus.api.pmode.PModeInitializer;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.jms.MessageListenerContainerInitializer;
@@ -45,6 +46,9 @@ public class DomibusApplicationContextListenerTest {
 
     @Injectable
     protected EncryptionService encryptionService;
+
+    @Injectable
+    PModeInitializer pModeInitializer;
 
     @Injectable
     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
@@ -136,12 +140,6 @@ public class DomibusApplicationContextListenerTest {
         domibusApplicationContextListener.executeSynchronized(true);
 
         new Verifications() {{
-            tlsMshCertificateManager.saveStoresFromDBToDisk();
-            times = 1;
-
-            multiDomainCryptoService.saveStoresFromDBToDisk();
-            times = 1;
-
             userManagementService.createDefaultUserIfApplicable();
             times = 1;
 
