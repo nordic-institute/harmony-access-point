@@ -31,9 +31,7 @@ public class DynamicDiscoveryServicePEPPOL extends AbstractDynamicDiscoveryServi
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServicePEPPOL.class);
 
-    // enable after fixing EDELIVERY-15413
-    //    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new PeppolSMPExtension());
-    private static final List<IExtension> DOCUMENT_EXTENSIONS = List.of();
+    private static final List<IExtension> DOCUMENT_EXTENSIONS = List.of(new PeppolSMPExtension());
 
     @Override
     protected String getPartyIdTypePropertyName() {
