@@ -21,10 +21,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.servlet.http.Cookie;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.multipart.MultipartFile;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -50,7 +53,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Ionut Breaz
  * @since 5.2
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSGenericTruststoreResourceIT.class);
 
@@ -200,6 +202,27 @@ public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
     }
 
     private MvcResult uploadTrustStore(String name, String originalFilename) throws Exception {
+        // These are the default names used by CookieCsrfTokenRepository.
+        // Check your buildCsrfTokenRepository() method if you customized them.
+        final String CSRF_COOKIE_NAME = "XSRF-TOKEN";
+        final String CSRF_HEADER_NAME = "X-XSRF-TOKEN";
+
+        // 1. MAKE A PRE-FLIGHT REQUEST TO GET THE CSRF COOKIE
+        // We can perform a simple authenticated GET request to any endpoint.
+        // The response will contain the Set-Cookie header with our CSRF token.
+        MvcResult preflightResult = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE) // Or any other secured endpoint
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
+                .andExpect(status().isOk()) // Assuming a GET to this endpoint is OK
+                .andReturn();
+
+        // 2. EXTRACT THE COOKIE FROM THE RESPONSE
+        Cookie csrfCookie = preflightResult.getResponse().getCookie(CSRF_COOKIE_NAME);
+        assertNotNull(csrfCookie, "CSRF cookie should not be null");
+        String csrfTokenValue = csrfCookie.getValue();
+        LOG.info("Obtained CSRF Token [{}] from cookie", csrfTokenValue);
+
+        // 3. PERFORM THE ACTUAL MULTIPART REQUEST
+        // Now include the cookie in the request and add the token as a header.
         MvcResult result;
         KeyStore keystore;
         try (InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream(name)) {
@@ -215,8 +238,9 @@ public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
                             .file(multiPartFile)
                             .param("password", "test123")
                             .param("allowChangingDiskStoreProps", "false")
-                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf()))
+                            .cookie(csrfCookie)
+                            .header(CSRF_HEADER_NAME, csrfTokenValue)
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
         }

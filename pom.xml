@@ -81,8 +81,22 @@
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
         <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
 
+        <maven.test.argLine>
+            --add-opens java.base/java.net=ALL-UNNAMED
+            <!--WARNING: Hazelcast is starting in a Java modular environment (Java 9 and newer) but without proper access to required Java packages. -->
+            <!--Use additional Java arguments to provide Hazelcast access to Java internal API. -->
+            <!--The internal API access is used to get the best performance results.-->
+            --add-modules java.se
+            --add-exports java.base/jdk.internal.ref=ALL-UNNAMED
+            --add-opens java.base/java.lang=ALL-UNNAMED
+            --add-opens java.base/sun.nio.ch=ALL-UNNAMED
+            --add-opens java.management/sun.management=ALL-UNNAMED
+            --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
+
+            -XX:+EnableDynamicAgentLoading
+        </maven.test.argLine>
+
         <!-- Sonar properties -->
-        <maven.test.argLine> -XX:+EnableDynamicAgentLoading </maven.test.argLine>
         <jmockit.agent.path>-javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar</jmockit.agent.path>
         <argLine></argLine>
         <jacocoRemotePort />
@@ -1495,8 +1509,6 @@
                                 <!--suppress UnresolvedMavenProperty -->
                                 <argLine>
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
-                                    --add-opens=java.base/java.lang=ALL-UNNAMED
-                                    --add-opens=java.base/java.net=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
                                 <excludes>
@@ -1514,8 +1526,6 @@
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
                         <argLine>
-                            --add-opens=java.base/java.lang=ALL-UNNAMED
-                            --add-opens=java.base/java.net=ALL-UNNAMED
                             ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                         </argLine>
                         <includes>
