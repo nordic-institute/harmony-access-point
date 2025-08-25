@@ -1516,6 +1516,7 @@
                         <argLine>
                             --add-opens=java.base/java.lang=ALL-UNNAMED
                             --add-opens=java.base/java.net=ALL-UNNAMED
+                            --add-exports=java.base/sun.security.x509=ALL-UNNAMED
                             ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                         </argLine>
                         <includes>
