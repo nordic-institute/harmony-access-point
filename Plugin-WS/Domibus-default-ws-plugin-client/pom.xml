@@ -63,11 +63,11 @@
             <artifactId>saaj-impl</artifactId>
         </dependency>
 <!--        TEST-->
-        <dependency>
-            <groupId>com.sun.xml.ws</groupId>
-            <artifactId>jaxws-rt</artifactId>
-            <version>${jaxws-rt.version}</version>
-        </dependency>
+<!--        <dependency>-->
+<!--            <groupId>com.sun.xml.ws</groupId>-->
+<!--            <artifactId>jaxws-rt</artifactId>-->
+<!--            <version>${jaxws-rt.version}</version>-->
+<!--        </dependency>-->
     </dependencies>
     <profiles>
         <profile>
