@@ -110,11 +110,6 @@
             <artifactId>log4j-over-slf4j</artifactId>
             <scope>test</scope>
         </dependency>
-<!--        <dependency>-->
-<!--            <groupId>javax.servlet</groupId>-->
-<!--            <artifactId>javax.servlet-api</artifactId>-->
-<!--            <scope>test</scope>-->
-<!--        </dependency>-->
 
         <!-- AspectJ -->
         <dependency>
@@ -389,12 +384,6 @@
             <artifactId>commons-net</artifactId>
         </dependency>
         <!-- End Apache commons -->
-
-<!--        <dependency>-->
-<!--            <groupId>javax.jws</groupId>-->
-<!--            <artifactId>jsr181-api</artifactId>-->
-<!--            <scope>provided</scope>-->
-<!--        </dependency>-->
 
         <!-- Jakarta -->
         <dependency>

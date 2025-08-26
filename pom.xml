@@ -15,7 +15,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
-        <cxf.version>4.1.2</cxf.version>
+        <cxf.version>4.1.3</cxf.version>
         <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
         <xmlsec.version>4.0.4</xmlsec.version>
         <messaging.saaj.version>3.0.4</messaging.saaj.version>
@@ -173,10 +173,8 @@
         <jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
         <jakarta.jakartaee-api.version>11.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
-<!--        <javax.servlet-api.version>4.0.1</javax.servlet-api.version>-->
-        <swagger-maven-plugin-jakarta.version>2.2.31</swagger-maven-plugin-jakarta.version>
-        <swagger-maven-plugin.version>2.2.20</swagger-maven-plugin.version>
-        <swagger-codegen-maven-plugin.version>3.0.52</swagger-codegen-maven-plugin.version>
+        <swagger-maven-plugin-jakarta.version>2.2.36</swagger-maven-plugin-jakarta.version>
+        <swagger-codegen-maven-plugin.version>3.0.71</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.4.0</license-maven-plugin.version>
 
         <commons-ip2.version>2.0.0-alpha2</commons-ip2.version> <!-- check if it can be updated -->
@@ -1052,18 +1050,6 @@
                 <version>${jakarta.servlet-api.version}</version>
                 <scope>provided</scope>
             </dependency>
-<!--            <dependency>-->
-<!--                <groupId>javax.servlet</groupId>-->
-<!--                <artifactId>javax.servlet-api</artifactId>-->
-<!--                <version>${javax.servlet-api.version}</version>-->
-<!--            </dependency>-->
-
-            <!-- Java mail -->
-            <!--            <dependency>-->
-            <!--                <groupId>com.sun.mail</groupId>-->
-            <!--                <artifactId>jakarta.mail</artifactId>-->
-            <!--                <version>${mail.version}</version>-->
-            <!--            </dependency>-->
             <dependency>
                 <groupId>jakarta.mail</groupId>
                 <artifactId>jakarta.mail-api</artifactId>
@@ -1550,15 +1536,10 @@
                     <artifactId>copy-rename-maven-plugin</artifactId>
                     <version>1.0.1</version>
                 </plugin>
-                <!--                <plugin>-->
-                <!--                    <groupId>io.swagger.core.v3</groupId>-->
-                <!--                    <artifactId>swagger-maven-plugin-jakarta</artifactId>-->
-                <!--                    <version>${swagger-maven-plugin-jakarta.version}</version>-->
-                <!--                </plugin>-->
                 <plugin>
                     <groupId>io.swagger.core.v3</groupId>
                     <artifactId>swagger-maven-plugin-jakarta</artifactId>
-                    <version>${swagger-maven-plugin.version}</version>
+                    <version>${swagger-maven-plugin-jakarta.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>io.swagger.codegen.v3</groupId>
