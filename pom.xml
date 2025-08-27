@@ -1378,7 +1378,6 @@
                                         <version>${jakarta.xml.ws-api.version}</version>
                                     </artifactItem>
                                 </artifactItems>
-<!--                                <outputDirectory>${project.build.directory}/endorsed</outputDirectory>-->
                             </configuration>
                         </execution>
                     </executions>
