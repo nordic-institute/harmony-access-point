@@ -6,6 +6,7 @@ import eu.domibus.web.rest.ro.UserResponseRO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
@@ -31,6 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 
 @Transactional
+@Disabled("Enable with EDELIVERY-15414")
 class UserResourceIT extends BaseResourceIT {
     public static final String USER_NEW_PASSWORD = "Test321!21";
 

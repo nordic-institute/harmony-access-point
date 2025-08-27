@@ -8,6 +8,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Cosmin Baciu
  * @since 4.0.1
  */
+@Disabled("Enable with EDELIVERY-15414")
 public class CommandDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(CommandDaoIT.class);

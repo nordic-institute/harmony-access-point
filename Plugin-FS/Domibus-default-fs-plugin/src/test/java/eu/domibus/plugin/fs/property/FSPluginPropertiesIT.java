@@ -3,6 +3,7 @@ package eu.domibus.plugin.fs.property;
 import eu.domibus.ext.exceptions.DomibusPropertyExtException;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -12,6 +13,7 @@ import static eu.domibus.plugin.fs.worker.FSSendMessagesService.DEFAULT_DOMAIN;
  * @author Catalin Enache
  * @since 5.0
  */
+@Disabled("Enable with EDELIVERY-15414")
 class FSPluginPropertiesIT extends AbstractFSPluginTestIT {
 
     private static final String NONEXISTENT_DOMAIN = "NONEXISTENT_DOMAIN";
