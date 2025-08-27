@@ -25,7 +25,7 @@
         <spring.session.jdbc.version>3.5.1</spring.session.jdbc.version>
         <springdoc.version>1.8.0</springdoc.version>
         <io.swagger.core.v3.version>2.2.36</io.swagger.core.v3.version>
-        <swagger-ui.version>4.19.1</swagger-ui.version>
+        <swagger-ui.version>5.27.1</swagger-ui.version>
         <hibernate.version>7.0.2.Final</hibernate.version>
         <activemq.version>6.1.7</activemq.version>
         <aspectj.version>1.9.24</aspectj.version>
@@ -170,7 +170,7 @@
         <jakarta.xml.soap-api.version>3.0.2</jakarta.xml.soap-api.version>
         <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
         <jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
-        <jakarta.jakartaee-api.version>11.0.0</jakarta.jakartaee-api.version>
+        <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <swagger-maven-plugin-jakarta.version>2.2.36</swagger-maven-plugin-jakarta.version>
         <swagger-codegen-maven-plugin.version>3.0.71</swagger-codegen-maven-plugin.version>
