@@ -16,10 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
 import jakarta.transaction.Transactional;
-import jakarta.xml.soap.SOAPMessage;
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -67,7 +65,6 @@ class PartyResourceIT extends BaseResourceIT {
     void listParties_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/party/list")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("orderBy", "name")
                         .param("asc", "true")
                         .param("page", "0")
@@ -93,7 +90,6 @@ class PartyResourceIT extends BaseResourceIT {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/party/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("orderBy", "name")
                         .param("asc", "true")
                         .param("page", "0")

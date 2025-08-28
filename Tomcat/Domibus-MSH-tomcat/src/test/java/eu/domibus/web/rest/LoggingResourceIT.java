@@ -24,7 +24,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.hamcrest.CoreMatchers.hasItems;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +34,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author François Gautier
  * @since 4.2
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class LoggingResourceIT extends BaseResourceIT {
 
     @Autowired
@@ -75,7 +73,7 @@ public class LoggingResourceIT extends BaseResourceIT {
 
         mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -124,7 +122,7 @@ public class LoggingResourceIT extends BaseResourceIT {
 
         mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
                 .andExpect(status().is4xxClientError())

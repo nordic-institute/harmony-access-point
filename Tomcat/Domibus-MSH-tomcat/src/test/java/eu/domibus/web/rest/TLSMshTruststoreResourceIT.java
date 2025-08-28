@@ -41,7 +41,6 @@ import java.util.UUID;
 import static eu.domibus.api.crypto.TLSMshCertificateManager.TLS_MSH_TRUSTSTORE_NAME;
 import static eu.domibus.api.multitenancy.DomainService.DEFAULT_DOMAIN;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -52,7 +51,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Ion Perpegel
  * @since 5.0
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TLSMshTruststoreResourceIT.class);
 
@@ -219,7 +217,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
                             .param("password", "test123")
                             .param("allowChangingDiskStoreProps", "false")
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf()))
+                            .with(csrfCookie()))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
         }
@@ -234,8 +232,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then

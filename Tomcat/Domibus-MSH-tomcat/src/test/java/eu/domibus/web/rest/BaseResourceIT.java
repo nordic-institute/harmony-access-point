@@ -64,20 +64,23 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
         payload.setUsername(userName);
         payload.setPassword(userPass);
 
-        MvcResult result = mockMvc.perform(post("/rest/public/security/authentication")
+        return mockMvc.perform(post("/rest/public/security/authentication")
                         .content(asJsonString(payload))
                         .contentType(MediaType.APPLICATION_JSON)
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
-        return result;
     }
 
     public static RequestPostProcessor csrfCookie() {
+        String csrfToken = "csrf-token-" + System.currentTimeMillis();
+        return csrfCookie(csrfToken);
+    }
+
+    public static RequestPostProcessor csrfCookie(String csrfToken) {
         return request -> {
-            String token = "test-token-" + System.currentTimeMillis();
-            request.setCookies(new Cookie(CSRF_COOKIE_NAME, token));
-            request.addHeader(CSRF_HEADER_NAME, token);
+            request.setCookies(new Cookie(CSRF_COOKIE_NAME, csrfToken));
+            request.addHeader(CSRF_HEADER_NAME, csrfToken);
             return request;
         };
     }
