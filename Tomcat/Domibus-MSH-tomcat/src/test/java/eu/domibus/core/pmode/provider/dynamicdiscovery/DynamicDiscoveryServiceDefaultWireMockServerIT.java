@@ -8,10 +8,10 @@ import eu.domibus.api.util.HttpUtil;
 import eu.domibus.ext.services.CacheExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
 import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
+import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -50,11 +50,11 @@ class DynamicDiscoveryServiceDefaultWireMockServerIT extends AbstractTomcatTestI
         try {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_SMP_URL, mockedSmpUrl);
 
-            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
             SMPParticipantIdentifier resourceId = Mockito.mock(SMPParticipantIdentifier.class);
             SMPDocumentIdentifier subresourceId = Mockito.mock(SMPDocumentIdentifier.class);
             ConnectionException connectionException = Assertions.assertThrows(ConnectionException.class,
-                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
+                    () -> dynamicDiscoveryClient.discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
             LOG.info("Exception: {}", connectionException.toString());
             Assertions.assertTrue(connectionException.getMessage().contains("SunCertPathBuilderException: unable to find valid certification path to requested target"));
         } finally {

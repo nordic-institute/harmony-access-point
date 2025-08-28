@@ -9,9 +9,9 @@ import eu.domibus.api.util.HttpUtil;
 import eu.domibus.ext.services.CacheExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
+import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -64,12 +64,12 @@ class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT
         try {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_SMP_URL, mockedSmpUrl);
 
-            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
             SMPParticipantIdentifier resourceId = Mockito.mock(SMPParticipantIdentifier.class);
             SMPDocumentIdentifier subresourceId = Mockito.mock(SMPDocumentIdentifier.class);
 
             Exception exception = Assertions.assertThrows(Exception.class,
-                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
+                    () -> dynamicDiscoveryClient.discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
             LOG.info("Exception: {}", exception.toString());
             // if 404 error was received then the SSL handshake was successful. This is what is important for this test
             Assertions.assertTrue(exception.getMessage().contains("not found - response 404"));
