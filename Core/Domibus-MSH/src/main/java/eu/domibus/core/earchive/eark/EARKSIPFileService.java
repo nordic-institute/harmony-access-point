@@ -75,11 +75,11 @@ public class EARKSIPFileService {
                 sip.getProfile(),                     // profile
                 true,                                 // mainMets
                 Optional.ofNullable(sip.getAncestors()), // ancestors
-                null,                                 // metsPath
+                sip.getBasePath(),                    // metsPath
                 sip.getHeader(),                      // ipHeader
                 sip.getType(),                        // type
                 sip.getContentType(),                 // contentType
-                null,                                 // contentInformationType
+                sip.getContentInformationType(),      // contentInformationType
                 true,                                 // isMetadata
                 true,                                 // isMetadataOther
                 true,                                 // isSchemas
