@@ -2,6 +2,7 @@ package eu.domibus.web.rest;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.web.rest.ro.UserRO;
+import jakarta.servlet.http.Cookie;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,9 +28,9 @@ class AuthenticationResourceIT extends BaseResourceIT {
         UserRO user = objectMapper.readValue(content, UserRO.class);
         Assertions.assertEquals(TEST_ADMIN_USERNAME, user.getUsername());
 
-        // TODO IB here use the cookie I get at login
+        Cookie csrfCookie = result.getResponse().getCookie(CSRF_COOKIE_NAME);
         mockMvc.perform(delete("/rest/internal/user/security/authentication")
-                        .with(csrfCookie())
+                        .with(csrfCookie(csrfCookie.getValue()))
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
