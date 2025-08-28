@@ -15,7 +15,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
-        <cxf.version>4.1.2</cxf.version>
+        <cxf.version>4.1.3</cxf.version>
         <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
         <xmlsec.version>4.0.4</xmlsec.version>
         <messaging.saaj.version>3.0.4</messaging.saaj.version>
@@ -24,8 +24,8 @@
         <spring.session.core.version>3.5.1</spring.session.core.version>
         <spring.session.jdbc.version>3.5.1</spring.session.jdbc.version>
         <springdoc.version>1.8.0</springdoc.version>
-        <io.swagger.core.v3.version>2.2.20</io.swagger.core.v3.version>
-        <swagger-ui.version>4.19.1</swagger-ui.version>
+        <io.swagger.core.v3.version>2.2.36</io.swagger.core.v3.version>
+        <swagger-ui.version>5.27.1</swagger-ui.version>
         <hibernate.version>7.0.2.Final</hibernate.version>
         <activemq.version>6.1.7</activemq.version>
         <aspectj.version>1.9.24</aspectj.version>
@@ -48,16 +48,13 @@
         <commons-test.version>4.3</commons-test.version>
         <freemarker.version>2.3.34</freemarker.version>
         <jakarta.mail.version>2.1.3</jakarta.mail.version>
-        <!--        <jaxb-impl.version>4.0.5</jaxb-impl.version>-->
-        <jaxb-runtime.version>4.0.5</jaxb-runtime.version><!-- check if it can be removed -->
+        <jaxb-runtime.version>4.0.5</jaxb-runtime.version><!-- this is the Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime -->
         <dom4j.version>2.1.5</dom4j.version>
         <tika.version>2.9.4</tika.version>
         <peppol.version>2.4.0</peppol.version>
-        <dynamic.discovery.client.version>2.4-SNAPSHOT</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>3.1-SNAPSHOT</dynamic.discovery.client.version>
         <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
-        <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version> <!-- check if it can be removed -->
         <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
-        <jaxws-rt.version>2.3.7</jaxws-rt.version> <!-- check if it can be removed -->
         <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
         <!--        <glassfish.jakarta.el.version>4.0.2</glassfish.jakarta.el.version>-->
         <jakarta.el-api.version>6.0.1</jakarta.el-api.version>
@@ -81,22 +78,8 @@
         <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
         <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
 
-        <maven.test.argLine>
-            --add-opens java.base/java.net=ALL-UNNAMED
-            <!--WARNING: Hazelcast is starting in a Java modular environment (Java 9 and newer) but without proper access to required Java packages. -->
-            <!--Use additional Java arguments to provide Hazelcast access to Java internal API. -->
-            <!--The internal API access is used to get the best performance results.-->
-            --add-modules java.se
-            --add-exports java.base/jdk.internal.ref=ALL-UNNAMED
-            --add-opens java.base/java.lang=ALL-UNNAMED
-            --add-opens java.base/sun.nio.ch=ALL-UNNAMED
-            --add-opens java.management/sun.management=ALL-UNNAMED
-            --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
-
-            -XX:+EnableDynamicAgentLoading
-        </maven.test.argLine>
-
         <!-- Sonar properties -->
+        <maven.test.argLine> -XX:+EnableDynamicAgentLoading </maven.test.argLine>
         <jmockit.agent.path>-javaagent:${settings.localRepository}/org/jmockit/jmockit/${jmockit.version}/jmockit-${jmockit.version}.jar</jmockit.agent.path>
         <argLine></argLine>
         <jacocoRemotePort />
@@ -170,33 +153,28 @@
         <!-- TODO: Remove javax.annotation-api when migrating JMockit to Mockito-->
         <javax.annotation-api.version>1.3.2</javax.annotation-api.version> <!-- check if it can be removed -->
         <jakarta.jms-api.version>3.1.0</jakarta.jms-api.version>
-        <!--        <jsr181-api.version>1.0-MR1</jsr181-api.version>-->
         <httpcore.version>4.4.16</httpcore.version>
         <infinispan.version>15.2.5.Final</infinispan.version>
         <ehcache.version>3.10.8</ehcache.version>
-        <cache-api.version>1.1.1</cache-api.version>
         <commons-collections.version>3.2.2</commons-collections.version>
         <commons-net.version>3.11.1</commons-net.version>
         <jcifs.version>1.3.17</jcifs.version>
         <commons-vfs2.version>2.10.0</commons-vfs2.version>
-        <commons-lang.version>2.6</commons-lang.version> <!-- check if it can be replaced with the new commons-lang6 library -->
+        <commons-lang.version>2.6</commons-lang.version> <!-- check if it can be replaced with the new commons-lang3 library - task EDELIVERY-15500 was added for this -->
         <jakarta.xml.bind-api.version>4.0.2</jakarta.xml.bind-api.version>
         <jakarta.activation-api.version>2.1.3</jakarta.activation-api.version>
         <geronimo-1.1_spec.version>1.1.1</geronimo-1.1_spec.version>
         <geronimo-jms_2.0_spec.version>1.0-alpha-2</geronimo-jms_2.0_spec.version>
         <neethi.version>3.2.1</neethi.version>
         <geronimo-javamail_1.4_mail.version>1.8.4</geronimo-javamail_1.4_mail.version>
-        <jakarta.xml.soap-api.version>2.0.1</jakarta.xml.soap-api.version>
-        <jakarta.servlet-api.version>6.0.0</jakarta.servlet-api.version>
+        <jakarta.xml.soap-api.version>3.0.2</jakarta.xml.soap-api.version>
+        <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
         <jakarta.persistence-api.version>3.2.0</jakarta.persistence-api.version>
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
-        <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
-        <swagger-maven-plugin-jakarta.version>2.2.31</swagger-maven-plugin-jakarta.version>
-        <swagger-maven-plugin.version>2.2.20</swagger-maven-plugin.version>
-        <swagger-codegen-maven-plugin.version>3.0.52</swagger-codegen-maven-plugin.version>
+        <swagger-maven-plugin-jakarta.version>2.2.36</swagger-maven-plugin-jakarta.version>
+        <swagger-codegen-maven-plugin.version>3.0.71</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.4.0</license-maven-plugin.version>
-
         <commons-ip2.version>2.0.0-alpha2</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-configuration2.version>2.12.0</commons-configuration2.version>
@@ -491,12 +469,12 @@
             <!-- Swagger + springdoc tools -->
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-annotations</artifactId>
+                <artifactId>swagger-annotations-jakarta</artifactId>
                 <version>${io.swagger.core.v3.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-jaxrs2</artifactId>
+                <artifactId>swagger-jaxrs2-jakarta</artifactId>
                 <version>${io.swagger.core.v3.version}</version>
                 <scope>test</scope>
             </dependency>
@@ -963,19 +941,12 @@
                 <artifactId>saaj-impl</artifactId>
                 <version>${messaging.saaj.version}</version>
             </dependency>
-
-            <!-- JAXB -->
-            <!--            <dependency>-->
-            <!--                <groupId>com.sun.xml.bind</groupId>-->
-            <!--                <artifactId>jaxb-impl</artifactId>-->
-            <!--                <version>${jaxb-impl.version}</version>-->
-            <!--            </dependency>-->
+            <!-- Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime-->
             <dependency>
                 <groupId>org.glassfish.jaxb</groupId>
                 <artifactId>jaxb-runtime</artifactId>
-                <version>${jaxb-runtime.version}</version> <!-- or latest -->
+                <version>${jaxb-runtime.version}</version>
             </dependency>
-            <!-- end of JAXB -->
 
             <dependency>
                 <groupId>jakarta.xml.soap</groupId>
@@ -1034,11 +1005,6 @@
                     </exclusion>
                 </exclusions>
             </dependency>
-            <dependency>
-                <groupId>javax.cache</groupId>
-                <artifactId>cache-api</artifactId>
-                <version>${cache-api.version}</version>
-            </dependency>
 
             <!-- FreeMarker-->
             <dependency>
@@ -1082,18 +1048,6 @@
                 <version>${jakarta.servlet-api.version}</version>
                 <scope>provided</scope>
             </dependency>
-            <dependency>
-                <groupId>javax.servlet</groupId>
-                <artifactId>javax.servlet-api</artifactId>
-                <version>${javax.servlet-api.version}</version>
-            </dependency>
-
-            <!-- Java mail -->
-            <!--            <dependency>-->
-            <!--                <groupId>com.sun.mail</groupId>-->
-            <!--                <artifactId>jakarta.mail</artifactId>-->
-            <!--                <version>${mail.version}</version>-->
-            <!--            </dependency>-->
             <dependency>
                 <groupId>jakarta.mail</groupId>
                 <artifactId>jakarta.mail-api</artifactId>
@@ -1192,12 +1146,6 @@
                 <version>${jdom2.version}</version>
             </dependency>
             <!-- End commons-ip2 -->
-
-            <dependency>
-                <groupId>javax.ws.rs</groupId>
-                <artifactId>javax.ws.rs-api</artifactId>
-                <version>${javax.ws.rs-api.version}</version>
-            </dependency>
 
             <!-- Maven Enforcer -->
             <dependency>
@@ -1430,7 +1378,6 @@
                                         <version>${jakarta.xml.ws-api.version}</version>
                                     </artifactItem>
                                 </artifactItems>
-                                <outputDirectory>${project.build.directory}/endorsed</outputDirectory>
                             </configuration>
                         </execution>
                     </executions>
@@ -1509,6 +1456,8 @@
                                 <!--suppress UnresolvedMavenProperty -->
                                 <argLine>
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
+                                    --add-opens=java.base/java.lang=ALL-UNNAMED
+                                    --add-opens=java.base/java.net=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
                                 <excludes>
@@ -1526,6 +1475,9 @@
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
                         <argLine>
+                            --add-opens=java.base/java.lang=ALL-UNNAMED
+                            --add-opens=java.base/java.net=ALL-UNNAMED
+                            --add-exports=java.base/sun.security.x509=ALL-UNNAMED
                             ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                         </argLine>
                         <includes>
@@ -1581,15 +1533,10 @@
                     <artifactId>copy-rename-maven-plugin</artifactId>
                     <version>1.0.1</version>
                 </plugin>
-                <!--                <plugin>-->
-                <!--                    <groupId>io.swagger.core.v3</groupId>-->
-                <!--                    <artifactId>swagger-maven-plugin-jakarta</artifactId>-->
-                <!--                    <version>${swagger-maven-plugin-jakarta.version}</version>-->
-                <!--                </plugin>-->
                 <plugin>
                     <groupId>io.swagger.core.v3</groupId>
-                    <artifactId>swagger-maven-plugin</artifactId>
-                    <version>${swagger-maven-plugin.version}</version>
+                    <artifactId>swagger-maven-plugin-jakarta</artifactId>
+                    <version>${swagger-maven-plugin-jakarta.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>io.swagger.codegen.v3</groupId>
