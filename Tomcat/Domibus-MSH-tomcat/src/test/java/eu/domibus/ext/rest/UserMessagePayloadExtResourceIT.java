@@ -25,7 +25,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 import static eu.domibus.core.spi.payload.DomibusPayloadManagerSpi.DOMIBUS_DATABASE_SPI;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -78,7 +77,7 @@ public class UserMessagePayloadExtResourceIT extends AbstractTomcatTestIT {
         mockMvc.perform(multipart("/ext/messages/payloads/validation")
                         .file(file)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();

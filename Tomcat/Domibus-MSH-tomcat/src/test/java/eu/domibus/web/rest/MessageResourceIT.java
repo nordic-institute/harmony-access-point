@@ -15,7 +15,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import jakarta.xml.soap.SOAPMessage;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -62,10 +61,8 @@ class MessageResourceIT extends BaseResourceIT {
     void checkCanDownload_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/exists")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("messageId", messageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
-
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -80,10 +77,8 @@ class MessageResourceIT extends BaseResourceIT {
         String nonexistentMessageId = "msg_ack_100_XXX";
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/exists")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("messageId", nonexistentMessageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
-
                 )
                 .andExpect(status().is4xxClientError())
                 .andReturn();
@@ -100,10 +95,8 @@ class MessageResourceIT extends BaseResourceIT {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/download")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("messageId", messageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
-
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(header().string("Content-Disposition", "attachment; filename=" + messageId + ".zip"))
@@ -120,10 +113,8 @@ class MessageResourceIT extends BaseResourceIT {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/message/envelopes")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("messageId", messageId)
                         .param("mshRole", MSHRole.RECEIVING.name())
-
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(header().string("Content-Disposition", "attachment; filename=message_envelopes_" + messageId + ".zip"))
