@@ -78,7 +78,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @since 5.1.1
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceTestIT.class);
