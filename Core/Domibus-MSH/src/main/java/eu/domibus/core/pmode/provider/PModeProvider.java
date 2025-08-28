@@ -203,7 +203,7 @@ public abstract class PModeProvider {
     @Transactional(propagation = Propagation.REQUIRED)
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
-        LOG.debug("Updating the PMode");
+        LOG.info("Updating the PMode");
         description = validateDescriptionSize(description);
 
         final UnmarshallerResult unmarshalledConfiguration = parsePMode(bytes);

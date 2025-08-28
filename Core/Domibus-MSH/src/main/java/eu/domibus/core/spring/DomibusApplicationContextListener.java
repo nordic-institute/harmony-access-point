@@ -10,6 +10,7 @@ import eu.domibus.api.multitenancy.ExecutorWaitPolicy;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.plugin.BackendConnectorService;
+import eu.domibus.api.pmode.PModeInitializer;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.ebms3.receiver.MSHWebserviceConfiguration;
@@ -97,6 +98,8 @@ public class DomibusApplicationContextListener {
 
     protected Endpoint mshEndpoint;
 
+    protected PModeInitializer pModeInitializer;
+
     public DomibusApplicationContextListener(EncryptionService encryptionService,
                                              BackendFilterInitializerService backendFilterInitializerService,
                                              StaticDictionaryService messageDictionaryService,
@@ -117,7 +120,8 @@ public class DomibusApplicationContextListener {
                                              EArchiveFileStorageProvider eArchiveFileStorageProvider,
                                              PluginInitializerProvider pluginInitializerProvider,
                                              @Qualifier(MSHWebserviceConfiguration.MSH_BEAN_NAME) Endpoint mshEndpoint,
-                                             ClusterNodeIdentifierService clusterNodeIdentifierService) {
+                                             ClusterNodeIdentifierService clusterNodeIdentifierService,
+                                             PModeInitializer pModeInitializer) {
         this.encryptionService = encryptionService;
         this.backendFilterInitializerService = backendFilterInitializerService;
         this.messageDictionaryService = messageDictionaryService;
@@ -139,6 +143,7 @@ public class DomibusApplicationContextListener {
         this.pluginInitializerProvider = pluginInitializerProvider;
         this.clusterNodeIdentifierService = clusterNodeIdentifierService;
         this.mshEndpoint = mshEndpoint;
+        this.pModeInitializer = pModeInitializer;
     }
 
     @EventListener
@@ -191,8 +196,7 @@ public class DomibusApplicationContextListener {
 
         if (completeInitialization) {
             getUserService().createDefaultUserIfApplicable();
-            multiDomainCryptoService.saveStoresFromDBToDisk();
-            tlsMshCertificateManager.saveStoresFromDBToDisk();
+            pModeInitializer.initializePModeIfNotPresent();
         }
 
         initializePluginsWithLockIfNeeded();
