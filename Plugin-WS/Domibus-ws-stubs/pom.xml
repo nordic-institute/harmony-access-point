@@ -40,13 +40,6 @@
             <artifactId>jmockit</artifactId>
             <scope>test</scope>
         </dependency>
-
-        <!-- these dependencies are not included in jdk11 -->
-<!--        <dependency>-->
-<!--            <groupId>javax.jws</groupId>-->
-<!--            <artifactId>jsr181-api</artifactId>-->
-<!--            <scope>provided</scope>-->
-<!--        </dependency>-->
     </dependencies>
 
     <build>
