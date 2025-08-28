@@ -8,13 +8,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import jakarta.servlet.http.Cookie;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.SharedHttpSessionConfigurer.sharedHttpSession;
 
@@ -28,6 +29,8 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BaseResourceIT.class);
 
     protected MockMvc mockMvc;
+    protected static final String CSRF_COOKIE_NAME = "XSRF-TOKEN";
+    protected static final String CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 
     @Autowired
     WebApplicationContext context;
@@ -64,10 +67,18 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
         MvcResult result = mockMvc.perform(post("/rest/public/security/authentication")
                         .content(asJsonString(payload))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         return result;
+    }
+
+    public static RequestPostProcessor csrfCookie() {
+        return request -> {
+            String token = "test-token-" + System.currentTimeMillis();
+            request.setCookies(new Cookie(CSRF_COOKIE_NAME, token));
+            request.addHeader(CSRF_HEADER_NAME, token);
+            return request;
+        };
     }
 }
