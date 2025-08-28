@@ -8,7 +8,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.DomibusHttpSessionStrategy;
 import org.hamcrest.MatcherAssert;
 import org.hamcrest.core.StringContains;
-import org.junit.Assert;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -18,13 +17,8 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.io.InputStream;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.KeyStore;
-import java.security.cert.Certificate;
-import java.security.cert.CertificateFactory;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -90,7 +84,7 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
                             .file(multiPartFile)
                             .param("password", "")
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf()))
+                            .with(csrfCookie()))
                     .andExpect(status().is4xxClientError())
                     .andReturn();
         }
@@ -191,7 +185,7 @@ public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
                             .file(multiPartFile)
                             .param("alias", "dupissuersn2_new")
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf()))
+                            .with(csrfCookie()))
                     .andExpect(status().is4xxClientError())
                     .andReturn();
         }

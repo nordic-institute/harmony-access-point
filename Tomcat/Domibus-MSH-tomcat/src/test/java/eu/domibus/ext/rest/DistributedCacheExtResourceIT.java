@@ -62,8 +62,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
     public void testGetCachesName() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_NAMES)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -80,8 +79,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ENTRIES, DOMIBUS_PROPERTY_METADATA)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then

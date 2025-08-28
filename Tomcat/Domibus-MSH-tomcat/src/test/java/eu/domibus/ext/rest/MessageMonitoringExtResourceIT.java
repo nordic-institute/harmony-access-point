@@ -39,7 +39,6 @@ import java.util.UUID;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -110,8 +109,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         uml1_failed.getUserMessage().setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
         userMessageLogDao.update(uml1_failed);
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ATTEMPTS, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -129,7 +127,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -149,7 +147,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is4xxClientError())
@@ -164,7 +162,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is4xxClientError())
@@ -181,7 +179,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -195,7 +193,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE_ID, uml4_received.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 
@@ -215,7 +213,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -239,7 +237,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is4xxClientError())
@@ -254,7 +252,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is4xxClientError())
@@ -268,7 +266,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, uml1_failed.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -283,8 +281,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient2")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -299,8 +296,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED_ELAPSED, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -322,7 +318,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -337,7 +333,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FAILED_DELETE, uml3_failed.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -350,8 +346,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient3")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -365,8 +360,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -382,7 +376,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, "notFound")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is4xxClientError())
                 .andReturn();
         // then

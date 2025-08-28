@@ -8,11 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
-import jakarta.servlet.http.Cookie;
 
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -29,8 +27,6 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BaseResourceIT.class);
 
     protected MockMvc mockMvc;
-    protected static final String CSRF_COOKIE_NAME = "XSRF-TOKEN";
-    protected static final String CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 
     @Autowired
     WebApplicationContext context;
@@ -70,18 +66,5 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
-    }
-
-    public static RequestPostProcessor csrfCookie() {
-        String csrfToken = "csrf-token-" + System.currentTimeMillis();
-        return csrfCookie(csrfToken);
-    }
-
-    public static RequestPostProcessor csrfCookie(String csrfToken) {
-        return request -> {
-            request.setCookies(new Cookie(CSRF_COOKIE_NAME, csrfToken));
-            request.addHeader(CSRF_HEADER_NAME, csrfToken);
-            return request;
-        };
     }
 }
