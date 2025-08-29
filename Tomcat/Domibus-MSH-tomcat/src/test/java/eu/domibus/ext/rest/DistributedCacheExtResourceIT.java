@@ -19,7 +19,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -62,8 +61,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
     public void testGetCachesName() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_NAMES)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -80,8 +78,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ENTRIES, DOMIBUS_PROPERTY_METADATA)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -112,7 +109,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(distributedCacheCreateRequestDto))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
@@ -124,7 +121,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, DOMIBUS_DEPLOYMENT_CLUSTERED)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
@@ -134,7 +131,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, "cacheNotFound", DOMIBUS_DEPLOYMENT_CLUSTERED)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is4xxClientError())
                 .andReturn();
     }
@@ -146,7 +143,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, "entryNotFound")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
@@ -161,7 +158,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(cacheEntryDTO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
@@ -172,7 +169,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, "newKey")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
@@ -182,8 +179,7 @@ public class DistributedCacheExtResourceIT extends AbstractTomcatTestIT {
         createCacheWithName(DOMIBUS_PROPERTY_METADATA);
         // when
         mockMvc.perform(get(TEST_ENDPOINT_ENTRIES_EVICT, DOMIBUS_PROPERTY_METADATA, "default:domibus.attachment.storage.location")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }

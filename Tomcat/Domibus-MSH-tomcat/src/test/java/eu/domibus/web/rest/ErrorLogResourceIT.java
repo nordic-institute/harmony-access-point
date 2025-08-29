@@ -21,7 +21,6 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -82,7 +81,6 @@ class ErrorLogResourceIT extends BaseResourceIT {
     void getErrorLog_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/errorlogs")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("messageInErrorId", mockMessageId)
                         .param("errorCode", mockErrorCode.getErrorCodeName())
                         .param("orderBy", "timestamp")
@@ -108,7 +106,6 @@ class ErrorLogResourceIT extends BaseResourceIT {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/errorlogs/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("messageInErrorId", mockMessageId)
                         .param("errorCode", mockErrorCode.getErrorCodeName())
                         .param("orderBy", "timestamp")

@@ -12,7 +12,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,7 +49,6 @@ class AlertResourceIT  extends BaseResourceIT {
     void getAlertParameters_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/alerts/params")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("alertType", "PASSWORD_EXPIRED")
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -64,7 +62,6 @@ class AlertResourceIT  extends BaseResourceIT {
     private void checkListResult(String path, int expectedLength) throws Exception {
         MvcResult result = mockMvc.perform(get(path)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
