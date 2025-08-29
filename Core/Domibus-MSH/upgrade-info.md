@@ -256,8 +256,7 @@ Release checklist:
                  The policy xml config files can be found in the Domibus distribution inside the file domibus-msh-distribution-5.1.1-application_server_name-configuration.zip under the folder /policies or inside the file domibus-msh-distribution-5.1.1-application_server_name-full.zip under the folder domibus/conf/domibus/policies
                 - Update all the domibus.UI.title.name domain property names to domibus.ui.title.name
                 - Update all the property names prefixed with domibus.metrics.sl4j to domibus.metrics.slf4j 
-## Domibus 5.1 (from 5.0.8)
-                - Update the file cef_edelivery_path/domibus/conf/domibus/internal/activemq.xml and make sure the <property-placeholder> section has the attribute system-properties-mode="ENVIRONMENT". Ideally the line should look exactly like this: <context:property-placeholder system-properties-mode="ENVIRONMENT" ignore-resource-not-found="false" ignore-unresolvable="false"/>
+## Domibus 5.1 (from 5.0.10)
                 - Update the "/conf/domibus/internal/ehcache.xml" cache definitions file by removing domainValidity if exists
                 - Update your logback.xml configuration so that logs contain the correct origin line number. At the begginging of your <configuration> declare the conversion word domibusLine: 
                 <conversionRule conversionWord="domibusLine" converterClass="eu.domibus.logging.DomibusLineOfCallerConverter" />
@@ -265,6 +264,8 @@ Release checklist:
                     <property name="encoderPattern" value="%d{ISO8601} [%X{d_user}] [%X{d_domain}] [%X{d_messageId}] [%X{d_messageEntityId}] [%thread] %p %c{1}:%L - %m%n" scope="global"/>
                 should become:
                     <property name="encoderPattern" value="%d{ISO8601} [%X{d_user}] [%X{d_domain}] [%X{d_messageId}] [%X{d_messageEntityId}] [%thread] %p %c{1}:%domibusLine - %m%n" scope="global"/>
+                 o [Tomcat only]
+                    - Update the file cef_edelivery_path/domibus/conf/domibus/internal/activemq.xml and make sure the <property-placeholder> section has the attribute system-properties-mode="ENVIRONMENT". Ideally the line should look exactly like this: <context:property-placeholder system-properties-mode="ENVIRONMENT" ignore-resource-not-found="false" ignore-unresolvable="false"/>
                  o [MySQL only]
                     - Changed MySQL dialect property from MySQL5InnoDBDialect to MySQL8Dialect in the domibus.properties file:
                             domibus.entityManagerFactory.jpaProperty.hibernate.dialect=org.hibernate.dialect.MySQL8Dialect
@@ -273,7 +274,7 @@ Release checklist:
                         - domain schemas:
                             - grant privileges to the general schema using oracle-5.1-multi-tenancy-rights.sql, updating the schema names before execution
                             Please note that this script execution is required even though it may have been executed before.
-                - [Custom plugins] For custom plugins the interface to Domibus has changed.
+                o [Custom plugins] For custom plugins the interface to Domibus has changed.
                     - getErrorsForMessage(String messageId) became @deprecated and now throws MessageNotFoundException and DuplicateMessageException 
                     - getStatus(String messageId) became @deprecated and now throws DuplicateMessageException
                     - DuplicateMessageException is thrown in the self sending scenario, when two messages ACKNOWLEDGED and RECEIVED have the same messageId.
@@ -308,6 +309,28 @@ Release checklist:
                                    mysql -u edelivery -p domibus_general < mysql-5.0.8-to-5.1-multi-tenancy-upgrade.ddl
                                    mysql -u edelivery -p domibus_domain_1 < mysql-5.0.8-to-5.1-upgrade.ddl
                                    mysql -u edelivery -p domibus_domain_1 < mysql-5.0.8-to-5.1-data-upgrade.ddl.
+## Domibus 5.0.10 (from 5.0.9)
+                - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
+                - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
+                - Add the following lines in conf/domibus/logback.xml after the "org.apache.cxf" logger
+                   <!--  Fix for known issue in CXF library -->
+                   <logger name="org.apache.cxf.io.DelayedCachedOutputStreamCleaner" level="ERROR">
+                         <appender-ref ref="file"/>
+                   </logger>
+                - No sql updates on the database schemas for both mysql and oracle
+## Domibus 5.0.9 (from 5.0.8)
+                - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s) 
+                - Replace the default dss extension jar into "/domibus/conf/domibus/extensions/lib"
+#### Weblogic only
+                - Execute the WLST API script remove.py (from "/conf/domibus/scripts/upgrades") 5.0.8-to-5.0.9-WeblogicRemoveJDBCDatasource.properties to remove the eDeliveryDs datasource:
+                     wlstapi.cmd ../scripts/remove.py --property ../5.0.8-to-5.0.9-WeblogicRemoveJDBCDatasource.properties
+                - Execute the WLST API script import.py (from "/conf/domibus/scripts/upgrades") 5.0.8-to-5.0.9-WeblogicSingleServer.properties or 5.0.8-to-5.0.9-WeblogicCluster.properties to add the eDeliveryDs datasource with new configuration: 
+                     wlstapi.cmd ../scripts/import.py --property ../5.0.8-to-5.0.9-WeblogicCluster.properties
+### Multitenancy only
+                - In all domain specific logback.xml files (ie. all *-logback.xml files under the domain folders present in conf/domibus/domains) delete the element <property name="domainName" value="your_domain_name" scope="local" /> and replace all occurences of the string ${domainName} with your_domain_name 
+# Domibus 5.0.8.1 (from 5.0.8)
+                - Added property domibus.sender.trust.validation.signal.sync.onreceiving. If activated Domibus will verify before receiving syncronously a signal message following a push or pull request, that the sender certificate is valid and not revoked
+                - Updated the description of default.domibus.sender.trust.validation.onreceiving. If activated Domibus will verify before receiving a User Message when using Push/Pull or a Signal Acknowledgement (NRR) when using Pull, that the sender certificate is valid and not revoked. When disabled, none of the other checks are performed on the sender's certificate.
 ## Domibus 5.0.8 (from 5.0.7):
                 - Update the properties domibus.pmode.validation.action.pattern and domibus.pmode.validation.service.value.pattern in case of backward compatibility issues regarding the action and service values
                 - Replace the Domibus war and the default plugin(s) config file(s), property file(s) and jar(s)
@@ -456,7 +479,7 @@ Release checklist:
                 - Replace the Domibus war
                 - Run the appropriate DB upgrade script(mysql-5.0-to-5.0.1-upgrade.ddl for MySQL or oracle-5.0-to-5.0.1-upgrade.ddl for Oracle)
 
-## Domibus 5.0 (from 4.2.13)
+## Domibus 5.0 (from 4.2.14)
 
   ### Multitenancy only
                     - domibus.security.keystore.* and domibus.security.truststore.* properties are used only the first time domibus starts and persisted in the DB to be used from there on;

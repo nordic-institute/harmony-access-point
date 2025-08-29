@@ -135,7 +135,7 @@ public class DynamicDomainManagementServiceImplTest {
         domainsAwareList.add(new DomainsAware() {
             @Override
             public void onDomainAdded(Domain domain) {
-                throw new DomibusCertificateException();
+                throw new DomibusCertificateException("Certificate error on domain add");
             }
 
             @Override

@@ -1,26 +1,30 @@
 package eu.domibus.api.pki;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
+
 /**
  * Created by Cosmin Baciu on 06-Jul-16.
  */
-public class DomibusCertificateException extends RuntimeException {
-
-    public DomibusCertificateException() {
-    }
+public class DomibusCertificateException extends DomibusCoreException {
 
     public DomibusCertificateException(String message) {
-        super(message);
+        super(DomibusCoreErrorCode.DOM_005, message);
     }
 
     public DomibusCertificateException(String message, Throwable cause) {
-        super(message, cause);
+        super(DomibusCoreErrorCode.DOM_005, message, cause);
     }
 
     public DomibusCertificateException(Throwable cause) {
-        super(cause);
+        super(DomibusCoreErrorCode.DOM_005, cause.getMessage(), cause);
     }
 
-    public DomibusCertificateException(String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
-        super(message, cause, enableSuppression, writableStackTrace);
+    public DomibusCertificateException(DomibusCoreErrorCode dce, String message) {
+        super(dce, message);
+    }
+
+    public DomibusCertificateException(DomibusCoreErrorCode dce, String message, Throwable cause) {
+        super(dce, message, cause);
     }
 }
