@@ -30,7 +30,7 @@ public class DomainCryptoEbms3ServiceInterceptorTest {
         Assertions.assertEquals("[DOM_001]:bla",transformedCryptoException.getMessage());
 
         DomibusCertificateException domibusCertificateException = (DomibusCertificateException) domainCryptoServiceInterceptor.convertCoreException(new DomibusCertificateSpiException("bla"));
-        Assertions.assertEquals("bla",domibusCertificateException.getMessage());
+        Assertions.assertEquals("[DOM_005]:bla",domibusCertificateException.getMessage());
 
         final WSSecurityException wsSecurityException = new WSSecurityException(WSSecurityException.ErrorCode.SECURITY_ERROR);
         final WSSecurityException returnedWsSecurityException=(WSSecurityException) domainCryptoServiceInterceptor.convertCoreException(wsSecurityException);
