@@ -1,7 +1,6 @@
 package eu.domibus.core.alerts.configuration.common;
 
-import eu.domibus.core.alerts.configuration.common.AlertConfigurationManager;
-import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
+import eu.domibus.core.alerts.configuration.global.CommonConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
 
 /**
@@ -34,4 +33,6 @@ public interface AlertConfigurationService {
      * Clears/removes all configurations so that new ones will be created when calls to them are made;used when changing general alert enabling
      */
     void resetAll();
+
+    CommonConfiguration getCommonConfiguration();
 }

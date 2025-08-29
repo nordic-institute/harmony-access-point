@@ -90,7 +90,7 @@ public class CommonConfigurationManagerTest {
             result = receiver;
         }};
         try {
-            configurationManager.readDomainEmailConfiguration(1);
+            configurationManager.readDomainEmailConfiguration(1, 2);
             Assert.fail();
         } catch (IllegalArgumentException ex) {
             Assert.assertEquals(ex.getMessage(), "Empty sender/receiver email address configured for the alert module.");
@@ -116,7 +116,7 @@ public class CommonConfigurationManagerTest {
             result = false;
         }};
         try {
-            configurationManager.readDomainEmailConfiguration(1);
+            configurationManager.readDomainEmailConfiguration(1, 2);
             Assert.fail();
         } catch (IllegalArgumentException ex) {
             Assert.assertEquals(ex.getMessage(), "Invalid sender/receiver email address configured for the alert module: abc.def@mail#g.c");

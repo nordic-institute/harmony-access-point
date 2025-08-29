@@ -17,6 +17,9 @@ import java.util.*;
 @Entity
 @Table(name = "TB_EVENT")
 
+@NamedQueries({
+        @NamedQuery(name = "Event.deleteEvents", query = "DELETE FROM Event e where e.creationTime<:EVENT_LIMIT_DATE")
+})
 public class Event extends AbstractBaseEntity {
 
     private final static Logger LOG = DomibusLoggerFactory.getLogger(Event.class);

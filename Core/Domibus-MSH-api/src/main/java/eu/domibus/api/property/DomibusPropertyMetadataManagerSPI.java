@@ -241,6 +241,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_SENDER_EMAIL = "domibus.alert.sender.email";
     String DOMIBUS_ALERT_RECEIVER_EMAIL = "domibus.alert.receiver.email";
     String DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME = "domibus.alert.cleaner.alert.lifetime";
+    String DOMIBUS_ALERT_CLEANER_EVENT_LIFETIME = "domibus.alert.cleaner.event.lifetime";
     String DOMIBUS_ALERT_RETRY_TIME = "domibus.alert.retry.time";
     String DOMIBUS_ALERT_RETRY_MAX_ATTEMPTS = "domibus.alert.retry.max_attempts";
     String DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_ACTIVE = DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_PREFIX + ".active";
