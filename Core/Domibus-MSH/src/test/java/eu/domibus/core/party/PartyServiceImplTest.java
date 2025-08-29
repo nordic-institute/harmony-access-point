@@ -1303,7 +1303,7 @@ public class PartyServiceImplTest {
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
             multiDomainCertificateProvider.removeCertificate(currentDomain, (List<String>) any);
             certificateService.loadCertificate("certificate_1");
-            result = new DomibusCertificateException();
+            result = new DomibusCertificateException("Certificate content cannot be null.");
         }};
 
         // When
