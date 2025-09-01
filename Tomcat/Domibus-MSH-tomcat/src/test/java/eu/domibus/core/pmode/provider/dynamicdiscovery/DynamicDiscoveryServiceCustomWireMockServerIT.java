@@ -12,8 +12,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.mockito.Mockito;
@@ -28,7 +28,6 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
  * @since 5.2
  */
 @WireMockTest(httpsEnabled = true)
-@Disabled("Enable with EDELIVERY-15414")
 class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceCustomWireMockServerIT.class);
     private static final String STORE_PASSWORD = "test123";
@@ -70,9 +69,8 @@ class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT
 
             Exception exception = Assertions.assertThrows(Exception.class,
                     () -> dynamicDiscoveryClient.discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
-            LOG.info("Exception: {}", exception.toString());
             // if 404 error was received then the SSL handshake was successful. This is what is important for this test
-            Assertions.assertTrue(exception.getMessage().contains("not found - response 404"));
+            Assertions.assertTrue(ExceptionUtils.getRootCauseMessage(exception).contains("not found - response 404"));
         } finally {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_SMP_URL, Objects.requireNonNullElse(previousSmpUrl, "") );
         }

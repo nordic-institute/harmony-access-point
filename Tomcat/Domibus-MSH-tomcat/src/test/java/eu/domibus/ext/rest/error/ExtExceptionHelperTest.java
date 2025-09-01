@@ -113,7 +113,7 @@ public class ExtExceptionHelperTest {
         ResponseEntity<ErrorDTO> errorDTOResponseEntity = extExceptionHelper.handleExtException(cryptoExtException);
         Assertions.assertEquals(HttpStatus.BAD_REQUEST, errorDTOResponseEntity.getStatusCode());
         Assertions.assertNotNull(errorDTOResponseEntity.getBody());
-        Assertions.assertEquals(errorMessage, errorDTOResponseEntity.getBody().getMessage());
+        Assertions.assertEquals("[DOM_005]:" + errorMessage, errorDTOResponseEntity.getBody().getMessage());
     }
 
     @Test
@@ -127,6 +127,6 @@ public class ExtExceptionHelperTest {
         ResponseEntity<ErrorDTO> errorDTOResponseEntity = extExceptionHelper.handleExtException(cryptoExtException);
         Assertions.assertEquals(HttpStatus.BAD_REQUEST, errorDTOResponseEntity.getStatusCode());
         Assertions.assertNotNull(errorDTOResponseEntity.getBody());
-        Assertions.assertEquals(errorMessage, errorDTOResponseEntity.getBody().getMessage());
+        Assertions.assertEquals("[DOM_005]:" + errorMessage, errorDTOResponseEntity.getBody().getMessage());
     }
 }
