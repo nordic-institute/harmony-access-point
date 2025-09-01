@@ -27,7 +27,6 @@ import java.util.*;
  * @author Catalin Enache
  * @since 5.0
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
@@ -82,8 +81,19 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     @Test
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
+        // This is the entity that will be deleted by the method call below
+        ErrorLogEntry entryToDelete = logEntries.stream()
+                .filter(e -> "error test 3".equals(e.getErrorDetail()))
+                .findFirst()
+                .orElse(null);
+
         int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
         Assertions.assertEquals(1, result);
+
+        //Remove the deleted entity from the list so tearDown() doesn't fail
+        if (entryToDelete != null) {
+            logEntries.remove(entryToDelete);
+        }
     }
 
     @Test

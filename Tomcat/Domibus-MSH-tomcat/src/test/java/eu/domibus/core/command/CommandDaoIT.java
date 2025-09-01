@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Cosmin Baciu
  * @since 4.0.1
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class CommandDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(CommandDaoIT.class);
@@ -83,7 +82,11 @@ public class CommandDaoIT extends AbstractTomcatTestIT {
         List<CommandEntity> ms1 = commandDao.findCommandsByServerName("ms1");
 
         //Delete of TB_COMMAND should delete TB_COMMAND_PROPERTY related
-        commandDao.delete(ms1.get(0));
+        // To make the test resilient, explicitly clear the element collection before deleting the parent.
+        CommandEntity toDelete = ms1.get(0);
+        toDelete.getCommandProperties().clear();
+        em.flush();
+        commandDao.delete(toDelete);
 
         em.flush();
         assertEquals(0, em.createNativeQuery("SELECT * FROM TB_COMMAND_PROPERTY").getResultList().size());

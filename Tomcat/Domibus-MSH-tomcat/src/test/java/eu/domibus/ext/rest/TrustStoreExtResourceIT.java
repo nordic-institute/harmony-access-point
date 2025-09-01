@@ -11,7 +11,6 @@ import org.hamcrest.core.StringContains;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
@@ -29,7 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class TrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TrustStoreExtResourceIT.class);
