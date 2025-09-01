@@ -15,9 +15,10 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
-        <cxf.version>3.5.11</cxf.version>
-        <wss4j-ws-security.version>2.4.3</wss4j-ws-security.version>
-        <xmlsec.version>2.3.4</xmlsec.version>
+        <cxf.version>3.6.8</cxf.version>
+        <!--        <wss4j-ws-security.version>2.4.3</wss4j-ws-security.version>-->
+        <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
+        <xmlsec.version>2.3.5</xmlsec.version>
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
         <spring.version>5.3.39</spring.version>
         <spring.security.version>5.8.16</spring.security.version>
@@ -51,7 +52,7 @@
         <jaxb-api.version>2.3.1</jaxb-api.version>
         <jaxb-impl.version>2.3.9</jaxb-impl.version>
         <dom4j.version>2.1.4</dom4j.version>
-        <tika.version>2.9.2</tika.version>
+        <tika.version>3.2.2</tika.version>
         <peppol.version>2.4.0</peppol.version>
         <dynamic.discovery.client.version>2.5-SNAPSHOT</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
