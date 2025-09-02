@@ -17,14 +17,12 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.xml.bind.JAXBContext;
@@ -48,8 +46,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Catalin Enache
  */
 @SuppressWarnings("ConstantConditions")
-@Transactional
-@Disabled("Enable with EDELIVERY-15414")
 public class UploadPModeIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UploadPModeIT.class);
@@ -73,7 +69,7 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     ConfigurationDAO configurationDAO;
 
     @Autowired()
-//    @Qualifier("jaxbContextConfig")
+    @Qualifier("jaxbContextConfig")
     @Resource(name = "jaxbContextConfig")
     private JAXBContext jaxbContext;
 
@@ -132,7 +128,6 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
      * PMODE Key  = Initiator Party: Responder Party: Service name: Action name: Agreement: Test case name
      */
     @Test
-    @Transactional
     public void testVerifyPModeContent() throws IOException, JAXBException, SQLException, EbMS3Exception {
 //        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 
