@@ -124,6 +124,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     private MpcService mpcService;
 
+    private MessageCertificateValidator messageCertificateValidator;
+
     public MessageSubmitterImpl() {
     }
 
@@ -148,7 +150,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
                                 BackendConnectorService backendConnectorService,
-                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService) {
+                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService,
+                                MessageCertificateValidator messageCertificateValidator) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
         this.pModeDefaultService = pModeDefaultService;
@@ -171,6 +174,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.mpcService = mpcService;
+        this.messageCertificateValidator = messageCertificateValidator;
     }
 
     @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
@@ -260,7 +264,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final Boolean testMessage = testMessageValidator.checkTestMessage(userMessage.getServiceValue(), userMessage.getActionValue());
             userMessage.setTestMessage(testMessage);
 
-            backendMessageValidator.validateValidTrustStoreIsPresent();
+            messageCertificateValidator.validateValidTrustStoreIsPresent();
 
             if (splitAndJoin) {
                 saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration);
