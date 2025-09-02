@@ -11,10 +11,10 @@ import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.signal.SignalMessageLogBuilder;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
+import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +33,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Cosmin Baciu
  * @since 3.3
  */
-@Transactional
-@Disabled("Enable with EDELIVERY-15414")
 public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageAcknowledgementDao.class);
@@ -47,6 +45,9 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     private SignalMessageLogDao signalMessageLogDao;
+
+    @Autowired
+    private SignalMessageDao signalMessageDao;
 
     @Autowired
     Ebms3MessagingDocumentParser ebms3MessagingDocumentParser;
@@ -100,7 +101,6 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     public void testSaveMessageAcknowledge_notFound() {
         final List<MessageAcknowledgementEntity> retrievedEntityList = this.messageAcknowledgementDao.findByMessageId("notFound", MSHRole.RECEIVING);
 
@@ -110,7 +110,6 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     public void testMessaging() throws Exception {
         Ebms3SignalMessage signalMessage = getSignalMessage();
 
@@ -124,6 +123,8 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
         SignalMessage signalMessage1 = messaging.getSignalMessage();
         signalMessage1.setUserMessage(msg1.getUserMessage());
         signalMessage1.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+        // Persist the SignalMessage before creating the log to avoid transient reference issues
+        signalMessageDao.create(signalMessage1);
         // Builds the signal message log
         SignalMessageLogBuilder smlBuilder = SignalMessageLogBuilder.create()
                 .setSignalMessage(signalMessage1)
