@@ -260,6 +260,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final Boolean testMessage = testMessageValidator.checkTestMessage(userMessage.getServiceValue(), userMessage.getActionValue());
             userMessage.setTestMessage(testMessage);
 
+            backendMessageValidator.validateValidTrustStoreIsPresent();
+
             if (splitAndJoin) {
                 saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration);
             } else {

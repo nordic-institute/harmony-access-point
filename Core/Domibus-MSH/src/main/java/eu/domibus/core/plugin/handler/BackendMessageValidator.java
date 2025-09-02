@@ -1,6 +1,10 @@
 package eu.domibus.core.plugin.handler;
 
+import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.model.*;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -84,6 +88,12 @@ public class BackendMessageValidator {
 
     @Autowired
     private DomibusStringUtilImpl domibusStringUtil;
+
+    @Autowired
+    private MultiDomainCryptoService multiDomainCryptoService;
+
+    @Autowired
+    private DomainContextProvider domainProvider;
 
 
     /**
@@ -582,6 +592,14 @@ public class BackendMessageValidator {
                     .message(PART_PROPERTY + DomibusStringUtilImpl.ERROR_MSG_STRING_LONGER_THAN_STRING_LENGTH_1024)
                     .mshRole(mshRole)
                     .build();
+        }
+    }
+
+    public void validateValidTrustStoreIsPresent(){
+        Domain currentDomain = domainProvider.getCurrentDomain();
+        if (multiDomainCryptoService.getTrustStore(currentDomain) == null) {
+            LOG.error("No valid trust store found in domain:[{}] to process the message.", currentDomain.getName());
+            throw new CryptoException("No valid trust store found in domain:[" + currentDomain.getName() + "] to process the message.");
         }
     }
 }
