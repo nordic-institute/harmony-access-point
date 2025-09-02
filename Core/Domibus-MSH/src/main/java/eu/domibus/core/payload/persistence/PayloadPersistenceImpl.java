@@ -226,6 +226,7 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             final Boolean encryptionActive = payloadEncryptionActive.isPayloadEncryptionActive(userMessage);
             FileWriteResult fileWriteResult = saveOutgoingFile(payloadRelativeLocation, partInfo, is, userMessage, legConfiguration, encryptionActive, domibusPayloadManagerSpiForCurrentDomain);
             partInfo.setLength(fileWriteResult.getTotalWrittenBytes());
+            partInfo.setEncrypted(encryptionActive);
             partInfo.setPayloadManagerSPI(payloadManagerSpiForCurrentDomainIdentifier);
 
             if (storedInDatabase) {
