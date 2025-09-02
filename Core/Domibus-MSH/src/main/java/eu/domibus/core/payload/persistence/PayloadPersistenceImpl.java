@@ -101,7 +101,6 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
     public void storeIncomingPayload(PartInfo partInfo, UserMessage userMessage, LegConfiguration legConfiguration) throws IOException {
         final boolean encryptionActive = BooleanUtils.isTrue(payloadEncryptionActive.isPayloadEncryptionActive(userMessage));
         saveIncomingPayload(partInfo, encryptionActive);
-        LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PERSISTED_ON_FILE_SYSTEM, partInfo.getHref());
     }
 
     protected void saveIncomingPayload(PartInfo partInfo, final boolean encryptionActive) throws IOException {
@@ -135,6 +134,11 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
         }
 
         LOG.debug("Finished saving incoming payload [{}]", partInfo.getHref());
+        if(storedInDatabase) {
+            LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PERSISTED_IN_DB, partInfo.getHref());
+        } else {
+            LOG.businessInfo(DomibusMessageCode.BUS_PAYLOAD_PERSISTED_ON_FILE_SYSTEM, partInfo.getHref());
+        }
     }
 
     protected String createPayloadRelativeLocation() {
