@@ -5,7 +5,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <properties>
-        <cargo-maven3-plugin.version>1.10.20</cargo-maven3-plugin.version>
+        <cargo-maven3-plugin.version>1.10.21</cargo-maven3-plugin.version>
         <replacer.version>1.5.3</replacer.version>
     </properties>
 
@@ -356,7 +356,7 @@
         <profile>
             <id>wildfly</id>
             <properties>
-                <wildfly.version>36.0.1.Final</wildfly.version>
+                <wildfly.version>37.0.0.Final</wildfly.version>
             </properties>
             <build>
                 <plugins>
@@ -373,7 +373,7 @@
                                 <phase>pre-integration-test</phase>
                                 <configuration>
                                     <container>
-                                        <containerId>wildfly36x</containerId>
+                                        <containerId>wildfly37x</containerId>
                                         <type>installed</type>
                                         <zipUrlInstaller>
                                             <url>
