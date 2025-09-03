@@ -82,11 +82,7 @@ public class CommandDaoIT extends AbstractTomcatTestIT {
         List<CommandEntity> ms1 = commandDao.findCommandsByServerName("ms1");
 
         //Delete of TB_COMMAND should delete TB_COMMAND_PROPERTY related
-        // To make the test resilient, explicitly clear the element collection before deleting the parent.
-        CommandEntity toDelete = ms1.get(0);
-        toDelete.getCommandProperties().clear();
-        em.flush();
-        commandDao.delete(toDelete);
+        commandDao.delete(ms1.get(0));
 
         em.flush();
         assertEquals(0, em.createNativeQuery("SELECT * FROM TB_COMMAND_PROPERTY").getResultList().size());
