@@ -458,6 +458,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.setMpc("Non existent mpc");
 
         uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
 
         MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
                 () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
@@ -471,6 +472,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.setAction("Non existent action");
 
         uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
 
         MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
                 () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
@@ -484,6 +486,7 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         submission.setService("Non existent service");
 
         uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
 
         MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
                 () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
@@ -491,15 +494,59 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void submitWithWrongRole() throws MessagingProcessingException, IOException {
+    void submitWithWrongFromRole() throws MessagingProcessingException, IOException {
         Submission submission = submissionUtil.createSubmission();
         submission.setProcessingType(ProcessingType.PUSH);
         submission.setFromRole("Non existent role");
 
         uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
 
         MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
                 () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         Assertions.assertTrue(ex.getMessage().contains("ValueInconsistent detail: No matching role found with value: Non existent role"));
+    }
+
+    @Test
+    void submitWithWrongToRole() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.setToRole("Non existent role");
+
+        uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+
+        MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(ex.getMessage().contains("ValueInconsistent detail: No matching role found with value: Non existent role"));
+    }
+
+    @Test
+    void submitWithWrongAgreement() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.setAgreementRef("Non existent agreement");
+
+        uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+
+        MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(ex.getMessage().contains("ValueNotRecognized detail: No matching agreement found for type [null] and value [Non existent agreement]"));
+    }
+
+    @Test
+    void submitWithWrongToPartyToTriggerDynamicDisc() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.getToParties().clear();
+        submission.getToParties().add(new Submission.Party("Non existent party", "urn:fdc:peppol.eu:2017:identifiers:ap"));
+
+        uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+
+        MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(messagingProcessingException.getMessage().contains("No matching dynamic discovery processes found for message."));
     }
 }
