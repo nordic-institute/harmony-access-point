@@ -1,4 +1,4 @@
-package eu.domibus.core.pmode;
+package eu.domibus.pmode;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeValidationException;
@@ -8,6 +8,8 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.pmode.ConfigurationDAO;
+import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.PModeResource;
@@ -16,6 +18,7 @@ import jakarta.annotation.Resource;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -79,14 +82,26 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     @Autowired
     ConfigurationRawDAO configurationRawDAO;
 
+    private Locale defaultLocale;
+
     @BeforeEach
     public void setUp() {
+        defaultLocale = Locale.getDefault();
         Locale.setDefault(Locale.ENGLISH);
         SecurityContextHolder.getContext()
                 .setAuthentication(new UsernamePasswordAuthenticationToken(
                         "domibus",
                         "domibus",
                         Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+        deleteCurrentPMode();
+    }
+
+    @AfterEach
+    public void tearDown() {
+        if (defaultLocale != null) {
+            Locale.setDefault(defaultLocale);
+        }
+        setAuth();
         deleteCurrentPMode();
     }
 
