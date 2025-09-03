@@ -111,31 +111,40 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void testMessaging() throws Exception {
-        Ebms3SignalMessage signalMessage = getSignalMessage();
+        UserMessage createdUserMessage = null;
 
-        Ebms3Messaging ebms3Messaging = getMessaging();
-        ebms3Messaging.setSignalMessage(signalMessage);
-        ebms3Messaging.getUserMessage().setMessageInfo(signalMessage.getMessageInfo());
+        try {
+            Ebms3SignalMessage signalMessage = getSignalMessage();
 
-        UserMessageLog msg1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("messageId", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
+            Ebms3Messaging ebms3Messaging = getMessaging();
+            ebms3Messaging.setSignalMessage(signalMessage);
+            ebms3Messaging.getUserMessage().setMessageInfo(signalMessage.getMessageInfo());
 
-        SignalMessageResult messaging = ebms3Converter.convertFromEbms3(ebms3Messaging);
-        SignalMessage signalMessage1 = messaging.getSignalMessage();
-        signalMessage1.setUserMessage(msg1.getUserMessage());
-        signalMessage1.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
-        // Persist the SignalMessage before creating the log to avoid transient reference issues
-        signalMessageDao.create(signalMessage1);
-        // Builds the signal message log
-        SignalMessageLogBuilder smlBuilder = SignalMessageLogBuilder.create()
-                .setSignalMessage(signalMessage1)
-                .setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.SEND_IN_PROGRESS))
-                .setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
-        // Saves an entry of the signal message log
-        SignalMessageLog signalMessageLog = smlBuilder.build();
-        signalMessageLogDao.create(signalMessageLog);
+            UserMessageLog msg1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("messageId", new Date(), MSHRole.RECEIVING, MessageStatus.RECEIVED);
+            createdUserMessage = msg1.getUserMessage();
 
-        List<MessageLogInfo> allInfoPaged = signalMessageLogDao.findAllInfoPaged(1, 100, null, false, new HashMap<>(), Collections.emptyList());
-        System.out.println("results:" + allInfoPaged);
+            SignalMessageResult messaging = ebms3Converter.convertFromEbms3(ebms3Messaging);
+            SignalMessage signalMessage1 = messaging.getSignalMessage();
+            signalMessage1.setUserMessage(msg1.getUserMessage());
+            signalMessage1.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+            // Persist the SignalMessage before creating the log to avoid transient reference issues
+            signalMessageDao.create(signalMessage1);
+            // Builds the signal message log
+            SignalMessageLogBuilder smlBuilder = SignalMessageLogBuilder.create()
+                    .setSignalMessage(signalMessage1)
+                    .setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.SEND_IN_PROGRESS))
+                    .setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+            // Saves an entry of the signal message log
+            SignalMessageLog signalMessageLog = smlBuilder.build();
+            signalMessageLogDao.create(signalMessageLog);
+
+            List<MessageLogInfo> allInfoPaged = signalMessageLogDao.findAllInfoPaged(1, 100, null, false, new HashMap<>(), Collections.emptyList());
+            System.out.println("results:" + allInfoPaged);
+        } finally {
+            if (createdUserMessage != null) {
+                messageDaoTestUtil.deleteMessages(Collections.singletonList(createdUserMessage.getEntityId()));
+            }
+        }
     }
 
     protected Ebms3SignalMessage getSignalMessage() throws Exception {
