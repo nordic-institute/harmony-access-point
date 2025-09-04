@@ -44,6 +44,7 @@ public class AlertCleanerSuperJobTest {
 
         new FullVerifications() {{
             alertService.cleanAlerts();
+            eventService.cleanEvents();
         }};
     }
 }
