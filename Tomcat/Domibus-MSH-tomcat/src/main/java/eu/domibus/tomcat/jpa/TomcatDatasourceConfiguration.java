@@ -2,6 +2,7 @@ package eu.domibus.tomcat.jpa;
 
 import com.zaxxer.hikari.HikariDataSource;
 import eu.domibus.api.datasource.DataSourceConstants;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.jpa.BaseDatasourceConfiguration;
 import eu.domibus.core.property.PrimitivePropertyTypesManager;
@@ -62,8 +63,9 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
             try {
                 initializeH2DatabaseIfNeeded();
             } catch (SQLException e) {
-                LOG.error("Could not initialize H2 database. Application will stop", e);
-                System.exit(1);
+                final String message = "Could not initialize H2 database. Application will stop";
+                LOG.error(message, e);
+                throw new DomibusCoreException(message);
             }
         }
 
