@@ -15,7 +15,6 @@ import eu.domibus.test.common.SoapSampleUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -34,7 +33,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Cosmin Baciu
  * @author martifp
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class DownloadMessageJMSIT extends AbstractJMSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DownloadMessageJMSIT.class);
