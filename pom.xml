@@ -1689,6 +1689,9 @@
         </profile>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Weblogic</module>
             </modules>
@@ -1704,6 +1707,9 @@
         </profile>
         <profile>
             <id>weblogic-ecas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Weblogic</module>
             </modules>
