@@ -38,8 +38,6 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SCHEMAFACTORY;
-
 /**
  * StAX marshaller and unmarshaller utility class.
  *
@@ -220,13 +218,6 @@ public class XMLUtilImpl implements XMLUtil {
     }
 
     private SchemaFactory createSchemaFactoryInstance() {
-        String schemaFactoryClassName = domibusPropertyProvider.getProperty(DOMIBUS_SCHEMAFACTORY);
-        try {
-            LOG.trace("Found [{}] class name for [{}]", schemaFactoryClassName, DOMIBUS_SCHEMAFACTORY);
-            return (SchemaFactory) Class.forName(schemaFactoryClassName).newInstance();
-        } catch (InstantiationException | IllegalAccessException | ClassNotFoundException | NullPointerException e) {
-            LOG.error("Could not instantiate [{}]", schemaFactoryClassName, e);
-        }
         LOG.trace("Using default XML Schema factory");
         return SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
     }
