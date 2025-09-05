@@ -8,7 +8,7 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>domibus</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
 
     <artifactId>weblogic</artifactId>
@@ -24,6 +24,9 @@
     <profiles>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Domibus-MSH-weblogic</module>
             </modules>
@@ -33,6 +36,9 @@
         </profile>
         <profile>
             <id>weblogic-ecas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Domibus-MSH-weblogic-eu-login</module>
             </modules>

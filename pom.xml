@@ -1467,12 +1467,6 @@
                                     --add-opens=java.base/java.net=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
-                                <argLine>
-                                    -server -ea -Duser.language=en -Xms512m -Xmx1024m
-                                    --add-opens java.base/java.net=ALL-UNNAMED
-                                    --add-opens java.base/java.lang=ALL-UNNAMED
-                                    ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
-                                </argLine>
                                 <excludes>
                                     <exclude>**/IT*.java</exclude>
                                 </excludes>
@@ -1695,6 +1689,9 @@
         </profile>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Weblogic</module>
             </modules>
@@ -1710,6 +1707,9 @@
         </profile>
         <profile>
             <id>weblogic-ecas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Weblogic</module>
             </modules>
