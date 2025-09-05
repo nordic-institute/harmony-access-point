@@ -865,6 +865,12 @@
                     </exclusion>
                 </exclusions>
             </dependency>
+            <!-- TODO: remove angus-mail exclusion above and this dependency when CXF will use a newer version of angus-mail (2.0.4 at least) -->
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>2.0.4</version>
+            </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-security</artifactId>
