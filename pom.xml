@@ -61,7 +61,7 @@
         <expressly.version>6.0.0</expressly.version>
         <h2.version>2.3.232</h2.version>
         <liquibase.version>4.33.0</liquibase.version>
-        <mysql.connector.java.version>9.3.0</mysql.connector.java.version>
+        <mysql.connector.java.version>9.4.0</mysql.connector.java.version>
         <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
         <wiremock.version>3.0.0-beta-10</wiremock.version>
         <handlebars.version>4.3.1</handlebars.version>
@@ -606,6 +606,12 @@
                 <groupId>org.infinispan</groupId>
                 <artifactId>infinispan-hibernate-cache-v62</artifactId>
                 <version>${infinispan.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.hibernate.orm</groupId>
+                        <artifactId>hibernate-core</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
 
             <!-- End Hibernate -->
@@ -1018,12 +1024,24 @@
                 <artifactId>jakarta.jakartaee-api</artifactId>
                 <version>${jakarta.jakartaee-api.version}</version>
                 <scope>provided</scope>
+                <exclusions>
+                    <exclusion>
+                        <groupId>jakarta.persistence</groupId>
+                        <artifactId>jakarta.persistence-api</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>jakarta.platform</groupId>
                 <artifactId>jakarta.jakartaee-web-api</artifactId>
                 <version>${jakarta.jakartaee-web-api.version}</version>
                 <scope>provided</scope>
+                <exclusions>
+                    <exclusion>
+                        <groupId>jakarta.persistence</groupId>
+                        <artifactId>jakarta.persistence-api</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <dependency>
                 <groupId>jakarta.ws.rs</groupId>
