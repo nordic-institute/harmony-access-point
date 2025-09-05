@@ -35,28 +35,42 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu, Joern Huxhorn
 
-***com.fasterxml.jackson.core:jackson-annotations:2.17.2*** 
+***com.fasterxml:classmate:1.7.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 fasterxml.com (https://fasterxml.com), Tatu Saloranta, Brian Langel
+
+***com.fasterxml.jackson.core:jackson-annotations:2.19.2*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.core:jackson-databind:2.17.2*** 
+***com.fasterxml.jackson.core:jackson-core:2.19.2*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.17.2*** 
+***com.fasterxml.jackson.core:jackson-databind:2.19.2*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
+
+***com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.19.2*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2*** 
+***com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.19.2*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -70,84 +84,180 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 FasterXML.com (http://fasterxml.com), Tatu Saloranta
 
-***com.google.guava:guava:33.2.1-jre*** 
+***com.fasterxml.woodstox:woodstox-core:7.1.1*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 FasterXML (http://fasterxml.com), Tatu Saloranta
+
+***com.github.ben-manes.caffeine:caffeine:3.2.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024, Ben Manes
+
+***com.github.joschi.jackson:jackson-datatype-threetenbp:2.18.2*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Jochen Schalanda
+
+***com.google.code.findbugs:jsr305:3.0.2*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***com.google.errorprone:error_prone_annotations:2.36.0*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Google LLC (http://www.google.com), Eddie Aftandilian
+
+***com.google.guava:failureaccess:1.0.3*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2010 - 2024, Kevin Bourrillion
 
-***com.hazelcast:hazelcast:5.3.8*** 
+***com.google.guava:guava:33.4.8-jre*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2010 - 2024, Kevin Bourrillion
+
+***com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2010 - 2024, Kevin Bourrillion
+
+***com.google.j2objc:j2objc-annotations:3.0.0*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Tom Ball
+
+***com.h2database:h2:2.3.232*** 
+- License: MPL-2.0
+- Url: https://www.mozilla.org/en-US/MPL/2.0/
+- File: license/third-party-licenses/MPL-2.0.txt
+- Copyright:
+- License: EPL-1.0
+- Url: https://opensource.org/licenses/eclipse-1.0.php
+- File: license/third-party-licenses/EPL-1.0.txt
+- Copyright:
+  - Copyright (c) 2024, Thomas Mueller
+
+***com.hazelcast:hazelcast:5.5.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 Hazelcast, Inc. (http://www.hazelcast.com/), Hazelcast team
 
-***com.hazelcast:hazelcast-spring:5.3.8*** 
+***com.hazelcast:hazelcast-spring:5.5.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 Hazelcast, Inc. (http://www.hazelcast.com/), Hazelcast team
 
-***com.opencsv:opencsv:5.9*** 
+***com.helger:profiler:1.1.1*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024 Philip Helger (http://www.helger.com), Jared Harper, Philip Helger
+
+***com.mchange:c3p0:0.9.5.4*** 
+- License: GNU Lesser General Public License, Version 2.1
+- Url: http://www.gnu.org/licenses/lgpl-2.1.html
+- File: license/third-party-licenses/GNU Lesser General Public License, Version 2.1.txt
+- Copyright:
+- License: EPL-1.0
+- Url: http://www.eclipse.org/org/documents/epl-v10.php
+- File: license/third-party-licenses/EPL-1.0.txt
+- Copyright:
+  - Copyright (c) 2024, Steve Waldman
+
+***com.mchange:mchange-commons-java:0.2.15*** 
+- License: GNU Lesser General Public License, Version 2.1
+- Url: http://www.gnu.org/licenses/lgpl-2.1.html
+- File: license/third-party-licenses/GNU Lesser General Public License, Version 2.1.txt
+- Copyright:
+- License: EPL-1.0
+- Url: http://www.eclipse.org/org/documents/epl-v10.html
+- File: license/third-party-licenses/EPL-1.0.txt
+- Copyright:
+  - Copyright (c) 2024 com.mchange (), Steve Waldman
+
+***com.opencsv:opencsv:5.12.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024, Scott Conway, Andrew Rucker Jones
 
-***com.sun.mail:javax.mail:1.6.2*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://javaee.github.io/javamail/LICENSE
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
-- Copyright:
-  - Copyright (c) 2024 Oracle (http://www.oracle.com), Bill Shannon
-
-***com.sun.xml.bind:jaxb-impl:2.3.9*** 
+***com.sun.istack:istack-commons-runtime:4.1.2*** 
 - License: EDL-1.0
 - Url: http://www.eclipse.org/org/documents/edl-v10.php
 - File: license/third-party-licenses/EDL-1.0.txt
 - Copyright:
-  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann
 
-***com.sun.xml.messaging.saaj:saaj-impl:1.5.3*** 
+***com.sun.xml.messaging.saaj:saaj-impl:3.0.4*** 
 - License: EDL-1.0
 - Url: http://www.eclipse.org/org/documents/edl-v10.php
 - File: license/third-party-licenses/EDL-1.0.txt
 - Copyright:
-  - Copyright (c) 2017 - 2024 Oracle Corporation (http://www.oracle.com/), Roman Grigoriadi, Lukas Jungmann
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann, Roman Grigoriadi
 
-***com.sun.xml.ws:jaxws-rt:2.3.7*** 
-- License: EDL-1.0
-- Url: http://www.eclipse.org/org/documents/edl-v10.php
-- File: license/third-party-licenses/EDL-1.0.txt
-- Copyright:
-  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann, Roman Grigoriadi, Zheng Jun Li
-
-***com.zaxxer:HikariCP:5.1.0*** 
+***com.zaxxer:HikariCP:7.0.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
+  - Copyright (c) 2013 - 2024 Zaxxer.com (https://github.com/brettwooldridge), Brett Wooldridge
+
+***com.zaxxer:HikariCP-java7:2.4.13*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
   - Copyright (c) 2024 Zaxxer.com (https://github.com/brettwooldridge), Brett Wooldridge
 
-***commons-codec:commons-codec:1.17.1*** 
+***commons-beanutils:commons-beanutils:1.11.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2000 - 2024 The Apache Software Foundation (https://www.apache.org/), Robert Burrell Donkin, Dion Gillard, Craig McClanahan, Geir Magnusson Jr., Scott Sanders, James Strachan, Rodney Waldhoff, Martin van den Bemt, Yoav Shapira, Niall Pemberton, Simon Kitching, James Carman, Benedikt Ritter, Tim O'Brien, David Eric Pugh, Rodney Waldhoff, Morgan James Delagrange, John E. Conlon, Stephen Colebourne, Gary Gregory, Stian Soiland-Reyes, Rob Tompkins
+
+***commons-codec:commons-codec:1.19.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2002 - 2024 The Apache Software Foundation (https://www.apache.org/), Henri Yandell, Tim OBrien, Scott Sanders, Rodney Waldhoff, Daniel Rall, Jon S. Stevens, Gary Gregory, David Graham, Julius Davies, Thomas Neidhart, Rob Tompkins, Matt Sicker
 
-***commons-fileupload:commons-fileupload:1.6.0*** 
+***commons-collections:commons-collections:3.2.2*** 
 - License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2002 - 2024 The Apache Software Foundation (https://www.apache.org/), Martin Cooper, dIon Gillard, John McNally, Daniel Rall, Jason van Zyl, Robert Burrell Donkin, Sean C. Sullivan, Jochen Wiedmann, Simone Tripodi, Gary Gregory, Rob Tompkins
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (http://www.apache.org/), Stephen Colebourne, Morgan Delagrange, Matthew Hawthorne, Geir Magnusson, Craig McClanahan, Phil Steitz, Arun M. Thomas, Rodney Waldhoff, Henri Yandell, James Carman, Robert Burrell Donkin
 
-***commons-io:commons-io:2.17.0*** 
+***commons-io:commons-io:2.20.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -161,6 +271,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (http://www.apache.org/), Daniel Rall, Stephen Colebourne, Henri Yandell, Steven Caswell, Robert Burrell Donkin, Gary D. Gregory, Phil Steitz, Fredrik Westermarck, James Carman, Niall Pemberton, Matt Benson, Joerg Schaible, Oliver Heger, Paul Benedict
 
+***commons-logging:commons-logging:1.3.4*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Juozas Baliuka, Morgan Delagrange, Peter Donald, Robert Burrell Donkin, Simon Kitching, Dennis Lundberg, Costin Manolache, Craig McClanahan, Thomas Neidhart, Scott Sanders, Richard Sitze, Brian Stansberry, Rodney Waldhoff, Gary Gregory
+
 ***commons-net:commons-net:3.11.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -168,130 +285,183 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Jeffrey D. Brekke, Steve Cohen, Bruno D'Avanzo, Daniel F. Savarese, Rory Winston, Rory Winston, Gary Gregory
 
-***eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250722.104007-138*** 
+***dnsjava:dnsjava:3.6.3*** 
+- License: BSD-3-Clause
+- Url: https://opensource.org/licenses/BSD-3-Clause
+- File: license/third-party-licenses/BSD-3-Clause.txt
+- Copyright:
+  - Copyright (c) 2024 dnsjava.org (https://github.com/dnsjava/dnsjava), Brian Wellington, Ingo Bauersachs
+
+***eu.europa.ec.dynamic-discovery:dynamic-discovery-client:3.1-20250904.232609-259*** 
+- License: LGPL-2.1+
+- Url: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+- File: license/third-party-licenses/LGPL-2.1+.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250904.100002-182*** 
 - License: EUPL-1.2
 - Url: https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
 - File: license/third-party-licenses/EUPL-1.2.txt
 - Copyright:
   - Copyright (c) 2024
 
-***io.dropwizard.metrics:metrics-core:4.2.26*** 
+***gov.loc:bagit:5.2.0*** 
+- License: No Copyright
+- Url: https://github.com/LibraryOfCongress/bagit-java/blob/master/LICENSE.txt
+- File: license/third-party-licenses/No Copyright.txt
+- Copyright:
+  - Copyright (c) 2024, John Scancella
+
+***info.picocli:picocli:4.7.6*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2018 - 2024, Remko Popma
+
+***io.dropwizard.metrics:metrics-core:4.2.33*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.html
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
 
-***io.dropwizard.metrics:metrics-healthchecks:4.2.26*** 
+***io.dropwizard.metrics:metrics-healthchecks:4.2.33*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.html
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
 
-***io.dropwizard.metrics:metrics-jmx:4.2.26*** 
+***io.dropwizard.metrics:metrics-jakarta-servlet:4.2.33*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.html
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
 
-***io.dropwizard.metrics:metrics-servlets:4.2.26*** 
+***io.dropwizard.metrics:metrics-jakarta-servlets:4.2.33*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.html
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
 
-***io.hypersistence:hypersistence-tsid:2.1.2*** 
+***io.dropwizard.metrics:metrics-jmx:4.2.33*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.html
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
+
+***io.dropwizard.metrics:metrics-json:4.2.33*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.html
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
+
+***io.dropwizard.metrics:metrics-jvm:4.2.33*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.html
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Coda Hale, Ryan Tenney, Artem Prigoda
+
+***io.hypersistence:hypersistence-tsid:2.1.4*** 
 - License: MIT
 - Url: https://opensource.org/licenses/MIT
 - File: license/third-party-licenses/MIT.txt
 - Copyright:
   - Copyright (c) 2024, Fabio Lima, Vlad Mihalcea
 
-***io.swagger.core.v3:swagger-annotations:2.2.22*** 
+***io.micrometer:micrometer-commons:1.12.12*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.html
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024, Francesco Tumanischvili, Tony Tam, Ron Ratovsky
+  - Copyright (c) 2024, Tommy Ludwig
 
-***javax:javaee-api:8.0.1*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://javaee.github.io/glassfish/LICENSE
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+***io.micrometer:micrometer-commons:1.14.8*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024, Bill Shannon, Linda De Michiel
+  - Copyright (c) 2024, Tommy Ludwig
 
-***javax.activation:activation:1.1.1*** 
-- License: CDDL-1.0
-- Url: https://glassfish.dev.java.net/public/CDDLv1.0.html
-- File: license/third-party-licenses/CDDL-1.0.txt
+***io.micrometer:micrometer-observation:1.12.12*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024
+  - Copyright (c) 2024, Tommy Ludwig
 
-***javax.activation:javax.activation-api:1.2.0*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://github.com/javaee/activation/blob/master/LICENSE.txt
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+***io.micrometer:micrometer-observation:1.14.8*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024 Oracle (http://www.oracle.com), Bill Shannon
+  - Copyright (c) 2024, Tommy Ludwig
 
-***javax.annotation:javax.annotation-api:1.3.2*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://github.com/javaee/javax.annotation/blob/master/LICENSE
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
-- Copyright:
-  - Copyright (c) 2024 GlassFish Community (https://javaee.github.io/glassfish), Linda De Michiel
-
-***javax.cache:cache-api:1.1.1*** 
+***io.reactivex.rxjava3:rxjava:3.1.10*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024
+  - Copyright (c) 2013 - 2024, David Karnok
 
-***javax.inject:javax.inject:1*** 
+***io.smallrye:jandex:3.3.0*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024
+  - Copyright (c) 2018 - 2024, Roberto Cortez
 
-***javax.jms:javax.jms-api:2.0.1*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://glassfish.java.net/nonav/public/CDDL+GPL_1_1.html
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+***io.swagger.core.v3:swagger-annotations-jakarta:2.2.36*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.html
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024, 
+  - Copyright (c) 2024, Francesco Tumanischvili
 
-***javax.persistence:javax.persistence-api:2.2*** 
-- License: EPL-1.0
-- Url: http://www.eclipse.org/legal/epl-v10.html
-- File: license/third-party-licenses/EPL-1.0.txt
-- Copyright:
+***jakarta.activation:jakarta.activation-api:2.1.3*** 
 - License: EDL-1.0
 - Url: http://www.eclipse.org/org/documents/edl-v10.php
 - File: license/third-party-licenses/EDL-1.0.txt
 - Copyright:
-  - Copyright (c) 2024
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Bill Shannon
 
-***javax.servlet:javax.servlet-api:4.0.1*** 
+***jakarta.annotation:jakarta.annotation-api:3.0.0*** 
+- License: EPL-2.0
+- Url: https://www.eclipse.org/legal/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
+- Copyright:
 - License: CDDL+GPLv2-with-classpath-exception
-- Url: https://oss.oracle.com/licenses/CDDL+GPL-1.1
+- Url: https://www.gnu.org/software/classpath/license.html
 - File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
 - Copyright:
-  - Copyright (c) 2024 GlassFish Community (https://javaee.github.io), Ed Burns, Shing Wai Chan
+  - Copyright (c) 2004 - 2024 Eclipse Foundation (https://www.eclipse.org), Linda De Michiel, Dmitry Kornilov
 
-***javax.validation:validation-api:2.0.1.Final*** 
+***jakarta.inject:jakarta.inject-api:2.0.1*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2007 - 2024, Emmanuel Bernard, Emmanuel Bernard, Hardy Ferentschik, Gunnar Morling, Guillaume Smet
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Antoine Sabot-Durand, Martin Kouba, Tomas Remes, Matej Novotny
 
-***javax.ws.rs:javax.ws.rs-api:2.1.1*** 
+***jakarta.jms:jakarta.jms-api:3.1.0*** 
+- License: EPL-2.0
+- Url: https://projects.eclipse.org/license/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
+- Copyright:
+- License: GNU General Public License, version 2 with the GNU Classpath Exception
+- Url: https://projects.eclipse.org/license/secondary-gpl-2.0-cp
+- File: license/third-party-licenses/GNU General Public License, version 2 with the GNU Classpath Exception.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Eclipse EE4J Developers
+
+***jakarta.mail:jakarta.mail-api:2.1.3*** 
 - License: EPL-2.0
 - Url: http://www.eclipse.org/legal/epl-2.0
 - File: license/third-party-licenses/EPL-2.0.txt
@@ -300,32 +470,103 @@ This product includes dynamically linked software developed by third parties whi
 - Url: https://www.gnu.org/software/classpath/license.html
 - File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
 - Copyright:
-  - Copyright (c) 2024 Eclipse Foundation (https://www.eclipse.org/org/foundation/), JAX-RS API Developers
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Eclipse EE4J Developers
 
-***javax.xml.bind:jaxb-api:2.3.1*** 
-- License: CDDL+GPLv2
-- Url: https://oss.oracle.com/licenses/CDDL+GPL-1.1
-- File: license/third-party-licenses/CDDL+GPLv2.txt
+***jakarta.persistence:jakarta.persistence-api:3.2.0*** 
+- License: EPL-2.0
+- Url: http://www.eclipse.org/legal/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
+- Copyright:
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann
+
+***jakarta.transaction:jakarta.transaction-api:2.0.1*** 
+- License: EPL-2.0
+- Url: http://www.eclipse.org/legal/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
 - Copyright:
 - License: CDDL+GPLv2-with-classpath-exception
-- Url: https://oss.oracle.com/licenses/CDDL+GPL-1.1
+- Url: https://www.gnu.org/software/classpath/license.html
 - File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
 - Copyright:
-  - Copyright (c) 2024 Oracle Corporation (http://www.oracle.com/), Roman Grigoriadi, Martin Grebac, Iaroslav Savytskyi
+  - Copyright (c) 2017 - 2024 EE4J Community (https://github.com/eclipse-ee4j), Stephen Felts
 
-***javax.xml.soap:javax.xml.soap-api:1.4.0*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://github.com/javaee/javax.xml.soap/blob/master/LICENSE
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+***jakarta.validation:jakarta.validation-api:3.1.1*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024 Oracle (http://www.oracle.com), Lukas Jungmann
+  - Copyright (c) 2007 - 2024 Eclipse Foundation (https://www.eclipse.org), Emmanuel Bernard, Emmanuel Bernard, Hardy Ferentschik, Gunnar Morling, Guillaume Smet
 
-***javax.xml.ws:jaxws-api:2.3.1*** 
+***jakarta.ws.rs:jakarta.ws.rs-api:3.1.0*** 
+- License: EPL-2.0
+- Url: http://www.eclipse.org/legal/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
+- Copyright:
+- License: GPL-2.0-with-classpath-exception
+- Url: https://www.gnu.org/software/classpath/license.html
+- File: license/third-party-licenses/GPL-2.0-with-classpath-exception.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org/org/foundation/), JAX-RS API Developers
+
+***jakarta.xml.bind:jakarta.xml.bind-api:4.0.2*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
+
+***jakarta.xml.soap:jakarta.xml.soap-api:3.0.2*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann
+
+***jakarta.xml.ws:jakarta.xml.ws-api:4.0.2*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 Eclipse Foundation (https://www.eclipse.org), Lukas Jungmann, Roman Grigoriadi, Zheng Jun Li
+
+***javax.activation:activation:1.1.1*** 
+- License: CDDL-1.0
+- Url: https://glassfish.dev.java.net/public/CDDLv1.0.html
+- File: license/third-party-licenses/CDDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***javax.annotation:javax.annotation-api:1.3.2*** 
 - License: CDDL+GPLv2-with-classpath-exception
-- Url: https://github.com/javaee/jax-ws-spec/blob/master/LICENSE.md
+- Url: https://github.com/javaee/javax.annotation/blob/master/LICENSE
 - File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
 - Copyright:
-  - Copyright (c) 2005 - 2024 Oracle (http://www.oracle.com), Lukas Jungmann, Martin Grebac, Jitendra Kotamraju
+  - Copyright (c) 2024 GlassFish Community (https://javaee.github.io/glassfish), Linda De Michiel
+
+***javax.cache:cache-api:1.1.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***javax.cache:cache-api:1.1.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***javax.servlet:servlet-api:2.4*** 
+  - Copyright (c) 2024
 
 ***jcifs:jcifs:1.3.17*** 
 - License: LGPL-2.1+
@@ -334,63 +575,136 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, Michael B. Allen
 
-***net.minidev:json-smart:2.5.1*** 
+***joda-time:joda-time:2.13.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2002 - 2024 Joda.org (https://www.joda.org), Stephen Colebourne, Brian S O'Neill
+
+***net.bytebuddy:byte-buddy:1.15.11*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024, Rafael Winterhalter
+
+***net.bytebuddy:byte-buddy:1.17.5*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024, Rafael Winterhalter
+
+***net.bytebuddy:byte-buddy:1.17.6*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024, Rafael Winterhalter
+
+***net.shibboleth:shib-networking:9.1.3*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024 Chemouni Uriel (https://urielch.github.io/), Uriel Chemouni, Eitan Raviv, ZhangJian He
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
-***net.ttddyy:datasource-proxy:1.7*** 
-- License: MIT
-- Url: http://www.opensource.org/licenses/MIT
-- File: license/third-party-licenses/MIT.txt
+***net.shibboleth:shib-security:9.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024, Tadaya Tsuyukubo
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
-***org.apache.activemq:activemq-broker:5.18.7*** 
+***net.shibboleth:shib-support:9.1.3*** 
+  - Copyright (c) 2024
+
+***net.shibboleth:shib-velocity:9.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.antlr:antlr4-runtime:4.13.2*** 
+- License: BSD-3-Clause
+- Url: https://www.antlr.org/license.html
+- File: license/third-party-licenses/BSD-3-Clause.txt
+- Copyright:
+  - Copyright (c) 1992 - 2024 ANTLR (https://www.antlr.org/), Terence Parr, Sam Harwell, Eric Vergnaud, Peter Boyer, Jim Idle, Mike Lischke, Tom Everett
+
+***org.apache.activemq:activemq-broker:6.1.7*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-client:5.18.7*** 
+***org.apache.activemq:activemq-client:6.1.7*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-jaas:5.18.7*** 
+***org.apache.activemq:activemq-jaas:6.1.7*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-kahadb-store:5.18.7*** 
+***org.apache.activemq:activemq-jms-pool:6.1.7*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-spring:5.18.7*** 
+***org.apache.activemq:activemq-kahadb-store:6.1.7*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.commons:commons-collections4:4.4*** 
+***org.apache.activemq:activemq-openwire-legacy:6.1.7*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
+
+***org.apache.activemq:activemq-pool:6.1.7*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
+
+***org.apache.activemq:activemq-spring:6.1.7*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
+
+***org.apache.activemq.protobuf:activemq-protobuf:1.1*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 The Apache Software Foundation (http://www.apache.org/)
+
+***org.apache.commons:commons-collections4:4.5.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Matt Benson, James Carman, Stephen Colebourne, Robert Burrell Donkin, Morgan Delagrange, Gary Gregory, Matthew Hawthorne, Dipanjan Laha, Geir Magnusson, Luc Maisonobe, Craig McClanahan, Thomas Neidhart, Adrian Nistor, Arun M. Thomas, Rodney Waldhoff, Henri Yandell, Rob Tompkins
 
-***org.apache.commons:commons-configuration2:2.11.0*** 
+***org.apache.commons:commons-configuration2:2.12.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -404,6 +718,20 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Daniel Rall, Stephen Colebourne, Henri Yandell, Steven Caswell, Robert Burrell Donkin, Gary Gregory, Fredrik Westermarck, James Carman, Niall Pemberton, Matt Benson, Joerg Schaible, Oliver Heger, Paul Benedict, Benedikt Ritter, Duncan Jones, Loic Guibert, Rob Tompkins
 
+***org.apache.commons:commons-pool2:2.12.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Morgan Delagrange, Geir Magnusson, Craig McClanahan, Rodney Waldhoff, David Weinrich, Dirk Verbeeck, Robert Burrell Donkin, Sandy McArthur, Simone Tripodi, Gary Gregory, Matt Sicker, Phil Steitz
+
+***org.apache.commons:commons-text:1.13.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024 The Apache Software Foundation (https://www.apache.org/), Bruno P. Kinoshita, Benedikt Ritter, Rob Tompkins, Gary Gregory, Duncan Jones
+
 ***org.apache.commons:commons-vfs2:2.10.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -411,89 +739,110 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2002 - 2024 The Apache Software Foundation (https://www.apache.org/), Adam Murdoch, James Strachan, Mario Ivankovits, Rahul Akolkar, James Carman, Ralph Goers, Joerg Schaible, Gary Gregory, Bernd Eckenfels
 
-***org.apache.cxf:cxf-core:3.5.11*** 
+***org.apache.cxf:cxf-core:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-bindings-soap:3.5.11*** 
+***org.apache.cxf:cxf-rt-bindings-soap:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-features-logging:3.5.11*** 
+***org.apache.cxf:cxf-rt-bindings-xml:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-frontend-jaxws:3.5.11*** 
+***org.apache.cxf:cxf-rt-databinding-jaxb:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-security:3.5.11*** 
+***org.apache.cxf:cxf-rt-features-logging:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-transports-http:3.5.11*** 
+***org.apache.cxf:cxf-rt-frontend-jaxws:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-transports-local:3.5.11*** 
+***org.apache.cxf:cxf-rt-frontend-simple:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-ws-policy:3.5.11*** 
+***org.apache.cxf:cxf-rt-security:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-rt-ws-security:3.5.11*** 
+***org.apache.cxf:cxf-rt-security-saml:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.cxf:cxf-spring-boot-starter-jaxws:3.5.11*** 
+***org.apache.cxf:cxf-rt-transports-http:4.1.3*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.geronimo.javamail:geronimo-javamail_1.4_mail:1.8.4*** 
+***org.apache.cxf:cxf-rt-transports-local:4.1.3*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2003 - 2024 The Apache Software Foundation (http://www.apache.org)
+  - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
-***org.apache.geronimo.specs:geronimo-jms_1.1_spec:1.1.1*** 
+***org.apache.cxf:cxf-rt-ws-addr:4.1.3*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2003 - 2024 Apache Software Foundation (http://www.apache.org)
+  - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
+
+***org.apache.cxf:cxf-rt-ws-policy:4.1.3*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
+
+***org.apache.cxf:cxf-rt-ws-security:4.1.3*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
+
+***org.apache.cxf:cxf-rt-wsdl:4.1.3*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2006 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache CXF Team
 
 ***org.apache.geronimo.specs:geronimo-jms_2.0_spec:1.0-alpha-2*** 
 - License: Apache-2.0
@@ -501,13 +850,6 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2003 - 2024 The Apache Software Foundation (http://www.apache.org)
-
-***org.apache.geronimo.specs:geronimo-jta_1.1_spec:1.1.1*** 
-- License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2003 - 2024 Apache Software Foundation (http://www.apache.org)
 
 ***org.apache.httpcomponents:httpclient:4.5.14*** 
 - License: Apache-2.0
@@ -523,138 +865,353 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (http://www.apache.org/), Ortwin Glueck, Oleg Kalnichevski, Asankha C. Perera, Sebastian Bazley, Erik Abele, Ant Elder, Paul Fremantle, Roland Weber, Sam Berlin, Sean C. Sullivan, Jonathan Moore, Gary Gregory, William Speirs, Karl Wright, Francois-Xavier Bonnet
 
-***org.apache.tika:tika-core:2.9.2*** 
+***org.apache.httpcomponents.client5:httpclient5:5.5*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 The Apache Software Foundation (https://www.apache.org/), Michael Osipov, Ortwin Glueck, Oleg Kalnichevski, Asankha C. Perera, Sebastian Bazley, Erik Abele, Ant Elder, Paul Fremantle, Roland Weber, Sam Berlin, Sean C. Sullivan, Jonathan Moore, Gary Gregory, William Speirs, Karl Wright, Francois-Xavier Bonnet, Ryan Schmitt, Arturo Bernal
+
+***org.apache.httpcomponents.client5:httpclient5-cache:5.3.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2010 - 2024 The Apache Software Foundation (https://www.apache.org/), Michael Osipov, Ortwin Glueck, Oleg Kalnichevski, Asankha C. Perera, Sebastian Bazley, Erik Abele, Ant Elder, Paul Fremantle, Roland Weber, Sam Berlin, Sean C. Sullivan, Jonathan Moore, Gary Gregory, William Speirs, Karl Wright, Francois-Xavier Bonnet, Ryan Schmitt
+
+***org.apache.httpcomponents.core5:httpcore5:5.3.4*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/), Michael Osipov, Ortwin Glueck, Oleg Kalnichevski, Asankha C. Perera, Sebastian Bazley, Erik Abele, Ant Elder, Paul Fremantle, Roland Weber, Sam Berlin, Sean C. Sullivan, Jonathan Moore, Gary Gregory, William Speirs, Karl Wright, Francois-Xavier Bonnet, Ryan Schmitt
+
+***org.apache.httpcomponents.core5:httpcore5-h2:5.3.4*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/), Michael Osipov, Ortwin Glueck, Oleg Kalnichevski, Asankha C. Perera, Sebastian Bazley, Erik Abele, Ant Elder, Paul Fremantle, Roland Weber, Sam Berlin, Sean C. Sullivan, Jonathan Moore, Gary Gregory, William Speirs, Karl Wright, Francois-Xavier Bonnet, Ryan Schmitt
+
+***org.apache.neethi:neethi:3.2.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), Sanjiva Weerawarana, Davanum Srinivas, Dittmann, Werner, Sanka Samaranayake, Daniel Kulp, Andreas Veithen, Chatra Nakkawita
+
+***org.apache.santuario:xmlsec:4.0.4*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2000 - 2024 The Apache Software Foundation (https://www.apache.org/)
+
+***org.apache.tika:tika-core:2.9.4*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2007 - 2024 The Apache Software Foundation (http://www.apache.org), Rida Benjelloun, Mark Harwood, Ken Krugler, Chris A. Mattmann, Michael McCandless, Dave Meikle, Sami Siren, Nick Burch, Maxim Valyanskiy, Oleg Tikhonov, Ray Gauss II, Tyler Palsulich, Tim Allison, Konstantin Gribov, Tilman Hausherr, Jukka Zitting, Julien Nioche, Keith Bennett, Niall Pemberton
 
-***org.apache.tomcat.embed:tomcat-embed-core:9.0.91*** 
+***org.apache.ws.xmlschema:xmlschema-core:2.3.1*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.tomcat.embed:tomcat-embed-websocket:9.0.91*** 
+***org.apache.wss4j:wss4j-bindings:4.0.0*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache WSS4J Team
 
-***org.apache.xbean:xbean-spring:4.25*** 
+***org.apache.wss4j:wss4j-policy:4.0.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache WSS4J Team
+
+***org.apache.wss4j:wss4j-ws-security-common:4.0.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache WSS4J Team
+
+***org.apache.wss4j:wss4j-ws-security-dom:4.0.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache WSS4J Team
+
+***org.apache.wss4j:wss4j-ws-security-policy-stax:4.0.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache WSS4J Team
+
+***org.apache.wss4j:wss4j-ws-security-stax:4.0.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2004 - 2024 The Apache Software Foundation (https://www.apache.org/), The Apache WSS4J Team
+
+***org.apache.xbean:xbean-spring:4.27*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (http://www.apache.org), Hiram Chirino, Dain Sundstrom, David Blevins, James Strachan, Jason van Zyl, Alan D. Cabrera, Guillaume Nodet, Jacek Laskowski, David Jencks
 
-***org.aspectj:aspectjrt:1.9.22.1*** 
+***org.aspectj:aspectjrt:1.9.24*** 
 - License: EPL-2.0
 - Url: https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt
 - File: license/third-party-licenses/EPL-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Andy Clement, Alexander Kriegisch
 
-***org.aspectj:aspectjweaver:1.9.22.1*** 
+***org.aspectj:aspectjweaver:1.9.24*** 
 - License: EPL-2.0
 - Url: https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt
 - File: license/third-party-licenses/EPL-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Andy Clement, Alexander Kriegisch
 
-***org.awaitility:awaitility:4.2.1*** 
+***org.bouncycastle:bcpkix-jdk18on:1.81*** 
+- License: BCL
+- Url: https://www.bouncycastle.org/licence.html
+- File: license/third-party-licenses/BCL.txt
+- Copyright:
+  - Copyright (c) 2024, The Legion of the Bouncy Castle Inc.
+
+***org.bouncycastle:bcprov-jdk18on:1.81*** 
+- License: BCL
+- Url: https://www.bouncycastle.org/licence.html
+- File: license/third-party-licenses/BCL.txt
+- Copyright:
+  - Copyright (c) 2024, The Legion of the Bouncy Castle Inc.
+
+***org.bouncycastle:bcutil-jdk18on:1.81*** 
+- License: BCL
+- Url: https://www.bouncycastle.org/licence.html
+- File: license/third-party-licenses/BCL.txt
+- Copyright:
+  - Copyright (c) 2024, The Legion of the Bouncy Castle Inc.
+
+***org.codehaus.woodstox:stax2-api:4.2.2*** 
+- License: BSD-2-Clause
+- Url: http://www.opensource.org/licenses/bsd-license.php
+- File: license/third-party-licenses/BSD-2-Clause.txt
+- Copyright:
+  - Copyright (c) 2024 fasterxml.com (http://fasterxml.com), Tatu Saloranta
+
+***org.cryptacular:cryptacular:1.2.7*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2010 - 2024, Johan Haleby
-
-***org.bouncycastle:bcpkix-jdk18on:1.80*** 
-- License: BCL
-- Url: https://www.bouncycastle.org/licence.html
-- File: license/third-party-licenses/BCL.txt
+- License: LGPL-2.1+
+- Url: https://www.gnu.org/licenses/lgpl-3.0.txt
+- File: license/third-party-licenses/LGPL-2.1+.txt
 - Copyright:
-  - Copyright (c) 2024, The Legion of the Bouncy Castle Inc.
+  - Copyright (c) 2024, Daniel Fisher, Marvin S. Addison
 
-***org.bouncycastle:bcprov-jdk18on:1.80*** 
-- License: BCL
-- Url: https://www.bouncycastle.org/licence.html
-- File: license/third-party-licenses/BCL.txt
-- Copyright:
-  - Copyright (c) 2024, The Legion of the Bouncy Castle Inc.
-
-***org.dom4j:dom4j:2.1.4*** 
+***org.dom4j:dom4j:2.1.5*** 
 - License: Plexus
 - Url: https://github.com/dom4j/dom4j/blob/master/LICENSE
 - File: license/third-party-licenses/Plexus.txt
 - Copyright:
   - Copyright (c) 2024, Filip Jirsák
 
-***org.freemarker:freemarker:2.3.33*** 
+***org.eclipse.angus:angus-activation:2.0.2*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Bill Shannon
+
+***org.eclipse.angus:angus-mail:2.0.3*** 
+- License: EPL-2.0
+- Url: http://www.eclipse.org/legal/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
+- Copyright:
+- License: CDDL+GPLv2-with-classpath-exception
+- Url: https://www.gnu.org/software/classpath/license.html
+- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+- Copyright:
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Bill Shannon
+
+***org.ehcache:ehcache:3.10.8*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Terracotta Inc., a wholly-owned subsidiary of Software AG USA, Inc. (http://terracotta.org), Terracotta Engineers
+
+***org.freemarker:freemarker:2.3.34*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 Apache Software Foundation (http://apache.org)
 
-***org.glassfish:javax.el:3.0.1-b12*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://glassfish.dev.java.net/nonav/public/CDDL+GPL.html
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
-- Copyright:
-  - Copyright (c) 2024 GlassFish Community (http://glassfish.org), Kin-man Chung
-
-***org.glassfish.main.javaee-api:javax.jws:3.1.2.2*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: http://glassfish.java.net/nonav/public/CDDL+GPL.html
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
-- Copyright:
-  - Copyright (c) 2024 GlassFish Community (http://glassfish.java.net)
-
-***org.hibernate:hibernate-core:5.6.15.Final*** 
-- License: LGPL-2.1+
-- Url: https://www.opensource.org/licenses/LGPL-2.1
-- File: license/third-party-licenses/LGPL-2.1+.txt
-- Copyright:
-  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
-
-***org.hibernate:hibernate-entitymanager:5.6.15.Final*** 
-- License: LGPL-2.1+
-- Url: https://www.opensource.org/licenses/LGPL-2.1
-- File: license/third-party-licenses/LGPL-2.1+.txt
-- Copyright:
-  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
-
-***org.hibernate:hibernate-envers:5.6.15.Final*** 
-- License: LGPL-2.1+
-- Url: https://www.opensource.org/licenses/LGPL-2.1
-- File: license/third-party-licenses/LGPL-2.1+.txt
-- Copyright:
-  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
-
-***org.hibernate:hibernate-jcache:5.6.15.Final*** 
-- License: LGPL-2.1+
-- Url: https://www.opensource.org/licenses/LGPL-2.1
-- File: license/third-party-licenses/LGPL-2.1+.txt
-- Copyright:
-  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
-
-***org.hibernate.validator:hibernate-validator:6.2.5.Final*** 
+***org.fusesource.hawtbuf:hawtbuf:1.11*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2007 - 2024, Emmanuel Bernard, Hardy Ferentschik, Gunnar Morling, Kevin Pollet, Davide D'Alto, Guillaume Smet, Marko Bekhta
+  - Copyright (c) 2010 - 2024 FuseSource, Corp. (http://fusesource.com/), Hiram Chirino
 
-***org.infinispan:infinispan-hibernate-cache-v53:13.0.22.Final*** 
+***org.glassfish.jaxb:jaxb-core:4.0.5*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
+
+***org.glassfish.jaxb:jaxb-runtime:4.0.5*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
+
+***org.glassfish.jaxb:txw2:4.0.5*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
+
+***org.hibernate.models:hibernate-models:1.0.0*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
+
+***org.hibernate.orm:hibernate-core:7.0.2.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
+
+***org.hibernate.orm:hibernate-envers:7.0.2.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
+
+***org.hibernate.orm:hibernate-jcache:7.0.2.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
+
+***org.hibernate.validator:hibernate-validator:9.0.1.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Emmanuel Bernard, Hardy Ferentschik, Gunnar Morling, Kevin Pollet, Davide D'Alto, Guillaume Smet, Marko Bekhta
+
+***org.infinispan:infinispan-commons:15.2.5.Final*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024 JBoss, a division of Red Hat (http://www.jboss.org), See http://www.infinispan.org for a complete list of contributors
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-commons-spi:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-core:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-counter-api:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-hibernate-cache-commons:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-hibernate-cache-spi:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-hibernate-cache-v62:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan:infinispan-jboss-marshalling:15.2.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2009 - 2024, See https://github.com/infinispan/infinispan/graphs/contributors
+
+***org.infinispan.protostream:protostream:5.0.13.Final*** 
+- License: Apache-2.0
+- Url: https://apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss, a division of Red Hat (http://www.jboss.org), See https://infinispan.org for a complete list of contributors
+
+***org.infinispan.protostream:protostream-processor:5.0.13.Final*** 
+- License: Apache-2.0
+- Url: https://apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss, a division of Red Hat (http://www.jboss.org), See https://infinispan.org for a complete list of contributors
+
+***org.infinispan.protostream:protostream-types:5.0.13.Final*** 
+- License: Apache-2.0
+- Url: https://apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss, a division of Red Hat (http://www.jboss.org), See https://infinispan.org for a complete list of contributors
+
+***org.jasypt:jasypt:1.9.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 The JASYPT team (http://www.jasypt.org), Daniel Fernandez
 
 ***org.javassist:javassist:3.30.2-GA*** 
 - License: MPL-1.1
@@ -671,19 +1228,179 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 Shigeru Chiba, www.javassist.org (), Shigeru Chiba, Andrew Dinn, Kabir Khan, Scott Marlow
 
-***org.jmockit:jmockit:1.49*** 
-- License: MIT
-- Url: http://www.opensource.org/licenses/mit-license.php
-- File: license/third-party-licenses/MIT.txt
+***org.jboss.logging:jboss-logging:3.4.2.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2006 - 2024, Rogério Liesenfeld
+  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), JBoss.org Community
 
-***org.mapstruct:mapstruct:1.5.5.Final*** 
+***org.jboss.logging:jboss-logging:3.6.1.Final*** 
+- License: Apache-2.0
+- Url: https://repository.jboss.org/licenses/apache-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), James R. Perkins
+
+***org.jboss.marshalling:jboss-marshalling:2.2.2.Final*** 
+- License: Apache-2.0
+- Url: http://repository.jboss.org/licenses/apache-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), JBoss.org Community
+
+***org.jboss.marshalling:jboss-marshalling-river:2.2.2.Final*** 
+- License: Apache-2.0
+- Url: http://repository.jboss.org/licenses/apache-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), JBoss.org Community
+
+***org.jboss.threads:jboss-threads:3.6.1.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), JBoss.org Community
+
+***org.jdom:jdom2:2.0.6.1*** 
+- License: Similar to Apache License but with the acknowledgment clause removed
+- Url: https://raw.github.com/hunterhacker/jdom/master/LICENSE.txt
+- File: license/third-party-licenses/Similar to Apache License but with the acknowledgment clause removed.txt
+- Copyright:
+  - Copyright (c) 2024 JDOM (http://www.jdom.org), Jason Hunter, Rolf Lear
+
+***org.jgroups:jgroups:5.4.5.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.html
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss, a division of Red Hat (http://www.jboss.org), Bela Ban
+
+***org.jspecify:jspecify:1.0.0*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Kevin Bourrillion
+
+***org.jvnet.staxex:stax-ex:2.1.0*** 
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi, Zheng Jun Li
+
+***org.mapstruct:mapstruct:1.6.3*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024, Gunnar Morling, Filip Hrisafov
+
+***org.opensaml:opensaml-core-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-core-impl:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-profile-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-saml-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-saml-impl:5.1.3*** 
+  - Copyright (c) 2024
+
+***org.opensaml:opensaml-security-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-security-impl:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-soap-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-xacml-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-xacml-impl:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-xacml-saml-api:5.1.3*** 
+  - Copyright (c) 2024
+
+***org.opensaml:opensaml-xacml-saml-impl:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-xmlsec-api:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.opensaml:opensaml-xmlsec-impl:5.1.3*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
+
+***org.ow2.asm:asm:9.5*** 
+- License: BSD-3-Clause
+- Url: https://asm.ow2.io/license.html
+- File: license/third-party-licenses/BSD-3-Clause.txt
+- Copyright:
+  - Copyright (c) 2000 - 2024 OW2 (http://www.ow2.org/), Eric Bruneton, Eugene Kuleshov, Remi Forax
+
+***org.ow2.asm:asm:9.8*** 
+- License: BSD-3-Clause
+- Url: https://asm.ow2.io/license.html
+- File: license/third-party-licenses/BSD-3-Clause.txt
+- Copyright:
+  - Copyright (c) 2000 - 2024 OW2 (http://www.ow2.org/), Eric Bruneton, Eugene Kuleshov, Remi Forax
 
 ***org.quartz-scheduler:quartz:2.3.2*** 
 - License: Apache-2.0
@@ -691,6 +1408,13 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 Terracotta, Inc. (http://www.terracotta.org), James House
+
+***org.reactivestreams:reactive-streams:1.0.4*** 
+- License: MIT
+- Url: https://spdx.org/licenses/MIT-0.html
+- File: license/third-party-licenses/MIT.txt
+- Copyright:
+  - Copyright (c) 2014 - 2024, Reactive Streams SIG
 
 ***org.reflections:reflections:0.10.2*** 
 - License: WTFPL
@@ -703,148 +1427,594 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, 
 
-***org.roda-project:commons-ip2:2.0.0-alpha2*** 
-  - Copyright (c) 2024 KEEP SOLUTIONS (https://www.keep.pt), Helder Silva
+***org.roda-community:commons-ip2:2.10.0*** 
+- License: LGPL-3.0
+- Url: https://www.gnu.org/licenses/lgpl-3.0.txt
+- File: license/third-party-licenses/LGPL-3.0.txt
+- Copyright:
+  - Copyright (c) 2024 KEEP SOLUTIONS (https://www.keep.pt), Luis Faria, Miguel Guimarães, Carlos Afonso
 
-***org.slf4j:jcl-over-slf4j:2.0.13*** 
+***org.slf4j:jcl-over-slf4j:2.0.17*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu
 
-***org.slf4j:log4j-over-slf4j:2.0.13*** 
+***org.slf4j:slf4j-api:2.0.17*** 
+- License: MIT
+- Url: https://opensource.org/license/mit
+- File: license/third-party-licenses/MIT.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu
+
+***org.slf4j:slf4j-ext:2.0.17*** 
+- License: MIT
+- Url: https://opensource.org/license/mit
+- File: license/third-party-licenses/MIT.txt
+- Copyright:
+  - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu
+
+***org.springframework:spring-aop:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-beans:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-context:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-context-support:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-core:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-expression:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-expression:6.2.7*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-jcl:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-jdbc:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-jms:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-messaging:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-orm:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-tx:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-web:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework:spring-webmvc:6.1.21*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+
+***org.springframework.security:spring-security-config:6.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+
+***org.springframework.security:spring-security-core:6.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+
+***org.springframework.security:spring-security-crypto:6.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+
+***org.springframework.security:spring-security-web:6.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+
+***org.springframework.session:spring-session-core:3.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+
+***org.springframework.session:spring-session-jdbc:3.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+
+***org.threeten:threetenbp:1.7.0*** 
+- License: BSD-3-Clause
+- Url: https://raw.githubusercontent.com/ThreeTen/threetenbp/main/LICENSE.txt
+- File: license/third-party-licenses/BSD-3-Clause.txt
+- Copyright:
+  - Copyright (c) 2007 - 2024 ThreeTen.org (https://www.threeten.org), Stephen Colebourne
+
+***org.wildfly.common:wildfly-common:1.7.0.Final*** 
+- License: Apache-2.0
+- Url: http://repository.jboss.org/licenses/apache-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), JBoss.org Community
+
+***wsdl4j:wsdl4j:1.6.3*** 
+- License: CPL
+- Url: http://www.opensource.org/licenses/cpl1.0.txt
+- File: license/third-party-licenses/CPL.txt
+- Copyright:
+  - Copyright (c) 2024, WSDL4J
+
+***xml-resolver:xml-resolver:1.2*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu
+  - Copyright (c) 2024 Apache Software Foundation (http://www.apache.org/)
 
-***org.slf4j:slf4j-api:2.0.13*** 
-- License: MIT
-- Url: http://www.opensource.org/licenses/mit-license.php
-- File: license/third-party-licenses/MIT.txt
-- Copyright:
-  - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu
+# License: BIL
 
-***org.slf4j:slf4j-ext:2.0.13*** 
-- License: MIT
-- Url: http://www.opensource.org/licenses/mit-license.php
-- File: license/third-party-licenses/MIT.txt
-- Copyright:
-  - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu
+```
+License for BAGIT Library (BIL)
+-------------------------------
+This software is a work of the United States Government and is not subject
+to copyright protection in the United States.
 
-***org.springframework:spring-aop:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR THE UNITED STATES BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
-***org.springframework:spring-beans:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
 
-***org.springframework:spring-context:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+Foreign copyrights may apply. To the extent that foreign copyrights in the
+software exist outside the United States, the following terms apply:
 
-***org.springframework:spring-context-support:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-***org.springframework:spring-core:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-***org.springframework:spring-jms:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
 
-***org.springframework:spring-orm:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
 
-***org.springframework:spring-tx:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
 
-***org.springframework:spring-web:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+# License: jdom2
 
-***org.springframework:spring-webmvc:5.3.39*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
+```
+/*--
 
-***org.springframework.retry:spring-retry:1.3.3*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 SpringSource (https://www.springsource.com), Dave Syer
+ Copyright (C) 2000-2012 Jason Hunter & Brett McLaughlin.
+ All rights reserved.
 
-***org.springframework.security:spring-security-config:5.8.16*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
 
-***org.springframework.security:spring-security-core:5.8.16*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+ 1. Redistributions of source code must retain the above copyright
+    notice, this list of conditions, and the following disclaimer.
 
-***org.springframework.security:spring-security-web:5.8.16*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions, and the disclaimer that follows
+    these conditions in the documentation and/or other materials
+    provided with the distribution.
 
-***org.springframework.session:spring-session-core:2.7.4*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+ 3. The name "JDOM" must not be used to endorse or promote products
+    derived from this software without prior written permission.  For
+    written permission, please contact <request_AT_jdom_DOT_org>.
 
-***org.springframework.session:spring-session-jdbc:2.7.4*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Pivotal Software, Inc. (https://spring.io), Pivotal
+ 4. Products derived from this software may not be called "JDOM", nor
+    may "JDOM" appear in their name, without prior written permission
+    from the JDOM Project Management <request_AT_jdom_DOT_org>.
+
+ In addition, we request (but do not require) that you include in the
+ end-user documentation provided with the redistribution and/or in the
+ software itself an acknowledgement equivalent to the following:
+     "This product includes software developed by the
+      JDOM Project (http://www.jdom.org/)."
+ Alternatively, the acknowledgment may be graphical using the logos
+ available at http://www.jdom.org/images/logos.
+
+ THIS SOFTWARE IS PROVIDED ``AS IS'' AND ANY EXPRESSED OR IMPLIED
+ WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+ OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ DISCLAIMED.  IN NO EVENT SHALL THE JDOM AUTHORS OR THE PROJECT
+ CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+ LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF
+ USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+ SUCH DAMAGE.
+
+ This software consists of voluntary contributions made by many
+ individuals on behalf of the JDOM Project and was originally
+ created by Jason Hunter <jhunter_AT_jdom_DOT_org> and
+ Brett McLaughlin <brett_AT_jdom_DOT_org>.  For more information
+ on the JDOM Project, please see <http://www.jdom.org/>.
+
+ */
+```
+
+
+
+# License: BSD-2-Clause
+
+```
+The 2-Clause BSD License
+--------------------------------------------------------------
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+
+
+# License: BSD-3-Clause
+
+```
+The 3-Clause BSD License
+--------------------------------------------------------------
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+
+
+# License: CPL
+
+```
+Common Public License Version 1.0
+
+THE ACCOMPANYING PROGRAM IS PROVIDED UNDER THE TERMS OF THIS COMMON PUBLIC
+LICENSE ("AGREEMENT"). ANY USE, REPRODUCTION OR DISTRIBUTION OF THE PROGRAM
+CONSTITUTES RECIPIENT'S ACCEPTANCE OF THIS AGREEMENT.
+
+1. DEFINITIONS
+
+"Contribution" means:
+
+    a) in the case of the initial Contributor, the initial code and documentation
+    distributed under this Agreement, and
+
+    b) in the case of each subsequent Contributor:
+
+    i) changes to the Program, and
+
+    ii) additions to the Program;
+
+    where such changes and/or additions to the Program originate from and are
+    distributed by that particular Contributor. A Contribution 'originates' from
+    a Contributor if it was added to the Program by such Contributor itself or
+    anyone acting on such Contributor's behalf. Contributions do not include
+    additions to the Program which: (i) are separate modules of software
+    distributed in conjunction with the Program under their own license
+    agreement, and (ii) are not derivative works of the Program.
+
+"Contributor" means any person or entity that distributes the Program.
+
+"Licensed Patents " mean patent claims licensable by a Contributor which are
+necessarily infringed by the use or sale of its Contribution alone or when
+combined with the Program.
+
+"Program" means the Contributions distributed in accordance with this Agreement.
+
+"Recipient" means anyone who receives the Program under this Agreement, including
+all Contributors.
+
+2. GRANT OF RIGHTS
+
+    a) Subject to the terms of this Agreement, each Contributor hereby grants
+    Recipient a non-exclusive, worldwide, royalty-free copyright license to
+    reproduce, prepare derivative works of, publicly display, publicly perform,
+    distribute and sublicense the Contribution of such Contributor, if any, and
+    such derivative works, in source code and object code form.
+
+    b) Subject to the terms of this Agreement, each Contributor hereby grants
+    Recipient a non-exclusive, worldwide, royalty-free patent license under
+    Licensed Patents to make, use, sell, offer to sell, import and otherwise
+    transfer the Contribution of such Contributor, if any, in source code and
+    object code form. This patent license shall apply to the combination of the
+    Contribution and the Program if, at the time the Contribution is added by
+    the Contributor, such addition of the Contribution causes such combination
+    to be covered by the Licensed Patents. The patent license shall not apply to
+    any other combinations which include the Contribution. No hardware per se is
+    licensed hereunder.
+
+    c) Recipient understands that although each Contributor grants the licenses
+    to its Contributions set forth herein, no assurances are provided by any
+    Contributor that the Program does not infringe the patent or other
+    intellectual property rights of any other entity. Each Contributor disclaims
+    any liability to Recipient for claims brought by any other entity based on
+    infringement of intellectual property rights or otherwise. As a condition to
+    exercising the rights and licenses granted hereunder, each Recipient hereby
+    assumes sole responsibility to secure any other intellectual property rights
+    needed, if any. For example, if a third party patent license is required to
+    allow Recipient to distribute the Program, it is Recipient's responsibility
+    to acquire that license before distributing the Program.
+
+    d) Each Contributor represents that to its knowledge it has sufficient
+    copyright rights in its Contribution, if any, to grant the copyright license
+    set forth in this Agreement.
+
+3. REQUIREMENTS
+
+A Contributor may choose to distribute the Program in object code form under its
+own license agreement, provided that:
+
+    a) it complies with the terms and conditions of this Agreement; and
+
+    b) its license agreement:
+
+    i) effectively disclaims on behalf of all Contributors all warranties and
+    conditions, express and implied, including warranties or conditions of title
+    and non-infringement, and implied warranties or conditions of merchantability
+    and fitness for a particular purpose;
+
+    ii) effectively excludes on behalf of all Contributors all liability for
+    damages, including direct, indirect, special, incidental and consequential
+    damages, such as lost profits;
+
+    iii) states that any provisions which differ from this Agreement are offered
+    by that Contributor alone and not by any other party; and
+
+    iv) states that source code for the Program is available from such Contributor,
+    and informs licensees how to obtain it in a reasonable manner on or through
+    a medium customarily used for software exchange. 
+
+When the Program is made available in source code form:
+
+    a) it must be made available under this Agreement; and
+
+    b) a copy of this Agreement must be included with each copy of the Program. 
+
+Contributors may not remove or alter any copyright notices contained within the Program.
+
+Each Contributor must identify itself as the originator of its Contribution, if
+any, in a manner that reasonably allows subsequent Recipients to identify the
+originator of the Contribution.
+
+4. COMMERCIAL DISTRIBUTION
+
+Commercial distributors of software may accept certain responsibilities with
+respect to end users, business partners and the like. While this license is
+intended to facilitate the commercial use of the Program, the Contributor who
+includes the Program in a commercial product offering should do so in a manner
+which does not create potential liability for other Contributors. Therefore, if
+a Contributor includes the Program in a commercial product offering, such
+Contributor ("Commercial Contributor") hereby agrees to defend and indemnify
+every other Contributor ("Indemnified Contributor") against any losses, damages
+and costs (collectively "Losses") arising from claims, lawsuits and other legal
+actions brought by a third party against the Indemnified Contributor to the
+extent caused by the acts or omissions of such Commercial Contributor in
+connection with its distribution of the Program in a commercial product offering.
+The obligations in this section do not apply to any claims or Losses relating to
+any actual or alleged intellectual property infringement. In order to qualify,
+an Indemnified Contributor must: a) promptly notify the Commercial Contributor 
+n writing of such claim, and b) allow the Commercial Contributor to control,
+and cooperate with the Commercial Contributor in, the defense and any related
+settlement negotiations. The Indemnified Contributor may participate in any such
+claim at its own expense.
+
+For example, a Contributor might include the Program in a commercial product
+offering, Product X. That Contributor is then a Commercial Contributor. If that
+Commercial Contributor then makes performance claims, or offers warranties
+related to Product X, those performance claims and warranties are such Commercial
+Contributor's responsibility alone. Under this section, the Commercial
+Contributor would have to defend claims against the other Contributors related
+to those performance claims and warranties, and if a court requires any other
+Contributor to pay any damages as a result, the Commercial Contributor must pay
+those damages.
+
+5. NO WARRANTY
+
+EXCEPT AS EXPRESSLY SET FORTH IN THIS AGREEMENT, THE PROGRAM IS PROVIDED ON AN
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR
+IMPLIED INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Each
+Recipient is solely responsible for determining the appropriateness of using
+and distributing the Program and assumes all risks associated with its exercise
+of rights under this Agreement, including but not limited to the risks and costs
+of program errors, compliance with applicable laws, damage to or loss of data,
+programs or equipment, and unavailability or interruption of operations.
+
+6. DISCLAIMER OF LIABILITY
+
+EXCEPT AS EXPRESSLY SET FORTH IN THIS AGREEMENT, NEITHER RECIPIENT NOR ANY
+CONTRIBUTORS SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST
+PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY
+WAY OUT OF THE USE OR DISTRIBUTION OF THE PROGRAM OR THE EXERCISE OF ANY RIGHTS
+GRANTED HEREUNDER, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+7. GENERAL
+
+If any provision of this Agreement is invalid or unenforceable under applicable
+law, it shall not affect the validity or enforceability of the remainder of the
+terms of this Agreement, and without further action by the parties hereto, such
+provision shall be reformed to the minimum extent necessary to make such
+provision valid and enforceable.
+
+If Recipient institutes patent litigation against a Contributor with respect to
+a patent applicable to software (including a cross-claim or counterclaim in a
+lawsuit), then any patent licenses granted by that Contributor to such Recipient
+under this Agreement shall terminate as of the date such litigation is filed.
+In addition, if Recipient institutes patent litigation against any entity
+(including a cross-claim or counterclaim in a lawsuit) alleging that the Program
+itself (excluding combinations of the Program with other software or hardware)
+infringes such Recipient's patent(s), then such Recipient's rights granted under
+Section 2(b) shall terminate as of the date such litigation is filed.
+
+All Recipient's rights under this Agreement shall terminate if it fails to comply
+with any of the material terms or conditions of this Agreement and does not cure
+such failure in a reasonable period of time after becoming aware of such
+noncompliance. If all Recipient's rights under this Agreement terminate, Recipient
+agrees to cease use and distribution of the Program as soon as reasonably
+practicable. However, Recipient's obligations under this Agreement and any
+licenses granted by Recipient relating to the Program shall continue and survive.
+
+Everyone is permitted to copy and distribute copies of this Agreement, but in
+order to avoid inconsistency the Agreement is copyrighted and may only be modified
+in the following manner. The Agreement Steward reserves the right to publish new
+versions (including revisions) of this Agreement from time to time. No one other
+than the Agreement Steward has the right to modify this Agreement. IBM is the
+initial Agreement Steward. IBM may assign the responsibility to serve as the
+Agreement Steward to a suitable separate entity. Each new version of the Agreement
+will be given a distinguishing version number. The Program (including Contributions)
+may always be distributed subject to the version of the Agreement under which it
+was received. In addition, after a new version of the Agreement is published,
+Contributor may elect to distribute the Program (including its Contributions)
+under the new version. Except as expressly stated in Sections 2(a) and 2(b) above,
+Recipient receives no rights or licenses to the intellectual property of any
+Contributor under this Agreement, whether expressly, by implication, estoppel or
+otherwise. All rights in the Program not expressly granted under this Agreement
+are reserved.
+
+This Agreement is governed by the laws of the State of New York and the
+intellectual property laws of the United States of America. No party to this
+Agreement will bring a legal action under this Agreement more than one year after
+the cause of action arose. Each party waives its rights to a jury trial in any
+resulting litigation.
+
+
+```
+
+
 
 # License: Apache-2.0
 
