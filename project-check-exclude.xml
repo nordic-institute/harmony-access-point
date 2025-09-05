@@ -307,6 +307,7 @@
         <cve>CVE-2024-6763</cve>
         <vulnerabilityName>CVE-2025-1948</vulnerabilityName>
         <cve>CVE-2024-9823</cve>
+        <vulnerabilityName>CVE-2025-5115</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -984,15 +985,15 @@
         <vulnerabilityName>CVE-2024-38821</vulnerabilityName>
     </suppress>
 
-    <!--disallowedFields in DataBinder - to be removed when Spring is updated-->
     <suppress>
         <notes><![CDATA[
-   file name: spring-core-5.3.39.jar
+   file name: spring-core-6.1.21.jar
    ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
-        <!-- Domibus does not use disallowedFields in DataBinder -->
-        <cve>CVE-2024-38820</cve>
+        <packageUrl regex="true">^pkg:maven/org\.springframework/spring-core@.*$</packageUrl>
+        <!-- Domibus is not deployed on non compliant Servlet containers(supported ones are Tomcat, Wildfly,Weblogic) -->
+        <vulnerabilityName>CVE-2025-41242</vulnerabilityName>
     </suppress>
+
     <suppress>
         <notes><![CDATA[
    file name: spring-tx-5.3.39.jar
@@ -1118,27 +1119,16 @@
         <!-- Domibus does not log passwords -->
         <vulnerabilityName>CVE-2025-30474</vulnerabilityName>
     </suppress>
+
     <suppress>
         <notes><![CDATA[
-   file name: tomcat-embed-core-9.0.x.jar
+   file name: tomcat-embed-core-10.1.xx.jar
    ]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat\-embed\-core@.*$</packageUrl>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tomcat\.embed/tomcat-embed-core@.*$</packageUrl>
         <!--Used in testing environment-->
-        <cve>CVE-2025-24813</cve>
-        <cve>CVE-2025-31651</cve>
-        <cve>CVE-2025-31650</cve>
-        <cve>CVE-2024-52316</cve>
-        <vulnerabilityName>CVE-2025-46701</vulnerabilityName>
-        <vulnerabilityName>CVE-2025-48988</vulnerabilityName>
-        <vulnerabilityName>CVE-2025-49125</vulnerabilityName>
-        <cve>CVE-2024-50379</cve>
-        <cve>CVE-2024-54677</cve>
-        <cve>CVE-2025-49124</cve>
-        <cve>CVE-2024-56337</cve>
-        <cve>CVE-2025-52434</cve>
-        <cve>CVE-2025-52520</cve>
-        <cve>CVE-2025-53506</cve>
+        <cve>CVE-2025-48989</cve>
     </suppress>
+
     <suppress>
         <notes><![CDATA[
    file name: tomcat-embed-websocket-9.0.x.jar
@@ -1167,5 +1157,13 @@
         <packageUrl regex="true">^pkg:maven/commons\-lang/commons\-lang@.*$</packageUrl>
         <!-- ClassUtils.getClass(...) is used only in ClassUtilImpl which is used in the testing environment -->
         <vulnerabilityName>CVE-2025-48924</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: commons-fileupload-1.5.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/commons-fileupload/commons-fileupload@.*$</packageUrl>
+        <!-- Used in testing environment -->
+        <cve>CVE-2025-48976</cve>
     </suppress>
 </suppressions>
