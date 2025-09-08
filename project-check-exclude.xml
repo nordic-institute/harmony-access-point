@@ -973,6 +973,7 @@
         <cve>CVE-2025-54988</cve>
     </suppress>
 
+    <!-- CXF start - remove when CXF is updated to at least 3.6.8-->
     <suppress>
         <notes><![CDATA[
    file name: cxf-core-3.5.11.jar
@@ -981,5 +982,143 @@
         <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
         <cve>CVE-2025-48913</cve>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-wsdl-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-wsdl@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-ws-addr-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-ws-addr@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-security-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-security@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-ws-policy-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-ws-policy@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-ws-security-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-ws-security@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-bindings-xml-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-bindings-xml@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-security-saml-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-security-saml@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-frontend-jaxws-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-frontend-jaxws@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-frontend-jaxws-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-frontend-jaxws@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-frontend-simple-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-frontend-simple@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-transports-http-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-transports-http@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-databinding-jaxb-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-databinding-jaxb@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-features-logging-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-features-logging@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-features-metrics-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-features-metrics@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-rt-transports-local-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-rt-transports-local@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-spring-boot-autoconfigure-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-spring-boot-autoconfigure@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: cxf-spring-boot-starter-jaxws-3.5.11.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf-spring-boot-starter-jaxws@.*$</packageUrl>
+        <!-- Domibus does not configure CXF to use a JMS broker, using instead HTTP as a transport layer  -->
+        <cve>CVE-2025-48913</cve>
+    </suppress>
+
+    <!-- CXF end - remove when CXF is updated to at least 3.6.8-->
 
 </suppressions>
