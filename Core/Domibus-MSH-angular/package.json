@@ -44,7 +44,7 @@
   },
   "overrides": {
     "tar": "6.2.1",
-    "minimatch": "3.0.5",
+    "minimatch": "3.1.2",
     "loader-utils": "1.4.2",
     "ansi-regex": "4.1.1"
   },
