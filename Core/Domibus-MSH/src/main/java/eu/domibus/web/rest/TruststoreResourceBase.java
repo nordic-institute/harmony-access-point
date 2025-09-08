@@ -7,7 +7,6 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -93,7 +92,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
         return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
     }
 
-    protected List<ValidationIssue> uploadStore(MultipartFile storeFile, String password, Boolean allowChangingDiskStoreProps) {
+    protected void uploadStore(MultipartFile storeFile, String password, Boolean allowChangingDiskStoreProps) {
         byte[] storeFileContent = multiPartFileUtil.validateAndGetFileContent(storeFile);
 
         if (StringUtils.isBlank(password)) {
@@ -103,14 +102,12 @@ public abstract class TruststoreResourceBase extends BaseResource {
         KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(
                 getStoreName(), storeFile.getOriginalFilename(), storeFileContent, password, allowChangingDiskStoreProps);
 
-        List<ValidationIssue> issues = doUploadStore(storeInfo);
+        doUploadStore(storeInfo);
 
         auditService.addStoreReplacedAudit(storeInfo.getName());
-
-        return issues;
     }
 
-    protected abstract List<ValidationIssue> doUploadStore(KeyStoreContentInfo storeInfo);
+    protected abstract void doUploadStore(KeyStoreContentInfo storeInfo);
 
     protected ResponseEntity<ByteArrayResource> downloadTruststoreContent() {
         KeyStoreContentInfo storeInfo = getTrustStoreContent();

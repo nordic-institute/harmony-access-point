@@ -4,7 +4,6 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
@@ -16,8 +15,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.TrustStoreListRO;
-import eu.domibus.web.rest.ro.ValidationResponseRO;
-import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -60,10 +57,9 @@ public class KeystoreResource extends TruststoreResourceBase {
     }
 
     @Override
-    protected List<ValidationIssue> doUploadStore(KeyStoreContentInfo storeInfo) {
+    protected void doUploadStore(KeyStoreContentInfo storeInfo) {
         Domain currentDomain = domainProvider.getCurrentDomain();
-        List<ValidationIssue> issues = multiDomainCertificateProvider.replaceKeyStore(currentDomain, storeInfo);
-        return issues;
+        multiDomainCertificateProvider.replaceKeyStore(currentDomain, storeInfo);
     }
 
     @Override
@@ -113,19 +109,14 @@ public class KeystoreResource extends TruststoreResourceBase {
     }
 
     @PostMapping(value = "/save")
-    public ValidationResponseRO uploadKeystoreFile(@RequestPart("file") MultipartFile keystoreFile,
-                                                   @SkipWhiteListed @RequestParam("password") String password,
-                                                   @RequestParam("allowChangingDiskStoreProps") Boolean allowChangingDiskStoreProps) throws RequestValidationException {
+    public String uploadKeystoreFile(@RequestPart("file") MultipartFile keystoreFile,
+                                     @SkipWhiteListed @RequestParam("password") String password,
+                                     @RequestParam("allowChangingDiskStoreProps") Boolean allowChangingDiskStoreProps) throws RequestValidationException {
         LOG.debug("Uploading file [{}] as the keystore for the current domain ", keystoreFile.getName());
 
-        List<ValidationIssue> issues = uploadStore(keystoreFile, password, allowChangingDiskStoreProps);
+        uploadStore(keystoreFile, password, allowChangingDiskStoreProps);
 
-//        return "Keystore file has been successfully replaced.";
-        String message = "Keystore file has been successfully replaced.";
-        if (CollectionUtils.isNotEmpty(issues)) {
-            message += " Some issues were detected:";
-        }
-        return new ValidationResponseRO(message, issues);
+        return "Keystore file has been successfully replaced.";
     }
 
     @Override

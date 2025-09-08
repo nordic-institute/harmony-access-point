@@ -4,7 +4,6 @@ import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
@@ -150,10 +149,9 @@ public class TruststoreResource extends TruststoreResourceBase {
     }
 
     @Override
-    protected List<ValidationIssue> doUploadStore(KeyStoreContentInfo storeInfo) {
+    protected void doUploadStore(KeyStoreContentInfo storeInfo) {
         Domain currentDomain = domainProvider.getCurrentDomain();
         multiDomainCertificateProvider.replaceTrustStore(currentDomain, storeInfo);
-        return List.of();
     }
 
     @Override

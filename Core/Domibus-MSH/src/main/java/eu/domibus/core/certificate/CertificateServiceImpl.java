@@ -8,7 +8,6 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
@@ -1052,7 +1051,7 @@ public class CertificateServiceImpl implements CertificateService {
 
 
     @Override
-    public List<ValidationIssue> checkDuplicateCertificates(KeyStore store) {
+    public void checkDuplicateCertificates(KeyStore store) {
         LOG.debug("checkDuplicateCertificates is called for truststore");
         if (store == null) {
             throw new DomibusCertificateException("KeyStore cannot be null");
@@ -1087,7 +1086,6 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         raiseErrorIfDuplicatedCertificatesFound(issuerSnMap, skiMap);
-        return Collections.emptyList();
     }
 
     /**

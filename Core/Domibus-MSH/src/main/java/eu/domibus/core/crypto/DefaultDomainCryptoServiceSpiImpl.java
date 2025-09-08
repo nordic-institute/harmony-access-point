@@ -9,7 +9,6 @@ import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.CertificatePurpose;
@@ -27,7 +26,6 @@ import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.SecurityUtilImpl;
-import eu.domibus.ext.domain.ValidationIssueDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.ArrayUtils;
@@ -59,7 +57,6 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -411,16 +408,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         );
     }
 
-    public List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword){
-        List<ValidationIssue> issues = executeWithLock(() ->
-                replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_KEYSTORE_NAME,
-                        keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
-                        this::validateKeyStoreCertificateTypes, this::getKeyStore)
-        );
-        return coreMapper.validationIssueListToValidationIssueDtoList(issues);
-    }
-
-
     @Override
     public void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoDTO) {
         executeWithLock(() ->
@@ -547,9 +534,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return outcome;
     }
 
-    protected List<ValidationIssue> replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
+    protected boolean replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
                                    String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                                   Runnable storeReloader, Function<KeyStore, List<ValidationIssue>> storeValidator,
+                                   Runnable storeReloader, Consumer<KeyStore> storeValidator,
                                    Supplier<KeyStore> storeGetter) throws CryptoSpiException {
         KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
@@ -568,11 +555,9 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             LOG.info("Setting the store [{}] with entries [{}].", storeName, certificateService.getStoreEntries(newStore));
         }
 
-        List<ValidationIssue> issues = new ArrayList<>();
         try {
             if (storeValidator != null) {
-                List<ValidationIssue> validationIssues = storeValidator.apply(newStore);
-                issues.addAll(validationIssues);
+                storeValidator.accept(newStore);
             }
 
             KeystorePersistenceInfo persistenceInfo = persistenceInfoGetter.get();
@@ -583,8 +568,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
         LOG.debug("Store [{}] successfully replaced with entries [{}].", storeName, certificateService.getStoreEntries(newStore));
         storeReloader.run();
-
-        return issues;
+        return true;
     }
 
     protected void initTrustStore() {
@@ -632,10 +616,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
     }
 
-    protected List<ValidationIssue> validateKeyStoreCertificateTypes(KeyStore keystore) {
-        List<ValidationIssue> issues = new ArrayList<>();
-        this.domainCryptoServiceListeners.forEach(listener -> issues.addAll(listener.onValidateKeystore(domain, keystore)));
-        return issues;
+    protected void validateKeyStoreCertificateTypes(KeyStore keystore) {
+        this.domainCryptoServiceListeners.forEach(listener -> listener.onValidateKeystore(domain, keystore));
     }
 
     protected void initKeyStore() {
