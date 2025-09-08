@@ -217,7 +217,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
         try {
             KeyStoreContentInfoDTO keyStoreContentInfoDTO = coreMapper.keyStoreContentInfoToKeyStoreContentInfoDTO(storeInfo);
             iamProvider.replaceTrustStore(keyStoreContentInfoDTO);
-            return List.of();
+            return new ArrayList<>();
         } catch (SameResourceCryptoSpiException ex) {
             throw new SameResourceCryptoException(ex.getName(), ex.getLocation(), ex.getMessage());
         } catch (CryptoSpiException ex) {
@@ -229,7 +229,7 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     public List<ValidationIssue> replaceKeyStore(KeyStoreContentInfo storeInfo) {
         if (storeInfo.isReadOnly()) {
             LOG.warn("Will skip replacing the KeyStore because it is read-only");
-            return List.of();
+            return new ArrayList<>();
         }
         try {
             KeyStoreContentInfoDTO keyStoreContentInfoDTO = coreMapper.keyStoreContentInfoToKeyStoreContentInfoDTO(storeInfo);

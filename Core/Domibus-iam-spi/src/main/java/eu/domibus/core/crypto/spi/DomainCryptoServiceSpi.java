@@ -71,8 +71,8 @@ public interface DomainCryptoServiceSpi {
     /**
      * Loads the KeyStore specified by the location and password
      *
-     * @param storeFileLocation the location of the trust store file
-     * @param storePassword   the password of the trust store file
+     * @param storeFileLocation
+     * @param storePassword
      */
     void replaceTrustStore(String storeFileLocation, String storePassword);
 
@@ -117,8 +117,8 @@ public interface DomainCryptoServiceSpi {
     /**
      * Loads the KeyStore specified by the location and password
      *
-     * @param storeFileLocation the location of the key store file
-     * @param storePassword  the password of the key store file
+     * @param storeFileLocation
+     * @param storePassword
      */
     void replaceKeyStore(String storeFileLocation, String storePassword);
 
