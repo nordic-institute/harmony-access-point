@@ -74,4 +74,6 @@ public interface EventService {
     void enqueueMonitoringEvent(String messageId, MSHRole role, MessageStatus messageStatus, MessageStatus newStatus, String fromParty, String toParty);
 
     boolean isActive(EventType eventType);
+
+    void cleanEvents();
 }

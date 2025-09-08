@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 
 import javax.jms.Queue;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Optional;
@@ -343,5 +344,16 @@ public class EventServiceImpl implements EventService {
         AlertType alertType = eventType.geDefaultAlertType();
         AlertModuleConfiguration configuration = alertConfigurationService.getConfiguration(alertType);
         return configuration.isActive();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void cleanEvents() {
+        final Integer eventLifeTimeInDays = alertConfigurationService.getCommonConfiguration().getEventLifeTimeInDays();
+        final Date eventLimitDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).minusDays(eventLifeTimeInDays).withHour(0).withMinute(0).withSecond(0).withNano(0).toInstant());
+        LOG.debug("Cleaning events with creation time < [{}]", eventLimitDate);
+        eventDao.deleteEvents(eventLimitDate);
     }
 }

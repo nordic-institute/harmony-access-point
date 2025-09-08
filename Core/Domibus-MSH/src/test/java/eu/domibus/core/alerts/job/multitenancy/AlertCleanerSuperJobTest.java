@@ -4,6 +4,7 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.alerts.service.AlertService;
+import eu.domibus.core.alerts.service.EventService;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
@@ -25,6 +26,9 @@ public class AlertCleanerSuperJobTest {
     private AlertService alertService;
 
     @Injectable
+    private EventService eventService;
+
+    @Injectable
     private DomainService domainService;
 
     @Injectable
@@ -40,6 +44,7 @@ public class AlertCleanerSuperJobTest {
 
         new FullVerifications() {{
             alertService.cleanAlerts();
+            eventService.cleanEvents();
         }};
     }
 }

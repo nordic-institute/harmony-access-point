@@ -7,7 +7,9 @@ import org.hibernate.Hibernate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.persistence.Query;
 import javax.persistence.TypedQuery;
+import java.util.Date;
 import java.util.Optional;
 
 /**
@@ -38,4 +40,10 @@ public class EventDao extends BasicDao<Event> {
         return event;
     }
 
+    @Transactional
+    public void deleteEvents(Date eventLimitDate) {
+        Query query = em.createNamedQuery("Event.deleteEvents");
+        query.setParameter("EVENT_LIMIT_DATE", eventLimitDate);
+        query.executeUpdate();
+    }
 }
