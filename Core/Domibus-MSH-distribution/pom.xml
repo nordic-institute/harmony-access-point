@@ -247,6 +247,9 @@
         </profile>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <build>
                 <plugins>
                     <plugin>
@@ -283,6 +286,9 @@
         </profile>
         <profile>
             <id>weblogic14</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <build>
                 <plugins>
                     <plugin>
@@ -319,6 +325,9 @@
         </profile>
         <profile>
             <id>weblogic-ecas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <build>
                 <plugins>
                     <plugin>
