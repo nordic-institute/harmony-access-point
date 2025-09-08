@@ -3,6 +3,7 @@ package eu.domibus.core.crypto.spi;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.ext.domain.UserMessageDTO;
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -103,8 +104,14 @@ public interface DomainCryptoServiceSpi {
 
     void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword);
 
+    List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword);
+
     default void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoSpi) {
-        replaceKeyStore(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
+        replaceKeyStoreAndGetIssues(storeContentInfoSpi);
+    }
+
+    default List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoSpi) { //better name??
+        return replaceKeyStoreAndGetIssues(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
     }
 
     /**

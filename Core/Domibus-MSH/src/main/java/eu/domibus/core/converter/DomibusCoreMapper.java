@@ -4,6 +4,7 @@ import eu.domibus.api.jms.JmsFilterRequest;
 import eu.domibus.api.jms.MessagesActionRequest;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pmode.PModeArchiveInfo;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.encryption.PasswordEncryptionResult;
 import eu.domibus.api.routing.RoutingCriteria;
 import eu.domibus.api.security.SecurityProfile;
@@ -15,6 +16,7 @@ import eu.domibus.core.plugin.routing.RoutingCriteriaEntity;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.domain.PasswordEncryptionResultDTO;
 import eu.domibus.ext.domain.SecurityProfileDTO;
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import eu.domibus.web.rest.ro.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -75,4 +77,8 @@ public interface DomibusCoreMapper {
     KeyStoreContentInfoDTO keyStoreContentInfoToKeyStoreContentInfoDTO(eu.domibus.api.pki.KeyStoreContentInfo storeInfo);
 
     SecurityProfileDTO securityProfileApiToDTO(SecurityProfile securityProfile);
+
+    List<ValidationIssueDTO> validationIssueListToValidationIssueDtoList(List<ValidationIssue> issues);
+
+    List<ValidationIssue> validationIssueDtoListToValidationIssueList(List<ValidationIssueDTO> issues);
 }

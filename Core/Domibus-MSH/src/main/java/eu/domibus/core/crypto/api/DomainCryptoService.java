@@ -4,7 +4,9 @@ import eu.domibus.api.pki.CertificateEntry;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -47,7 +49,7 @@ public interface DomainCryptoService {
 
     String getPrivateKeyPassword(String alias);
 
-    void replaceTrustStore(KeyStoreContentInfo storeInfo);
+    List<ValidationIssue> replaceTrustStore(KeyStoreContentInfo storeInfo);
 
     KeyStore getKeyStore();
 
@@ -79,7 +81,7 @@ public interface DomainCryptoService {
 
     KeyStoreContentInfo getTrustStoreContent();
 
-    void replaceKeyStore(KeyStoreContentInfo storeInfo);
+    List<ValidationIssue> replaceKeyStore(KeyStoreContentInfo storeInfo);
 
     void resetKeyStore();
 
