@@ -2,7 +2,6 @@ package eu.domibus.core.crypto;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -40,10 +39,11 @@ public class DomainCryptoServiceListenerImpl implements DomainCryptoServiceListe
     }
 
     @Override
-    public List<ValidationIssue> onValidateKeystore(Domain domain, KeyStore keystore) {
+    public void onValidateKeystore(Domain domain, KeyStore keystore) {
         LOG.info("On replacing keystore for domain [{}]", domain);
         final DomainSecurityProfileProvider domainSecurityProfileProvider = securityProfileProvider.getDomainSecurityProfileProvider(domain);
         final List<SecurityProfileConfiguration> securityProfileAliasConfigurations = domainSecurityProfileProvider.getSecurityProfileConfigurations();
-        return securityProfileValidatorService.validateConfiguredCertificates(securityProfileAliasConfigurations, keystore, StoreType.KEYSTORE);
+        securityProfileValidatorService.validateConfiguredCertificates(securityProfileAliasConfigurations, keystore, StoreType.KEYSTORE);
+
     }
 }

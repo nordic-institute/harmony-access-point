@@ -29,25 +29,19 @@ public class PModeValidationServiceImpl implements PModeValidationService {
     public List<ValidationIssue> validate(Configuration configuration) throws PModeValidationException {
         List<ValidationIssue> allIssues = new ArrayList<>();
 
-        if(configuration == null) {
-            LOG.debug("No configuration found, skipping validation");
-            return allIssues;
-        }
+        if(configuration != null) {
+            configuration.preparePersist();
 
-        configuration.preparePersist();
-        for (PModeValidator validator : pModeValidatorList) {
-            List<ValidationIssue> issues = validator.validate(configuration);
-            allIssues.addAll(issues);
-        }
+            for (PModeValidator validator : pModeValidatorList) {
+                List<ValidationIssue> issues1 = validator.validate(configuration);
+                allIssues.addAll(issues1);
+            }
 
-        if (alLeastOneError(allIssues)) {
-            throw new PModeValidationException(allIssues);
+            if (!allIssues.isEmpty() && allIssues.stream().anyMatch(x -> x.getLevel() == ValidationIssue.Level.ERROR)) {
+                throw new PModeValidationException(allIssues);
+            }
         }
 
         return allIssues;
-    }
-
-    private static boolean alLeastOneError(List<ValidationIssue> allIssues) {
-        return !allIssues.isEmpty() && allIssues.stream().anyMatch(x -> x.getLevel() == ValidationIssue.Level.ERROR);
     }
 }
