@@ -6,6 +6,7 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pki.*;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -21,6 +22,7 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.mapper.Ebms3MessagingUserMessageDtoMapper;
 import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.ext.domain.UserMessageDTO;
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -36,6 +38,7 @@ import java.security.KeyStoreException;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -210,10 +213,11 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public void replaceTrustStore(eu.domibus.api.pki.KeyStoreContentInfo storeInfo) {
+    public List<ValidationIssue> replaceTrustStore(eu.domibus.api.pki.KeyStoreContentInfo storeInfo) {
         try {
             KeyStoreContentInfoDTO keyStoreContentInfoDTO = coreMapper.keyStoreContentInfoToKeyStoreContentInfoDTO(storeInfo);
             iamProvider.replaceTrustStore(keyStoreContentInfoDTO);
+            return new ArrayList<>();
         } catch (SameResourceCryptoSpiException ex) {
             throw new SameResourceCryptoException(ex.getName(), ex.getLocation(), ex.getMessage());
         } catch (CryptoSpiException ex) {
@@ -222,14 +226,15 @@ public class DomainCryptoServiceImpl implements DomainCryptoService {
     }
 
     @Override
-    public void replaceKeyStore(KeyStoreContentInfo storeInfo) {
+    public List<ValidationIssue> replaceKeyStore(KeyStoreContentInfo storeInfo) {
         if (storeInfo.isReadOnly()) {
             LOG.warn("Will skip replacing the KeyStore because it is read-only");
-            return;
+            return new ArrayList<>();
         }
         try {
             KeyStoreContentInfoDTO keyStoreContentInfoDTO = coreMapper.keyStoreContentInfoToKeyStoreContentInfoDTO(storeInfo);
-            iamProvider.replaceKeyStore(keyStoreContentInfoDTO);
+            List<ValidationIssueDTO> issues = iamProvider.replaceKeyStoreAndGetIssues(keyStoreContentInfoDTO);
+            return coreMapper.validationIssueDtoListToValidationIssueList(issues);
         } catch (SameResourceCryptoSpiException ex) {
             throw new SameResourceCryptoException(ex.getName(), ex.getLocation(), ex.getMessage());
         } catch (CryptoSpiException ex) {
