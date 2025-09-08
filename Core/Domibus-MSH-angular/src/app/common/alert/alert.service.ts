@@ -4,9 +4,9 @@ import {Subject} from 'rxjs/Subject';
 import {HttpErrorResponse, HttpResponse} from '@angular/common/http';
 import {
   instanceOfErrorRO,
-  instanceOfvalidationIssuesResponse,
-  ValidationResponseRO,
-  ValidationIssue
+  instanceOfMultipleItemsResponse,
+  MultipleItemsResponse,
+  ResponseItemDetail
 } from './support/multiple-items-response';
 import {MatSnackBar} from '@angular/material/snack-bar';
 import {AlertComponent} from './alert.component';
@@ -31,7 +31,7 @@ export class AlertService {
     router.events.subscribe(event => this.reactToNavigationEvents(event));
   }
 
-  public success(response: ValidationResponseRO | any, duration: number = 5000) {
+  public success(response: any, duration: number = 5000) {
     let message = this.formatResponse(response);
     let hasWarnings = response.issues != undefined && response.issues.length > 0;
     this.matSnackBar.openFromComponent(AlertComponent, {
@@ -91,7 +91,7 @@ export class AlertService {
     if (typeof response === 'string') {
       message = response;
     } else {
-      if (instanceOfvalidationIssuesResponse(response)) {
+      if (instanceOfMultipleItemsResponse(response)) {
         message = this.processMultipleItemsResponse(response);
       } else if (instanceOfErrorRO(response)) {
         return this.formatResponse(response.message);
@@ -164,7 +164,7 @@ export class AlertService {
         return null;
       } else {
         if (response.error) {
-          if (instanceOfvalidationIssuesResponse(response.error)) {
+          if (instanceOfMultipleItemsResponse(response.error)) {
             errMsg = this.processMultipleItemsResponse(response.error);
           } else if (response.error.message) {
             errMsg = this.escapeHtml(response.error.message);
@@ -184,7 +184,7 @@ export class AlertService {
     return errMsg;
   }
 
-  private processMultipleItemsResponse(response: ValidationResponseRO) {
+  private processMultipleItemsResponse(response: MultipleItemsResponse) {
     let message = '';
     if (response.message) {
       message = this.escapeHtml(response.message);
@@ -195,7 +195,7 @@ export class AlertService {
     return message;
   }
 
-  private formatArrayOfItems(errors: Array<ValidationIssue>): string {
+  private formatArrayOfItems(errors: Array<ResponseItemDetail>): string {
     let message = '';
     errors.forEach(err => {
       let m = (err.level ? err.level + ': ' : '') + (err.message ? this.escapeHtml(err.message) : '');

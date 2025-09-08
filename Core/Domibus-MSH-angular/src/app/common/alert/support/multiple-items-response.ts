@@ -4,12 +4,12 @@
  *
  * An interface for the list
  * */
-export interface ValidationResponseRO {
+export interface MultipleItemsResponse {
   message: string;
-  issues: ValidationIssue[];
+  issues: ResponseItemDetail[];
 }
 
-export interface ValidationIssue {
+export interface ResponseItemDetail {
   message: string;
   level: string;
 }
@@ -18,7 +18,7 @@ export interface ErrorRO {
   message: string;
 }
 
-export function instanceOfvalidationIssuesResponse(object: any): object is ValidationResponseRO {
+export function instanceOfMultipleItemsResponse(object: any): object is MultipleItemsResponse {
   if (typeof object == 'string') return false;
   return 'message' in object && 'issues' in object && Array.isArray(object.issues);
 }
