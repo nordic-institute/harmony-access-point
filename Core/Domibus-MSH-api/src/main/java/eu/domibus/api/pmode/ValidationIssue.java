@@ -11,7 +11,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 public class ValidationIssue {
 
     private Level level;
-    private DomibusCoreErrorCode code;
+    private String code;
     private String message;
 
     public ValidationIssue( ) {
@@ -23,10 +23,14 @@ public class ValidationIssue {
     }
 
     public ValidationIssue(String message, Level level) {
-        this(null, message, level);
+        this((String) null, message, level);
     }
 
     public ValidationIssue(DomibusCoreErrorCode code, String message, Level level) {
+        this(code.getErrorCode(), message, level);
+    }
+
+    public ValidationIssue(String code, String message, Level level) {
         this.code = code;
         this.message = message;
         this.level = level;
@@ -40,11 +44,11 @@ public class ValidationIssue {
         this.level = level;
     }
 
-    public DomibusCoreErrorCode getCode() {
+    public String getCode() {
         return code;
     }
 
-    public void setCode(DomibusCoreErrorCode code) {
+    public void setCode(String code) {
         this.code = code;
     }
 
