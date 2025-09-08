@@ -21,7 +21,6 @@ import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
 
@@ -59,24 +58,16 @@ public class SecurityProfileValidatorService {
     public List<ValidationIssue> validateConfiguredCertificates(List<SecurityProfileConfiguration> securityProfileAliasConfigurations, KeyStore store, StoreType storeType) {
         List<ValidationIssue> issues = new ArrayList<>();
         securityProfileAliasConfigurations.forEach(
-                securityProfileAliasConfiguration -> {
-                    List<ValidationIssue> validationIssues = checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(securityProfileAliasConfiguration, store, storeType);
-                    issues.addAll(validationIssues);
-                }
+                securityProfileAliasConfiguration -> issues.addAll(checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(securityProfileAliasConfiguration, store, storeType))
         );
-
-        List<ValidationIssue> errorIssues = issues.stream().filter(issue -> issue.getLevel() == ValidationIssue.Level.ERROR).toList();
-        if(!errorIssues.isEmpty()) {
-            String errors = errorIssues.stream().map(ValidationIssue::getMessage).collect(Collectors.joining(", "));
-            throw new CertificateException(DomibusCoreErrorCode.DOM_005, "One or more configured certificates are not valid, see the issues list for details: " + errors);
+        if(issues.stream().anyMatch(issue -> issue.getLevel() == ValidationIssue.Level.ERROR)) {
+            throw new CertificateException(DomibusCoreErrorCode.DOM_005, "One or more configured certificates are not valid. Please check the logs for details.");
         }
-
         return issues;
     }
 
     private List<ValidationIssue> checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(SecurityProfileConfiguration securityProfileAliasConfiguration, KeyStore store, StoreType storeType) {
         List<ValidationIssue> issues = new ArrayList<>();
-
         if (BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY))) {
             LOG.debug("Security Profile certificate aliases are not currently validated in dynamic discovery mode");
             return issues;
@@ -90,7 +81,6 @@ public class SecurityProfileValidatorService {
             String decryptionPrivateKeyAlias = securityProfileAliasConfiguration.getEncryptionPrivateKeyAlias();
             issues.addAll(doCheckIfConfiguredCertificateIsPresentInTheStoreAndIfItIsValid(securityProfileAliasConfiguration, store, storeType, decryptionPrivateKeyAlias));
         }
-
         return issues;
     }
 
@@ -130,7 +120,6 @@ public class SecurityProfileValidatorService {
      */
     private CertificatePurpose getCertificatePurposeFromAlias(String alias) {
         if (securityProfileHelper.areSecurityProfilesDisabled()) {
-            LOG.debug("Security profiles are disabled, skipping certificate purpose extraction from alias [{}]", alias);
             return null;
         }
         CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
@@ -159,7 +148,6 @@ public class SecurityProfileValidatorService {
             issues.addAll(validateLegacyAliasCertificateType(certificateAlgorithm, alias, storeType));
             return issues;
         }
-
         switch (certificatePurpose) {
             case ENCRYPT:
             case DECRYPT:
@@ -205,13 +193,14 @@ public class SecurityProfileValidatorService {
 
     private List<ValidationIssue> validateSigningCertificateType(SecurityProfile securityProfile, String certificateAlgorithm,
                                                 CertificatePurpose certificatePurpose, String alias, StoreType storeType) {
+        List<ValidationIssue> issues = new ArrayList<>();
         List<String> acceptedCertificateAlgorithms = new ArrayList<>();
 
         String propertyNameCertificateSignType = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "key.private.sign.type");
         final String signTypeCommaSeparated = domibusPropertyProvider.getProperty(propertyNameCertificateSignType);
         if (StringUtils.isEmpty(signTypeCommaSeparated)) {
             LOG.debug("No signature certificate types are defined for profile [{}], skipping validation", securityProfile.getCode());
-            return new ArrayList<>();
+            return issues;
         }
         acceptedCertificateAlgorithms.addAll(Arrays.asList(StringUtils.split(signTypeCommaSeparated, ",")));
         return checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);
