@@ -120,7 +120,6 @@ public class KeystoreResource extends TruststoreResourceBase {
 
         List<ValidationIssue> issues = uploadStore(keystoreFile, password, allowChangingDiskStoreProps);
 
-//        return "Keystore file has been successfully replaced.";
         String message = "Keystore file has been successfully replaced.";
         if (CollectionUtils.isNotEmpty(issues)) {
             message += " Some issues were detected:";
