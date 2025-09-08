@@ -964,4 +964,12 @@
         <!-- ClassUtils.getClass(...) is used only in ClassUtilImpl which is used in the testing environment -->
         <vulnerabilityName>CVE-2025-48924</vulnerabilityName>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: tika-core-2.7.0.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.tika/tika-core@.*$</packageUrl>
+        <!-- Domibus does not use the tika-parser-pdf-module -->
+        <cve>CVE-2025-54988</cve>
+    </suppress>
 </suppressions>
