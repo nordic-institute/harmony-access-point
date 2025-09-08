@@ -119,7 +119,9 @@
         <cve>CVE-2025-52434</cve>
         <cve>CVE-2025-52520</cve>
         <cve>CVE-2025-53506</cve>
-    </suppress>
+        <cve>CVE-2025-48989</cve>
+        <cve>CVE-2025-55668</cve>
+</suppress>
     <suppress>
         <notes><![CDATA[
    file name: tomcat-embed-websocket-9.0.xx.jar
@@ -144,6 +146,8 @@
         <cve>CVE-2025-52434</cve>
         <cve>CVE-2025-52520</cve>
         <cve>CVE-2025-53506</cve>
+        <cve>CVE-2025-48989</cve>
+        <cve>CVE-2025-55668</cve>
     </suppress>
     <suppress>
         <!-- jetty-server is not used in production - used in tests -->
@@ -839,6 +843,8 @@
         <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
         <!-- Domibus does not use disallowedFields in DataBinder -->
         <cve>CVE-2024-38820</cve>
+        <!-- Domibus is not deployed on non compliant Servlet containers(supported ones are Tomcat, Wildfly,Weblogic) -->
+        <vulnerabilityName>CVE-2025-41242</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
