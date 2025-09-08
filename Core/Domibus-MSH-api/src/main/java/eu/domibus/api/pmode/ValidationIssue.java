@@ -1,25 +1,33 @@
 package eu.domibus.api.pmode;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+
 /**
  * @author Ion Perpegel
  * @since 4.2
- *
+ * <p>
  * Class that encapsulates information about a pMode validation: code, level and message
  */
 public class ValidationIssue {
 
     private Level level;
-    private String code;
+    private DomibusCoreErrorCode code;
     private String message;
 
-    public ValidationIssue() {}
+    public ValidationIssue( ) {
+        this("", Level.NOTE);
+    }
 
     public ValidationIssue(String message) {
-        this.message = message;
-        this.level = Level.NOTE;
+        this(message, Level.NOTE);
     }
 
     public ValidationIssue(String message, Level level) {
+        this(null, message, level);
+    }
+
+    public ValidationIssue(DomibusCoreErrorCode code, String message, Level level) {
+        this.code = code;
         this.message = message;
         this.level = level;
     }
@@ -32,11 +40,11 @@ public class ValidationIssue {
         this.level = level;
     }
 
-    public String getCode() {
+    public DomibusCoreErrorCode getCode() {
         return code;
     }
 
-    public void setCode(String code) {
+    public void setCode(DomibusCoreErrorCode code) {
         this.code = code;
     }
 
