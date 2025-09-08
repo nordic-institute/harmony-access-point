@@ -1,5 +1,5 @@
 
-Lists of 223 third-party dependencies.
+Lists of 220 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:6.1.7 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:6.1.7 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: Generic JMS Pool (org.apache.activemq:activemq-jms-pool:6.1.7 - http://activemq.apache.org/activemq-jms-pool)
@@ -10,7 +10,6 @@ Lists of 223 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Spring (org.apache.activemq:activemq-spring:6.1.7 - http://activemq.apache.org/activemq-spring)
      (Apache-2.0) ActiveMQ Protocol Buffers Implementation and Compiler (org.apache.activemq.protobuf:activemq-protobuf:1.1 - http://activemq.apache.org/activemq-protobuf)
      (EDL-1.0) Angus Activation Registries (org.eclipse.angus:angus-activation:2.0.2 - https://github.com/eclipse-ee4j/angus-activation/angus-activation)
-     (CDDL+GPLv2-with-classpath-exception) (EDL-1.0) (EPL-2.0) Angus Mail Provider (org.eclipse.angus:angus-mail:2.0.3 - http://eclipse-ee4j.github.io/angus-mail/angus-mail)
      (BSD-3-Clause) ANTLR 4 Runtime (org.antlr:antlr4-runtime:4.13.2 - https://www.antlr.org/antlr4-runtime/)
      (Apache-2.0) Apache Commons BeanUtils (commons-beanutils:commons-beanutils:1.11.0 - https://commons.apache.org/proper/commons-beanutils)
      (Apache-2.0) Apache Commons Codec (commons-codec:commons-codec:1.19.0 - https://commons.apache.org/proper/commons-codec/)
@@ -48,7 +47,7 @@ Lists of 223 third-party dependencies.
      (Apache-2.0) Apache HttpComponents Core HTTP/2 (org.apache.httpcomponents.core5:httpcore5-h2:5.3.4 - https://hc.apache.org/httpcomponents-core-5.3.x/5.3.4/httpcore5-h2/)
      (Apache-2.0) Apache HttpCore (org.apache.httpcomponents:httpcore:4.4.16 - http://hc.apache.org/httpcomponents-core-ga)
      (Apache-2.0) Apache Neethi (org.apache.neethi:neethi:3.2.1 - https://ws.apache.org/neethi/)
-     (Apache-2.0) Apache Tika core (org.apache.tika:tika-core:2.9.4 - https://tika.apache.org/)
+     (Apache-2.0) Apache Tika core (org.apache.tika:tika-core:3.2.2 - https://tika.apache.org/)
      (Apache-2.0) Apache WSS4J DOM WS-Security (org.apache.wss4j:wss4j-ws-security-dom:4.0.0 - https://ws.apache.org/wss4j/wss4j-ws-security-dom/)
      (Apache-2.0) Apache WSS4J Streaming WS-Security (org.apache.wss4j:wss4j-ws-security-stax:4.0.0 - https://ws.apache.org/wss4j/wss4j-ws-security-stax/)
      (Apache-2.0) Apache WSS4J Streaming WS-SecurityPolicy (org.apache.wss4j:wss4j-ws-security-policy-stax:4.0.0 - https://ws.apache.org/wss4j/wss4j-ws-security-policy-stax/)
@@ -77,8 +76,6 @@ Lists of 223 third-party dependencies.
      (Apache-2.0) (LGPL-2.1+) Cryptacular Library (org.cryptacular:cryptacular:1.2.7 - https://www.cryptacular.org)
      (BSD-3-Clause) dnsjava (dnsjava:dnsjava:3.6.3 - https://github.com/dnsjava/dnsjava)
      (Plexus) dom4j (org.dom4j:dom4j:2.1.5 - http://dom4j.github.io/)
-     (LGPL-2.1+) dynamic-discovery-client (eu.europa.ec.dynamic-discovery:dynamic-discovery-client:3.1-20250904.232609-259 - no url defined)
-     (EUPL-1.2) edelivery-vault-api (eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250904.100002-182 - no url defined)
      (Apache-2.0) Ehcache (org.ehcache:ehcache:3.10.8 - http://ehcache.org)
      (Apache-2.0) error-prone annotations (com.google.errorprone:error_prone_annotations:2.36.0 - https://errorprone.info/error_prone_annotations)
      (EDL-1.0) Extended StAX API (org.jvnet.staxex:stax-ex:2.1.0 - https://projects.eclipse.org/projects/ee4j/stax-ex)
@@ -118,7 +115,7 @@ Lists of 223 third-party dependencies.
      (EDL-1.0) Jakarta Activation API (jakarta.activation:jakarta.activation-api:2.1.3 - https://github.com/jakartaee/jaf-api)
      (CDDL+GPLv2-with-classpath-exception) (EPL-2.0) Jakarta Annotations API (jakarta.annotation:jakarta.annotation-api:3.0.0 - https://projects.eclipse.org/projects/ee4j.ca)
      (Apache-2.0) Jakarta Dependency Injection (jakarta.inject:jakarta.inject-api:2.0.1 - https://github.com/eclipse-ee4j/injection-api)
-     (CDDL+GPLv2-with-classpath-exception) (EDL-1.0) (EPL-2.0) Jakarta Mail API (jakarta.mail:jakarta.mail-api:2.1.3 - https://projects.eclipse.org/projects/ee4j/jakarta.mail-api)
+     (CDDL+GPLv2-with-classpath-exception) (EDL-1.0) (EPL-2.0) Jakarta Mail API (jakarta.mail:jakarta.mail-api:2.1.4 - https://projects.eclipse.org/projects/ee4j/jakarta.mail-api)
      (EPL-2.0) (GNU General Public License, version 2 with the GNU Classpath Exception) Jakarta Messaging API (jakarta.jms:jakarta.jms-api:3.1.0 - https://projects.eclipse.org/projects/ee4j.jms)
      (EDL-1.0) (EPL-2.0) Jakarta Persistence API (jakarta.persistence:jakarta.persistence-api:3.2.0 - https://github.com/jakartaee/persistence)
      (EPL-2.0) (GPL-2.0-with-classpath-exception) Jakarta RESTful WS API (jakarta.ws.rs:jakarta.ws.rs-api:3.1.0 - https://github.com/eclipse-ee4j/jaxrs-api)

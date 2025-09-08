@@ -292,20 +292,6 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 dnsjava.org (https://github.com/dnsjava/dnsjava), Brian Wellington, Ingo Bauersachs
 
-***eu.europa.ec.dynamic-discovery:dynamic-discovery-client:3.1-20250904.232609-259*** 
-- License: LGPL-2.1+
-- Url: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
-- File: license/third-party-licenses/LGPL-2.1+.txt
-- Copyright:
-  - Copyright (c) 2024
-
-***eu.europa.ec.edelivery.vault:edelivery-vault-api:1.0-20250904.100002-182*** 
-- License: EUPL-1.2
-- Url: https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
-- File: license/third-party-licenses/EUPL-1.2.txt
-- Copyright:
-  - Copyright (c) 2024
-
 ***gov.loc:bagit:5.2.0*** 
 - License: No Copyright
 - Url: https://github.com/LibraryOfCongress/bagit-java/blob/master/LICENSE.txt
@@ -461,7 +447,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Eclipse EE4J Developers
 
-***jakarta.mail:jakarta.mail-api:2.1.3*** 
+***jakarta.mail:jakarta.mail-api:2.1.4*** 
 - License: EPL-2.0
 - Url: http://www.eclipse.org/legal/epl-2.0
 - File: license/third-party-licenses/EPL-2.0.txt
@@ -907,7 +893,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2000 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.tika:tika-core:2.9.4*** 
+***org.apache.tika:tika-core:3.2.2*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -1031,21 +1017,6 @@ This product includes dynamically linked software developed by third parties whi
   - Copyright (c) 2024, Filip Jirsák
 
 ***org.eclipse.angus:angus-activation:2.0.2*** 
-- License: EDL-1.0
-- Url: http://www.eclipse.org/org/documents/edl-v10.php
-- File: license/third-party-licenses/EDL-1.0.txt
-- Copyright:
-  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Bill Shannon
-
-***org.eclipse.angus:angus-mail:2.0.3*** 
-- License: EPL-2.0
-- Url: http://www.eclipse.org/legal/epl-2.0
-- File: license/third-party-licenses/EPL-2.0.txt
-- Copyright:
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: https://www.gnu.org/software/classpath/license.html
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
-- Copyright:
 - License: EDL-1.0
 - Url: http://www.eclipse.org/org/documents/edl-v10.php
 - File: license/third-party-licenses/EDL-1.0.txt
