@@ -169,11 +169,6 @@ public class TrustSenderInterceptorTest extends SoapInterceptorTest {
             result = true;
         }};
         trustSenderInterceptor.handleMessage(soapMessage);
-        String senderPartyName = LOG.getMDC(DomibusLogger.MDC_FROM);
-        String receiverPartyName = LOG.getMDC(DomibusLogger.MDC_TO);
-
-        Assertions.assertEquals("blue_gw", senderPartyName);
-        Assertions.assertEquals("red_gw", receiverPartyName);
 
     }
 

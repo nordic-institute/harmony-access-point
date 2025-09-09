@@ -75,7 +75,7 @@ public class UnsentMessageSanitizingWorkerTest {
     public void testSanitize() {
         final ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
         final Date delayedDate = Date.from(currentDateTime.minusMinutes(360).toInstant());
-        final long maxEntityId = 231201139999999999l;
+        final long maxEntityId = 23_12_01_13_9999999999L;
         final List<UserMessageLogDto> unsentMessageDtos = Arrays.asList(new UserMessageLogDto(111L,"7b2736d0-69f8-48de-ac7a-d4bd76ac78c1", MSHRole.SENDING), new UserMessageLogDto(112L, "7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", MSHRole.SENDING));
 
         new Expectations() {{
@@ -87,7 +87,7 @@ public class UnsentMessageSanitizingWorkerTest {
 
             domibusPropertyProvider.getIntegerProperty("domibus.msh.retry.timeoutDelay");
             result = 10;
-            
+
             pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
             result = 60;
 
