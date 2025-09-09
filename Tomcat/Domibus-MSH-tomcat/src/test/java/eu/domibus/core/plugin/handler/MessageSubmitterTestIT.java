@@ -444,7 +444,6 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         Submission submission = submissionUtil.createSubmission();
         submission.setProcessingType(ProcessingType.PUSH);
         submission.getToParties().clear();
-
         uploadPMode();
 
         MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
@@ -452,5 +451,55 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         Assertions.assertTrue(messagingProcessingException.getMessage().contains("ValueInconsistent detail: Mandatory field To PartyId is not provided"));
     }
 
+    @Test
+    void submitWithWrongMPC() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.setMpc("Non existent mpc");
 
+        uploadPMode();
+
+        MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(ex.getMessage().contains("ValueNotRecognized detail: No matching mpc found [Non existent mpc]"));
+    }
+
+    @Test
+    void submitWithWrongAction() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.setAction("Non existent action");
+
+        uploadPMode();
+
+        MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(ex.getMessage().contains("ValueNotRecognized detail: No matching action found [Non existent action]"));
+    }
+
+    @Test
+    void submitWithWrongService() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.setService("Non existent service");
+
+        uploadPMode();
+
+        MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(ex.getMessage().contains("ValueNotRecognized detail: No matching service found for type [tc1] and value [Non existent service]"));
+    }
+
+    @Test
+    void submitWithWrongRole() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.setFromRole("Non existent role");
+
+        uploadPMode();
+
+        MessagingProcessingException ex = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(ex.getMessage().contains("ValueInconsistent detail: No matching role found with value: Non existent role"));
+    }
 }
