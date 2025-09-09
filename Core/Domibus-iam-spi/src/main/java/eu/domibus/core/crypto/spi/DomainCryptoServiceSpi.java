@@ -102,15 +102,41 @@ public interface DomainCryptoServiceSpi {
 
     void init();
 
+    /**
+     * Replaces the current KeyStore with the provided one with validation of the configured security profiles against the new KeyStore.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     */
     void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword);
 
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
     List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword);
 
+    /**
+     * Replaces the current KeyStore with the provided one with validation of the configured security profiles against the new KeyStore.
+     *
+     * @param storeContentInfoSpi the content info of the new KeyStore
+     */
     default void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoSpi) {
         replaceKeyStoreAndGetIssues(storeContentInfoSpi);
     }
 
-    default List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoSpi) { //better name??
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContentInfoSpi the content info of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
+    default List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoSpi) {
         return replaceKeyStoreAndGetIssues(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
     }
 
