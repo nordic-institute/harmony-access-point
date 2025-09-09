@@ -31,6 +31,7 @@
         <aspectj.version>1.9.24</aspectj.version>
         <slf4j.version>2.0.17</slf4j.version>
         <logback.version>1.5.13</logback.version>
+        <angus-mail.version>2.0.4</angus-mail.version>
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.5</httpclient5.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
@@ -869,6 +870,11 @@
                         <artifactId>angus-mail</artifactId>
                     </exclusion>
                 </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>${angus-mail.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
