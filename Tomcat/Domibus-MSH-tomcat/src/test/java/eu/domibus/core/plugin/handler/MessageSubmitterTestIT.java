@@ -549,4 +549,20 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
                 () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
         Assertions.assertTrue(messagingProcessingException.getMessage().contains("No matching dynamic discovery processes found for message."));
     }
+
+    @Test
+    void submitWithWrongTFromPartyToTriggerDynamicDisc() throws MessagingProcessingException, IOException {
+        Submission submission = submissionUtil.createSubmission();
+        submission.setProcessingType(ProcessingType.PUSH);
+        submission.getFromParties().clear();
+        submission.getFromParties().add(new Submission.Party("Non existent party", "urn:fdc:peppol.eu:2017:identifiers:ap"));
+
+        uploadPMode();
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+
+        MessagingProcessingException messagingProcessingException = Assertions.assertThrows(MessagingProcessingException.class,
+                () -> messageSubmitter.submitMessage(submission, BackendConnectorMock.BACKEND_CONNECTOR_NAME));
+        Assertions.assertTrue(messagingProcessingException.getMessage().contains("No matching dynamic discovery processes found for message."));
+    }
+    
 }
