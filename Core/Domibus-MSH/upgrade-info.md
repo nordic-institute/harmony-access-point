@@ -18,8 +18,11 @@ Release page: https://docs.edelivery.tech.ec.europa.eu/domibus-upgrade/#domibus_
 
 Changes to the upgrade info are expected in the /upgrade-doc eDelivery repo via MRs.
 
-Upgrade repo: code.europa.eu/edelivery/upgrade-doc
-Preview in DEV: docs.edelivery.tech.ec.europa.eu/domibus-upgrade/dev/main-DEV
+### Upgrade repo: 
+code.europa.eu/edelivery/upgrade-doc
+
+### Preview in DEV: 
+docs.edelivery.tech.ec.europa.eu/domibus-upgrade/dev/main-DEV
 
 Use the same user/pass combo you use for previewing Domibus branches. That's immortalised on the documentation process page:
 https://ec.europa.eu/digital-building-blocks/wikis/spaces/EDELINT/pages/699667753/Updating+eDelivery+Tech+Documentation+-+Process+in+place#UpdatingeDeliveryTechDocumentationProcessinplace-PreviewingUpdatedDocumentation-DocsSite
