@@ -864,10 +864,6 @@
                         <groupId>org.eclipse.angus</groupId>
                         <artifactId>smtp</artifactId>
                     </exclusion>
-                    <exclusion>
-                        <groupId>org.eclipse.angus</groupId>
-                        <artifactId>angus-mail</artifactId>
-                    </exclusion>
                 </exclusions>
             </dependency>
             <dependency>
