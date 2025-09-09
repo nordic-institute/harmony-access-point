@@ -273,16 +273,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             errorLogService.createErrorLog(ebms3Ex, MSHRole.SENDING, null);
             logDiagnosticsData(submission);
             throw MessagingExceptionFactory.transform(ebms3Ex);
-        } catch (PModeException p) {
-            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + messageId + TO_STR + backendName + "]" + p.getMessage(), p);
+        } catch (PModeException | ConfigurationException p) {
+            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + messageId + TO_STR + backendName + "]", p);
             errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, p.getMessage(), MSHRole.SENDING, null);
             logDiagnosticsData(submission);
-            throw new PModeMismatchException(p.getMessage(), p);
-        } catch (ConfigurationException ex) {
-            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + messageId + TO_STR + backendName + "]", ex);
-            errorLogService.createErrorLog(messageId, ErrorCode.EBMS_0004, ex.getMessage(), MSHRole.SENDING, null);
-            logDiagnosticsData(submission);
-            throw MessagingExceptionFactory.transform(ex, ErrorCode.EBMS_0004);
+            throw MessagingExceptionFactory.transform(p, ErrorCode.EBMS_0004);
         }
     }
 
