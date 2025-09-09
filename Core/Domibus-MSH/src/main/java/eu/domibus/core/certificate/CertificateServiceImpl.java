@@ -1087,7 +1087,7 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         raiseErrorIfDuplicatedCertificatesFound(issuerSnMap, skiMap);
-        return Collections.emptyList();
+        return List.of();
     }
 
     /**
