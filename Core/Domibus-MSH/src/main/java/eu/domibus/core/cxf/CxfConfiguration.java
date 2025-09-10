@@ -1,7 +1,10 @@
 package eu.domibus.core.cxf;
 
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.ws.attachment.AttachmentCleanupInterceptor;
 import eu.domibus.core.ssl.offload.SslOffloadService;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.Bus;
 import org.apache.cxf.bus.spring.BusExtensionPostProcessor;
 import org.apache.cxf.bus.spring.BusWiringBeanFactoryPostProcessor;
@@ -14,6 +17,7 @@ import org.springframework.context.annotation.Scope;
 
 import java.io.IOException;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CXF_CACHED_OUTPUT_STREAM_CLEANER_DELAY;
 import static java.util.Collections.singletonList;
 
 /**
@@ -23,11 +27,20 @@ import static java.util.Collections.singletonList;
 @Configuration
 public class CxfConfiguration {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CxfConfiguration.class);
+    private static final String BUS_IO_CACHED_OUTPUT_STREAM_CLEANER_DELAY = "bus.io.CachedOutputStreamCleaner.Delay";
+
     @Bean(name = Bus.DEFAULT_BUS_ID, destroyMethod = "shutdown")
-    public DomibusBus busCore(AttachmentCleanupInterceptor attachmentCleanupInterceptor) {
+    public DomibusBus busCore(AttachmentCleanupInterceptor attachmentCleanupInterceptor, DomibusPropertyProvider domibusPropertyProvider) {
+
+        final Long cxfCachedOutputStreamCleanerDelay = domibusPropertyProvider.getLongProperty(DOMIBUS_CXF_CACHED_OUTPUT_STREAM_CLEANER_DELAY);
+        LOG.info("Setting the bus.io.CachedOutputStreamCleaner.Delay property to [{}]", cxfCachedOutputStreamCleanerDelay);
+
         DomibusBus domibusBus = new DomibusBus();
         domibusBus.setOutInterceptors(singletonList(attachmentCleanupInterceptor));
         domibusBus.setOutFaultInterceptors(singletonList(attachmentCleanupInterceptor));
+        domibusBus.getProperties().put(BUS_IO_CACHED_OUTPUT_STREAM_CLEANER_DELAY, cxfCachedOutputStreamCleanerDelay);
+
         return domibusBus;
     }
 

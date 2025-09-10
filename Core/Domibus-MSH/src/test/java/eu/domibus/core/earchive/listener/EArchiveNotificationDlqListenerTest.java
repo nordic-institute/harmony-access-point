@@ -6,6 +6,7 @@ import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
+import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.messaging.MessageConstants;
@@ -64,12 +65,6 @@ class EArchiveNotificationDlqListenerTest {
 
             jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE);
             result = "EXPORTED";
-
-            alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
-            result = alertConfiguration;
-
-            alertConfiguration.isActive();
-            result = true;
         }};
 
         eArchiveNotificationDlqListener.onMessage(message);
@@ -93,12 +88,6 @@ class EArchiveNotificationDlqListenerTest {
 
             jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE);
             result = "UNKNOWN";
-
-            alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
-            result = alertConfiguration;
-
-            alertConfiguration.isActive();
-            result = true;
 
         }};
 
