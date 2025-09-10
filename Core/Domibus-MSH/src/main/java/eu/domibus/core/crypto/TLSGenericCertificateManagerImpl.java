@@ -84,7 +84,7 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
             return certificateService.getStoreEntries(persistenceInfo);
         } catch (NoKeyStoreContentInformationException ex) {
             LOG.debug("The TLS Generic truststore is not configured.", ex);
-            return new ArrayList<>();
+            return List.of();
         } catch (CryptoException ex) {
             throw new CryptoException("Error getting the TLS Generic truststore entries", ex);
         }

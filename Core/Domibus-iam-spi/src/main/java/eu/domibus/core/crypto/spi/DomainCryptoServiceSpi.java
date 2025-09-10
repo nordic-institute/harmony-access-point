@@ -3,6 +3,7 @@ package eu.domibus.core.crypto.spi;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.ext.domain.SecurityProfileDTO;
 import eu.domibus.ext.domain.UserMessageDTO;
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -70,8 +71,8 @@ public interface DomainCryptoServiceSpi {
     /**
      * Loads the KeyStore specified by the location and password
      *
-     * @param storeFileLocation
-     * @param storePassword
+     * @param storeFileLocation the location of the trust store file
+     * @param storePassword   the password of the trust store file
      */
     void replaceTrustStore(String storeFileLocation, String storePassword);
 
@@ -101,17 +102,49 @@ public interface DomainCryptoServiceSpi {
 
     void init();
 
+    /**
+     * Replaces the current KeyStore with the provided one with validation of the configured security profiles against the new KeyStore.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     */
     void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword);
 
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
+    List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword);
+
+    /**
+     * Replaces the current KeyStore with the provided one with validation of the configured security profiles against the new KeyStore.
+     *
+     * @param storeContentInfoSpi the content info of the new KeyStore
+     */
     default void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoSpi) {
-        replaceKeyStore(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
+        replaceKeyStoreAndGetIssues(storeContentInfoSpi);
+    }
+
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContentInfoSpi the content info of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
+    default List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoSpi) {
+        return replaceKeyStoreAndGetIssues(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
     }
 
     /**
      * Loads the KeyStore specified by the location and password
      *
-     * @param storeFileLocation
-     * @param storePassword
+     * @param storeFileLocation the location of the key store file
+     * @param storePassword  the password of the key store file
      */
     void replaceKeyStore(String storeFileLocation, String storePassword);
 
