@@ -244,7 +244,6 @@ public class RoutingService {
 
         List<BackendFilterEntity> allBackendFilterEntities = backendFilterDao.findAll();
         LOG.debug("Delete BackendFilterEntities [{}]", allBackendFilterEntities);
-        backendFilterDao.delete(allBackendFilterEntities);
 
         List<BackendFilterEntity> backendFilterEntities = backendFilterCoreMapper.backendFilterListToBackendFilterEntityList(filters);
         updateFilterIndices(backendFilterEntities);
