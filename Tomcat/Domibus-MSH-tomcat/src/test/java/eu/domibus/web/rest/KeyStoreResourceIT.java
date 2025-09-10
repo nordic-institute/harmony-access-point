@@ -12,6 +12,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.common.BrokenMockMultipartFile;
 import eu.domibus.web.rest.ro.TrustStoreRO;
+import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -146,6 +147,21 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         finally {
             domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_FILE_UPLOAD_MAX_SIZE, previousFileUploadMaxSize, false);
         }
+    }
+
+    @Test
+    public void replaceKeyStoreWithWarningsRelatedToSecurityProfiles() throws IOException {
+        List<TrustStoreRO> entries = storeResource.listEntries().getTrustStoreList();
+
+        String fileName = "keystore_security_profiles.jks";
+        Path path = getPath(fileName);
+        byte[] content = Files.readAllBytes(path);
+        MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+        ValidationResponseRO response = storeResource.uploadKeystoreFile(multiPartFile, "test123", false);
+        Assertions.assertTrue(response.getMessage().contains("Some issues were detected"));
+        Assertions.assertTrue(response.getIssues().size() == 1);
+        Assertions.assertTrue(response.getIssues().get(0).getMessage().contains("Alias [blue_gw] which is defined in the properties file does not exist in the [KEYSTORE]"));
     }
 
     private void resetInitialStore() {

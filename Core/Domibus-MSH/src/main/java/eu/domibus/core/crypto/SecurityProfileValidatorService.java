@@ -61,7 +61,7 @@ public class SecurityProfileValidatorService {
         securityProfileAliasConfigurations.forEach(
                 securityProfileAliasConfiguration -> {
                     List<ValidationIssue> validationIssues = checkIfConfiguredCertificateIsPresentInTheStoreAndIfIsItValid(securityProfileAliasConfiguration, store, storeType);
-                    issues.addAll(validationIssues);
+                    addValidationIssues(issues, validationIssues);
                 }
         );
 
@@ -84,11 +84,11 @@ public class SecurityProfileValidatorService {
 
         if (securityProfileAliasConfiguration.isSignatureEnabled()) {
             String signatureAlias = securityProfileAliasConfiguration.getSignaturePrivateKeyAlias();
-            issues.addAll(doCheckIfConfiguredCertificateIsPresentInTheStoreAndIfItIsValid(securityProfileAliasConfiguration, store, storeType, signatureAlias));
+            addValidationIssues(issues, doCheckIfConfiguredCertificateIsPresentInTheStoreAndIfItIsValid(securityProfileAliasConfiguration, store, storeType, signatureAlias));
         }
         if (securityProfileAliasConfiguration.isEncryptionEnabled()) {
             String decryptionPrivateKeyAlias = securityProfileAliasConfiguration.getEncryptionPrivateKeyAlias();
-            issues.addAll(doCheckIfConfiguredCertificateIsPresentInTheStoreAndIfItIsValid(securityProfileAliasConfiguration, store, storeType, decryptionPrivateKeyAlias));
+            addValidationIssues(issues, doCheckIfConfiguredCertificateIsPresentInTheStoreAndIfItIsValid(securityProfileAliasConfiguration, store, storeType, decryptionPrivateKeyAlias));
         }
 
         return issues;
@@ -107,14 +107,14 @@ public class SecurityProfileValidatorService {
         List<ValidationIssue> issues = new ArrayList<>();
         if (certificate == null) {
             String exceptionMessage = String.format("Alias [%s] which is defined in the properties file does not exist in the [%s]", signatureAlias, storeType);
-            issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.WARNING));
+            addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.WARNING);
             return issues;
         }
 
         if (securityProfileAliasConfiguration.isLegacyConfiguration()) {
-            issues.addAll(validateLegacyAliasCertificateType(certificate.getPublicKey().getAlgorithm(), signatureAlias, storeType));
+            addValidationIssues(issues, validateLegacyAliasCertificateType(certificate.getPublicKey().getAlgorithm(), signatureAlias, storeType));
         } else {
-            issues.addAll(validateCertificateType(signatureAlias, certificate, securityProfile, storeType));
+            addValidationIssues(issues, validateCertificateType(signatureAlias, certificate, securityProfile, storeType));
         }
 
         return issues;
@@ -148,7 +148,7 @@ public class SecurityProfileValidatorService {
         if (certificateAlgorithm == null) {
             String exceptionMessage = String.format("Algorithm for certificate with alias [%s] in [%s] used in security profile: [%s] is null",
                     alias, storeType, securityProfile);
-            issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.ERROR));
+            addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
             return issues;
         }
 
@@ -166,7 +166,7 @@ public class SecurityProfileValidatorService {
                 return validateSigningCertificateType(securityProfile, certificateAlgorithm, certificatePurpose, alias, storeType);
             default:
                 String exceptionMessage = String.format("Invalid naming of alias [%s], it should end with sign or decrypt", alias);
-                issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.ERROR));
+                addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
                 return issues;
         }
     }
@@ -175,11 +175,11 @@ public class SecurityProfileValidatorService {
         List<ValidationIssue> issues = new ArrayList<>();
         if (!securityProfileHelper.areSecurityProfilesDisabled()) {
             String exceptionMessage = String.format("Legacy keystore alias [%s] is not defined in [%s]", alias, storeType);
-            issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.WARNING));
+            addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.WARNING);
         }
         if (!certificateAlgorithm.equalsIgnoreCase(CertificateAlgoType.RSA.getCertificateAlgoType())) {
             String exceptionMessage = String.format("Invalid certificate type with alias: [%s] defined in [%s]", alias, storeType);
-            issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.WARNING));
+            addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.WARNING);
         }
         return issues;
     }
@@ -218,14 +218,30 @@ public class SecurityProfileValidatorService {
         if (certificateAlgorithm == null) {
             String exceptionMessage = String.format("Certificate algorithm in [%s] for alias: [%s] used in security profile: [%s] is null",
                     storeType, alias, securityProfile);
-            issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.ERROR));
+            addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
         }
         boolean certificateTypeIsAccepted = acceptedCertificateAlgorithms.stream().anyMatch(certificateAlgorithm::equalsIgnoreCase);
         if (!certificateTypeIsAccepted) {
             String exceptionMessage = String.format("Invalid [%s] certificate type in [%s] with alias: [%s] used in security profile: [%s]",
                     certificatePurpose, storeType, alias, securityProfile);
-            issues.add(new ValidationIssue(DomibusCoreErrorCode.DOM_005, exceptionMessage, ValidationIssue.Level.ERROR));
+            addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
         }
         return issues;
     }
+
+    private void addValidationIssue(List<ValidationIssue> issues, String message, ValidationIssue.Level level) {
+        ValidationIssue newIssue = new ValidationIssue(DomibusCoreErrorCode.DOM_005, message, level);
+        addIfNotPresent(issues, newIssue);
+    }
+
+    private static void addIfNotPresent(List<ValidationIssue> issues, ValidationIssue newIssue) {
+        if (issues.stream().noneMatch(issue -> issue.equals(newIssue))) {
+            issues.add(newIssue);
+        }
+    }
+
+    private void addValidationIssues(List<ValidationIssue> issues, List<ValidationIssue> newIssues) {
+        newIssues.forEach(issue -> addIfNotPresent(issues, issue));
+    }
+
 }

@@ -2,6 +2,8 @@ package eu.domibus.api.pmode;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 
+import java.util.Objects;
+
 /**
  * @author Ion Perpegel
  * @since 4.2
@@ -62,7 +64,17 @@ public class ValidationIssue {
 
     @Override
     public String toString() {
-        return message;
+        return level + "-" + code + "-" + message;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        ValidationIssue that = (ValidationIssue) o;
+        return code == that.code &&
+                Objects.equals(message, that.message) &&
+                level == that.level;
     }
 
     public enum Level {
