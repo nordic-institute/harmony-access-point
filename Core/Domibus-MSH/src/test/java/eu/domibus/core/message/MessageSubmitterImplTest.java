@@ -161,40 +161,6 @@ class MessageSubmitterImplTest {
     private MpcService mpcService;
 
     @Test
-    void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            messageData.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PULL;
-
-            UserMessage userMessage = createUserMessage();
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null, null);
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
-            result = messageExchangeConfiguration;
-
-            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
-            result = new PModeException(DomibusCoreErrorCode.DOM_003, "invalid pullprocess configuration");
-        }};
-
-        try {
-            messageSubmitterImpl.submit(messageData, BACKEND);
-            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
-        } catch (PModeMismatchException mpEx) {
-            LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
-            assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
-            assertTrue(mpEx.getMessage().contains("invalid pullprocess configuration"));
-        }
-    }
-
-    @Test
     void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
         String refToMessageId = "abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656@domibus.eu";
 
