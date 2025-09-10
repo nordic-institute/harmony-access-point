@@ -1023,6 +1023,21 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Bill Shannon
 
+***org.eclipse.angus:angus-mail:2.0.4*** 
+- License: EPL-2.0
+- Url: http://www.eclipse.org/legal/epl-2.0
+- File: license/third-party-licenses/EPL-2.0.txt
+- Copyright:
+- License: CDDL+GPLv2-with-classpath-exception
+- Url: https://www.gnu.org/software/classpath/license.html
+- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
+- Copyright:
+- License: EDL-1.0
+- Url: http://www.eclipse.org/org/documents/edl-v10.php
+- File: license/third-party-licenses/EDL-1.0.txt
+- Copyright:
+  - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Bill Shannon
+
 ***org.ehcache:ehcache:3.10.8*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt

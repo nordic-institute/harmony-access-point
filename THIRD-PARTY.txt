@@ -1,5 +1,5 @@
 
-Lists of 220 third-party dependencies.
+Lists of 221 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:6.1.7 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:6.1.7 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: Generic JMS Pool (org.apache.activemq:activemq-jms-pool:6.1.7 - http://activemq.apache.org/activemq-jms-pool)
@@ -10,6 +10,7 @@ Lists of 220 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Spring (org.apache.activemq:activemq-spring:6.1.7 - http://activemq.apache.org/activemq-spring)
      (Apache-2.0) ActiveMQ Protocol Buffers Implementation and Compiler (org.apache.activemq.protobuf:activemq-protobuf:1.1 - http://activemq.apache.org/activemq-protobuf)
      (EDL-1.0) Angus Activation Registries (org.eclipse.angus:angus-activation:2.0.2 - https://github.com/eclipse-ee4j/angus-activation/angus-activation)
+     (CDDL+GPLv2-with-classpath-exception) (EDL-1.0) (EPL-2.0) Angus Mail Provider (org.eclipse.angus:angus-mail:2.0.4 - http://eclipse-ee4j.github.io/angus-mail/angus-mail)
      (BSD-3-Clause) ANTLR 4 Runtime (org.antlr:antlr4-runtime:4.13.2 - https://www.antlr.org/antlr4-runtime/)
      (Apache-2.0) Apache Commons BeanUtils (commons-beanutils:commons-beanutils:1.11.0 - https://commons.apache.org/proper/commons-beanutils)
      (Apache-2.0) Apache Commons Codec (commons-codec:commons-codec:1.19.0 - https://commons.apache.org/proper/commons-codec/)
