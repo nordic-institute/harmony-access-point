@@ -1,0 +1,2 @@
+CREATE SCHEMA IF NOT EXISTS domibus;
+SET SCHEMA domibus;

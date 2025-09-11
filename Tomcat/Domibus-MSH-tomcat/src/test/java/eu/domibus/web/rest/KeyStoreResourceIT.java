@@ -1,5 +1,6 @@
 package eu.domibus.web.rest;
 
+import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
@@ -10,10 +11,14 @@ import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.crypto.MultiDomainCryptoServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessagingProcessingException;
+import eu.domibus.test.common.BackendConnectorMock;
 import eu.domibus.test.common.BrokenMockMultipartFile;
 import eu.domibus.web.rest.ro.TrustStoreRO;
+import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
@@ -148,6 +153,115 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         }
     }
 
+    @Test
+    public void replaceKeyStoreWithWarningsRelatedToSecurityProfiles() throws IOException {
+        List<TrustStoreRO> entries = storeResource.listEntries().getTrustStoreList();
+
+        String fileName = "keystore_security_profiles.jks";
+        Path path = getPath(fileName);
+        byte[] content = Files.readAllBytes(path);
+        MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+        ValidationResponseRO response = storeResource.uploadKeystoreFile(multiPartFile, "test123", false);
+        Assertions.assertTrue(response.getMessage().contains("Some issues were detected"));
+        Assertions.assertTrue(response.getIssues().size() == 1);
+        Assertions.assertTrue(response.getIssues().get(0).getMessage().contains("Alias [blue_gw] which is defined in the properties file does not exist in the [KEYSTORE]"));
+    }
+
+    @Test
+    public void replaceKeyStoreWithWarningsRelatedToSecurityProfiles2() throws IOException {
+        List<TrustStoreRO> initialEntries = storeResource.listEntries().getTrustStoreList();
+
+        domibusPropertyProvider.setProperty("domibus.security.profiles.active", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.transportProfile", "bdxr-transport-ebms3-as4-v1p0");
+
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.signature.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.alias", "blue_gw2_rsa_sign");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.password", "test123");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.type", "RSA");
+
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.encryption.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.decrypt.alias", "blue_gw3_rsa_decrypt");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.decrypt.password", "123456");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.decrypt.type", "ECD");
+
+        String fileName = "keystore_security_profiles_3.jks";
+        Path path = getPath(fileName);
+        byte[] content = Files.readAllBytes(path);
+        MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+        ValidationResponseRO response = storeResource.uploadKeystoreFile(multiPartFile, "test123", false);
+        Assertions.assertTrue(response.getMessage().contains("Some issues were detected"));
+        Assertions.assertTrue(response.getIssues().size() == 2);
+        Assertions.assertTrue(response.getIssues().get(0).getMessage().contains("Alias [blue_gw2_rsa_sign] which is defined in the properties file does not exist in the [KEYSTORE]"));
+        Assertions.assertTrue(response.getIssues().get(1).getMessage().contains("Alias [blue_gw3_rsa_decrypt] which is defined in the properties file does not exist in the [KEYSTORE]"));
+
+        resetSecurityProfiles();
+    }
+
+    @Test
+    public void replaceKeyStoreWithErrorRelatedToSecurityProfiles() throws IOException {
+        List<TrustStoreRO> initialEntries = storeResource.listEntries().getTrustStoreList();
+
+        domibusPropertyProvider.setProperty("domibus.security.profiles.active", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.transportProfile", "bdxr-transport-ebms3-as4-v1p0");
+
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.signature.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.alias", "blue_gw_rsa_sign");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.password", "test123");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.type", "RSA2");
+
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.encryption.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.decrypt.alias", "blue_gw_rsa_decrypt");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.decrypt.password", "123456");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.decrypt.type", "RSA");
+
+        String fileName = "keystore_security_profiles_3.jks";
+        Path path = getPath(fileName);
+        byte[] content = Files.readAllBytes(path);
+        MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+        CryptoException ex = Assertions.assertThrows(CryptoException.class,
+                () -> storeResource.uploadKeystoreFile(multiPartFile, "test123", false));
+        Assertions.assertTrue(ex.getMessage().contains("Invalid [SIGN] certificate type in [KEYSTORE] with alias: [blue_gw_rsa_sign] used in security profile"));
+
+        List<TrustStoreRO> finalEntries = storeResource.listEntries().getTrustStoreList();
+        Assertions.assertTrue(initialEntries.size() == finalEntries.size());
+
+        resetSecurityProfiles();
+    }
+
+    @Disabled
+    @Test
+    public void replaceKeyStoreWithErrorRelatedToSecurityProfiles2() throws IOException {
+        List<TrustStoreRO> initialEntries = storeResource.listEntries().getTrustStoreList();
+
+        domibusPropertyProvider.setProperty("domibus.security.profiles.active", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.enabled", "true");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.transportProfile", "bdxr-transport-ebms3-as4-v1p0");
+
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.signature.enabled", "true");
+//        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.out.signature.keyIdentifier", "IssuerSerial");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.alias", "blue_gw_rsa_sign");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.password", "test123");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.key.private.sign.type", "RSA");
+
+        String fileName = "keystore_security_profiles_3.jks";
+        Path path = getPath(fileName);
+        byte[] content = Files.readAllBytes(path);
+        MultipartFile multiPartFile = new MockMultipartFile(fileName, fileName, "octetstream", content);
+
+        CryptoException ex = Assertions.assertThrows(CryptoException.class,
+                () -> storeResource.uploadKeystoreFile(multiPartFile, "test123", false));
+        Assertions.assertTrue(ex.getMessage().contains("Could not extract certificate purpose from alias [blue_gw]. Available purposes are sign, encrypt, decrypt"));
+
+        List<TrustStoreRO> finalEntries = storeResource.listEntries().getTrustStoreList();
+        Assertions.assertTrue(initialEntries.size() == finalEntries.size());
+
+        resetSecurityProfiles();
+    }
     private void resetInitialStore() {
         try {
             String storePassword = "test123";
@@ -159,5 +273,12 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         } catch (Exception e) {
             LOG.info("Error restoring initial keystore", e);
         }
+    }
+
+    private void resetSecurityProfiles() {
+        domibusPropertyProvider.setProperty("domibus.security.profiles.active", "false");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.enabled", "false");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.signature.enabled", "false");
+        domibusPropertyProvider.setProperty("domibus.security.profile.rsa.encryption.enabled", "false");
     }
 }

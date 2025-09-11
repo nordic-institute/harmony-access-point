@@ -24,7 +24,6 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -48,7 +47,6 @@ import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImp
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@Disabled("Enable with EDELIVERY-15414")
 class FSPluginTestIT extends AbstractFSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSPluginTestIT.class);

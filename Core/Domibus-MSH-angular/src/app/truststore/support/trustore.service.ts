@@ -3,6 +3,7 @@ import {AlertService} from 'app/common/alert/alert.service';
 import {Injectable} from '@angular/core';
 import {TrustStoreEntry} from './trustore.model';
 import * as FileSaver from 'file-saver';
+import {ValidationResponseRO} from '../../common/alert/support/multiple-items-response';
 
 /**
  * @Author Dussart Thomas
@@ -21,11 +22,11 @@ export class TrustStoreService {
     return this.http.get<TrustStoreEntry[]>(url).toPromise();
   }
 
-  uploadFile(url, props): Promise<string> {
+  uploadFile(url, props): Promise<ValidationResponseRO> {
     console.log('uploadFile url=', url)
     let input = new FormData();
     Object.keys(props).forEach(key => input.append(key, props[key]));
-    return this.http.post<string>(url, input).toPromise();
+    return this.http.post<ValidationResponseRO>(url, input).toPromise();
   }
 
   /**

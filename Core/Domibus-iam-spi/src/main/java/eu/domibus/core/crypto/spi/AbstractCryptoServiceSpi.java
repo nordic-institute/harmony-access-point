@@ -1,5 +1,6 @@
 package eu.domibus.core.crypto.spi;
 
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -162,6 +163,19 @@ public abstract class AbstractCryptoServiceSpi implements DomainCryptoServiceSpi
     @Override
     public void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword) {
         defaultDomainCryptoService.replaceKeyStore(storeContent, storeFileName, storePassword);
+    }
+
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
+    @Override
+    public List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword) {
+        return defaultDomainCryptoService.replaceKeyStoreAndGetIssues(storeContent, storeFileName, storePassword);
     }
 
     @Override

@@ -1,9 +1,13 @@
 package eu.domibus.api.pmode;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+
+import java.util.Objects;
+
 /**
  * @author Ion Perpegel
  * @since 4.2
- *
+ * <p>
  * Class that encapsulates information about a pMode validation: code, level and message
  */
 public class ValidationIssue {
@@ -12,14 +16,24 @@ public class ValidationIssue {
     private String code;
     private String message;
 
-    public ValidationIssue() {}
+    public ValidationIssue( ) {
+        this("", Level.NOTE);
+    }
 
     public ValidationIssue(String message) {
-        this.message = message;
-        this.level = Level.NOTE;
+        this(message, Level.NOTE);
     }
 
     public ValidationIssue(String message, Level level) {
+        this((String) null, message, level);
+    }
+
+    public ValidationIssue(DomibusCoreErrorCode code, String message, Level level) {
+        this(code.getErrorCode(), message, level);
+    }
+
+    public ValidationIssue(String code, String message, Level level) {
+        this.code = code;
         this.message = message;
         this.level = level;
     }
@@ -50,7 +64,17 @@ public class ValidationIssue {
 
     @Override
     public String toString() {
-        return message;
+        return level + "-" + code + "-" + message;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        ValidationIssue that = (ValidationIssue) o;
+        return code == that.code &&
+                Objects.equals(message, that.message) &&
+                level == that.level;
     }
 
     public enum Level {

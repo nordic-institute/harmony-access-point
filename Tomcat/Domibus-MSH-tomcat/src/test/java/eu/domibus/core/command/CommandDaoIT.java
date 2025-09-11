@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @author Cosmin Baciu
  * @since 4.0.1
  */
-@Disabled("Enable with EDELIVERY-15414")
 public class CommandDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(CommandDaoIT.class);
