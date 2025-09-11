@@ -139,8 +139,7 @@
                 </datasource>
                 <datasource jndi-name="java:/jdbc/cipaeDeliveryDs" pool-name="eDeliveryMysqlDS" enabled="true" use-ccm="true">
                     <connection-url>jdbc:mysql://localhost:3306/domibus?autoReconnect=true&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;useLegacyDatetimeCode=false&amp;serverTimezone=UTC</connection-url>
-                    <!--Connector/J 8.0.x -->
-                    <driver-class>com.mysql.cj.jdbc.Driver</driver-class>
+                    <!--Connector/J 9.4.x -->
                     <driver>com.mysql</driver>
                     <pool>
                         <min-pool-size>20</min-pool-size>
@@ -177,7 +176,7 @@
                 -->
                 <datasource jndi-name="java:/jdbc/cipaeDeliveryQuartzDs" pool-name="eDeliveryMysqlQuartzDS" enabled="true" use-ccm="true">
                     <connection-url>jdbc:mysql://localhost:3306/domibus?autoReconnect=true&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&amp;useLegacyDatetimeCode=false&amp;serverTimezone=UTC</connection-url>
-                    <driver-class>com.mysql.cj.jdbc.Driver</driver-class>
+                    <!--Connector/J 9.4.x -->
                     <driver>com.mysql</driver>
                     <pool>
                         <min-pool-size>2</min-pool-size>
@@ -217,7 +216,7 @@
                         <xa-datasource-class>org.h2.jdbcx.JdbcDataSource</xa-datasource-class>
                     </driver>
                     <driver name="com.mysql" module="com.mysql">
-                        <!--Connector/J 8.0.x -->
+                        <!--Connector/J 9.4.x -->
                         <driver-class>com.mysql.cj.jdbc.Driver</driver-class>
                         <xa-datasource-class>com.mysql.cj.jdbc.MysqlXADataSource</xa-datasource-class>
                     </driver>
