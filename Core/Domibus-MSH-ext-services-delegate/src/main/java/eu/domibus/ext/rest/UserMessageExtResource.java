@@ -70,6 +70,7 @@ public class UserMessageExtResource {
         UserMessageDTO message = userMessageExtService.getMessage(messageId, mshRole);
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, message.getMessageInfo().getMessageId());
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_RETRIEVED);
+        LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
         return message;
     }
 
