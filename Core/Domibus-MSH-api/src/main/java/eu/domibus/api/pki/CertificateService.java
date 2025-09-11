@@ -1,6 +1,7 @@
 package eu.domibus.api.pki;
 
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.TrustStoreEntry;
 
 import javax.naming.InvalidNameException;
@@ -234,5 +235,5 @@ public interface CertificateService {
      *                                     or there is an error accessing it.
      *                                     Also thrown if duplicate certificates are detected.
      */
-    void checkDuplicateCertificates(KeyStore store);
+    List<ValidationIssue> checkDuplicateCertificates(KeyStore store);
 }

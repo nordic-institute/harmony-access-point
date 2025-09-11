@@ -208,12 +208,9 @@ public abstract class PModeProvider {
 
         final UnmarshallerResult unmarshalledConfiguration = parsePMode(bytes);
 
-        List<ValidationIssue> issues = new ArrayList<>();
-
         Configuration configuration = unmarshalledConfiguration.getResult();
 
-        issues.addAll(pModeValidationService.validate(configuration));
-
+        List<ValidationIssue> issues = pModeValidationService.validate(configuration);
 
         // retrieve preexisting dynamic parties before update
         List<DynamicParty> dynamicParties = onBeforePModeUpdate();
