@@ -837,10 +837,6 @@ public abstract class PModeProvider {
             if (matchingLegs.size() > 1) {
                 throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
                         "Multiple leg candidates found " + getLegNamesAsString(matchingLegs));
-//                throw EbMS3ExceptionBuilder.getInstance()
-//                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                        .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
-//                        .build();
             }
         }
 
@@ -853,7 +849,6 @@ public abstract class PModeProvider {
                 if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
                     throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
                             "The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
-//                    throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
                 }
             }
 

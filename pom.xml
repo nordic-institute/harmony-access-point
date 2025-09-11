@@ -31,6 +31,7 @@
         <aspectj.version>1.9.24</aspectj.version>
         <slf4j.version>2.0.17</slf4j.version>
         <logback.version>1.5.13</logback.version>
+        <angus-mail.version>2.0.4</angus-mail.version>
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.5</httpclient5.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
@@ -174,7 +175,7 @@
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <swagger-maven-plugin-jakarta.version>2.2.36</swagger-maven-plugin-jakarta.version>
         <swagger-codegen-maven-plugin.version>3.0.71</swagger-codegen-maven-plugin.version>
-        <license-maven-plugin.version>2.4.0</license-maven-plugin.version>
+        <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
         <commons-ip2.version>2.10.0</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-configuration2.version>2.12.0</commons-configuration2.version>
@@ -869,6 +870,11 @@
                         <artifactId>angus-mail</artifactId>
                     </exclusion>
                 </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>${angus-mail.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
@@ -1822,19 +1828,28 @@
                             <licenseName>eupl-1.2</licenseName>
                             <licenseResolver>${project.baseUri}license</licenseResolver>
                             <organizationName>European Commission</organizationName>
-                            <inceptionYear>2024</inceptionYear>
-
+                            <inceptionYear>2025</inceptionYear>
                             <extendedInfo>true</extendedInfo>
                             <cleanLicensesOutputDirectory>false</cleanLicensesOutputDirectory>
                             <removeOrphanLicenseFiles>true</removeOrphanLicenseFiles>
                             <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)
                             </excludedGroups>
+                            <excludedModules>domibus-msh-test,domibus-msh-test-common,domibus-default-ws-plugin-backend-ws-test</excludedModules>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <excludedScopes>system,test,provided,runtime</excludedScopes>
-                            <includeTransitiveDependencies>false</includeTransitiveDependencies>
+                            <excludedScopes>system,test,provided</excludedScopes>
+                            <includeTransitiveDependencies>true</includeTransitiveDependencies>
+                            <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
                             <sortArtifactByName>true</sortArtifactByName>
                             <overrideUrl>${project.baseUri}license/override-THIRD-PARTY.properties</overrideUrl>
                             <licenseMerges>
+                                <licenseMerge>
+                                    BSD-2-Clause
+                                    |The BSD 2-Clause License
+                                </licenseMerge>
+                                <licenseMerge>
+                                    CPL
+                                    |common public license 1
+                                </licenseMerge>
                                 <licenseMerge>
                                     MPL-1.1
                                     |MPL 1.1
@@ -1844,6 +1859,8 @@
                                     |MPL 2.0
                                 </licenseMerge>
                                 <licenseMerge>Apache-2.0
+                                    |Apache License Version 2.0
+                                    |Apache License, version 2.0
                                     |Apache License, Version 2.0
                                     |Apache Software Licenses
                                     |Apache Software License - Version 2.0
@@ -1851,6 +1868,7 @@
                                     |Apache 2.0
                                     |Apache License
                                     |The Apache Software License, Version 2.0
+                                    |The Apache Software License, version 2.0
                                     |Apache Public License 2.0
                                     |Apache 2
                                     |The Apache License, Version 2.0
@@ -1866,6 +1884,7 @@
                                     |Eclipse Public License 1.0
                                 </licenseMerge>
                                 <licenseMerge>EDL-1.0
+                                    |EDL 1.0
                                     |Eclipse Distribution License - v 1.0
                                     |Eclipse Distribution License v. 1.0
                                 </licenseMerge>
@@ -1873,6 +1892,8 @@
                                     |EPL 2.0
                                     |Eclipse Public License - v 2.0
                                     |Eclipse Public License v2.0
+                                    |Eclipse Public License v. 2.0
+                                    |Eclipse Public License 2.0
                                 </licenseMerge>
                                 <licenseMerge>BCL
                                     |Bouncy Castle Licence
@@ -1880,6 +1901,7 @@
                                 <licenseMerge>MIT
                                     |The MIT License
                                     |MIT License
+                                    |MIT-0
                                 </licenseMerge>
                                 <licenseMerge>CDDL+GPLv2
                                     |CDDL 1.1
@@ -1905,6 +1927,11 @@
                             <failOnMissing>true</failOnMissing>
                             <failOnBlacklist>true</failOnBlacklist>
                             <includedLicenses>
+                                BIL|
+                                jdom2|
+                                BSD-2-Clause|
+                                BSD-3-Clause|
+                                CPL|
                                 Apache-2.0|
                                 EPL-1.0|
                                 EDL-1.0|
@@ -1923,11 +1950,8 @@
                                 EUPL-1.2|
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
-                            <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <!--                            dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
-                            <excludedArtifacts>
-                                dynamic-discovery-client|spring-test|h2|wiremock|mockito|junit-jupiter-api|domibus-msh-test-common
-                            </excludedArtifacts>
+                            <!--  edelivery-vault-api & dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
+                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>
@@ -1974,7 +1998,7 @@
                                             -->
                                             <name>IncludeLicenses</name>
                                             <value>
-                                                Apache-2.0,BCL,CDDL+GPLv2,CDDL+GPLv2-with-classpath-exception,CDDL-1.0,EDL-1.0,EPL-1.0,EPL-2.0,GPL-2.0-or-later,LGPL-2.1+,LGPL-3.0,MIT,MPL-1.1,MPL-2.0,Plexus,WTFPL
+                                                BIL,jdom2,BSD-2-Clause,BSD-3-Clause,CPL,Apache-2.0,BCL,CDDL+GPLv2,CDDL+GPLv2-with-classpath-exception,CDDL-1.0,EDL-1.0,EPL-1.0,EPL-2.0,GPL-2.0-or-later,LGPL-2.1+,LGPL-3.0,MIT,MPL-1.1,MPL-2.0,Plexus,WTFPL
                                             </value>
                                         </parameter>
                                     </parameters>
