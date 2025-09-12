@@ -246,7 +246,7 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
       console.log('uploadFile params=', params);
       let boundGetUrlFn = getUrlFn.bind(this); // Bind the function to the original context
       let res = await this.truststoreService.uploadFile(boundGetUrlFn(params), params);
-      this.alertService.success(res);
+      this.alertService.success(res, 10000);
 
       await this.getTrustStoreEntries();
     } catch (err) {

@@ -7,6 +7,7 @@ import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.pki.SecurityProfileProvider;
 import eu.domibus.api.pki.SecurityProfileService;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
@@ -89,8 +90,9 @@ public class TLSMshTruststoreResource extends TruststoreResourceBase {
     }
 
     @Override
-    protected void doUploadStore(KeyStoreContentInfo storeInfo) {
+    protected List<ValidationIssue> doUploadStore(KeyStoreContentInfo storeInfo) {
         tlsMshCertificateManager.replaceTrustStore(storeInfo);
+        return List.of();
     }
 
     @Override

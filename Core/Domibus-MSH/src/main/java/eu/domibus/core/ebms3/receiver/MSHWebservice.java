@@ -72,48 +72,48 @@ public class MSHWebservice implements Provider<SOAPMessage> {
 
     @Timer(clazz = MSHWebservice.class, value = "incoming_user_message")
     @Counter(clazz = MSHWebservice.class, value = "incoming_user_message")
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID}, cleanOnStart = true)
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     @Override
     public SOAPMessage invoke(final SOAPMessage request) {
-            LOG.trace("Message received");
-            setCurrentDomain(request);
+        LOG.trace("Message received");
+        setCurrentDomain(request);
 
-            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getMessagingWithSecurityProfileMetadata();
-            if (ebms3MessagingWithSecurityProfileMetadata == null) {
-                LOG.error("Error getting Messaging");
-                throw new WebServiceException("Error getting Messaging");
-            }
-            Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
+        Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = getMessagingWithSecurityProfileMetadata();
+        if (ebms3MessagingWithSecurityProfileMetadata == null) {
+            LOG.error("Error getting Messaging");
+            throw new WebServiceException("Error getting Messaging");
+        }
+        Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
 
-            final IncomingMessageHandler messageHandler = incomingMessageHandlerFactory.getMessageHandler(request, ebms3Messaging);
-            if (messageHandler == null) {
-                throw new WebServiceException(EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                        .message("Unrecognized message")
-                        .refToMessageId(ebms3Messaging.getUserMessage().getMessageInfo().getMessageId())
-                        .mshRole(MSHRole.RECEIVING)
-                        .build());
-            }
-            SOAPMessage soapMessage;
-            try {
-                soapMessage = messageHandler.processMessage(request, ebms3MessagingWithSecurityProfileMetadata);
-            } catch (EbMS3Exception e) {
-                LOG.warn("Error processing message!");
-                throw new WebServiceException(e);
-            }
-            setUserMessageEntityIdOnContext();
+        final IncomingMessageHandler messageHandler = incomingMessageHandlerFactory.getMessageHandler(request, ebms3Messaging);
+        if (messageHandler == null) {
+            throw new WebServiceException(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
+                    .message("Unrecognized message")
+                    .refToMessageId(ebms3Messaging.getUserMessage().getMessageInfo().getMessageId())
+                    .mshRole(MSHRole.RECEIVING)
+                    .build());
+        }
+        SOAPMessage soapMessage;
+        try {
+            soapMessage = messageHandler.processMessage(request, ebms3MessagingWithSecurityProfileMetadata);
+        } catch (EbMS3Exception e) {
+            LOG.warn("Error processing message!");
+            throw new WebServiceException(e);
+        }
+        setUserMessageEntityIdOnContext();
 
-            //when running IT tests the message context is null
-            final MessageContext messageContext = context.getMessageContext();
-            HttpServletRequest httpServletRequest = null;
-            HttpServletResponse httpServletResponse = null;
-            if (messageContext != null) {
-                httpServletRequest = (HttpServletRequest) messageContext.get(AbstractHTTPDestination.HTTP_REQUEST);
-                httpServletResponse = (HttpServletResponse) messageContext.get(AbstractHTTPDestination.HTTP_RESPONSE);
-            }
+        //when running IT tests the message context is null
+        final MessageContext messageContext = context.getMessageContext();
+        HttpServletRequest httpServletRequest = null;
+        HttpServletResponse httpServletResponse = null;
+        if (messageContext != null) {
+            httpServletRequest = (HttpServletRequest) messageContext.get(AbstractHTTPDestination.HTTP_REQUEST);
+            httpServletResponse = (HttpServletResponse) messageContext.get(AbstractHTTPDestination.HTTP_RESPONSE);
+        }
 
-            final SoapMessageMetadata soapMessageMetadata = getSoapMessageMetadata(request);
-            soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage, soapMessageMetadata, httpServletRequest, httpServletResponse);
+        final SoapMessageMetadata soapMessageMetadata = getSoapMessageMetadata(request);
+        soapMessage = signalMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(soapMessage, soapMessageMetadata, httpServletRequest, httpServletResponse);
 
         return soapMessage;
     }
