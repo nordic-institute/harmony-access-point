@@ -11,7 +11,7 @@
 
     <artifactId>domibus-MSH-wildfly</artifactId>
     <packaging>war</packaging>
-    <name>Domibus MSH WildFly 36</name>
+    <name>Domibus MSH WildFly 37</name>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
