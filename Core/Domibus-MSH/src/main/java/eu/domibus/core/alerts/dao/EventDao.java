@@ -35,11 +35,9 @@ public class EventDao extends BasicDao<Event> {
         return existingEvent.map(event -> EventDao.init(event)).orElse(null);
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
     private static Event init(Event event) {
-        for (AbstractEventProperty property : event.getProperties().values()) {
-            Hibernate.initialize(property);
-        }
+        Hibernate.initialize(event.getProperties());
+        Hibernate.initialize(event.getAlerts());
         return event;
     }
 
