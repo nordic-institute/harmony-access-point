@@ -109,6 +109,7 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     }
 
+    @Transactional
     @Test
     public void testMessaging() throws Exception {
         UserMessage createdUserMessage = null;
