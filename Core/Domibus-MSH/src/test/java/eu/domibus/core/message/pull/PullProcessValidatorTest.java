@@ -137,13 +137,8 @@ public class PullProcessValidatorTest {
         Set<PullProcessStatus> pullProcessStatuses =  new HashSet<>(Arrays.asList(ONE_MATCHING_PROCESS));
         Assertions.assertEquals(true, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
 
-        new Expectations() {{
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_MULTIPLE_LEGS);
-            result = true;
-        }};
-
         pullProcessStatuses =  new HashSet<>(Arrays.asList(MULTIPLE_LEGS_DIFFERENT_SECURITY));
-        Assertions.assertEquals(true, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
+        Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
 
         pullProcessStatuses =  new HashSet<>(Arrays.asList(TOO_MANY_RESPONDER));
         Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
