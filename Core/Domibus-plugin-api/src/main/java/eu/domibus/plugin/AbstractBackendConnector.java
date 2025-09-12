@@ -65,20 +65,21 @@ public abstract class AbstractBackendConnector<U, T> implements BackendConnector
 
     @Override
     public String submit(final U message) throws MessagingProcessingException {
+        Submission messageData = new Submission(); // to be able to log party ids in case of transformation exception
         try {
-            final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
+            messageData = getMessageSubmissionTransformer().transformToSubmission(message);
             final String messageId = messageSubmitter.submit(messageData, this.getName());
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId());
             return messageId;
         } catch (IllegalArgumentException iaEx) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, iaEx);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId(), iaEx);
             throw new TransformationException(iaEx);
         } catch (IllegalStateException ise) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, ise);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED,  messageData.getFirstFromPartyId(), messageData.getFirstToPartyId(), ise);
             throw new PModeMismatchException(ise);
         } catch (MessagingProcessingException mpEx) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, mpEx);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED,  messageData.getFirstFromPartyId(), messageData.getFirstToPartyId(), mpEx);
             throw mpEx;
         }
     }

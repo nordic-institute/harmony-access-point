@@ -296,8 +296,10 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
         }
         if (userMessageDtos.size() > 0) {
             LOG.businessInfo(DomibusMessageCode.BUS_ARCHIVE_BATCH_ARCHIVED,
-                    eArchiveBatchByBatchId.getBatchId(), eArchiveBatchByBatchId.getStorageLocation(),
-                    userMessageDtos.get(userMessageDtos.size() - 1), userMessageDtos.get(0));
+                    eArchiveBatchByBatchId.getBatchId(),
+                    userMessageDtos.get(0),
+                    userMessageDtos.get(userMessageDtos.size() - 1),
+                    eArchiveBatchByBatchId.getStorageLocation());
         }
     }
 
