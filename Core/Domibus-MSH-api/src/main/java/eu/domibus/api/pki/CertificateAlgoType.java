@@ -9,6 +9,8 @@ package eu.domibus.api.pki;
 public enum CertificateAlgoType {
     RSA("RSA"),
     EC("EC"),
+    EDDSA("EDDSA"),//NOSONAR
+    XDH("XDH"),//NOSONAR
     X25519("1.3.101.110"),//NOSONAR
     X448("1.3.101.111"),//NOSONAR
     ED25519("1.3.101.112"),//NOSONAR
