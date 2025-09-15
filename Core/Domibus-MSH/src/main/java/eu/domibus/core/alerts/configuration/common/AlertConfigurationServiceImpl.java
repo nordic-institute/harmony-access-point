@@ -2,10 +2,10 @@ package eu.domibus.core.alerts.configuration.common;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.alerts.configuration.generic.*;
+import eu.domibus.core.alerts.configuration.global.CommonConfiguration;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.model.common.AlertCategory;
 import eu.domibus.core.alerts.model.common.AlertType;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -54,6 +54,11 @@ public class AlertConfigurationServiceImpl implements AlertConfigurationService 
                 .map(this::getConfigurationManager)
                 .filter(Objects::nonNull)
                 .forEach(AlertConfigurationManager::reset);
+    }
+
+    @Override
+    public CommonConfiguration getCommonConfiguration() {
+        return commonConfigurationManager.getConfiguration();
     }
 
     @Override

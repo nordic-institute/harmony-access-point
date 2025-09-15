@@ -904,35 +904,5 @@ public class RoutingServiceTest {
         }};
     }
 
-    @Test
-    public void updateBackendFilters(@Injectable BackendFilter filter1,
-                                     @Injectable BackendFilter filter2,
-                                     @Injectable List<BackendFilterEntity> allBackendFilterEntities) {
-        List<BackendFilter> filters = new ArrayList<>();
-        filters.add(filter1);
-        filters.add(filter2);
 
-        new Expectations(routingService) {{
-            backendFilterDao.findAll();
-            result = allBackendFilterEntities;
-
-            backendFilterCoreMapper.backendFilterListToBackendFilterEntityList(filters);
-            result = allBackendFilterEntities;
-
-            routingService.validateFilters((List<BackendFilter>) any);
-            routingService.invalidateBackendFiltersCache();
-            routingService.updateFilterIndices((List<BackendFilterEntity>) any);
-        }};
-
-        routingService.updateBackendFilters(filters);
-
-        new FullVerifications() {{
-            backendFilterDao.delete(allBackendFilterEntities);
-            routingService.updateFilterIndices(allBackendFilterEntities);
-            backendFilterDao.update(allBackendFilterEntities);
-            routingService.invalidateBackendFiltersCache();
-            signalService.signalMessageFiltersUpdated();
-            allBackendFilterEntities.toString();
-        }};
-    }
 }

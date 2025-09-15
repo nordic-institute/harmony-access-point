@@ -11,6 +11,7 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessagePayloadService;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
@@ -66,6 +67,7 @@ public class IncomingSourceMessageHandler extends AbstractIncomingMessageHandler
 
         List<PartInfo> partInfoList = userMessagePayloadService.handlePayloads(request, ebms3Messaging, null);
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+        UserMessageDefaultService.setMDCContext(userMessage);
         return userMessageHandlerService.handleNewSourceUserMessage(exchangeConfig, processingType, request, userMessage, partInfoList);
     }
 }
