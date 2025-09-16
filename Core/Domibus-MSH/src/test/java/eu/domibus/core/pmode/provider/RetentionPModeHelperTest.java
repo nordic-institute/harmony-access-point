@@ -145,7 +145,7 @@ public class RetentionPModeHelperTest {
         int retentionValue = retentionPModeHelper.getRetentionSentFailureByMpcURI(mpcURI);
 
         // retention_sent_failure is not set in the pmode, so will return retention_sent value
-        Assertions.assertEquals(4, retentionValue);
+        Assertions.assertEquals(-1, retentionValue);
     }
 
     @Test

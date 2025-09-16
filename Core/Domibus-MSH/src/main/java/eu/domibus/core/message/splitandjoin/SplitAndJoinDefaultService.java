@@ -251,6 +251,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
         Ebms3Messaging ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+        UserMessageDefaultService.setMDCContext(userMessage);
         userMessage.setSourceMessage(true);
 
         MessageExchangeConfiguration exchangeConfig;

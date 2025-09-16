@@ -2,6 +2,7 @@ package eu.domibus.core.alerts.job;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.core.alerts.service.AlertService;
+import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
 import org.quartz.DisallowConcurrentExecution;
@@ -20,9 +21,12 @@ public class AlertCleanerJob extends DomibusQuartzJobBean {
 
     @Autowired
     private AlertService alertService;
+    @Autowired
+    private EventService eventService;
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) {
         alertService.cleanAlerts();
+        eventService.cleanEvents();
     }
 }

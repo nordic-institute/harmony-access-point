@@ -109,6 +109,7 @@ public class MessageAcknowledgementDaoTestIT extends AbstractTomcatTestIT {
 
     }
 
+    @Transactional //this Transactional was needed due to the downgrade of hibernate from 7.x.x to 6.x.x required by Wildfly 37 to work
     @Test
     public void testMessaging() throws Exception {
         UserMessage createdUserMessage = null;

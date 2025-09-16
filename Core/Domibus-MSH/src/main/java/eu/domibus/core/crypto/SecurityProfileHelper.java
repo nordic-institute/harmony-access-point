@@ -88,9 +88,9 @@ public class SecurityProfileHelper {
             result.put(ConfigurationConstants.ENC_DIGEST_ALGO, securityProfileConfiguration.getEncryptionInDigestAlgorithm());
             //end RSA
 
-            //start - for x25519 use the following; uncomment when upgrading to the latest CXF version
-//            result.put(ConfigurationConstants.ENC_KEY_AGREEMENT_METHOD, keyAgreementMethod);
-//            result.put(ConfigurationConstants.ENC_KEY_DERIVATION_FUNCTION, keyDerivationFunction);
+            //start - for x25519
+            result.put(ConfigurationConstants.ENC_KEY_AGREEMENT_METHOD, securityProfileConfiguration.getEncryptionInKeyAgreementMethod());
+            result.put(ConfigurationConstants.ENC_KEY_DERIVATION_FUNCTION, securityProfileConfiguration.getEncryptionInKeyDerivationFunction());
             //end - for x25519
         }
         return result;
@@ -134,9 +134,9 @@ public class SecurityProfileHelper {
             result.put(ConfigurationConstants.ENC_PROP_REF_ID, DOMIBUS_CRYPTO);
             result.put(DOMIBUS_CRYPTO, multiDomainCryptoService.getCrypto(securityProfileConfiguration.getDomain()));
 
-            //start - for x25519 use the following; uncomment when upgrading to the latest CXF version
-//            result.put(ConfigurationConstants.ENC_KEY_AGREEMENT_METHOD, keyAgreementMethod);
-//            result.put(ConfigurationConstants.ENC_KEY_DERIVATION_FUNCTION, keyDerivationFunction);
+            //start - for x25519
+            result.put(ConfigurationConstants.ENC_KEY_AGREEMENT_METHOD, securityProfileConfiguration.getEncryptionOutKeyAgreementMethod());
+            result.put(ConfigurationConstants.ENC_KEY_DERIVATION_FUNCTION, securityProfileConfiguration.getEncryptionOutKeyDerivationFunction());
             //end - for x25519
         }
 
