@@ -126,21 +126,22 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
     @Deprecated
     public String submitFromOldPlugin(final eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging message) throws MessagingProcessingException {
         checkEnabled();
+        Submission messageData = new Submission(); // to be able to log party ids in case of transformation exception
 
         try {
-            final Submission messageData = getMessageSubmissionTransformer().transformToSubmission(message);
+            messageData = getMessageSubmissionTransformer().transformToSubmission(message);
             messageData.setProcessingType(null);
             final String messageId = this.messageSubmitter.submit(messageData, this.getName());
             LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SUBMITTED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId());
             return messageId;
         } catch (IllegalArgumentException iaEx) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, iaEx);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId(), iaEx);
             throw new TransformationException(iaEx);
         } catch (IllegalStateException ise) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, ise);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId(), ise);
             throw new PModeMismatchException(ise);
         } catch (MessagingProcessingException mpEx) {
-            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, mpEx);
+            LOG.businessError(DomibusMessageCode.BUS_MESSAGE_SUBMIT_FAILED, messageData.getFirstFromPartyId(), messageData.getFirstToPartyId(), mpEx);
             throw mpEx;
         }
     }
@@ -271,14 +272,14 @@ public class WSPluginImpl extends AbstractBackendConnector<Messaging, UserMessag
      * @param markAsDownloaded if true then we persist the message state as downloaded, and we only download messages that were not already downloaded
      * @return downloaded UserMessage
      * @throws WSMessageLogNotFoundException if UserMessage is found for given messageId but markAsDownloaded is true and WSMessageLog not found for messageId
-     * @throws MessageNotFoundException if UserMessage not found for given messageId
+     * @throws MessageNotFoundException      if UserMessage not found for given messageId
      */
     @Override
     public UserMessage downloadMessage(String messageId, UserMessage target, boolean markAsDownloaded) throws MessageNotFoundException {
         UserMessage userMessage = super.downloadMessage(messageId, target, markAsDownloaded);
         if (markAsDownloaded) {
             int deletedMessageCount = wsMessageLogService.deleteByMessageId(messageId);
-            if(deletedMessageCount == 0) {
+            if (deletedMessageCount == 0) {
                 throw new WSMessageLogNotFoundException("WSMessageLogEntity not found for message id [" + messageId + "]");
             }
             LOG.debug("Removed downloaded message from the plugin table containing the pending messages (WSMessageLog messageId [{}])", messageId);

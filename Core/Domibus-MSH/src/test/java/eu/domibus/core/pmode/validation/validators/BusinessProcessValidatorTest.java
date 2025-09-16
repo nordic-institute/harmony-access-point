@@ -3,6 +3,7 @@ package eu.domibus.core.pmode.validation.validators;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -29,6 +30,9 @@ public class BusinessProcessValidatorTest {
 
     @Injectable
     PModeValidationHelper pModeValidationHelper;
+
+    @Injectable
+    PullProcessValidator pullProcessValidator;
 
     @Test
     public void validate_test(final @Injectable Configuration configuration, final @Injectable BusinessProcesses businessProcesses) throws NoSuchFieldException, IllegalAccessException {
