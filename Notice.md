@@ -35,6 +35,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2005 - 2024 QOS.ch (http://www.qos.ch), Ceki Gulcu, Joern Huxhorn
 
+***com.fasterxml:classmate:1.5.1*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 fasterxml.com (https://fasterxml.com), Tatu Saloranta, Brian Langel
+
 ***com.fasterxml:classmate:1.7.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -179,6 +186,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2014 - 2024 Philip Helger (http://www.helger.com), Jared Harper, Philip Helger
 
+***com.hierynomus:asn-one:0.6.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024, Jeroen van Erp
+
 ***com.mchange:c3p0:0.9.5.4*** 
 - License: GNU Lesser General Public License, Version 2.1
 - Url: http://www.gnu.org/licenses/lgpl-2.1.html
@@ -278,12 +292,26 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Juozas Baliuka, Morgan Delagrange, Peter Donald, Robert Burrell Donkin, Simon Kitching, Dennis Lundberg, Costin Manolache, Craig McClanahan, Thomas Neidhart, Scott Sanders, Richard Sitze, Brian Stansberry, Rodney Waldhoff, Gary Gregory
 
+***commons-logging:commons-logging:1.3.5*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Juozas Baliuka, Morgan Delagrange, Peter Donald, Robert Burrell Donkin, Simon Kitching, Dennis Lundberg, Costin Manolache, Craig McClanahan, Thomas Neidhart, Scott Sanders, Richard Sitze, Brian Stansberry, Rodney Waldhoff, Gary Gregory
+
 ***commons-net:commons-net:3.11.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Jeffrey D. Brekke, Steve Cohen, Bruno D'Avanzo, Daniel F. Savarese, Rory Winston, Rory Winston, Gary Gregory
+
+***de.dentrassi.crypto:pem-keystore:3.0.0*** 
+- License: EPL-1.0
+- Url: https://www.eclipse.org/legal/epl-v10.html
+- File: license/third-party-licenses/EPL-1.0.txt
+- Copyright:
+  - Copyright (c) 2018 - 2024, Jens Reimann
 
 ***dnsjava:dnsjava:3.6.3*** 
 - License: BSD-3-Clause
@@ -390,6 +418,104 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, Tommy Ludwig
 
+***io.netty:netty-buffer:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-codec:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-codec-http:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-codec-socks:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-common:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-handler:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-handler-proxy:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-resolver:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-transport:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-transport-classes-epoll:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-transport-classes-kqueue:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-transport-native-epoll:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-transport-native-kqueue:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
+***io.netty:netty-transport-native-unix-common:4.1.119.Final*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
+
 ***io.reactivex.rxjava3:rxjava:3.1.10*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -397,7 +523,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2013 - 2024, David Karnok
 
-***io.smallrye:jandex:3.3.0*** 
+***io.smallrye:jandex:3.2.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -462,7 +588,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Eclipse EE4J Developers
 
-***jakarta.persistence:jakarta.persistence-api:3.2.0*** 
+***jakarta.persistence:jakarta.persistence-api:3.1.0*** 
 - License: EPL-2.0
 - Url: http://www.eclipse.org/legal/epl-2.0
 - File: license/third-party-licenses/EPL-2.0.txt
@@ -537,21 +663,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 GlassFish Community (https://javaee.github.io/glassfish), Linda De Michiel
 
-***javax.cache:cache-api:1.0.0***
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024
-
 ***javax.cache:cache-api:1.1.0*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024
-
-***javax.cache:cache-api:1.1.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -620,7 +732,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
-***org.antlr:antlr4-runtime:4.13.2*** 
+***org.antlr:antlr4-runtime:4.13.0*** 
 - License: BSD-3-Clause
 - Url: https://www.antlr.org/license.html
 - File: license/third-party-licenses/BSD-3-Clause.txt
@@ -682,6 +794,20 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
+
+***org.apache.activemq:artemis-commons:2.41.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 The Apache Software Foundation (https://www.apache.org/), The Apache ActiveMQ Team
+
+***org.apache.activemq:artemis-core-client:2.41.0*** 
+- License: Apache-2.0
+- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 The Apache Software Foundation (https://www.apache.org/), The Apache ActiveMQ Team
 
 ***org.apache.activemq.protobuf:activemq-protobuf:1.1*** 
 - License: Apache-2.0
@@ -1087,31 +1213,31 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
 
-***org.hibernate.models:hibernate-models:1.0.0*** 
+***org.hibernate.common:hibernate-commons-annotations:7.0.3.Final*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/
+- Url: https://opensource.org/licenses/Apache-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 Hibernate.org (http://hibernate.org), The Hibernate Development Team
+
+***org.hibernate.orm:hibernate-core:6.6.28.Final*** 
+- License: LGPL-2.1+
+- Url: https://www.opensource.org/licenses/LGPL-2.1
+- File: license/third-party-licenses/LGPL-2.1+.txt
 - Copyright:
   - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
 
-***org.hibernate.orm:hibernate-core:7.0.2.Final*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
+***org.hibernate.orm:hibernate-envers:6.6.28.Final*** 
+- License: LGPL-2.1+
+- Url: https://www.opensource.org/licenses/LGPL-2.1
+- File: license/third-party-licenses/LGPL-2.1+.txt
 - Copyright:
   - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
 
-***org.hibernate.orm:hibernate-envers:7.0.2.Final*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
-
-***org.hibernate.orm:hibernate-jcache:7.0.2.Final*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
+***org.hibernate.orm:hibernate-jcache:6.6.28.Final*** 
+- License: LGPL-2.1+
+- Url: https://www.opensource.org/licenses/LGPL-2.1
+- File: license/third-party-licenses/LGPL-2.1+.txt
 - Copyright:
   - Copyright (c) 2024 Hibernate.org (https://hibernate.org), The Hibernate Development Team
 
@@ -1221,13 +1347,6 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 Shigeru Chiba, www.javassist.org (), Shigeru Chiba, Andrew Dinn, Kabir Khan, Scott Marlow
 
-***org.jboss.logging:jboss-logging:3.4.2.Final*** 
-- License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 JBoss by Red Hat (http://www.jboss.org), JBoss.org Community
-
 ***org.jboss.logging:jboss-logging:3.6.1.Final*** 
 - License: Apache-2.0
 - Url: https://repository.jboss.org/licenses/apache-2.0.txt
@@ -1262,6 +1381,13 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Similar to Apache License but with the acknowledgment clause removed.txt
 - Copyright:
   - Copyright (c) 2024 JDOM (http://www.jdom.org), Jason Hunter, Rolf Lear
+
+***org.jgroups:jgroups:5.3.13.Final*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.html
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 JBoss, a division of Red Hat (http://www.jboss.org), Bela Ban
 
 ***org.jgroups:jgroups:5.4.5.Final*** 
 - License: Apache-2.0
