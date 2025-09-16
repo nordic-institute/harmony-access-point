@@ -13,10 +13,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.BackendConnector;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.message.pull.PullProcessStatus.*;
@@ -36,24 +33,40 @@ public class PullProcessValidator {
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
+    public List<Process> getValidProcesses(List<Process> pullProcesses) {
+        final List<Process> validPullProcesses = new ArrayList<>();
+        for (Process pullProcess : pullProcesses) {
+            try {
+                validatePullProcess(pullProcess);
+                validPullProcesses.add(pullProcess);
+            } catch (PModeException e) {
+                LOG.warn("Invalid pull process configuration found during pull try", e);
+            }
+        }
+        return validPullProcesses;
+    }
+
     /**
      * In the case of pull process some restrictions are applied to the configuration.
      * This method validate that the configuration is in sync with the restrictions.
      *
-     * @param pullProcesses the list of potential pull processes.
+     * @param pullProcess the list of potential pull processes.
      * @throws PModeException in case of process misconfiguration
      */
-
-    public void validatePullProcess(List<Process> pullProcesses) {
-        Set<Process> processes = new HashSet<>(pullProcesses);
-        Set<PullProcessStatus> pullProcessStatuses = verifyPullProcessStatus(processes);
-        if (!correctlyConfiguredPullProcess(pullProcessStatuses)) {
-            LOG.error("There is a misconfiguration with pull processes:");
-            for (Process process : processes) {
-                LOG.error("Process name:" + process.getName());
-            }
-            throw new PModeException(DomibusCoreErrorCode.DOM_003, createWarningMessage(pullProcessStatuses));
+    public void validatePullProcess(Process pullProcess) {
+        String issues = validatePullProcessAndReturnIssues(pullProcess);
+        if (issues != null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, issues);
         }
+    }
+
+    public String validatePullProcessAndReturnIssues(Process pullProcess) {
+        Set<PullProcessStatus> pullProcessStatuses = verifyPullProcessStatus(pullProcess);
+        if (correctlyConfiguredPullProcess(pullProcessStatuses)) {
+            return null;
+        }
+        pullProcessStatuses.remove(ONE_MATCHING_PROCESS);
+        return createWarningMessage(pullProcess, pullProcessStatuses);
     }
 
     public boolean allowMultipleLegsInPullProcess() {
@@ -64,18 +77,16 @@ public class PullProcessValidator {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_DYNAMIC_INITIATOR);
     }
 
-    Set<PullProcessStatus> verifyPullProcessStatus(Set<Process> pullProcesses) {
+    Set<PullProcessStatus> verifyPullProcessStatus(Process process) {
         Set<PullProcessStatus> pullProcessStatuses = new HashSet<>();
-        pullProcessStatuses.add(checkOnlyOnePullProcess(pullProcesses));
-        if (pullProcesses.size() == 1) {
-            Process process = pullProcesses.iterator().next();
-            pullProcessStatuses.add(checkMpcConfiguration(process));
-            pullProcessStatuses.add(checkLegConfiguration(process));
-            pullProcessStatuses.add(checkResponderConfiguration(process));
-            pullProcessStatuses.add(checkMepConfiguration(process));
-            if (pullProcessStatuses.size() > 1) {
-                pullProcessStatuses.remove(ONE_MATCHING_PROCESS);
-            }
+
+        pullProcessStatuses.add(checkMpcConfiguration(process));
+        pullProcessStatuses.add(checkLegConfiguration(process));
+        pullProcessStatuses.add(checkResponderConfiguration(process));
+        pullProcessStatuses.add(checkMepConfiguration(process));
+
+        if (pullProcessStatuses.size() > 1) {
+            pullProcessStatuses.remove(ONE_MATCHING_PROCESS);
         }
         return pullProcessStatuses;
     }
@@ -99,7 +110,7 @@ public class PullProcessValidator {
     }
 
 
-    private PullProcessStatus checkOnlyOnePullProcess(final Set<Process> pullProcesses) {
+    private PullProcessStatus checkAtLeastOnePullProcess(final Set<Process> pullProcesses) {
         PullProcessStatus status = ONE_MATCHING_PROCESS;
         if (pullProcesses.size() == 0) {
             status = NO_PROCESSES;
@@ -209,34 +220,12 @@ public class PullProcessValidator {
         return status;
     }
 
-    private String createWarningMessage(final Set<PullProcessStatus> statuses) {
-        statuses.remove(ONE_MATCHING_PROCESS);
-        StringBuilder stringBuilder = new StringBuilder();
+    private String createWarningMessage(Process process, final Set<PullProcessStatus> statuses) {
+        StringBuilder stringBuilder = new StringBuilder("There is a misconfiguration with pull process " + process.getName() + " : ");
         for (PullProcessStatus status : statuses) {
-            stringBuilder.append(errorMessageFactory(status));
+            stringBuilder.append(status);
         }
         return stringBuilder.toString();
     }
-
-    private String errorMessageFactory(PullProcessStatus pullProcessStatus) {
-        switch (pullProcessStatus) {
-            case NO_PROCESSES:
-                return "No process was found for the configuration";
-            case INVALID_SOAP_MESSAGE:
-                return "Invalid soap message";
-            case NO_PROCESS_LEG:
-                return "No leg configuration found";
-            case MORE_THAN_ONE_LEG_FOR_THE_SAME_MPC:
-                return "More than one leg for the same mpc";
-            case TOO_MANY_RESPONDER:
-                return "Pull process should only have one responder configured for mpc";
-            case NO_RESPONDER:
-                return "No responder configured";
-            case INVALID_MEP:
-                return "Invalid mep. Only one way supported";
-        }
-        return "";
-    }
-
 
 }

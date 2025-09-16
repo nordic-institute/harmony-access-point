@@ -3,6 +3,7 @@ package eu.domibus.core.pmode.validation.validators;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidator;
 import eu.domibus.logging.DomibusLogger;
@@ -31,8 +32,11 @@ public class BusinessProcessValidator implements PModeValidator {
 
     final PModeValidationHelper pModeValidationHelper;
 
-    public BusinessProcessValidator(PModeValidationHelper pModeValidationHelper) {
+    final PullProcessValidator pullProcessValidator;
+
+    public BusinessProcessValidator(PModeValidationHelper pModeValidationHelper, PullProcessValidator pullProcessValidator) {
         this.pModeValidationHelper = pModeValidationHelper;
+        this.pullProcessValidator = pullProcessValidator;
     }
 
     @Override
@@ -73,6 +77,13 @@ public class BusinessProcessValidator implements PModeValidator {
         validateLegConfiguration(issues, process);
 
         validateSelfPartyExists(issues, process, pMode);
+
+        if(pModeValidationHelper.isPullProcess(process)) {
+            String pullIssues = pullProcessValidator.validatePullProcessAndReturnIssues(process);
+            if(StringUtils.isNotEmpty(pullIssues)) {
+                issues.add(new ValidationIssue(pullIssues, ValidationIssue.Level.WARNING));
+            }
+        }
     }
 
     protected void validateForbiddenCharacters(List<ValidationIssue> issues, String name, String message) {
