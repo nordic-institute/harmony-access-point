@@ -35,12 +35,12 @@ resources:
       Target: '@@PROP:Target@@'
       JdbcResource:
         JDBCConnectionPoolParams:
-          TestTableName: SQL ISVALID
+          TestTableName: '@@PROP:jdbc.datasource.pool.connection.test.sql@@'
         JDBCDataSourceParams:
           JNDIName: jdbc/jdbcStoreDataSource
           GlobalTransactionsProtocol: None
         JDBCDriverParams:
-          DriverName: oracle.jdbc.OracleDriver
+          DriverName: '@@PROP:jdbc.datasource.jdbcStore.driver.name@@'
           PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
           URL: '@@PROP:jdbc.datasource.url@@'
           Properties:
@@ -54,12 +54,12 @@ resources:
           InitialCapacity: 60
           TestConnectionsOnReserve: true
           MaxCapacity: 60
-          TestTableName: SQL SELECT 1 FROM DUAL
+          TestTableName: '@@PROP:jdbc.datasource.pool.connection.test.sql@@'
         JDBCDataSourceParams:
           JNDIName: jdbc/cipaeDeliveryDs
           GlobalTransactionsProtocol: None
         JDBCDriverParams:
-          DriverName: oracle.jdbc.driver.OracleDriver
+          DriverName: '@@PROP:jdbc.datasource.eDeliveryDs.driver.name@@'
           PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
           URL: '@@PROP:jdbc.datasource.url@@'
           Properties:
@@ -71,12 +71,12 @@ resources:
         JDBCConnectionPoolParams:
           TestConnectionsOnReserve: true
           MaxCapacity: 10
-          TestTableName: SQL SELECT 1 FROM DUAL
+          TestTableName: '@@PROP:jdbc.datasource.pool.connection.test.sql@@'
         JDBCDataSourceParams:
           JNDIName: jdbc/cipaeDeliveryQuartzDs
           GlobalTransactionsProtocol: None
         JDBCDriverParams:
-          DriverName: oracle.jdbc.OracleDriver
+          DriverName: '@@PROP:jdbc.datasource.eDeliveryQuartzDs.driver.name@@'
           PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
           URL: '@@PROP:jdbc.datasource.url@@'
           Properties:
