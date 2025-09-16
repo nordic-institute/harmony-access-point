@@ -15,6 +15,7 @@ Release checklist:
 
 # Domibus upgrade information
 ## Domibus 5.2 (from 5.1.9)
+                - Run the WeblogicCluster.yaml and WeblogicSingleServer.yaml with Weblogic Deploy tooling to create the resources.
                 - Remove the property domibus.pull.force_by_mpc
                 - Rename the properties 
                       domibus.alert.mail.smtp.timeout       -> domibus.mail.smtp.timeout

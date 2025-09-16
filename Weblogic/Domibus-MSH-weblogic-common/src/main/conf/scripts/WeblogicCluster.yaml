@@ -1,0 +1,319 @@
+# This model was created using the WebLogic Deploy Tooling 4.3.6 discoverDomain tool
+# running in OFFLINE mode against a domain using WebLogic Server 14.1.2.0.0.250629.
+#
+# This file must be run with the WebLogic Deploy Tooling using Update Domain Tool.
+#
+# !!! The JMS user, group and JMX Policy must be created separately (manually).
+# For now, the processing of users, groups, and roles only take place
+# when using the Create Domain Tool.
+topology:
+  Name: '@@PROP:Topology.Name@@'
+  JTA:
+    TimeoutSeconds: 60
+resources:
+  SelfTuning:
+    FairShareRequestClass:
+      DomibusFairShareRequestClass:
+        Target: '@@PROP:Target@@'
+        FairShare: 50
+    MaxThreadsConstraint:
+      MshMaxThreadsConstraint:
+        Count: '@@PROP:WorkManagerMaxThreadConstraint@@'
+        Target: '@@PROP:Target@@'
+    WorkManager:
+      DomibusWorkManager:
+        Target: '@@PROP:Target@@'
+        FairShareRequestClass: DomibusFairShareRequestClass
+      QuartzWorkManager:
+        IgnoreStuckThreads: true
+        Target: '@@PROP:Target@@'
+      MshWorkManager:
+        MaxThreadsConstraint: MshMaxThreadsConstraint
+        Target: '@@PROP:Target@@'
+  JDBCSystemResource:
+    jdbcStoreDataSource:
+      Target: '@@PROP:Target@@'
+      JdbcResource:
+        JDBCConnectionPoolParams:
+          TestTableName: SQL ISVALID
+        JDBCDataSourceParams:
+          JNDIName: jdbc/jdbcStoreDataSource
+          GlobalTransactionsProtocol: None
+        JDBCDriverParams:
+          DriverName: oracle.jdbc.OracleDriver
+          PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
+          URL: '@@PROP:jdbc.datasource.url@@'
+          Properties:
+            user:
+              Value: '@@PROP:jdbc.datasource.user@@'
+    eDeliveryDs:
+      Target: '@@PROP:Target@@'
+      JdbcResource:
+        JDBCConnectionPoolParams:
+          StatementCacheSize: 1000
+          InitialCapacity: 60
+          TestConnectionsOnReserve: true
+          MaxCapacity: 60
+          TestTableName: SQL SELECT 1 FROM DUAL
+        JDBCDataSourceParams:
+          JNDIName: jdbc/cipaeDeliveryDs
+          GlobalTransactionsProtocol: None
+        JDBCDriverParams:
+          DriverName: oracle.jdbc.driver.OracleDriver
+          PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
+          URL: '@@PROP:jdbc.datasource.url@@'
+          Properties:
+            user:
+              Value: '@@PROP:jdbc.datasource.user@@'
+    eDeliveryQuartzDs:
+      Target: '@@PROP:Target@@'
+      JdbcResource:
+        JDBCConnectionPoolParams:
+          TestConnectionsOnReserve: true
+          MaxCapacity: 10
+          TestTableName: SQL SELECT 1 FROM DUAL
+        JDBCDataSourceParams:
+          JNDIName: jdbc/cipaeDeliveryQuartzDs
+          GlobalTransactionsProtocol: None
+        JDBCDriverParams:
+          DriverName: oracle.jdbc.OracleDriver
+          PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
+          URL: '@@PROP:jdbc.datasource.url@@'
+          Properties:
+            user:
+              Value: '@@PROP:jdbc.datasource.user@@'
+  JDBCStore:
+    eDeliveryJdbcStore:
+      Target: '@@PROP:Target@@'
+      DataSource: jdbcStoreDataSource
+  JMSServer:
+    eDeliveryJMS:
+      MessageBufferSize: 8589934592
+      Target: '@@PROP:Target@@'
+      PersistentStore: eDeliveryJdbcStore
+      ExpirationScanInterval: 0
+  JMSSystemResource:
+    eDeliveryModule:
+      Target: '@@PROP:Target@@'
+      SubDeployment:
+        eDeliverySubD:
+          Target: eDeliveryJMS
+      JmsResource:
+        ConnectionFactory:
+          eDeliveryConnectionFactory:
+            DefaultTargetingEnabled: true
+            JNDIName: jms/ConnectionFactory
+            ClientParams:
+              MessagesMaximum: 100
+            LoadBalancingParams:
+              ServerAffinityEnabled: false
+        UniformDistributedQueue:
+          DomibusUnknownReceiverQueue:
+            JNDIName: jms/domibus.internal.notification.unknown
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusPluginToBackendQueue:
+            JNDIName: jms/domibus.backend.jms.replyQueue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusBusinessMessageInQueue:
+            JNDIName: jms/domibus.backend.jms.inQueue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusNotifyBackendQueue:
+            JNDIName: jms/domibus.internal.notification.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusNotifyBackendWebServiceQueue:
+            JNDIName: jms/domibus.notification.webservice
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusNotifyBackendJmsQueue:
+            JNDIName: jms/domibus.notification.jms
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusBusinessMessageOutQueue:
+            JNDIName: jms/domibus.backend.jms.outQueue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusSendMessageQueue:
+            JNDIName: jms/domibus.internal.dispatch.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+          DomibusErrorNotifyProducerQueue:
+            JNDIName: jms/domibus.backend.jms.errorNotifyProducer
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusErrorNotifyConsumerQueue:
+            JNDIName: jms/domibus.backend.jms.errorNotifyConsumer
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusDLQ:
+            JNDIName: jms/domibus.DLQ
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+          DomibusPullMessageQueue:
+            JNDIName: jms/domibus.internal.pull.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+          DomibusNotifyBackendFileSystemQueue:
+            JNDIName: jms/domibus.notification.filesystem
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 10
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 300000
+          DomibusAlertMessageQueue:
+            JNDIName: jms/domibus.internal.alert.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+          DomibusSendLargeMessageQueue:
+            JNDIName: jms/domibus.internal.largeMessage.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+          DomibusSplitAndJoinQueueQueue:
+            JNDIName: jms/domibus.internal.splitAndJoin.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 3
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 60000
+          DomibusPullReceiptQueue:
+            JNDIName: jms/domibus.internal.pull.receipt.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 3
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+          DomibusRetentionMessageQueue:
+            JNDIName: jms/domibus.internal.retentionMessage.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 10000
+          DomibusFSPluginSendQueue:
+            JNDIName: jms/domibus.fsplugin.send.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+          DomibusWSPluginSendQueue:
+            JNDIName: jms/domibus.wsplugin.send.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+          DomibusEArchiveQueue:
+            JNDIName: jms/domibus.internal.earchive.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+          DomibusEArchiveNotificationQueue:
+            JNDIName: jms/domibus.internal.earchive.notification.queue
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              ErrorDestination: DomibusEArchiveNotificationDLQ
+              ExpirationPolicy: Redirect
+              RedeliveryLimit: 6
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1800000
+          DomibusEArchiveNotificationDLQ:
+            JNDIName: jms/domibus.internal.earchive.notification.dlq
+            LoadBalancingPolicy: Round-Robin
+            SubDeploymentName: eDeliverySubD
+            DeliveryFailureParams:
+              RedeliveryLimit: 0
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 1000
+        UniformDistributedTopic:
+          commandClusterTopic:
+            JNDIName: jms/domibus.internal.command
+            LoadBalancingPolicy: Round-Robin
+            DefaultTargetingEnabled: true
+            DeliveryFailureParams:
+              RedeliveryLimit: 3
+            DeliveryParamsOverrides:
+              RedeliveryDelay: 10000
