@@ -81,7 +81,7 @@ public class MessageSubmitterHelper {
             // Sends message to the proper queue if not a message to be pulled.
             userMessageService.scheduleSending(userMessage, userMessageLog);
         } else {
-            LOG.debug("[submit]:Message:[{}] add lock", userMessage.getMessageId());
+            LOG.debug("[submit]:Message:[{}] add pull message lock", userMessage.getMessageId());
             pullMessageService.addPullMessageLock(userMessage, userMessage.getPartyInfo().getToParty(), legConfiguration, userMessageLog);
         }
     }
