@@ -64,18 +64,26 @@ public class ServerInfoServiceImpl implements ServerInfoService {
 
     public int getServerPort() {
         try {
-            MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();
-            ObjectName name = new ObjectName("Catalina:type=Connector,*");
-            for (ObjectName objectName : mBeanServer.queryNames(name, null)) {
-                String protocol = (String) mBeanServer.getAttribute(objectName, "protocol");
-                if (protocol.contains("HTTP")) {
-                    return (Integer) mBeanServer.getAttribute(objectName, "port");
-                }
+            final Integer serverPort = getPortUsingJmx();
+            if (serverPort != null) {
+                return serverPort;
             }
         } catch (Exception e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Unable to get server port using JMX: " + e.getMessage(), e);
         }
         LOG.debug("Unable to determine server port, returning default port 8080");
         return 8080; // we return the default port 8080
+    }
+
+    protected Integer getPortUsingJmx() throws MalformedObjectNameException, MBeanException, AttributeNotFoundException, InstanceNotFoundException, ReflectionException {
+        MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();
+        ObjectName name = new ObjectName("Catalina:type=Connector,*");
+        for (ObjectName objectName : mBeanServer.queryNames(name, null)) {
+            String protocol = (String) mBeanServer.getAttribute(objectName, "protocol");
+            if (protocol.contains("HTTP")) {
+                return (Integer) mBeanServer.getAttribute(objectName, "port");
+            }
+        }
+        return null;
     }
 }
