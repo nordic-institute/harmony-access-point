@@ -92,6 +92,12 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
 
     @Test
     @Transactional
+    public void findRetryAlertsOnParty2() {
+        findRetryAlertsOnParty();
+    }
+
+    @Test
+    @Transactional
     public void findRetryAlertsOnParty() {
 
         final AlertCriteria alertCriteria = new AlertCriteria();
@@ -117,8 +123,7 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
         alertCriteria.setPage(0);
         alertCriteria.setPageSize(10);
         final List<Alert> alerts = alertDao.filterAlerts(alertCriteria);
-        // 2 is correct here. One from black_gw and one from blue_gw
-        assertEquals(2, alerts.size());
+        assertEquals(1, alerts.size());
         alerts.forEach(alert1 -> alert1.getEvents().
                 forEach(event1 -> event1.getProperties().
                         forEach((ke, eventProperty) -> LOG.info("Key[{}] value[{}]", ke, eventProperty.getValue()))));

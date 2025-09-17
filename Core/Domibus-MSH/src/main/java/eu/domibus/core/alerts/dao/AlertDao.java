@@ -64,9 +64,8 @@ public class AlertDao extends BasicDao<Alert> {
 
         if (!parameters.isEmpty()) {
             final SetJoin<Alert, Event> eventJoin = subRoot.join(Alert_.events);
-            MapJoin<Event, String, AbstractEventProperty> propJoin = eventJoin.join(Event_.properties);
-            List<Predicate> parameterPredicates = new ArrayList<>();
             parameters.forEach((key, value) -> {
+                MapJoin<Event, String, AbstractEventProperty> propJoin = eventJoin.join(Event_.properties);
                 final Path<StringEventProperty> stringProp = builder.treat(propJoin.value(), StringEventProperty.class);
                 //because event properties are key value, we need to create a join on each parameters.
                 final Predicate parameterPredicate = builder.and(
@@ -79,16 +78,16 @@ public class AlertDao extends BasicDao<Alert> {
                     }
                     LOG.debug("Add dynamic non date criteria key:[{}] equals:[{}] for alert type:[{}]", key, value, alertType);
                 }
-                parameterPredicates.add(parameterPredicate);
+                predicates.add(parameterPredicate);
             });
 
-            if (!parameterPredicates.isEmpty()) {
-                if (parameterPredicates.size() == 1) {
-                    predicates.add(parameterPredicates.getFirst());
-                } else {
-                    predicates.add(builder.or(parameterPredicates.toArray(new Predicate[0])));
-                }
-            }
+//            if (!parameterPredicates.isEmpty()) {
+//                if (parameterPredicates.size() == 1) {
+//                    predicates.add(parameterPredicates.getFirst());
+//                } else {
+//                    predicates.add(builder.and(parameterPredicates.toArray(new Predicate[0])));
+//                }
+//            }
         }
 
         final Date dynamicaPropertyFrom = alertCriteria.getDynamicaPropertyFrom();
