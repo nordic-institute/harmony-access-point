@@ -17,41 +17,41 @@
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
         <cxf.version>3.6.8</cxf.version>
         <wss4j-ws-security.version>2.4.3</wss4j-ws-security.version>
-        <xmlsec.version>2.3.4</xmlsec.version>
+        <xmlsec.version>3.0.6</xmlsec.version>
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
         <spring.version>5.3.39</spring.version>
         <spring.security.version>5.8.16</spring.security.version>
         <spring.session.core.version>2.7.4</spring.session.core.version>
         <spring.session.jdbc.version>2.7.4</spring.session.jdbc.version>
         <springdoc.version>1.8.0</springdoc.version>
-        <io.swagger.core.v3.version>2.2.22</io.swagger.core.v3.version>
+        <io.swagger.core.v3.version>2.2.36</io.swagger.core.v3.version>
         <swagger-ui.version>4.19.1</swagger-ui.version>
         <hibernate.version>5.6.15.Final</hibernate.version>
-        <activemq.version>5.18.7</activemq.version>
-        <aspectj.version>1.9.22.1</aspectj.version>
-        <slf4j.version>2.0.13</slf4j.version>
-        <logback.version>1.5.13</logback.version>
+        <activemq.version>5.19.0</activemq.version>
+        <aspectj.version>1.9.24</aspectj.version>
+        <slf4j.version>2.0.17</slf4j.version>
+        <logback.version>1.5.18</logback.version>
         <httpclient.version>4.5.14</httpclient.version>
-        <httpclient5.version>5.3.1</httpclient5.version>
+        <httpclient5.version>5.5</httpclient5.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
-        <commons-io.version>2.17.0</commons-io.version>
+        <commons-io.version>2.20.0</commons-io.version>
         <commons-fileupload.version>1.6.0</commons-fileupload.version>
-        <commons-collections4.version>4.4</commons-collections4.version>
+        <commons-collections4.version>4.5.0</commons-collections4.version>
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
-        <commons-codec.version>1.17.1</commons-codec.version>
-        <bouncycastle.version>1.80</bouncycastle.version>
+        <commons-codec.version>1.19.0</commons-codec.version>
+        <bouncycastle.version>1.81</bouncycastle.version>
         <quartz.version>2.3.2</quartz.version>
-        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
-        <jackson.version>2.17.2</jackson.version>
+        <org.mapstruct.version>1.6.3</org.mapstruct.version>
+        <jackson.version>2.19.2</jackson.version>
         <!-- see project-check-exclude.xml file -->
-        <jackson-databind.version>2.17.2</jackson-databind.version>
+        <jackson-databind.version>2.20.0</jackson-databind.version>
         <commons-test.version>4.3</commons-test.version>
-        <freemarker.version>2.3.33</freemarker.version>
+        <freemarker.version>2.3.34</freemarker.version>
         <mail.version>1.6.2</mail.version>
         <jaxb-api.version>2.3.1</jaxb-api.version>
         <jaxb-impl.version>2.3.9</jaxb-impl.version>
-        <dom4j.version>2.1.4</dom4j.version>
-        <tika.version>3.2.2</tika.version>
+        <dom4j.version>2.1.5</dom4j.version>
+        <tika.version>3.2.3</tika.version>
         <peppol.version>2.4.0</peppol.version>
         <dynamic.discovery.client.version>2.5-SNAPSHOT</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
@@ -59,11 +59,11 @@
         <jaxws-rt.version>2.3.7</jaxws-rt.version>
         <hibernate.validator.version>6.2.5.Final</hibernate.validator.version>
         <glassfish.javax.el.version>3.0.1-b12</glassfish.javax.el.version>
-        <h2.version>2.3.230</h2.version>
-        <liquibase.version>4.28.0</liquibase.version>
-        <mysql.connector.java.version>8.0.33</mysql.connector.java.version>
+        <h2.version>2.3.232</h2.version>
+        <liquibase.version>4.33.0</liquibase.version>
+        <mysql.connector.java.version>9.4.0</mysql.connector.java.version>
         <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
-        <wiremock.version>3.0.0-beta-10</wiremock.version>
+        <wiremock.version>3.13.1</wiremock.version>
         <handlebars.version>4.3.1</handlebars.version>
         <dropwizard.metrics.version>4.2.26</dropwizard.metrics.version>
         <owasp.dependency.check.version>10.0.3</owasp.dependency.check.version>
@@ -1311,7 +1311,7 @@
                 <scope>test</scope>
             </dependency>
             <dependency>
-                <groupId>com.github.tomakehurst</groupId>
+                <groupId>org.wiremock</groupId>
                 <artifactId>wiremock</artifactId>
                 <version>${wiremock.version}</version>
                 <scope>test</scope>
