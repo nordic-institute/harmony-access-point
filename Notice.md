@@ -1410,6 +1410,13 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, Gunnar Morling, Filip Hrisafov
 
+***org.openapitools:jackson-databind-nullable:0.2.1*** 
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta, Christopher Currie, Paul Brown
+
 ***org.opensaml:opensaml-core-api:5.1.3*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
