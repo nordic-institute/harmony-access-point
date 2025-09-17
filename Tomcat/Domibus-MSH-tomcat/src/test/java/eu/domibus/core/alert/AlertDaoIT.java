@@ -18,7 +18,6 @@ import eu.domibus.core.alerts.model.persist.StringEventProperty;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +37,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * @since 4.0
  */
 @Transactional
-@Disabled("Enable with EDELIVERY-15414")
 public class AlertDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(AlertDaoIT.class);
@@ -62,18 +60,18 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
 
     public void createAlert(String fromParty, String toParty, boolean processed, Date reportingTime) {
         Event event = new Event();
-        final StringEventProperty blue_gw = new StringEventProperty();
-        blue_gw.setStringValue(fromParty);
+        final StringEventProperty fromProperty = new StringEventProperty();
+        fromProperty.setStringValue(fromParty);
 
-        final StringEventProperty red_gw = new StringEventProperty();
-        red_gw.setStringValue(toParty);
+        final StringEventProperty toProperty = new StringEventProperty();
+        toProperty.setStringValue(toParty);
 
-        final StringEventProperty role = new StringEventProperty();
-        role.setStringValue("SENDER");
+        final StringEventProperty roleProperty = new StringEventProperty();
+        roleProperty.setStringValue("SENDER");
 
-        event.addProperty("FROM_PARTY", blue_gw);
-        event.addProperty("TO_PARTY", red_gw);
-        event.addProperty("ROLE", role);
+        event.addProperty("FROM_PARTY", fromProperty);
+        event.addProperty("TO_PARTY", toProperty);
+        event.addProperty("ROLE", roleProperty);
         event.setType(EventType.MSG_STATUS_CHANGED);
         event.setReportingTime(new Date());
 
@@ -119,7 +117,8 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
         alertCriteria.setPage(0);
         alertCriteria.setPageSize(10);
         final List<Alert> alerts = alertDao.filterAlerts(alertCriteria);
-        assertEquals(1, alerts.size());
+        // 2 is correct here. One from black_gw and one from blue_gw
+        assertEquals(2, alerts.size());
         alerts.forEach(alert1 -> alert1.getEvents().
                 forEach(event1 -> event1.getProperties().
                         forEach((ke, eventProperty) -> LOG.info("Key[{}] value[{}]", ke, eventProperty.getValue()))));
