@@ -1,5 +1,7 @@
 package eu.domibus.wildfly.server;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
@@ -31,5 +33,8 @@ public class ServerInfoServiceImpl implements ServerInfoService {
         return serverName;
     }
 
-
+    @Override
+    public int getServerPort() {
+        throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Getting server port is not supported for WildFly" );
+    }
 }
