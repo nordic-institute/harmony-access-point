@@ -82,6 +82,9 @@ resources:
           Properties:
             user:
               Value: '@@PROP:jdbc.datasource.user@@'
+#  FileStore:
+#    eDeliveryFileStore:
+#      Directory: '@@PROP:filestore.location@@'
   JDBCStore:
     eDeliveryJdbcStore:
       Target: '@@PROP:Target@@'
