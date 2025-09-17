@@ -80,14 +80,6 @@ public class AlertDao extends BasicDao<Alert> {
                 }
                 predicates.add(parameterPredicate);
             });
-
-//            if (!parameterPredicates.isEmpty()) {
-//                if (parameterPredicates.size() == 1) {
-//                    predicates.add(parameterPredicates.getFirst());
-//                } else {
-//                    predicates.add(builder.and(parameterPredicates.toArray(new Predicate[0])));
-//                }
-//            }
         }
 
         final Date dynamicaPropertyFrom = alertCriteria.getDynamicaPropertyFrom();

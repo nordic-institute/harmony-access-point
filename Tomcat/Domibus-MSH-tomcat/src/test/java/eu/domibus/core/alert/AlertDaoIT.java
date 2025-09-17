@@ -92,12 +92,6 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
 
     @Test
     @Transactional
-    public void findRetryAlertsOnParty2() {
-        findRetryAlertsOnParty();
-    }
-
-    @Test
-    @Transactional
     public void findRetryAlertsOnParty() {
 
         final AlertCriteria alertCriteria = new AlertCriteria();

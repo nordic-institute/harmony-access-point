@@ -74,13 +74,6 @@ public class SequenceGeneratorIT extends AbstractTomcatTestIT {
         alertDao.create(alert);
     }
 
-
-    @Test
-    @Transactional
-    public void findRetryAlertsOnParty2() {
-        findRetryAlertsOnParty();
-    }
-
     @Test
     @Transactional
     public void findRetryAlertsOnParty() {
