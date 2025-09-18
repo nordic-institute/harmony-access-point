@@ -6,7 +6,7 @@
 
     <groupId>eu.domibus</groupId>
     <artifactId>domibus</artifactId>
-    <version>5.2-SNAPSHOT</version>
+    <version>5.2-JEE10-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Domibus MSH</name>
     <modules>
@@ -15,67 +15,69 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
-        <cxf.version>3.6.8</cxf.version>
-        <wss4j-ws-security.version>2.4.3</wss4j-ws-security.version>
-        <xmlsec.version>2.3.4</xmlsec.version>
-        <messaging.saaj.version>1.5.3</messaging.saaj.version>
-        <spring.version>5.3.39</spring.version>
-        <spring.security.version>5.8.16</spring.security.version>
-        <spring.session.core.version>2.7.4</spring.session.core.version>
-        <spring.session.jdbc.version>2.7.4</spring.session.jdbc.version>
+        <cxf.version>4.1.3</cxf.version>
+        <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
+        <xmlsec.version>4.0.4</xmlsec.version>
+        <messaging.saaj.version>3.0.4</messaging.saaj.version>
+        <spring.version>6.1.21</spring.version>
+        <spring.security.version>6.5.1</spring.security.version>
+        <spring.session.core.version>3.5.1</spring.session.core.version>
+        <spring.session.jdbc.version>3.5.1</spring.session.jdbc.version>
         <springdoc.version>1.8.0</springdoc.version>
-        <io.swagger.core.v3.version>2.2.22</io.swagger.core.v3.version>
-        <swagger-ui.version>4.19.1</swagger-ui.version>
-        <hibernate.version>5.6.15.Final</hibernate.version>
-        <activemq.version>5.18.7</activemq.version>
-        <aspectj.version>1.9.22.1</aspectj.version>
-        <slf4j.version>2.0.13</slf4j.version>
+        <io.swagger.core.v3.version>2.2.36</io.swagger.core.v3.version>
+        <swagger-ui.version>5.27.1</swagger-ui.version>
+        <hibernate.version>6.6.28.Final</hibernate.version>
+        <jboss-logging.version>3.6.1.Final</jboss-logging.version>
+        <activemq.version>6.1.7</activemq.version>
+        <aspectj.version>1.9.24</aspectj.version>
+        <slf4j.version>2.0.17</slf4j.version>
         <logback.version>1.5.13</logback.version>
+        <angus-mail.version>2.0.4</angus-mail.version>
         <httpclient.version>4.5.14</httpclient.version>
-        <httpclient5.version>5.3.1</httpclient5.version>
+        <httpclient5.version>5.5</httpclient5.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
-        <commons-io.version>2.17.0</commons-io.version>
-        <commons-fileupload.version>1.6.0</commons-fileupload.version>
-        <commons-collections4.version>4.4</commons-collections4.version>
+        <commons-io.version>2.20.0</commons-io.version>
+        <!--        <commons-fileupload.version>1.5</commons-fileupload.version>-->
+        <commons-collections4.version>4.5.0</commons-collections4.version>
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
-        <commons-codec.version>1.17.1</commons-codec.version>
-        <bouncycastle.version>1.80</bouncycastle.version>
+        <commons-codec.version>1.19.0</commons-codec.version>
+        <bouncycastle.version>1.81</bouncycastle.version>
         <quartz.version>2.3.2</quartz.version>
-        <org.mapstruct.version>1.5.5.Final</org.mapstruct.version>
-        <jackson.version>2.17.2</jackson.version>
+        <org.mapstruct.version>1.6.3</org.mapstruct.version>
+        <jackson.version>2.19.2</jackson.version>
         <!-- see project-check-exclude.xml file -->
-        <jackson-databind.version>2.17.2</jackson-databind.version>
+        <jackson-databind.version>2.19.2</jackson-databind.version>
         <commons-test.version>4.3</commons-test.version>
-        <freemarker.version>2.3.33</freemarker.version>
-        <mail.version>1.6.2</mail.version>
-        <jaxb-api.version>2.3.1</jaxb-api.version>
-        <jaxb-impl.version>2.3.9</jaxb-impl.version>
-        <dom4j.version>2.1.4</dom4j.version>
+        <freemarker.version>2.3.34</freemarker.version>
+        <jakarta.mail.version>2.1.4</jakarta.mail.version>
+        <jaxb-runtime.version>4.0.5</jaxb-runtime.version><!-- this is the Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime -->
+        <dom4j.version>2.1.5</dom4j.version>
         <tika.version>3.2.2</tika.version>
         <peppol.version>2.4.0</peppol.version>
-        <dynamic.discovery.client.version>2.5-SNAPSHOT</dynamic.discovery.client.version>
-        <javax.validation.version>2.0.1.Final</javax.validation.version>
-        <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
-        <jaxws-rt.version>2.3.7</jaxws-rt.version>
-        <hibernate.validator.version>6.2.5.Final</hibernate.validator.version>
-        <glassfish.javax.el.version>3.0.1-b12</glassfish.javax.el.version>
-        <h2.version>2.3.230</h2.version>
-        <liquibase.version>4.28.0</liquibase.version>
-        <mysql.connector.java.version>8.0.33</mysql.connector.java.version>
+        <dynamic.discovery.client.version>3.1-SNAPSHOT</dynamic.discovery.client.version>
+        <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
+        <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
+        <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
+        <!--        <glassfish.jakarta.el.version>4.0.2</glassfish.jakarta.el.version>-->
+        <jakarta.el-api.version>6.0.1</jakarta.el-api.version>
+        <expressly.version>6.0.0</expressly.version>
+        <h2.version>2.3.232</h2.version>
+        <liquibase.version>4.33.0</liquibase.version>
+        <mysql.connector.java.version>9.4.0</mysql.connector.java.version>
         <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
         <wiremock.version>3.0.0-beta-10</wiremock.version>
         <handlebars.version>4.3.1</handlebars.version>
-        <dropwizard.metrics.version>4.2.26</dropwizard.metrics.version>
-        <owasp.dependency.check.version>10.0.3</owasp.dependency.check.version>
-        <maven-dependency-plugin.version>3.8.0</maven-dependency-plugin.version>
-        <hikaricp.version>5.1.0</hikaricp.version>
+        <dropwizard.metrics.version>4.2.33</dropwizard.metrics.version>
+        <owasp.dependency.check.version>10.0.4</owasp.dependency.check.version>
+        <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
+        <hikaricp.version>7.0.0</hikaricp.version>
 
-        <tomcat-embed.version>9.0.91</tomcat-embed.version>
-        <json-smart.version>2.5.1</json-smart.version>
-        <xbean-spring.version>4.25</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
+        <tomcat-embed.version>10.1.43</tomcat-embed.version>
+        <json-smart.version>2.5.2</json-smart.version>
+        <xbean-spring.version>4.27</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 
-        <maven-jar-plugin.version>3.3.0</maven-jar-plugin.version>
-        <maven-shade-plugin.version>2.4.3</maven-shade-plugin.version>
+        <maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
+        <maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
         <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
 
         <!-- Sonar properties -->
@@ -142,65 +144,64 @@
         <!--Uumds properties-->
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
         <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
-        <guava.version>33.2.1-jre</guava.version>
-        <opencsv.version>5.9</opencsv.version>
-        <javaee-api.version>8.0.1</javaee-api.version>
-        <awaitility.version>4.2.1</awaitility.version>
+        <guava.version>33.4.8-jre</guava.version>
+        <opencsv.version>5.12.0</opencsv.version>
+        <jakartaee-api.version>8.0.1</jakartaee-api.version>
+        <awaitility.version>4.3.0</awaitility.version>
         <jmockit.version>1.50</jmockit.version>
         <org.reflections.version>0.10.2</org.reflections.version>
-        <jaxws-api.version>2.3.1</jaxws-api.version>
-        <javax.annotation.version>1.3.2</javax.annotation.version>
-
-        <javax.jms-api.version>2.0.1</javax.jms-api.version>
-        <activation.version>1.1.1</activation.version>
-        <jsr181-api.version>1.0-MR1</jsr181-api.version>
+        <jakarta.xml.ws-api.version>4.0.2</jakarta.xml.ws-api.version>
+        <jakarta.annotation-api.version>3.0.0</jakarta.annotation-api.version>
+        <!-- TODO: Remove javax.annotation-api when migrating JMockit to Mockito-->
+        <javax.annotation-api.version>1.3.2</javax.annotation-api.version> <!-- check if it can be removed -->
+        <jakarta.jms-api.version>3.1.0</jakarta.jms-api.version>
         <httpcore.version>4.4.16</httpcore.version>
-        <infinispan.version>13.0.22.Final</infinispan.version>
+        <infinispan.version>15.2.5.Final</infinispan.version>
         <ehcache.version>3.10.8</ehcache.version>
-        <cache-api.version>1.1.1</cache-api.version>
         <commons-collections.version>3.2.2</commons-collections.version>
         <commons-net.version>3.11.1</commons-net.version>
         <jcifs.version>1.3.17</jcifs.version>
         <commons-vfs2.version>2.10.0</commons-vfs2.version>
-        <commons-lang.version>2.6</commons-lang.version>
-        <jakarta.activation.version>2.1.3</jakarta.activation.version>
+        <commons-lang.version>2.6</commons-lang.version> <!-- check if it can be replaced with the new commons-lang3 library - task EDELIVERY-15500 was added for this -->
         <jakarta.xml.bind-api.version>4.0.2</jakarta.xml.bind-api.version>
+        <jakarta.activation-api.version>2.1.3</jakarta.activation-api.version>
         <geronimo-1.1_spec.version>1.1.1</geronimo-1.1_spec.version>
         <geronimo-jms_2.0_spec.version>1.0-alpha-2</geronimo-jms_2.0_spec.version>
-        <neethi.version>3.2.0</neethi.version>
+        <neethi.version>3.2.1</neethi.version>
         <geronimo-javamail_1.4_mail.version>1.8.4</geronimo-javamail_1.4_mail.version>
-        <javax.activation-api.version>1.2.0</javax.activation-api.version>
-        <javax.xml.soap-api.version>1.4.0</javax.xml.soap-api.version>
-        <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
-        <javax.persistence-api.version>2.2</javax.persistence-api.version>
-        <swagger-maven-plugin.version>2.2.22</swagger-maven-plugin.version>
-        <swagger-codegen-maven-plugin.version>3.0.58</swagger-codegen-maven-plugin.version>
-        <license-maven-plugin.version>2.4.0</license-maven-plugin.version>
-
-        <commons-ip2.version>2.0.0-alpha2</commons-ip2.version>
-        <commons-compress.version>1.26.2</commons-compress.version>
-        <commons-configuration2.version>2.11.0</commons-configuration2.version>
+        <jakarta.xml.soap-api.version>3.0.2</jakarta.xml.soap-api.version>
+        <jakarta.servlet-api.version>6.1.0</jakarta.servlet-api.version>
+        <jakarta.persistence-api.version>3.1.0</jakarta.persistence-api.version>
+        <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
+        <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
+        <swagger-maven-plugin-jakarta.version>2.2.36</swagger-maven-plugin-jakarta.version>
+        <swagger-codegen-maven-plugin.version>3.0.71</swagger-codegen-maven-plugin.version>
+        <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
+        <commons-ip2.version>2.10.0</commons-ip2.version> <!-- check if it can be updated -->
+        <commons-compress.version>1.28.0</commons-compress.version>
+        <commons-configuration2.version>2.12.0</commons-configuration2.version>
         <httpmime.version>4.5.14</httpmime.version>
         <jdom2.version>2.0.6.1</jdom2.version>
         <xml-apis.version>1.4.01</xml-apis.version>
-        <hazelcast.version>5.3.8</hazelcast.version>
+        <hazelcast.version>5.5.0</hazelcast.version>
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>21</jdk.version>
-        <enforcer-api.version>3.5.0</enforcer-api.version>
-        <maven-core.version>3.9.7</maven-core.version>
+        <enforcer-api.version>3.6.1</enforcer-api.version>
+        <maven-core.version>3.9.11</maven-core.version>
         <javassist.version>3.30.2-GA</javassist.version>
         <project.scm.id>edelivery-scm</project.scm.id>
-        <maven-install-plugin.version>3.1.3</maven-install-plugin.version>
-        <maven-deploy-plugin.version>3.1.3</maven-deploy-plugin.version>
+        <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
+        <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
         <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
         <junit.version>5.13.4</junit.version>
         <mockito.version>5.18.0</mockito.version>
-        <bytebuddy.version>1.15.3</bytebuddy.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
-        <hypersistence-tsid.version>2.1.2</hypersistence-tsid.version>
-        <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+        <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
+        <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
         <edelivery-vault.version>1.0-SNAPSHOT</edelivery-vault.version>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
     </properties>
 
     <scm>
@@ -261,17 +262,6 @@
         <repository>
             <id>SmartBearDependencyRepository</id>
             <url>https://www.soapui.org/repository/maven2</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
-        <repository>
-            <id>KEEPS-Artifacts</id>
-            <name>KEEP Artifacts-releases</name>
-            <url>https://artifactory.keep.pt/artifactory/keep</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -470,12 +460,12 @@
             <!-- Swagger + springdoc tools -->
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-annotations</artifactId>
+                <artifactId>swagger-annotations-jakarta</artifactId>
                 <version>${io.swagger.core.v3.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-jaxrs2</artifactId>
+                <artifactId>swagger-jaxrs2-jakarta</artifactId>
                 <version>${io.swagger.core.v3.version}</version>
                 <scope>test</scope>
             </dependency>
@@ -577,28 +567,28 @@
             <!-- End Spring Security -->
 
             <!-- Hibernate -->
+            <!--            <dependency>-->
+            <!--                <groupId>org.hibernate</groupId>-->
+            <!--                <artifactId>hibernate-entitymanager</artifactId>-->
+            <!--                <version>${hibernate.version}</version>-->
+            <!--                <exclusions>-->
+            <!--                    <exclusion>-->
+            <!--                        <groupId>cglib</groupId>-->
+            <!--                        <artifactId>cglib</artifactId>-->
+            <!--                    </exclusion>-->
+            <!--                    <exclusion>-->
+            <!--                        <groupId>dom4j</groupId>-->
+            <!--                        <artifactId>dom4j</artifactId>-->
+            <!--                    </exclusion>-->
+            <!--                </exclusions>-->
+            <!--            </dependency>-->
             <dependency>
-                <groupId>org.hibernate</groupId>
-                <artifactId>hibernate-entitymanager</artifactId>
-                <version>${hibernate.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>cglib</groupId>
-                        <artifactId>cglib</artifactId>
-                    </exclusion>
-                    <exclusion>
-                        <groupId>dom4j</groupId>
-                        <artifactId>dom4j</artifactId>
-                    </exclusion>
-                </exclusions>
-            </dependency>
-            <dependency>
-                <groupId>org.hibernate</groupId>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-envers</artifactId>
                 <version>${hibernate.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.hibernate</groupId>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-core</artifactId>
                 <version>${hibernate.version}</version>
                 <exclusions>
@@ -606,17 +596,40 @@
                         <groupId>org.glassfish.jaxb</groupId>
                         <artifactId>jaxb-runtime</artifactId>
                     </exclusion>
+                    <exclusion>
+                        <groupId>org.jboss.logging</groupId>
+                        <artifactId>jboss-logging</artifactId>
+                    </exclusion>
                 </exclusions>
             </dependency>
             <dependency>
-                <groupId>org.hibernate</groupId>
+                <groupId>org.jboss.logging</groupId>
+                <artifactId>jboss-logging</artifactId>
+                <version>${jboss-logging.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.hibernate.orm</groupId>
                 <artifactId>hibernate-jcache</artifactId>
                 <version>${hibernate.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>javax.cache</groupId>
+                        <artifactId>cache-api</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
+
             <dependency>
                 <groupId>org.infinispan</groupId>
-                <artifactId>infinispan-hibernate-cache-v53</artifactId>
+                <artifactId>infinispan-hibernate-cache-v62</artifactId>
                 <version>${infinispan.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.hibernate.orm</groupId>
+                        <artifactId>hibernate-core</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
 
             <!-- End Hibernate -->
@@ -625,54 +638,51 @@
             <dependency>
                 <groupId>org.hibernate.validator</groupId>
                 <artifactId>hibernate-validator</artifactId>
-                <version>${hibernate.validator.version}</version>
+                <version>${hibernate-validator.version}</version>
             </dependency>
+            <!--            <dependency>-->
+            <!--                <groupId>org.glassfish</groupId>-->
+            <!--                <artifactId>jakarta.el</artifactId>-->
+            <!--                <version>${glassfish.jakarta.el.version}</version>-->
+            <!--            </dependency>-->
             <dependency>
-                <groupId>org.glassfish</groupId>
-                <artifactId>javax.el</artifactId>
-                <version>${glassfish.javax.el.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>javax.validation</groupId>
-                <artifactId>validation-api</artifactId>
-                <version>${javax.validation.version}</version>
+                <groupId>jakarta.validation</groupId>
+                <artifactId>jakarta.validation-api</artifactId>
+                <version>${jakarta.validation.api.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>javax</groupId>
-                <artifactId>javaee-api</artifactId>
-                <version>${javaee-api.version}</version>
+                <groupId>jakarta.persistence</groupId>
+                <artifactId>jakarta.persistence-api</artifactId>
+                <version>${jakarta.persistence-api.version}</version>
             </dependency>
             <dependency>
-                <groupId>javax.persistence</groupId>
-                <artifactId>javax.persistence-api</artifactId>
-                <version>${javax.persistence-api.version}</version>
+                <groupId>jakarta.annotation</groupId>
+                <artifactId>jakarta.annotation-api</artifactId>
+                <version>${jakarta.annotation-api.version}</version>
             </dependency>
+            <!-- TODO: Remove javax.annotation-api when migrating JMockit to Mockito-->
             <dependency>
                 <groupId>javax.annotation</groupId>
                 <artifactId>javax.annotation-api</artifactId>
-                <version>${javax.annotation.version}</version>
+                <version>${javax.annotation-api.version}</version>
             </dependency>
             <dependency>
-                <groupId>javax.xml.ws</groupId>
-                <artifactId>jaxws-api</artifactId>
-                <version>${jaxws-api.version}</version>
+                <groupId>jakarta.xml.ws</groupId>
+                <artifactId>jakarta.xml.ws-api</artifactId>
+                <version>${jakarta.xml.ws-api.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.sun.activation</groupId>
+                        <artifactId>jakarta.activation</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
-            <dependency>
-                <groupId>javax.activation</groupId>
-                <artifactId>activation</artifactId>
-                <version>${activation.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>javax.activation</groupId>
-                <artifactId>javax.activation-api</artifactId>
-                <version>${javax.activation-api.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>javax.jws</groupId>
-                <artifactId>jsr181-api</artifactId>
-                <version>${jsr181-api.version}</version>
-            </dependency>
+            <!--            <dependency>-->
+            <!--                <groupId>jaxws.jws</groupId>-->
+            <!--                <artifactId>jsr181-api</artifactId>-->
+            <!--                <version>${jsr181-api.version}</version>-->
+            <!--            </dependency>-->
 
             <!-- ActiveMQ -->
             <dependency>
@@ -707,9 +717,9 @@
              It may nevertheless run against a JMS 1.1 driver (bound to the JMS 2.0 API) as long as no actual JMS 2.0 calls are triggered by the application's setup."
             -->
             <dependency>
-                <groupId>javax.jms</groupId>
-                <artifactId>javax.jms-api</artifactId>
-                <version>${javax.jms-api.version}</version>
+                <groupId>jakarta.jms</groupId>
+                <artifactId>jakarta.jms-api</artifactId>
+                <version>${jakarta.jms-api.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.activemq</groupId>
@@ -777,11 +787,11 @@
                 <artifactId>httpcore</artifactId>
                 <version>${httpcore.version}</version>
             </dependency>
-            <dependency>
-                <groupId>commons-fileupload</groupId>
-                <artifactId>commons-fileupload</artifactId>
-                <version>${commons-fileupload.version}</version>
-            </dependency>
+            <!--            <dependency>-->
+            <!--                <groupId>commons-fileupload</groupId>-->
+            <!--                <artifactId>commons-fileupload</artifactId>-->
+            <!--                <version>${commons-fileupload.version}</version>-->
+            <!--            </dependency>-->
             <dependency>
                 <groupId>org.apache.commons</groupId>
                 <artifactId>commons-collections4</artifactId>
@@ -866,13 +876,22 @@
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-frontend-jaxws</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
                 <exclusions>
+                    <!-- TODO: remove angus-mail exclusion above and this dependency when CXF will use a newer version of angus-mail (2.0.4 at least) -->
                     <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
+                        <groupId>org.eclipse.angus</groupId>
+                        <artifactId>smtp</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>org.eclipse.angus</groupId>
+                        <artifactId>angus-mail</artifactId>
                     </exclusion>
                 </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>${angus-mail.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
@@ -884,11 +903,6 @@
                     <exclusion>
                         <groupId>org.bouncycastle</groupId>
                         <artifactId>bcprov-jdk15on</artifactId>
-                    </exclusion>
-                    <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
                     </exclusion>
                 </exclusions>
             </dependency>
@@ -911,122 +925,69 @@
                         <groupId>org.apache.geronimo.javamail</groupId>
                         <artifactId>geronimo-javamail_1.4_mail</artifactId>
                     </exclusion>
-                    <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
                 </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-transports-http</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-transports-local</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-ws-policy</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-features-logging</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-wsdl</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-rt-bindings-soap</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-core</artifactId>
                 <version>${cxf.version}</version>
-                <!-- TODO: remove when upgrading from cxf 3.6.8 which brings faulty transitive dependencies-->
-                <exclusions>
-                    <exclusion>
-                        <groupId>org.glassfish.jaxb</groupId>
-                        <artifactId>jaxb-runtime</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <!-- End CXF -->
 
-            <!-- JAXB -->
+
             <dependency>
                 <groupId>com.sun.xml.messaging.saaj</groupId>
                 <artifactId>saaj-impl</artifactId>
                 <version>${messaging.saaj.version}</version>
             </dependency>
+            <!-- Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime-->
             <dependency>
-                <groupId>javax.xml.bind</groupId>
-                <artifactId>jaxb-api</artifactId>
-                <version>${jaxb-api.version}</version>
+                <groupId>org.glassfish.jaxb</groupId>
+                <artifactId>jaxb-runtime</artifactId>
+                <version>${jaxb-runtime.version}</version>
             </dependency>
-            <dependency>
-                <groupId>com.sun.xml.bind</groupId>
-                <artifactId>jaxb-impl</artifactId>
-                <version>${jaxb-impl.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>javax.xml.soap</groupId>
-                <artifactId>javax.xml.soap-api</artifactId>
-                <version>${javax.xml.soap-api.version}</version>
-            </dependency>
-            <!-- end of JAXB -->
 
+            <dependency>
+                <groupId>jakarta.xml.soap</groupId>
+                <artifactId>jakarta.xml.soap-api</artifactId>
+                <version>${jakarta.xml.soap-api.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.sun.activation</groupId>
+                        <artifactId>jakarta.activation</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
 
             <!-- eDelivery SMP profile  -->
             <dependency>
@@ -1061,6 +1022,7 @@
                 <groupId>org.ehcache</groupId>
                 <artifactId>ehcache</artifactId>
                 <version>${ehcache.version}</version>
+                <classifier>jakarta</classifier>
                 <exclusions>
                     <exclusion>
                         <groupId>com.sun.istack</groupId>
@@ -1071,11 +1033,6 @@
                         <artifactId>FastInfoset</artifactId>
                     </exclusion>
                 </exclusions>
-            </dependency>
-            <dependency>
-                <groupId>javax.cache</groupId>
-                <artifactId>cache-api</artifactId>
-                <version>${cache-api.version}</version>
             </dependency>
 
             <!-- FreeMarker-->
@@ -1089,18 +1046,53 @@
             <dependency>
                 <groupId>jakarta.activation</groupId>
                 <artifactId>jakarta.activation-api</artifactId>
-                <version>${jakarta.activation.version}</version>
+                <version>${jakarta.activation-api.version}</version>
             </dependency>
             <dependency>
                 <groupId>jakarta.xml.bind</groupId>
                 <artifactId>jakarta.xml.bind-api</artifactId>
                 <version>${jakarta.xml.bind-api.version}</version>
             </dependency>
-            <!-- Java mail -->
             <dependency>
-                <groupId>com.sun.mail</groupId>
-                <artifactId>javax.mail</artifactId>
-                <version>${mail.version}</version>
+                <groupId>jakarta.platform</groupId>
+                <artifactId>jakarta.jakartaee-api</artifactId>
+                <version>${jakarta.jakartaee-api.version}</version>
+                <scope>provided</scope>
+                <exclusions>
+                    <exclusion>
+                        <groupId>jakarta.persistence</groupId>
+                        <artifactId>jakarta.persistence-api</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.platform</groupId>
+                <artifactId>jakarta.jakartaee-web-api</artifactId>
+                <version>${jakarta.jakartaee-web-api.version}</version>
+                <scope>provided</scope>
+                <exclusions>
+                    <exclusion>
+                        <groupId>jakarta.persistence</groupId>
+                        <artifactId>jakarta.persistence-api</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.ws.rs</groupId>
+                <artifactId>jakarta.ws.rs-api</artifactId>
+                <version>${jakarta.ws.rs-api.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>jakarta.servlet</groupId>
+                <artifactId>jakarta.servlet-api</artifactId>
+                <version>${jakarta.servlet-api.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>jakarta.mail</groupId>
+                <artifactId>jakarta.mail-api</artifactId>
+                <version>${jakarta.mail.version}</version>
             </dependency>
 
             <!-- opencsv -->
@@ -1138,7 +1130,12 @@
             </dependency>
             <dependency>
                 <groupId>io.dropwizard.metrics</groupId>
-                <artifactId>metrics-servlets</artifactId>
+                <artifactId>metrics-jakarta-servlet</artifactId>
+                <version>${dropwizard.metrics.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.dropwizard.metrics</groupId>
+                <artifactId>metrics-jakarta-servlets</artifactId>
                 <version>${dropwizard.metrics.version}</version>
             </dependency>
             <dependency>
@@ -1155,7 +1152,7 @@
 
             <!-- commons-ip2 -->
             <dependency>
-                <groupId>org.roda-project</groupId>
+                <groupId>org.roda-community</groupId>
                 <artifactId>commons-ip2</artifactId>
                 <version>${commons-ip2.version}</version>
                 <exclusions>
@@ -1191,12 +1188,6 @@
             </dependency>
             <!-- End commons-ip2 -->
 
-            <dependency>
-                <groupId>javax.ws.rs</groupId>
-                <artifactId>javax.ws.rs-api</artifactId>
-                <version>${javax.ws.rs-api.version}</version>
-            </dependency>
-
             <!-- Maven Enforcer -->
             <dependency>
                 <groupId>org.apache.maven.enforcer</groupId>
@@ -1211,12 +1202,6 @@
             <!-- Maven Enforcer -->
 
             <!-- Test dependencies -->
-            <dependency>
-                <groupId>javax.servlet</groupId>
-                <artifactId>javax.servlet-api</artifactId>
-                <version>${javax.servlet-api.version}</version>
-                <scope>test</scope>
-            </dependency>
             <dependency>
                 <groupId>org.springframework</groupId>
                 <artifactId>spring-test</artifactId>
@@ -1266,11 +1251,6 @@
                 <artifactId>mockito-junit-jupiter</artifactId>
                 <version>${mockito.version}</version>
                 <scope>test</scope>
-            </dependency>
-            <dependency>
-                <groupId>net.bytebuddy</groupId>
-                <artifactId>byte-buddy</artifactId>
-                <version>${bytebuddy.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.h2database</groupId>
@@ -1337,6 +1317,18 @@
                 <artifactId>com.oracle.css.weblogic.security.wls_7.0.0.0</artifactId>
                 <version>${com.oracle.css.weblogic.security.wls_7.0.0.0.version}</version>
             </dependency>
+            <dependency>
+                <groupId>jakarta.el</groupId>
+                <artifactId>jakarta.el-api</artifactId>
+                <version>${jakarta.el-api.version}</version>
+                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.glassfish.expressly</groupId>
+                <artifactId>expressly</artifactId>
+                <version>${expressly.version}</version>
+                <scope>test</scope>
+            </dependency>
             <!-- End Test dependencies -->
         </dependencies>
     </dependencyManagement>
@@ -1397,7 +1389,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-war-plugin</artifactId>
-                    <version>2.3</version>
+                    <version>3.4.0</version>
                     <configuration>
                         <failOnMissingWebXml>false</failOnMissingWebXml>
                         <warName>${project.artifactId}-${project.version}</warName>
@@ -1417,17 +1409,16 @@
                             <configuration>
                                 <artifactItems>
                                     <artifactItem>
-                                        <groupId>javax.xml.bind</groupId>
-                                        <artifactId>jaxb-api</artifactId>
-                                        <version>${jaxb-api.version}</version>
+                                        <groupId>jakarta.xml.bind</groupId>
+                                        <artifactId>jakarta.xml.bind-api</artifactId>
+                                        <version>${jakarta.xml.bind-api.version}</version>
                                     </artifactItem>
                                     <artifactItem>
-                                        <groupId>javax.xml.ws</groupId>
-                                        <artifactId>jaxws-api</artifactId>
-                                        <version>${jaxws-api.version}</version>
+                                        <groupId>jakarta.xml.ws</groupId>
+                                        <artifactId>jakarta.xml.ws-api</artifactId>
+                                        <version>${jakarta.xml.ws-api.version}</version>
                                     </artifactItem>
                                 </artifactItems>
-                                <outputDirectory>${project.build.directory}/endorsed</outputDirectory>
                             </configuration>
                         </execution>
                     </executions>
@@ -1506,8 +1497,8 @@
                                 <!--suppress UnresolvedMavenProperty -->
                                 <argLine>
                                     -server -ea -Duser.language=en -Xms512m -Xmx1024m
-                                    --add-opens java.base/java.net=ALL-UNNAMED
-                                    --add-opens java.base/java.lang=ALL-UNNAMED
+                                    --add-opens=java.base/java.lang=ALL-UNNAMED
+                                    --add-opens=java.base/java.net=ALL-UNNAMED
                                     ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
                                 </argLine>
                                 <excludes>
@@ -1524,10 +1515,16 @@
                     <configuration>
                         <!--Always run the tests in the same order for consistency of test results-->
                         <runOrder>alphabetical</runOrder>
-                        <argLine>${maven.test.argLine} ${jmockit.agent.path} @{argLine}</argLine>
+                        <argLine>
+                            --add-opens=java.base/java.lang=ALL-UNNAMED
+                            --add-opens=java.base/java.net=ALL-UNNAMED
+                            --add-exports=java.base/sun.security.x509=ALL-UNNAMED
+                            ${maven.test.argLine} ${jmockit.agent.path} @{argLine}
+                        </argLine>
                         <includes>
                             <include>**/*IT.java</include>
                         </includes>
+                        <skipITs>${skipITs}</skipITs>
                     </configuration>
                     <executions>
                         <execution>
@@ -1579,8 +1576,8 @@
                 </plugin>
                 <plugin>
                     <groupId>io.swagger.core.v3</groupId>
-                    <artifactId>swagger-maven-plugin</artifactId>
-                    <version>${swagger-maven-plugin.version}</version>
+                    <artifactId>swagger-maven-plugin-jakarta</artifactId>
+                    <version>${swagger-maven-plugin-jakarta.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>io.swagger.codegen.v3</groupId>
@@ -1726,6 +1723,9 @@
         </profile>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Weblogic</module>
             </modules>
@@ -1741,6 +1741,9 @@
         </profile>
         <profile>
             <id>weblogic-ecas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Weblogic</module>
             </modules>
@@ -1842,19 +1845,28 @@
                             <licenseName>eupl-1.2</licenseName>
                             <licenseResolver>${project.baseUri}license</licenseResolver>
                             <organizationName>European Commission</organizationName>
-                            <inceptionYear>2024</inceptionYear>
-
+                            <inceptionYear>2025</inceptionYear>
                             <extendedInfo>true</extendedInfo>
                             <cleanLicensesOutputDirectory>false</cleanLicensesOutputDirectory>
                             <removeOrphanLicenseFiles>true</removeOrphanLicenseFiles>
                             <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)
                             </excludedGroups>
+                            <excludedModules>domibus-msh-test,domibus-msh-test-common,domibus-default-ws-plugin-backend-ws-test</excludedModules>
                             <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <excludedScopes>system,test,provided,runtime</excludedScopes>
-                            <includeTransitiveDependencies>false</includeTransitiveDependencies>
+                            <excludedScopes>system,test,provided</excludedScopes>
+                            <includeTransitiveDependencies>true</includeTransitiveDependencies>
+                            <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
                             <sortArtifactByName>true</sortArtifactByName>
                             <overrideUrl>${project.baseUri}license/override-THIRD-PARTY.properties</overrideUrl>
                             <licenseMerges>
+                                <licenseMerge>
+                                    BSD-2-Clause
+                                    |The BSD 2-Clause License
+                                </licenseMerge>
+                                <licenseMerge>
+                                    CPL
+                                    |common public license 1
+                                </licenseMerge>
                                 <licenseMerge>
                                     MPL-1.1
                                     |MPL 1.1
@@ -1864,6 +1876,8 @@
                                     |MPL 2.0
                                 </licenseMerge>
                                 <licenseMerge>Apache-2.0
+                                    |Apache License Version 2.0
+                                    |Apache License, version 2.0
                                     |Apache License, Version 2.0
                                     |Apache Software Licenses
                                     |Apache Software License - Version 2.0
@@ -1871,6 +1885,7 @@
                                     |Apache 2.0
                                     |Apache License
                                     |The Apache Software License, Version 2.0
+                                    |The Apache Software License, version 2.0
                                     |Apache Public License 2.0
                                     |Apache 2
                                     |The Apache License, Version 2.0
@@ -1886,6 +1901,7 @@
                                     |Eclipse Public License 1.0
                                 </licenseMerge>
                                 <licenseMerge>EDL-1.0
+                                    |EDL 1.0
                                     |Eclipse Distribution License - v 1.0
                                     |Eclipse Distribution License v. 1.0
                                 </licenseMerge>
@@ -1893,6 +1909,8 @@
                                     |EPL 2.0
                                     |Eclipse Public License - v 2.0
                                     |Eclipse Public License v2.0
+                                    |Eclipse Public License v. 2.0
+                                    |Eclipse Public License 2.0
                                 </licenseMerge>
                                 <licenseMerge>BCL
                                     |Bouncy Castle Licence
@@ -1900,6 +1918,7 @@
                                 <licenseMerge>MIT
                                     |The MIT License
                                     |MIT License
+                                    |MIT-0
                                 </licenseMerge>
                                 <licenseMerge>CDDL+GPLv2
                                     |CDDL 1.1
@@ -1925,6 +1944,11 @@
                             <failOnMissing>true</failOnMissing>
                             <failOnBlacklist>true</failOnBlacklist>
                             <includedLicenses>
+                                BIL|
+                                jdom2|
+                                BSD-2-Clause|
+                                BSD-3-Clause|
+                                CPL|
                                 Apache-2.0|
                                 EPL-1.0|
                                 EDL-1.0|
@@ -1943,11 +1967,8 @@
                                 EUPL-1.2|
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
-                            <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
-                            <!--                            dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
-                            <excludedArtifacts>
-                                dynamic-discovery-client|spring-test|h2|wiremock|mockito|junit-jupiter-api|domibus-msh-test-common
-                            </excludedArtifacts>
+                            <!--  edelivery-vault-api & dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
+                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>
@@ -1994,7 +2015,7 @@
                                             -->
                                             <name>IncludeLicenses</name>
                                             <value>
-                                                Apache-2.0,BCL,CDDL+GPLv2,CDDL+GPLv2-with-classpath-exception,CDDL-1.0,EDL-1.0,EPL-1.0,EPL-2.0,GPL-2.0-or-later,LGPL-2.1+,LGPL-3.0,MIT,MPL-1.1,MPL-2.0,Plexus,WTFPL
+                                                BIL,jdom2,BSD-2-Clause,BSD-3-Clause,CPL,Apache-2.0,BCL,CDDL+GPLv2,CDDL+GPLv2-with-classpath-exception,CDDL-1.0,EDL-1.0,EPL-1.0,EPL-2.0,GPL-2.0-or-later,LGPL-2.1+,LGPL-3.0,MIT,MPL-1.1,MPL-2.0,Plexus,WTFPL
                                             </value>
                                         </parameter>
                                     </parameters>
@@ -2091,6 +2112,7 @@
         <profile>
             <id>jacoco-it</id>
             <properties>
+                <argLine></argLine>
                 <skipUT>true</skipUT>
             </properties>
             <build>

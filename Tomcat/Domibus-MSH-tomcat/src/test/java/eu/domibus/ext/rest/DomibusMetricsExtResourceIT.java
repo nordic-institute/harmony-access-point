@@ -50,7 +50,6 @@ public class DomibusMetricsExtResourceIT extends AbstractTomcatTestIT {
 //        // when
 //        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_METRICS)
 //                        .with(httpBasic(TEST_PLUGIN_USERNAME, TEST_PLUGIN_PASSWORD))
-//                        .with(csrf()))
 //                .andExpect(status().is2xxSuccessful())
 //                .andReturn();
 //        // then

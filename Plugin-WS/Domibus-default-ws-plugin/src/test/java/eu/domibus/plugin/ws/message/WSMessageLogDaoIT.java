@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.PersistenceContext;
 import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.ZoneOffset;
@@ -27,7 +27,7 @@ public class WSMessageLogDaoIT extends AbstractWSPluginTestIT {
     private WSMessageLogDao wsMessageLogDao;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
-    private javax.persistence.EntityManager em;
+    private jakarta.persistence.EntityManager em;
 
 
     @BeforeEach

@@ -16,7 +16,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import org.springframework.web.filter.DelegatingFilterProxy;
 import org.springframework.web.servlet.DispatcherServlet;
 
-import javax.servlet.*;
+import jakarta.servlet.*;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -52,6 +52,7 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
         AnnotationConfigWebApplicationContext dispatcherContext = new AnnotationConfigWebApplicationContext();
         dispatcherContext.register(DomibusWebConfiguration.class);
         ServletRegistration.Dynamic dispatcher = servletContext.addServlet("dispatcher", new DispatcherServlet(dispatcherContext));
+        dispatcher.setMultipartConfig(new MultipartConfigElement(""));
         dispatcher.setLoadOnStartup(1);
         dispatcher.addMapping("/");
         dispatcherContext.setClassLoader(pluginClassLoader);

@@ -1,7 +1,7 @@
 package eu.domibus.api.model;
 
-import javax.persistence.Embeddable;
-import javax.persistence.Embedded;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.Embedded;
 
 /**
  * @author Cosmin Baciu

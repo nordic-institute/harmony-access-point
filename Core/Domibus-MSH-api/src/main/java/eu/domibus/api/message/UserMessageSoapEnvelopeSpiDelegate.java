@@ -2,7 +2,7 @@ package eu.domibus.api.message;
 
 import org.apache.cxf.message.Attachment;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.Collection;
 
 /**

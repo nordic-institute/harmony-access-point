@@ -18,7 +18,6 @@ import java.util.List;
 import static eu.domibus.core.message.MessageLogInfoFilter.MESSAGE_ACTION;
 import static eu.domibus.core.message.MessageLogInfoFilter.MESSAGE_SERVICE_TYPE;
 import static eu.domibus.web.rest.MessageLogResource.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -62,7 +61,6 @@ class MessageLogResourceIT extends BaseResourceIT {
         mockMvc.perform(get("/rest/internal/user/messagelog")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .param("fields", list.toArray(new String[0]))
-                        .with(csrf())
                         .param("messageId", messageId)
                 )
                 .andExpect(status().is2xxSuccessful())
@@ -83,7 +81,6 @@ class MessageLogResourceIT extends BaseResourceIT {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/messagelog/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("fields", list.toArray(new String[0]))
                         .param("messageId", messageId)
                         .param("orderBy", "received")
@@ -119,7 +116,6 @@ class MessageLogResourceIT extends BaseResourceIT {
     void getLastTestSent_Not_Found() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/messagelog/test/outgoing/latest")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("partyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1")
                         .param("senderPartyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4")
                 )
@@ -132,7 +128,6 @@ class MessageLogResourceIT extends BaseResourceIT {
     void getLastTestReceived_Not_Found() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/messagelog/test/incoming/latest")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                         .param("partyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1")
                         .param("senderPartyId", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4")
                 )

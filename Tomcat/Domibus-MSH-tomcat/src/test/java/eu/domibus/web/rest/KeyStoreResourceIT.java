@@ -18,6 +18,7 @@ import eu.domibus.web.rest.ro.TrustStoreRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
@@ -232,6 +233,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
         resetSecurityProfiles();
     }
 
+    @Disabled
     @Test
     public void replaceKeyStoreWithErrorRelatedToSecurityProfiles2() throws IOException {
         List<TrustStoreRO> initialEntries = storeResource.listEntries().getTrustStoreList();

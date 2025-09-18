@@ -26,8 +26,8 @@ import org.springframework.core.env.MutablePropertySources;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.util.*;
 
@@ -165,7 +165,7 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
         try {
             itTestsService.receiveMessage(filename, messageId);
             Assertions.fail();
-        } catch (javax.xml.ws.WebServiceException ex) {
+        } catch (jakarta.xml.ws.WebServiceException ex) {
             Assertions.assertTrue(ex.getMessage().contains("Could not find matching backend filter"));
         }
     }

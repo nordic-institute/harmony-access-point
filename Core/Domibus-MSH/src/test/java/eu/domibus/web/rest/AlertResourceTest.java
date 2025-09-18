@@ -22,7 +22,7 @@ import mockit.*;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import javax.xml.bind.ValidationException;
+import jakarta.xml.bind.ValidationException;
 import java.util.*;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;

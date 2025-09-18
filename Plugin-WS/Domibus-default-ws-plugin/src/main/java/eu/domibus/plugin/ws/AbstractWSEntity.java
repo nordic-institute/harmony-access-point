@@ -3,7 +3,7 @@ package eu.domibus.plugin.ws;
 import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.id.enhanced.SequenceStyleGenerator;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 import static eu.domibus.common.JPAConstants.*;
 

@@ -8,7 +8,7 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>wildfly</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
     <artifactId>domibus-msh-taskexecutor-wildfly</artifactId>
     <packaging>jar</packaging>
@@ -34,8 +34,8 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>javax</groupId>
-            <artifactId>javaee-api</artifactId>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>

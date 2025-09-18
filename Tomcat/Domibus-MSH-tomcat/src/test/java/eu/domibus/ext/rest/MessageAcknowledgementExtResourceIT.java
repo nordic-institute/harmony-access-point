@@ -77,8 +77,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
     public void geAck() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -94,8 +93,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -108,8 +106,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
     public void getAck_notFound() throws Exception {
         // when
         mockMvc.perform(get(TEST_ENDPOINT_ACK, "notFound")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().isNotFound())
                 .andReturn();
     }
@@ -118,8 +115,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
     public void getAck_wrongUser() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ACK, uml1.getUserMessage().getMessageId())
-                        .with(httpBasic("user", TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic("user", TEST_ADMIN_PASSWORD)))
                 .andExpect(status().isUnauthorized())
                 .andReturn();
 
@@ -148,7 +144,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(messageAcknowledgementRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 
@@ -189,7 +185,7 @@ public class MessageAcknowledgementExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(messageAcknowledgementRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 

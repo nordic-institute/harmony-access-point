@@ -7,8 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.xml.ws.Endpoint;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.xml.ws.Endpoint;
 
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.MTOM_ENABLED_PROPERTY;
 

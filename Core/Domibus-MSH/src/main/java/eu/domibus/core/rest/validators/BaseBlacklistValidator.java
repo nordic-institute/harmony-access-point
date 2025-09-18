@@ -9,7 +9,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.validation.ConstraintValidatorContext;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.ValidationException;
 import java.lang.annotation.Annotation;
 import java.util.Arrays;
 import java.util.HashSet;

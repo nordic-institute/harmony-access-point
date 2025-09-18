@@ -21,9 +21,9 @@ import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.JMSException;
-import javax.jms.Message;
-import javax.xml.soap.SOAPMessage;
+import jakarta.jms.JMSException;
+import jakarta.jms.Message;
+import jakarta.xml.soap.SOAPMessage;
 
 /**
  * @author idragusa

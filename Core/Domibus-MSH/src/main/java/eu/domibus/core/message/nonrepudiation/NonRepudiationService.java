@@ -3,7 +3,7 @@ package eu.domibus.core.message.nonrepudiation;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessageRaw;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import java.io.InputStream;
 import java.util.Map;

@@ -1,6 +1,6 @@
 package eu.domibus.jms.wildfly;
 
-import javax.jms.*;
+import jakarta.jms.*;
 import javax.naming.Context;
 import javax.naming.InitialContext;
 import java.util.Hashtable;

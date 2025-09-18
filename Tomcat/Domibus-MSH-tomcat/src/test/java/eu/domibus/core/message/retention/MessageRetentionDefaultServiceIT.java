@@ -18,6 +18,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import javax.xml.parsers.ParserConfigurationException;
+import jakarta.xml.soap.SOAPException;
 import java.io.IOException;
 import java.util.*;
 

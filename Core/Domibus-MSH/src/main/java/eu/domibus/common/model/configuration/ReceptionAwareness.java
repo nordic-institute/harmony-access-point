@@ -7,8 +7,8 @@ import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.core.ebms3.sender.retry.RetryStrategy;
 import eu.domibus.api.model.AbstractBaseEntity;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 

@@ -16,12 +16,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.activation.DataHandler;
-import javax.activation.URLDataSource;
-import javax.jms.JMSException;
-import javax.jms.MapMessage;
-import javax.mail.util.ByteArrayDataSource;
-import javax.ws.rs.core.MediaType;
+import jakarta.activation.DataHandler;
+import jakarta.activation.URLDataSource;
+import jakarta.jms.JMSException;
+import jakarta.jms.MapMessage;
+import jakarta.mail.util.ByteArrayDataSource;
+import jakarta.ws.rs.core.MediaType;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -33,7 +33,7 @@ import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 import static org.apache.commons.lang3.StringUtils.*;
 
 /**
- * This class is responsible for transformations from {@link javax.jms.MapMessage} to {@link eu.domibus.plugin.Submission} and vice versa
+ * This class is responsible for transformations from {@link jakarta.jms.MapMessage} to {@link eu.domibus.plugin.Submission} and vice versa
  *
  * @author Padraig McGourty, Christian Koch, Stefan Mueller
  * @author Cosmin Baciu
@@ -55,10 +55,10 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
     protected FileUtilExtService fileUtilExtService;
 
     /**
-     * Transforms {@link eu.domibus.plugin.Submission} to {@link javax.jms.MapMessage}
+     * Transforms {@link eu.domibus.plugin.Submission} to {@link jakarta.jms.MapMessage}
      *
      * @param submission the message to be transformed     *
-     * @return result of the transformation as {@link javax.jms.MapMessage}
+     * @return result of the transformation as {@link jakarta.jms.MapMessage}
      */
     @Override
     public MapMessage transformFromSubmission(final Submission submission, final MapMessage messageOut) {
@@ -277,9 +277,9 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
     }
 
     /**
-     * Transforms {@link javax.jms.MapMessage} to {@link eu.domibus.plugin.Submission}
+     * Transforms {@link jakarta.jms.MapMessage} to {@link eu.domibus.plugin.Submission}
      *
-     * @param messageIn the message ({@link javax.jms.MapMessage}) to be tranformed
+     * @param messageIn the message ({@link jakarta.jms.MapMessage}) to be tranformed
      * @return the result of the transformation as {@link eu.domibus.plugin.Submission}
      */
     @Override

@@ -5,11 +5,11 @@ import eu.domibus.core.dao.BasicDao;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
-import javax.persistence.LockModeType;
-import javax.persistence.Query;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.CriteriaQuery;
-import javax.persistence.criteria.Root;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.Query;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SYNCHRONIZATION_TIMEOUT;
 
@@ -36,7 +36,7 @@ public class LockDao extends BasicDao<LockEntity> {
         criteria.where(builder.in(from.get("lockKey")).value(lockKey));
         Query query = this.em.createQuery(criteria);
         query.setLockMode(LockModeType.PESSIMISTIC_WRITE);
-        query.setHint("javax.persistence.lock.timeout", timeout.toString());
+        query.setHint("jakarta.persistence.lock.timeout", timeout.toString());
         LockEntity res = (LockEntity) query.getSingleResult();
         return res;
     }

@@ -2,7 +2,7 @@
     <parent>
         <artifactId>core</artifactId>
         <groupId>eu.domibus</groupId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
     <artifactId>Domibus-archive-client</artifactId>
@@ -34,6 +34,7 @@
                             <generateApiDocumentation>false</generateApiDocumentation>
                             <output>${project.build.directory}/generated-sources</output>
                             <configOptions>
+                                <jakarta>true</jakarta>
                                 <groupId>${project.groupId}</groupId>
                                 <artifactId>${project.artifactId}</artifactId>
                                 <artifactVersion>${project.version}</artifactVersion>
@@ -79,6 +80,11 @@
             <artifactId>spring-context</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
+        </dependency>
+
         <!--Jackson dependencies-->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
@@ -90,15 +96,15 @@
         </dependency>
 
         <dependency>
-            <groupId>javax</groupId>
-            <artifactId>javaee-api</artifactId>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
             <scope>provided</scope>
         </dependency>
 
         <!--Swagger dependencies-->
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
-            <artifactId>swagger-annotations</artifactId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
         </dependency>
 
         <!--Test dependencies-->

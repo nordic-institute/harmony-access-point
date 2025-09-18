@@ -12,9 +12,8 @@ import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.setup.SharedHttpSessionConfigurer.sharedHttpSession;
 
@@ -61,13 +60,11 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
         payload.setUsername(userName);
         payload.setPassword(userPass);
 
-        MvcResult result = mockMvc.perform(post("/rest/public/security/authentication")
+        return mockMvc.perform(post("/rest/public/security/authentication")
                         .content(asJsonString(payload))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
-        return result;
     }
 }

@@ -18,8 +18,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.jms.Message;
-import javax.xml.soap.SOAPMessage;
+import jakarta.jms.Message;
+import jakarta.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.util.HashMap;
 

@@ -32,8 +32,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.xml.soap.SOAPMessage;
+import jakarta.jms.Queue;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -160,7 +160,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         switch (reliabilityCheckResult) {
             case OK:
                 if (responseResult != null) {
-                    LOG.warn("Saving signal message of incoming pull receipt to the database, ref to messageId [{}]", messageId);
+                    LOG.info("Saving signal message of incoming pull receipt to the database, ref to messageId [{}]", messageId);
                     responseHandler.saveResponse(responseSoapMessage, userMessage, responseResult.getResponseMessaging());
                 } else {
                     LOG.warn("Could not save signal message of incoming pull receipt in the database, invalid response result");

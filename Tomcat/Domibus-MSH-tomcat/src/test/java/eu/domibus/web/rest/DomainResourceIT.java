@@ -11,7 +11,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -37,7 +36,6 @@ class DomainResourceIT extends BaseResourceIT {
     void getDomains() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/super/domains")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
-                        .with(csrf())
                         .param("active", "true")
                 )
                 .andExpect(status().is2xxSuccessful())

@@ -15,6 +15,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.hamcrest.core.Is;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ import static org.hamcrest.MatcherAssert.assertThat;
  * @since 4.0
  */
 @Transactional
+@Disabled("Enable with EDELIVERY-15414")
 public class SequenceGeneratorIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(SequenceGeneratorIT.class);

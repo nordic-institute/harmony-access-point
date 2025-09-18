@@ -83,17 +83,10 @@ public class PullProcessValidatorTest {
     }
 
     @Test
-    public void checkNoProcess() throws Exception {
-        Set<PullProcessStatus> pullProcessStatuses = pullProcessValidator.verifyPullProcessStatus(Sets.<Process>newHashSet());
-        assertEquals(1, pullProcessStatuses.size());
-        assertTrue(pullProcessStatuses.contains(NO_PROCESSES));
-    }
-
-    @Test
     public void createProcessWarningMessage() {
         Process process = PojoInstaciatorUtil.instanciate(Process.class);
         try {
-            pullProcessValidator.validatePullProcess(Lists.newArrayList(process));
+            pullProcessValidator.validatePullProcess(process);
             assertTrue(false);
         } catch (PModeException e) {
             assertTrue(e.getMessage().contains("No leg configuration found"));
@@ -106,7 +99,7 @@ public class PullProcessValidatorTest {
     public void testOneWayPullOnlySupported() throws EbMS3Exception {
         Process process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:twoway]", "mepBinding[name:pull]", "legs{[name:leg1,defaultMpc[name:test1,qualifiedName:qn1]];[name:leg2,defaultMpc[name:test2,qualifiedName:qn2]]}", "responderParties{[name:resp1]}");
         try {
-            pullProcessValidator.validatePullProcess(Lists.newArrayList(process));
+            pullProcessValidator.validatePullProcess(process);
             assertTrue(false);
         } catch (PModeException e) {
             assertTrue(e.getMessage().contains("Invalid mep. Only one way supported"));
@@ -137,13 +130,8 @@ public class PullProcessValidatorTest {
         Set<PullProcessStatus> pullProcessStatuses =  new HashSet<>(Arrays.asList(ONE_MATCHING_PROCESS));
         Assertions.assertEquals(true, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
 
-        new Expectations() {{
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_MULTIPLE_LEGS);
-            result = true;
-        }};
-
         pullProcessStatuses =  new HashSet<>(Arrays.asList(MULTIPLE_LEGS_DIFFERENT_SECURITY));
-        Assertions.assertEquals(true, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
+        Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
 
         pullProcessStatuses =  new HashSet<>(Arrays.asList(TOO_MANY_RESPONDER));
         Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
@@ -151,7 +139,7 @@ public class PullProcessValidatorTest {
     }
 
     private Set<PullProcessStatus> getProcessStatuses(Process process) {
-        return pullProcessValidator.verifyPullProcessStatus(Sets.newHashSet(process));
+        return pullProcessValidator.verifyPullProcessStatus(process);
     }
 
 }

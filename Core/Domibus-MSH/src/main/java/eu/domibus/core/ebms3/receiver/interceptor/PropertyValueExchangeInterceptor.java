@@ -13,11 +13,11 @@ import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.Phase;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 
 /**
- * This interceptor is responsible for the exchange of parameters from a org.apache.cxf.binding.soap.SoapMessage to a javax.xml.soap.SOAPException
+ * This interceptor is responsible for the exchange of parameters from a org.apache.cxf.binding.soap.SoapMessage to a jakarta.xml.soap.SOAPException
  *
  * @author Christian Koch, Stefan Mueller
  */
@@ -32,7 +32,7 @@ public class PropertyValueExchangeInterceptor extends AbstractSoapInterceptor {
 
     @Override
     public void handleMessage(final SoapMessage message) throws Fault {
-        final SOAPMessage jaxwsMessage = message.getContent(javax.xml.soap.SOAPMessage.class);
+        final SOAPMessage jaxwsMessage = message.getContent(jakarta.xml.soap.SOAPMessage.class);
         try {
             jaxwsMessage.setProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, message.getContextualProperty(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY));
             jaxwsMessage.setProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN, message.getContextualProperty(DomainContextProvider.HEADER_DOMIBUS_DOMAIN));

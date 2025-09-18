@@ -6,7 +6,7 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>weblogic</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
 
     <artifactId>domibus-MSH-weblogic</artifactId>
@@ -173,13 +173,13 @@
                         </goals>
                         <configuration>
                             <rules>
-                                <duplicateDependenciesRule>
-                                    <equivalentDuplicateDependencies>
-                                        <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
-                                        <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
-                                        <item>bcprov-jdk15on,bcprov-jdk18on,bcprov-jdk15to18</item>
-                                    </equivalentDuplicateDependencies>
-                                </duplicateDependenciesRule>
+                                <bannedDependencies>
+                                    <excludes>
+                                        <exclude>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</exclude>
+                                        <exclude>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</exclude>
+                                        <exclude>bcprov-jdk15on,bcprov-jdk18on,bcprov-jdk15to18</exclude>
+                                    </excludes>
+                                </bannedDependencies>
                             </rules>
                             <fail>true</fail>
                         </configuration>

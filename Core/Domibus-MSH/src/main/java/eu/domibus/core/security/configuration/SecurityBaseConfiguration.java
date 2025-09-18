@@ -29,7 +29,6 @@ import java.util.Arrays;
  */
 @Configuration
 public class SecurityBaseConfiguration {
-
     @Bean
     public CsrfTokenRepository tokenRepository() {
         CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
