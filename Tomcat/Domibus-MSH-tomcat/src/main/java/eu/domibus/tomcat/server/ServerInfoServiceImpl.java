@@ -1,5 +1,7 @@
 package eu.domibus.tomcat.server;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
@@ -46,7 +48,7 @@ public class ServerInfoServiceImpl implements ServerInfoService {
                 LOG.debug("Get serverName=[{}]", serverName);
             }
         } catch (MalformedObjectNameException | ReflectionException |
-                InstanceNotFoundException | AttributeNotFoundException | MBeanException e) {
+                 InstanceNotFoundException | AttributeNotFoundException | MBeanException e) {
             LOG.warn("Unable to get server name using JMX: ", e);
         }
 
@@ -58,5 +60,30 @@ public class ServerInfoServiceImpl implements ServerInfoService {
         }
 
         return serverName;
+    }
+
+    public int getServerPort() {
+        try {
+            final Integer serverPort = getPortUsingJmx();
+            if (serverPort != null) {
+                return serverPort;
+            }
+        } catch (Exception e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Unable to get server port using JMX: " + e.getMessage(), e);
+        }
+        LOG.debug("Unable to determine server port, returning default port 8080");
+        return 8080; // we return the default port 8080
+    }
+
+    protected Integer getPortUsingJmx() throws MalformedObjectNameException, MBeanException, AttributeNotFoundException, InstanceNotFoundException, ReflectionException {
+        MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();
+        ObjectName name = new ObjectName("Catalina:type=Connector,*");
+        for (ObjectName objectName : mBeanServer.queryNames(name, null)) {
+            String protocol = (String) mBeanServer.getAttribute(objectName, "protocol");
+            if (protocol.contains("HTTP")) {
+                return (Integer) mBeanServer.getAttribute(objectName, "port");
+            }
+        }
+        return null;
     }
 }
