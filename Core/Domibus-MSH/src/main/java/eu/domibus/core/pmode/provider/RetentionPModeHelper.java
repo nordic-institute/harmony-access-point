@@ -64,10 +64,12 @@ public class RetentionPModeHelper {
 
         if (mpc.isPresent()) {
             int retentionSent = mpc.get().getRetentionSent();
+            int retentionSentFailure = mpc.get().getRetentionSentFailure();
             int retentionSentSuccess = mpc.get().getRetentionSentSuccess();
-
-            return getRetentionValue(retentionSent, MAX_RETENTION, retentionSentSuccess);
-
+            if (isDeprecatedConfigEnabled(retentionSentFailure, retentionSentSuccess)) {
+                return retentionSent;
+            }
+            return mpc.get().getRetentionSentSuccess();
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for acknowledged messages.", mpcURI);
@@ -75,40 +77,33 @@ public class RetentionPModeHelper {
         return MAX_RETENTION;
     }
 
-    /**
-     * Get the correct retention value by checking the 'retention_sent', 'retention_sent_success' or 'retention_sent_failure' values configuration in the PMode.
-     * If no value is configured for any retention attribute, the default value will be -1.
-     * Exclude the 'retention_sent' value, if the 'retention_sent_success' or 'retention_sent_failure' is configuration in the PMode. The deletion of expired ACKNOWLEDGED or SENT_FAILURE messages will be performed based on those values of 'retention_sent_success' or 'retention_sent_failure'.
-     * ex: If retention_sent= 5 and retention_sent_success = 4 are configuration in the PMode, the retention value will be 4.
-     * ex: If retention_sent= 5 and retention_sent_failure = 4 are configuration in the PMode, the retention value will be 4.
-     * ex: If retention_sent= 5 and 'retention_sent_success' , retention_sent_failure  are not configuration in the PMode, the retention value will be 5.
-     * ex: If 'retention_sent', 'retention_sent_success', 'retention_sent_failure'  are not configuration in the PMode, the default retention value will be -1.
-     *
-     * @return Integer retention value
-     */
-    private static Integer getRetentionValue(int retentionSent, int maxRetention, int retentionSentSuccessOrFailure) {
-        if (retentionSent > maxRetention && retentionSentSuccessOrFailure > maxRetention) {
-            LOG.warn("Ignoring the 'retention_sent' value. The 'retention_sent_success' or 'retention_sent_failure' value is present in the pMode, so the retention of 'ACKNOWLEDGED' or 'SEND_FAILURE' messages will be performed based on this value.");
-            return retentionSentSuccessOrFailure;
-        } else if (retentionSent > maxRetention && retentionSentSuccessOrFailure == maxRetention) {
-            return retentionSent;
-        }
-        return maxRetention;
-    }
-
     public int getRetentionSentFailureByMpcURI(final String mpcURI) {
         Optional<Mpc> mpc = findMpcByQualifiedName(mpcURI);
         int maxRetention = -1;
 
         if (mpc.isPresent()) {
-            int retentionSent = mpc.get().getRetentionSent();
-            int retentionSentFailure = mpc.get().getRetentionSentFailure();
-            return getRetentionValue(retentionSent, maxRetention, retentionSentFailure);
+            Mpc mpc1 = mpc.get();
+            int retentionSent = mpc1.getRetentionSent();
+            int retentionSentFailure = mpc1.getRetentionSentFailure();
+            int retentionSentSuccess = mpc1.getRetentionSentSuccess();
+            if (isDeprecatedConfigEnabled(retentionSentFailure, retentionSentSuccess)) {
+                return retentionSent;
+            }
+            return mpc1.getRetentionSentFailure();
         }
 
         LOG.error("No MPC with name: [{}] found. Assuming message retention of -1 for sent failure messages.", mpcURI);
 
         return maxRetention;
+    }
+
+    private boolean isDeprecatedConfigEnabled(int retentionSentFailure, int retentionSentSuccess) {
+        if (retentionSentFailure > -1 || retentionSentSuccess > -1) {
+            LOG.trace("One of 'retention_sent_failure' or 'retention_sent_success' are configured in the pMode. The 'retention_sent' value will be ignored.");
+            return false;
+        }
+        LOG.warn("Deprecated Pmode configuration: 'retention_sent' is used for both success and failure cases. Replaced by the use of 'retention_sent_success' and 'retention_sent_failure'.");
+        return true;
     }
 
     public int getMetadataRetentionOffsetByMpcURI(String mpcURI) {

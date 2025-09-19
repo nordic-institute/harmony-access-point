@@ -105,7 +105,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             return certificateService.getStoreEntries(persistenceInfo);
         } catch (NoKeyStoreContentInformationException ex) {
             LOG.debug("The TLS MSH truststore is not configured.", ex);
-            return new ArrayList<>();
+            return List.of();
         } catch (CryptoException ex) {
             throw new CryptoException("Error getting the TLS MSH truststore entries", ex);
         }

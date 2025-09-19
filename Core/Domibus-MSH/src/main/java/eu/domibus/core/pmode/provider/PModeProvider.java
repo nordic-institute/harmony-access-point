@@ -201,17 +201,14 @@ public abstract class PModeProvider {
     @Transactional(propagation = Propagation.REQUIRED)
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
-        LOG.debug("Updating the PMode");
+        LOG.info("Updating the PMode");
         description = validateDescriptionSize(description);
 
         final UnmarshallerResult unmarshalledConfiguration = parsePMode(bytes);
 
-        List<ValidationIssue> issues = new ArrayList<>();
-
         Configuration configuration = unmarshalledConfiguration.getResult();
 
-        issues.addAll(pModeValidationService.validate(configuration));
-
+        List<ValidationIssue> issues = pModeValidationService.validate(configuration);
 
         // retrieve preexisting dynamic parties before update
         List<DynamicParty> dynamicParties = onBeforePModeUpdate();
@@ -838,10 +835,6 @@ public abstract class PModeProvider {
             if (matchingLegs.size() > 1) {
                 throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
                         "Multiple leg candidates found " + getLegNamesAsString(matchingLegs));
-//                throw EbMS3ExceptionBuilder.getInstance()
-//                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-//                        .message("Multiple leg candidates found " + getLegNamesAsString(matchingLegs))
-//                        .build();
             }
         }
 
@@ -854,7 +847,6 @@ public abstract class PModeProvider {
                 if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
                     throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
                             "The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
-//                    throw new ConfigurationException("The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
                 }
             }
 

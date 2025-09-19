@@ -10,6 +10,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -57,8 +58,7 @@ public class UserMessageLegConfigurationExtractor extends AbstractLegConfigurati
 
     protected MessageExchangeConfiguration getMessageExchangeConfiguration(SecurityProfile securityProfile) throws EbMS3Exception {
         final UserMessage userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
-        LOG.putMDC(MDC_MESSAGE_ID, userMessage.getMessageId());
-        LOG.putMDC(MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         //TODO: EDELIVERY-14841: update DynamicDiscoveryPModeProvider.findUserMessageExchangeContext() to implement the method containing the SecurityProfile parameter as well
         //until then temporarily disable the support for multiple legs with same configuration but different security profiles

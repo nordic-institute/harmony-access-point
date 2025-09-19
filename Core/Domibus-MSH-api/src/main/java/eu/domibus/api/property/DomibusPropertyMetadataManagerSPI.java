@@ -277,6 +277,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_SENDER_EMAIL = "domibus.alert.sender.email";
     String DOMIBUS_ALERT_RECEIVER_EMAIL = "domibus.alert.receiver.email";
     String DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME = "domibus.alert.cleaner.alert.lifetime";
+    String DOMIBUS_ALERT_CLEANER_EVENT_LIFETIME = "domibus.alert.cleaner.event.lifetime";
     String DOMIBUS_ALERT_RETRY_TIME = "domibus.alert.retry.time";
     String DOMIBUS_ALERT_RETRY_MAX_ATTEMPTS = "domibus.alert.retry.max_attempts";
     String DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_ACTIVE = DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_PREFIX + ".active";
@@ -486,7 +487,6 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_JDBC_DATASOURCE_QUARTZ_JNDI_NAME = "domibus.jdbc.datasource.quartz.jndi.name";
     String DOMIBUS_METRICS_MONITOR_JMS_QUEUES_REFRESH_PERIOD = "domibus.metrics.monitor.jms.queues.refresh.period";
     String DOMIBUS_METRICS_MONITOR_JMS_QUEUES_SHOW_DLQ_ONLY = "domibus.metrics.monitor.jms.queues.show.dlq.only";
-    String DOMIBUS_SCHEMAFACTORY = "domibus.javax.xml.validation.SchemaFactory";
     String DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES = "domibus.ui.resend.action.enabled.received.minutes";
     String DOMIBUS_UI_SESSION_SECURE = "domibus.ui.session.secure";
     String DOMIBUS_UI_SESSION_JVMROUTE = "domibus.ui.session.jvmroute";
@@ -570,6 +570,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_MESSAGES_STUCK_MAX_COUNT = "domibus.messages.stuck.maxMessageCount";
 
     String DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED = "domibus.message.submission.diagnostics.enabled";
+    String DOMIBUS_CXF_CACHED_OUTPUT_STREAM_CLEANER_DELAY = "domibus.cxf.cachedOutputStreamCleaner.delay";
 
     String DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES = "domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles";
 

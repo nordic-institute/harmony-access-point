@@ -22,8 +22,19 @@
                 <exclude>webapps/**/*</exclude>
                 <exclude>conf/server.xml</exclude>
                 <exclude>conf/web.xml</exclude>
+                <exclude>bin/*.sh</exclude>
             </excludes>
         </fileSet>
+        <fileSet>
+            <directory>${project.basedir}/cargo/installs/tomcat-${tomcat.version}/apache-tomcat-${tomcat.version}/bin</directory>
+            <outputDirectory>domibus/bin</outputDirectory>
+            <includes>
+                <include>*.sh</include>
+            </includes>
+            <fileMode>0755</fileMode>
+            <filtered>false</filtered>
+        </fileSet>
+
         <fileSet>
             <directory>${project.build.directory}/replacer/conf</directory>
             <outputDirectory>domibus/conf</outputDirectory>
@@ -43,6 +54,18 @@
                 <exclude>keystores_dyn/**</exclude>
                 <exclude>plugins/**</exclude>
             </excludes>
+        </fileSet>
+
+        <fileSet>
+            <directory>${project.basedir}/../Domibus-MSH/src/main/conf/domibus/keystores/</directory>
+            <useDefaultExcludes>false</useDefaultExcludes>
+            <outputDirectory>domibus/conf/domibus/keystores</outputDirectory>
+            <!-- excludes/-->
+            <fileMode>0444</fileMode>
+            <directoryMode>0555</directoryMode>
+            <!-- directory/-->
+            <!--lineEnding>unix</lineEnding-->
+            <filtered>false</filtered>
         </fileSet>
     </fileSets>
 
@@ -116,6 +139,7 @@
         <file>
             <source>${project.basedir}/src/main/assembly/tomcat/setenv.sh</source>
             <outputDirectory>domibus/bin</outputDirectory>
+            <fileMode>0755</fileMode>
             <filtered>false</filtered>
         </file>
         <file>
