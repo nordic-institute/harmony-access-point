@@ -39,7 +39,6 @@
                                 <artifactId>${project.artifactId}</artifactId>
                                 <artifactVersion>${project.version}</artifactVersion>
                                 <library>resttemplate</library>
-                                <dateLibrary>java8</dateLibrary>
                                 <licenseName>EUPL 1.2</licenseName>
                                 <licenseUrl>https://www.eupl.eu/</licenseUrl>
                             </configOptions>
@@ -112,7 +111,6 @@
         <dependency>
             <groupId>org.openapitools</groupId>
             <artifactId>jackson-databind-nullable</artifactId>
-            <version>0.2.7</version>
         </dependency>
 
         <!--Test dependencies-->

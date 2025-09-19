@@ -203,6 +203,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <openapi-generator-maven-plugin.version>7.15.0</openapi-generator-maven-plugin.version>
         <jackson-annotations.version>2.20</jackson-annotations.version>
+        <jackson-databind-nullable.version>0.2.7</jackson-databind-nullable.version>
     </properties>
 
     <scm>
@@ -463,6 +464,11 @@
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-annotations-jakarta</artifactId>
                 <version>${io.swagger.core.v3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openapitools</groupId>
+                <artifactId>jackson-databind-nullable</artifactId>
+                <version>${jackson-databind-nullable.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
