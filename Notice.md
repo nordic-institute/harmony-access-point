@@ -292,13 +292,6 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Juozas Baliuka, Morgan Delagrange, Peter Donald, Robert Burrell Donkin, Simon Kitching, Dennis Lundberg, Costin Manolache, Craig McClanahan, Thomas Neidhart, Scott Sanders, Richard Sitze, Brian Stansberry, Rodney Waldhoff, Gary Gregory
 
-***commons-logging:commons-logging:1.3.5*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Juozas Baliuka, Morgan Delagrange, Peter Donald, Robert Burrell Donkin, Simon Kitching, Dennis Lundberg, Costin Manolache, Craig McClanahan, Thomas Neidhart, Scott Sanders, Richard Sitze, Brian Stansberry, Rodney Waldhoff, Gary Gregory
-
 ***commons-net:commons-net:3.11.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -1198,13 +1191,6 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/EDL-1.0.txt
 - Copyright:
   - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Roman Grigoriadi
-
-***org.glassfish.main.javaee-api:javax.jws:3.1.2.2*** 
-- License: CDDL+GPLv2-with-classpath-exception
-- Url: http://glassfish.java.net/nonav/public/CDDL+GPL.html
-- File: license/third-party-licenses/CDDL+GPLv2-with-classpath-exception.txt
-- Copyright:
-  - Copyright (c) 2024 GlassFish Community (http://glassfish.java.net)
 
 ***org.hibernate.common:hibernate-commons-annotations:7.0.3.Final*** 
 - License: Apache-2.0
