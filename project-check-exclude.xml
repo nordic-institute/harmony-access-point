@@ -462,6 +462,22 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
+   file name: wiremock-3.x.x.jar: swagger-ui-bundle.js
+   ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
+        <!--Used in testing environment-->
+        <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: wiremock-3.x.x.jar: swagger-ui-es-bundle.js
+   ]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
+        <!--Used in testing environment-->
+        <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
    file name: javax.el-3.0.0.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.glassfish/javax\.el@.*$</packageUrl>
