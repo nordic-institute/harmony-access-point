@@ -44,9 +44,9 @@
         <bouncycastle.version>1.81</bouncycastle.version>
         <quartz.version>2.3.2</quartz.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
-        <jackson.version>2.19.2</jackson.version>
+        <jackson.version>2.20.0</jackson.version>
         <!-- see project-check-exclude.xml file -->
-        <jackson-databind.version>2.19.2</jackson-databind.version>
+        <jackson-databind.version>2.20.0</jackson-databind.version>
         <commons-test.version>4.3</commons-test.version>
         <freemarker.version>2.3.34</freemarker.version>
         <jakarta.mail.version>2.1.4</jakarta.mail.version>
@@ -175,7 +175,6 @@
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <swagger-maven-plugin-jakarta.version>2.2.36</swagger-maven-plugin-jakarta.version>
-        <swagger-codegen-maven-plugin.version>3.0.71</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
         <commons-ip2.version>2.10.0</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
@@ -202,6 +201,9 @@
         <edelivery-vault.version>1.0-SNAPSHOT</edelivery-vault.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <openapi-generator-maven-plugin.version>7.15.0</openapi-generator-maven-plugin.version>
+        <jackson-annotations.version>2.20</jackson-annotations.version>
+        <jackson-databind-nullable.version>0.2.7</jackson-databind-nullable.version>
     </properties>
 
     <scm>
@@ -330,7 +332,7 @@
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-annotations</artifactId>
-                <version>${jackson.version}</version>
+                <version>${jackson-annotations.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.datatype</groupId>
@@ -462,6 +464,11 @@
                 <groupId>io.swagger.core.v3</groupId>
                 <artifactId>swagger-annotations-jakarta</artifactId>
                 <version>${io.swagger.core.v3.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.openapitools</groupId>
+                <artifactId>jackson-databind-nullable</artifactId>
+                <version>${jackson-databind-nullable.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.swagger.core.v3</groupId>
@@ -1580,9 +1587,9 @@
                     <version>${swagger-maven-plugin-jakarta.version}</version>
                 </plugin>
                 <plugin>
-                    <groupId>io.swagger.codegen.v3</groupId>
-                    <artifactId>swagger-codegen-maven-plugin</artifactId>
-                    <version>${swagger-codegen-maven-plugin.version}</version>
+                    <groupId>org.openapitools</groupId>
+                    <artifactId>openapi-generator-maven-plugin</artifactId>
+                    <version>${openapi-generator-maven-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>

@@ -111,10 +111,10 @@ public class EArchiveNotificationListener implements MessageListener {
 
             try {
                 if (batchStatus == EArchiveBatchStatus.FAILED) {
-                    getEArchivingClientApi().putStaleNotification(notification, eArchiveBatch.getBatchId());
+                    getEArchivingClientApi().putStaleNotification(eArchiveBatch.getBatchId(), notification);
                 }
                 if (batchStatus == EArchiveBatchStatus.EXPORTED) {
-                    getEArchivingClientApi().putExportNotification(notification, eArchiveBatch.getBatchId());
+                    getEArchivingClientApi().putExportNotification(eArchiveBatch.getBatchId(), notification);
                 }
             } catch (HttpServerErrorException | HttpClientErrorException ex) {
                 LOG.warn("Notifying the eArchive client at [{}] failed: the remote server returned an error [{}]", domibusPropertyProvider.getProperty(DOMIBUS_EARCHIVE_NOTIFICATION_URL), ex.getStatusCode());
