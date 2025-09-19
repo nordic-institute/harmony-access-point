@@ -1,6 +1,5 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.jms.JMSManager;
@@ -34,7 +33,6 @@ import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.payload.PayloadProfileValidator;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.plugin.handler.BackendMessageValidator;
-import eu.domibus.core.plugin.handler.MessageCertificateValidator;
 import eu.domibus.core.plugin.handler.MessageSubmitterHelper;
 import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
@@ -161,43 +159,6 @@ class MessageSubmitterImplTest {
 
     @Injectable
     private MpcService mpcService;
-
-    @Injectable
-    MessageCertificateValidator messageCertificateValidator;
-
-    @Test
-    void testSubmitPullMessagePModeNOk(@Injectable final Submission messageData) throws Exception {
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            messageData.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PULL;
-
-            UserMessage userMessage = createUserMessage();
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null, null);
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
-            result = messageExchangeConfiguration;
-
-            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
-            result = new PModeException(DomibusCoreErrorCode.DOM_003, "invalid pullprocess configuration");
-        }};
-
-        try {
-            messageSubmitterImpl.submit(messageData, BACKEND);
-            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
-        } catch (PModeMismatchException mpEx) {
-            LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
-            assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
-            assertTrue(mpEx.getMessage().contains("invalid pullprocess configuration"));
-        }
-    }
 
     @Test
     void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
@@ -617,58 +578,6 @@ class MessageSubmitterImplTest {
             times = 1;
         }};
 
-    }
-
-    @Test
-    void testSubmitMessageTrustStoreNotLoaded(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
-                                          @Injectable MessageStatusEntity messageStatus) throws Exception {
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            UserMessage userMessage = createUserMessage();
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageData.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PUSH;
-
-            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
-            result = messageStatus;
-
-            messageStatus.getMessageStatus();
-            result = MessageStatus.READY_TO_SEND;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
-            result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
-
-            Party sender = new Party();
-            sender.setName(GREEN);
-            pModeProvider.getPartyByName(GREEN);
-            result = sender;
-
-            Party receiver = new Party();
-            receiver.setName(RED);
-            pModeProvider.getPartyByName(RED);
-            result = receiver;
-
-            Party confParty = new Party();
-            confParty.setName(GREEN);
-
-            pModeProvider.getGatewayParty();
-            result = confParty;
-
-            Mpc mpc = new Mpc();
-            mpc.setName(Ebms3Constants.DEFAULT_MPC);
-
-            pModeProvider.getLegConfigurationByName("pushTestcase1tc2Action");
-            result = getLegConfiguration(mpc);
-
-            messageCertificateValidator.validateValidTrustStoreIsPresent();
-            result = new CryptoException("No valid trust store found in domain:[default] to process the message.");
-        }};
-
-        CryptoException cryptoException = Assertions.assertThrows(CryptoException.class, () -> messageSubmitterImpl.submit(messageData, BACKEND));
     }
 
 }
