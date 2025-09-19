@@ -49,35 +49,35 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 fasterxml.com (https://fasterxml.com), Tatu Saloranta, Brian Langel
 
-***com.fasterxml.jackson.core:jackson-annotations:2.19.2*** 
+***com.fasterxml.jackson.core:jackson-annotations:2.20*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.core:jackson-core:2.19.2*** 
+***com.fasterxml.jackson.core:jackson-core:2.20.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.core:jackson-databind:2.19.2*** 
+***com.fasterxml.jackson.core:jackson-databind:2.20.0*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.19.2*** 
+***com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.20.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.19.2*** 
+***com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.20.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -1410,12 +1410,12 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, Gunnar Morling, Filip Hrisafov
 
-***org.openapitools:jackson-databind-nullable:0.2.1*** 
+***org.openapitools:jackson-databind-nullable:0.2.7*** 
 - License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- Url: https://www.apache.org/licenses/LICENSE-2.0.html
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta, Christopher Currie, Paul Brown
+  - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
 ***org.opensaml:opensaml-core-api:5.1.3*** 
 - License: Apache-2.0
