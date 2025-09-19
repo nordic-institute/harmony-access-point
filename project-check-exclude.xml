@@ -744,6 +744,14 @@
         <packageUrl regex="true">^pkg:npm/%40angular%2Fcore@.*$</packageUrl>
         <vulnerabilityName>1088994</vulnerabilityName>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: @angular/platform-server:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fplatform-server@.*$</packageUrl>
+        <!-- Domibus does not use the ssr functionality -->
+        <vulnerabilityName>GHSA-68x2-mx4q-78m7</vulnerabilityName>
+    </suppress>
 
     <suppress>
         <notes><![CDATA[
