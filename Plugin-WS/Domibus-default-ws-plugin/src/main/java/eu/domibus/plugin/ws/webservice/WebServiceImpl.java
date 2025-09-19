@@ -7,7 +7,11 @@ import eu.domibus.ext.domain.metrics.Counter;
 import eu.domibus.ext.domain.metrics.Timer;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
 import eu.domibus.ext.exceptions.MessageAcknowledgeExtException;
-import eu.domibus.ext.services.*;
+import eu.domibus.ext.services.AuthenticationExtService;
+import eu.domibus.ext.services.DateExtService;
+import eu.domibus.ext.services.DomainContextExtService;
+import eu.domibus.ext.services.MessageAcknowledgeExtService;
+import eu.domibus.ext.services.MessageExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
@@ -20,10 +24,24 @@ import eu.domibus.plugin.ws.backend.WSBackendMessageLogService;
 import eu.domibus.plugin.ws.connector.WSPluginImpl;
 import eu.domibus.plugin.ws.exception.WSMessageLogNotFoundException;
 import eu.domibus.plugin.ws.exception.WSPluginException;
-import eu.domibus.plugin.ws.generated.*;
+import eu.domibus.plugin.ws.exception.WSSearchForInaccessibleValuesException;
+import eu.domibus.plugin.ws.generated.GetMessageErrorsFault;
+import eu.domibus.plugin.ws.generated.ListPushFailedMessagesFault;
+import eu.domibus.plugin.ws.generated.MarkMessageAsDownloadedFault;
+import eu.domibus.plugin.ws.generated.RePushFailedMessagesFault;
+import eu.domibus.plugin.ws.generated.RetrieveMessageFault;
+import eu.domibus.plugin.ws.generated.StatusFault;
+import eu.domibus.plugin.ws.generated.SubmitMessageFault;
+import eu.domibus.plugin.ws.generated.WebServicePluginInterface;
 import eu.domibus.plugin.ws.generated.body.*;
-import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.MessageInfo;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.ObjectFactory;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartInfo;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PartProperties;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.PayloadInfo;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Property;
+import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.UserMessage;
 import eu.domibus.plugin.ws.message.WSMessageLogEntity;
 import eu.domibus.plugin.ws.message.WSMessageLogService;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
@@ -44,8 +62,13 @@ import java.net.URL;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import static eu.domibus.logging.DomibusLogger.*;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MSG_NOT_FOUND;
@@ -364,15 +387,14 @@ public class WebServiceImpl implements WebServicePluginInterface {
         final int intMaxPendingMessagesRetrieveCount = wsPluginPropertyManager.getKnownIntegerPropertyValue(WSPluginPropertyManager.PROP_LIST_PENDING_MESSAGES_MAXCOUNT);
         LOG.debug("maxPendingMessagesRetrieveCount [{}]", intMaxPendingMessagesRetrieveCount);
 
-        String finalRecipient = listPendingMessagesRequest.getFinalRecipient();
-        if (!authenticationExtService.isUnsecureLoginAllowed()) {
-            String originalUser = authenticationExtService.getOriginalUser();
-            if (StringUtils.isNotEmpty(finalRecipient)) {
-                LOG.warn("finalRecipient [{}] provided in listPendingMessagesRequest is overridden by authenticated user [{}]", finalRecipient, originalUser);
-            }
-            finalRecipient = originalUser;
+        String finalRecipient;
+        try {
+            finalRecipient = getFinalRecipient(listPendingMessagesRequest.getFinalRecipient());
+            LOG.info("Final Recipient is [{}]", finalRecipient);
+        } catch (WSSearchForInaccessibleValuesException e) {
+            LOG.warn("Returning empty response because the search is filtering for values inaccessible to the current user", e);
+            return response;
         }
-        LOG.info("Final Recipient is [{}]", finalRecipient);
 
         List<WSMessageLogEntity> pending = wsMessageLogService.findAllWithFilter(
                 listPendingMessagesRequest.getMessageId(),
@@ -387,7 +409,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
                 intMaxPendingMessagesRetrieveCount);
 
         final Collection<String> ids = pending.stream()
-                .map(WSMessageLogEntity::getMessageId).collect(Collectors.toList());
+                .map(WSMessageLogEntity::getMessageId).toList();
         response.getMessageID().addAll(ids);
         return response;
     }
@@ -403,15 +425,14 @@ public class WebServiceImpl implements WebServicePluginInterface {
         final int intMaxPendingMessagesRetrieveCount = wsPluginPropertyManager.getKnownIntegerPropertyValue(WSPluginPropertyManager.PROP_LIST_PUSH_FAILED_MESSAGES_MAXCOUNT);
         LOG.debug("maxPushFailedMessagesRetrieveCount [{}]", intMaxPendingMessagesRetrieveCount);
 
-        String finalRecipient = validListPushFailedMessagesRequest.getFinalRecipient();
-        if (!authenticationExtService.isUnsecureLoginAllowed()) {
-            String originalUser = authenticationExtService.getOriginalUser();
-            if (StringUtils.isNotEmpty(finalRecipient)) {
-                LOG.warn("finalRecipient [{}] provided in listPendingMessagesRequest is overridden by authenticated user [{}]", finalRecipient, originalUser);
-            }
-            finalRecipient = originalUser;
+        String finalRecipient;
+        try {
+            finalRecipient = getFinalRecipient(validListPushFailedMessagesRequest.getFinalRecipient());
+            LOG.info("Final Recipient is [{}]", finalRecipient);
+        } catch (WSSearchForInaccessibleValuesException e) {
+            LOG.warn("Returning empty response because the search is filtering for values inaccessible to the current user", e);
+            return response;
         }
-        LOG.info("Final Recipient is [{}]", finalRecipient);
 
         List<WSBackendMessageLogEntity> pending = wsBackendMessageLogService.findAllWithFilter(
                 validListPushFailedMessagesRequest.getMessageId(),
@@ -422,9 +443,27 @@ public class WebServiceImpl implements WebServicePluginInterface {
                 intMaxPendingMessagesRetrieveCount);
 
         final Collection<String> ids = pending.stream()
-                .map(WSBackendMessageLogEntity::getMessageId).collect(Collectors.toList());
+                .map(WSBackendMessageLogEntity::getMessageId).toList();
         response.getMessageID().addAll(ids);
         return response;
+    }
+
+    private String getFinalRecipient(String finalRecipient) {
+        if (!authenticationExtService.isUnsecureLoginAllowed()) {
+            String originalUserFromAuthentication = authenticationExtService.getOriginalUser();
+            if (StringUtils.isBlank(originalUserFromAuthentication)) {
+                LOG.debug("Currently authenticated user is admin so filtering by finalRecipient from the request [{}]", finalRecipient);
+                return finalRecipient;
+            }
+            if (StringUtils.isNotBlank(finalRecipient) && !originalUserFromAuthentication.equals(finalRecipient)) {
+                throw new WSSearchForInaccessibleValuesException(String.format("finalRecipient [%s] provided in request filter is different than the original user of the authenticated user [%s]", finalRecipient, originalUserFromAuthentication));
+            }
+            if (StringUtils.isBlank(finalRecipient)) {
+                LOG.debug("The finalRecipient is not in the filter from the request, will use the original user of the authenticated user [{}]", originalUserFromAuthentication);
+                return originalUserFromAuthentication;
+            }
+        }
+        return finalRecipient;
     }
 
     protected ListPushFailedMessagesRequest getValidListPushFailedMessagesRequest(ListPushFailedMessagesRequest listPushFailedMessagesRequest) throws ListPushFailedMessagesFault {
