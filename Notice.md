@@ -411,56 +411,56 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, Tommy Ludwig
 
-***io.netty:netty-buffer:4.1.121.Final*** 
+***io.netty:netty-buffer:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-codec:4.1.121.Final*** 
+***io.netty:netty-codec:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-codec-http:4.1.121.Final*** 
+***io.netty:netty-codec-http:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-codec-socks:4.1.121.Final*** 
+***io.netty:netty-codec-socks:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-common:4.1.121.Final*** 
+***io.netty:netty-common:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-handler:4.1.121.Final*** 
+***io.netty:netty-handler:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-handler-proxy:4.1.121.Final*** 
+***io.netty:netty-handler-proxy:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-resolver:4.1.121.Final*** 
+***io.netty:netty-resolver:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -481,21 +481,21 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-transport-classes-kqueue:4.1.121.Final*** 
+***io.netty:netty-transport-classes-kqueue:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-transport-native-epoll:4.1.121.Final*** 
+***io.netty:netty-transport-native-epoll:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-transport-native-kqueue:4.1.121.Final*** 
+***io.netty:netty-transport-native-kqueue:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt

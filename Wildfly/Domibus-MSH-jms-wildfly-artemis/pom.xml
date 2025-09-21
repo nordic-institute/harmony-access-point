@@ -6,7 +6,7 @@
     <modelVersion>4.0.0</modelVersion>
     <properties>
         <artemis.version>2.42.0</artemis.version>
-        <netty.version>4.1.126.Final</netty.version>
+        <netty.version>4.1.126.Final</netty.version> <!--TODO: remove after artemis-core-client is updated to a version that does not have the CVE-2025-55163 vulnerability-->
     </properties>
 
     <parent>
@@ -70,6 +70,7 @@
             <groupId>org.apache.activemq</groupId>
             <artifactId>artemis-core-client</artifactId>
             <version>${artemis.version}</version>
+            <!--TODO: remove after artemis-core-client is updated to a version that does not have the CVE-2025-55163 vulnerability-->
             <exclusions>
                 <exclusion>
                     <groupId>io.netty</groupId>
@@ -124,7 +125,10 @@
                     <artifactId>netty-resolver</artifactId>
                 </exclusion>
             </exclusions>
+            <!-- End TODO: remove after artemis-core-client is updated to a version that does not have the CVE-2025-55163 vulnerability-->
         </dependency>
+
+        <!--TODO: remove after artemis-core-client is updated to a version that does not have the CVE-2025-55163 vulnerability-->
         <dependency>
             <groupId>io.netty</groupId>
             <artifactId>netty-transport</artifactId>
@@ -190,6 +194,7 @@
             <artifactId>netty-resolver</artifactId>
             <version>${netty.version}</version>
         </dependency>
+        <!-- End TODO: remove after artemis-core-client is updated to a version that does not have the CVE-2025-55163 vulnerability-->
 
         <!-- End Artemis provided dependencies -->
         <dependency>
