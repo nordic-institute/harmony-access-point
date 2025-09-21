@@ -69,6 +69,7 @@
             <groupId>org.apache.activemq</groupId>
             <artifactId>artemis-core-client</artifactId>
             <version>${artemis.version}</version>
+            <scope>provided</scope>
         </dependency>
         <!-- End Artemis provided dependencies -->
         <dependency>
