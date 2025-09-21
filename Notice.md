@@ -467,14 +467,14 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-transport:4.1.124.Final*** 
+***io.netty:netty-transport:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-transport-classes-epoll:4.1.121.Final*** 
+***io.netty:netty-transport-classes-epoll:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -502,7 +502,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2008 - 2024 The Netty Project (https://netty.io/), The Netty Project Contributors
 
-***io.netty:netty-transport-native-unix-common:4.1.121.Final*** 
+***io.netty:netty-transport-native-unix-common:4.1.126.Final*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0
 - File: license/third-party-licenses/Apache-2.0.txt
