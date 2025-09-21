@@ -19,7 +19,7 @@
         <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
         <xmlsec.version>4.0.4</xmlsec.version>
         <messaging.saaj.version>3.0.4</messaging.saaj.version>
-        <spring.version>6.2.11</spring.version>
+        <spring.version>6.1.21</spring.version>
         <spring.security.version>6.5.5</spring.security.version>
         <spring.session.core.version>3.5.1</spring.session.core.version>
         <spring.session.jdbc.version>3.5.1</spring.session.jdbc.version>
