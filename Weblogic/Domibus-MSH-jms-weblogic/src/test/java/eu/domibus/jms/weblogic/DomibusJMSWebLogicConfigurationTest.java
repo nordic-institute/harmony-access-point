@@ -9,8 +9,8 @@ import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.Session;
 
 @ExtendWith(JMockitExtension.class)
 public class DomibusJMSWebLogicConfigurationTest {

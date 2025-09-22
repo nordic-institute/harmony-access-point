@@ -8,7 +8,6 @@ import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis20.OasisSMP20Exten
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -30,7 +29,7 @@ public class DynamicDiscoveryServiceOASIS extends AbstractDynamicDiscoveryServic
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceOASIS.class);
 
-    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new OasisSMP10Extension(), new OasisSMP20Extension());
+    private static final List<IExtension> DOCUMENT_EXTENSIONS = List.of(new OasisSMP10Extension(), new OasisSMP20Extension());
 
     @Override
     protected String getPartyIdTypePropertyName() {

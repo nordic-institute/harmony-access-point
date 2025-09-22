@@ -8,11 +8,12 @@ import eu.domibus.api.util.HttpUtil;
 import eu.domibus.ext.services.CacheExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
-import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
+import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +38,6 @@ class DynamicDiscoveryServiceDefaultWireMockServerIT extends AbstractTomcatTestI
     @Autowired
     DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
 
-
     @Test
     void testFetchFromAnUntrustedSMPServer(WireMockRuntimeInfo wmRuntimeInfo) {
         cacheExtService.evictCaches();
@@ -48,13 +48,12 @@ class DynamicDiscoveryServiceDefaultWireMockServerIT extends AbstractTomcatTestI
         try {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_SMP_URL, mockedSmpUrl);
 
-            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
             SMPParticipantIdentifier resourceId = Mockito.mock(SMPParticipantIdentifier.class);
             SMPDocumentIdentifier subresourceId = Mockito.mock(SMPDocumentIdentifier.class);
-            ConnectionException connectionException = Assertions.assertThrows(ConnectionException.class,
-                    () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
-            LOG.info("Exception: {}", connectionException.toString());
-            Assertions.assertTrue(connectionException.getMessage().contains("SunCertPathBuilderException: unable to find valid certification path to requested target"));
+            Exception connectionException = Assertions.assertThrows(Exception.class,
+                    () -> dynamicDiscoveryClient.discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
+            Assertions.assertTrue(ExceptionUtils.getRootCauseMessage(connectionException).contains("SunCertPathBuilderException: unable to find valid certification path to requested target"));
         } finally {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_SMP_URL, Objects.requireNonNullElse(previousSmpUrl, "") );
         }

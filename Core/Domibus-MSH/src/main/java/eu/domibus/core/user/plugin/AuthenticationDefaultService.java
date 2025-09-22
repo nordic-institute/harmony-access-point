@@ -3,12 +3,18 @@ package eu.domibus.core.user.plugin;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.security.*;
+import eu.domibus.api.security.AuthUtils;
+import eu.domibus.api.security.AuthenticationException;
+import eu.domibus.api.security.AuthenticationService;
+import eu.domibus.api.security.BasicAuthentication;
+import eu.domibus.api.security.BlueCoatClientCertificateAuthentication;
+import eu.domibus.api.security.X509CertificateAuthentication;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import jakarta.servlet.http.HttpServletRequest;
 import org.bouncycastle.util.encoders.Base64;
 import org.bouncycastle.util.encoders.DecoderException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +24,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
-import javax.servlet.http.HttpServletRequest;
 import java.security.cert.X509Certificate;
 
 @Component(value = "domibusAuthenticationService")
@@ -28,7 +33,7 @@ public class AuthenticationDefaultService implements AuthenticationService {
 
     public static final String BASIC_AUTH_HEADER_KEY = "Authorization";
     public static final String BASIC_AUTH_SCHEME_PREFIX = "Basic ";
-    public static final String CLIENT_CERT_ATTRIBUTE_KEY = "javax.servlet.request.X509Certificate";
+    public static final String CLIENT_CERT_ATTRIBUTE_KEY = "jakarta.servlet.request.X509Certificate";
     public static final String CLIENT_CERT_HEADER_KEY = "Client-Cert";
 
     @Autowired
@@ -153,6 +158,7 @@ public class AuthenticationDefaultService implements AuthenticationService {
             LOG.debug("Request authenticated. Storing the authentication result in the security context");
             LOG.debug("Authentication result: [{}]", authenticationResult);
             SecurityContextHolder.getContext().setAuthentication(authenticationResult);
+
             LOG.putMDC(DomibusLogger.MDC_USER, authenticationResult.getName());
         } else {
             throw new AuthenticationException("The certificate is not valid or is not present or the basic authentication credentials are invalid");

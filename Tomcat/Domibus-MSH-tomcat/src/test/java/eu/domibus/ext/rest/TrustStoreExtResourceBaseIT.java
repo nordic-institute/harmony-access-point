@@ -5,7 +5,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.BaseResourceIT;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.io.InputStream;
@@ -13,7 +12,6 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.util.Enumeration;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -34,8 +32,7 @@ public abstract class TrustStoreExtResourceBaseIT extends BaseResourceIT {
 
     protected MvcResult downloadTrustStore(String downloadEndpoint) throws Exception {
         return mockMvc.perform(get(downloadEndpoint)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
     }
@@ -56,7 +53,7 @@ public abstract class TrustStoreExtResourceBaseIT extends BaseResourceIT {
                             .file(multiPartFile)
                             .param("password", "test123")
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf()))
+                            .with(csrfCookie()))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
         }

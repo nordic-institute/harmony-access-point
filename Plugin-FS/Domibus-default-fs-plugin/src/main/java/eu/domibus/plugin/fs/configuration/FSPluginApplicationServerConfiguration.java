@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jndi.JndiObjectFactoryBean;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 
 /**
  * Class responsible for the configuration of the plugin for an application server, WebLogic and WildFly

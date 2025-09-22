@@ -2,8 +2,8 @@ package eu.domibus.plugin.notification;
 
 import eu.domibus.plugin.BackendConnector;
 
-import javax.jms.JMSException;
-import javax.jms.Queue;
+import jakarta.jms.JMSException;
+import jakarta.jms.Queue;
 
 /**
  * Responsible for configuring a connector to receive async notifications via a JMS queue

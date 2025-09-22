@@ -24,13 +24,14 @@ import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.interceptor.Fault;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.soap.SOAPFaultException;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.soap.SOAPFaultException;
 import java.io.IOException;
 import java.util.List;
 
@@ -62,7 +63,7 @@ public class IncomingPullReceiptHandler {
 
     public IncomingPullReceiptHandler(
             ReliabilityChecker reliabilityChecker,
-            ReliabilityMatcher pullReceiptMatcher,
+            @Qualifier("pullReceiptMatcher") ReliabilityMatcher pullReceiptMatcher,
             PullMessageService pullMessageService,
             EbMS3MessageBuilder messageBuilder,
             ResponseHandler responseHandler,

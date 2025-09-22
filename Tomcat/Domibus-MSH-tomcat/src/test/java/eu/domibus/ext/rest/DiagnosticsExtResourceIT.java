@@ -7,12 +7,10 @@ import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.hamcrest.CoreMatchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -44,8 +42,7 @@ public class DiagnosticsExtResourceIT extends BaseResourceIT {
     public void testGetVersionInfo() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_VERSION)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 
@@ -61,8 +58,7 @@ public class DiagnosticsExtResourceIT extends BaseResourceIT {
     public void testGetAlertsCounts() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ALERTS)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 
@@ -79,8 +75,7 @@ public class DiagnosticsExtResourceIT extends BaseResourceIT {
     public void testGetMessagesByStatusCounts() throws Exception {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_MESSAGES)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 

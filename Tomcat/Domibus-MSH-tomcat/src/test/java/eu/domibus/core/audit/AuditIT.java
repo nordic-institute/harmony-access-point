@@ -8,7 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.PersistenceContext;
 
 /**
  * @author Thomas Dussart
@@ -20,7 +20,7 @@ public class AuditIT extends AbstractTomcatTestIT {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AuditIT.class);
 
     @PersistenceContext
-    private javax.persistence.EntityManager em;
+    private jakarta.persistence.EntityManager em;
 
     @BeforeEach
     public void setup() {

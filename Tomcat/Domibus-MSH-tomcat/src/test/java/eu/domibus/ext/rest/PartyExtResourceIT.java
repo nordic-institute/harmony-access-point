@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -64,8 +63,7 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE)
                         .content(asJsonString(partyFilterRequestDTO))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -93,7 +91,7 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(partyDTO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -106,7 +104,7 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(partyDTO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -119,7 +117,7 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
                         .content(asJsonString(partyDTO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -132,8 +130,7 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE_PROCESSES)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -148,8 +145,7 @@ public class PartyExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_RESOURCE_CERTIFICATE, "blue_gw")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then

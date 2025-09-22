@@ -59,8 +59,8 @@ public class CustomRevisionEntityListener implements EntityTrackingRevisionListe
     @Override
     public void entityChanged(final Class entityClass,
                               final String entityName,
-                              final Serializable entityId,
-                              final RevisionType revisionType, final
+                              Object entityId,
+                              final RevisionType revisionType,
                               Object revisionEntity) {
         Optional<String> logicalName = annotationsUtil.getValue(entityClass, RevisionLogicalName.class);
         Optional<Integer> auditOrder = annotationsUtil.getValue(entityClass, RevisionLogicalName.class, "auditOrder", Integer.class);

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;

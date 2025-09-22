@@ -8,7 +8,7 @@ import eu.domibus.api.validators.SkipWhiteListed;
 import eu.domibus.web.rest.validators.SizeIfPresent;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.validation.constraints.Pattern;
+import jakarta.validation.constraints.Pattern;
 import java.time.LocalDateTime;
 
 /**

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.Message;
+import jakarta.jms.Message;
 import java.io.IOException;
 import java.io.InputStream;
 

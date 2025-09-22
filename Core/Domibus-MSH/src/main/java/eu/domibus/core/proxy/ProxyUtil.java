@@ -48,4 +48,20 @@ public class ProxyUtil {
         LOG.debug("Proxy not enabled, credentials provider is null");
         return null;
     }
+
+    public org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider getConfiguredBasicCredentialsProvider() {
+
+        if(domibusProxyService.useProxy() && domibusProxyService.isProxyUserSet()) {
+            DomibusProxy domibusProxy = domibusProxyService.getDomibusProxy();
+            LOG.debug("Proxy enabled, configure basic credentials provider for [{}]", domibusProxy.getHttpProxyUser());
+            org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider credsProvider = new org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider();
+            credsProvider.setCredentials(
+                    new org.apache.hc.client5.http.auth.AuthScope(domibusProxy.getHttpProxyHost(), domibusProxy.getHttpProxyPort()),
+                    new org.apache.hc.client5.http.auth.UsernamePasswordCredentials(domibusProxy.getHttpProxyUser(), domibusProxy.getHttpProxyPassword().toCharArray()));
+
+            return credsProvider;
+        }
+        LOG.debug("Proxy not enabled, basic credentials provider is null");
+        return null;
+    }
 }

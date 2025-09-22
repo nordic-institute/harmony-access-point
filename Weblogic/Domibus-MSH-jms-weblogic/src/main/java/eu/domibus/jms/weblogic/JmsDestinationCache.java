@@ -4,7 +4,7 @@ import eu.domibus.common.DomibusCacheConstants;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
-import javax.jms.Destination;
+import jakarta.jms.Destination;
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
 

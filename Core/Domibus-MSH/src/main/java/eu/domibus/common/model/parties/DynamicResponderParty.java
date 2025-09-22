@@ -2,7 +2,7 @@ package eu.domibus.common.model.parties;
 
 import eu.domibus.api.model.AbstractBaseEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "TB_PM_JOIN_PROCESS_RESP_PARTY")

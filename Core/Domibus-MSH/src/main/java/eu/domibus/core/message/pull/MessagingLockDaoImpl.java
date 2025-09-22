@@ -13,7 +13,7 @@ import org.hibernate.procedure.ProcedureOutputs;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.sql.ResultSet;
 import java.util.Calendar;
 import java.util.Date;

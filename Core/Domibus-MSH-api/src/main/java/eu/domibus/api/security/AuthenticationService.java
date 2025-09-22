@@ -2,7 +2,7 @@ package eu.domibus.api.security;
 
 import org.springframework.security.core.Authentication;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * @author Cosmin Baciu

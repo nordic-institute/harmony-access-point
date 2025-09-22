@@ -36,12 +36,13 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.PKIUtil;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
-import eu.europa.ec.dynamicdiscovery.core.locator.IMetadataLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.IPublisherLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.PublisherLookupResult;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
+import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomUtils;
@@ -49,13 +50,14 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.jms.Topic;
+import jakarta.jms.Topic;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
@@ -1068,8 +1070,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void createDynamicDiscoveryClientWithOneSmlZone() {
-        final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
-        final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
+        final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+        final IPublisherLocator metadataLocator = dynamicDiscoveryClient.getPublisherLocator();
         assertInstanceOf(DefaultBDXRLocator.class, metadataLocator);
         final DefaultBDXRLocator defaultBDXRLocator = (DefaultBDXRLocator) metadataLocator;
         final List<String> topDnsDomains = defaultBDXRLocator.getTopDnsDomains();
@@ -1087,8 +1089,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(DOMIBUS_SMLZONE, smlZonePropertyValueWithMultipleSmlZones);
 
         try {
-            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
-            final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final IPublisherLocator metadataLocator = dynamicDiscoveryClient.getPublisherLocator();
             assertInstanceOf(DefaultBDXRLocator.class, metadataLocator);
             final DefaultBDXRLocator defaultBDXRLocator = (DefaultBDXRLocator) metadataLocator;
             final List<String> topDnsDomains = defaultBDXRLocator.getTopDnsDomains();
@@ -1107,12 +1109,12 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, staticSmpUrl);
 
         try {
-            final DynamicDiscovery dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
-            final IMetadataLocator metadataLocator = dynamicDiscoveryClient.getService().getMetadataLocator();
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final IPublisherLocator metadataLocator = dynamicDiscoveryClient.getPublisherLocator();
             assertInstanceOf(StaticMapMetadataLocator.class, metadataLocator);
             final StaticMapMetadataLocator staticMapMetadataLocator = (StaticMapMetadataLocator) metadataLocator;
-            final URI lookedUpSmpUrl = staticMapMetadataLocator.lookup("partId", "partScheme");
-            assertEquals(staticSmpUrl, lookedUpSmpUrl.toString());
+            final List<PublisherLookupResult> lookedUpSmpUrl = staticMapMetadataLocator.lookup("partId", "partScheme");
+            assertEquals(staticSmpUrl, lookedUpSmpUrl.getFirst().getUrl().toString());
         } finally {
             domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, "");
         }

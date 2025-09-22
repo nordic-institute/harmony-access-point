@@ -19,9 +19,9 @@ import org.springframework.stereotype.Service;
 
 import javax.net.ssl.SSLContext;
 import javax.xml.namespace.QName;
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Dispatch;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Dispatch;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.security.KeyManagementException;
 import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.Executor;
@@ -94,13 +94,13 @@ public class WSPluginDispatchClientProvider {
 
     protected Dispatch<SOAPMessage> createWSServiceDispatcher(String endpoint) {
 
-        final javax.xml.ws.Service service = javax.xml.ws.Service.create(SERVICE_NAME);
+        final jakarta.xml.ws.Service service = jakarta.xml.ws.Service.create(SERVICE_NAME);
         service.setExecutor(executor);
         service.addPort(PORT_NAME, SOAPBinding.SOAP12HTTP_BINDING, endpoint);
         return service.createDispatch(
                 PORT_NAME,
                 SOAPMessage.class,
-                javax.xml.ws.Service.Mode.MESSAGE,
+                jakarta.xml.ws.Service.Mode.MESSAGE,
                 wsLoggingFeature);
     }
 

@@ -7,9 +7,9 @@ import eu.domibus.plugin.webService.generated.RetrieveMessageRequest;
 import eu.domibus.plugin.webService.generated.RetrieveMessageResponse;
 import org.apache.commons.io.IOUtils;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import javax.xml.namespace.QName;
-import javax.xml.ws.Holder;
+import jakarta.xml.ws.Holder;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;

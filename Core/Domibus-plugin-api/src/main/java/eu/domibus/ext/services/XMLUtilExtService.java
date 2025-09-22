@@ -1,7 +1,7 @@
 package eu.domibus.ext.services;
 
 import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.soap.MessageFactory;
+import jakarta.xml.soap.MessageFactory;
 import javax.xml.transform.TransformerFactory;
 
 /**
@@ -13,7 +13,7 @@ import javax.xml.transform.TransformerFactory;
 public interface XMLUtilExtService {
 
     /**
-     * @return {@link MessageFactory} with {@link javax.xml.soap.SOAPConstants#SOAP_1_2_PROTOCOL}
+     * @return {@link MessageFactory} with {@link jakarta.xml.soap.SOAPConstants#SOAP_1_2_PROTOCOL}
      */
     MessageFactory getMessageFactorySoap12();
 

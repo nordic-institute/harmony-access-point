@@ -12,7 +12,7 @@ import org.w3c.dom.Element;
 
 import javax.xml.transform.Source;
 import javax.xml.transform.dom.DOMSource;
-import javax.xml.ws.WebFault;
+import jakarta.xml.ws.WebFault;
 import java.util.Locale;
 import java.util.ResourceBundle;
 
