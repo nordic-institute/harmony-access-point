@@ -160,7 +160,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         switch (reliabilityCheckResult) {
             case OK:
                 if (responseResult != null) {
-                    LOG.warn("Saving signal message of incoming pull receipt to the database, ref to messageId [{}]", messageId);
+                    LOG.info("Saving signal message of incoming pull receipt to the database, ref to messageId [{}]", messageId);
                     responseHandler.saveResponse(responseSoapMessage, userMessage, responseResult.getResponseMessaging());
                 } else {
                     LOG.warn("Could not save signal message of incoming pull receipt in the database, invalid response result");

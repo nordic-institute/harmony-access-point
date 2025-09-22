@@ -1,17 +1,21 @@
 package eu.domibus.core.pmode;
 
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.pmode.PModeInitializer;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
+import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * @author Cosmin Baciu
@@ -25,13 +29,16 @@ public class PModeInitializerImpl implements PModeInitializer {
     private final PModeProvider pModeProvider;
     private DomibusConfigurationService domibusConfigurationService;
     private AuthUtils authUtils;
+    protected ServerInfoService serverInfoService;
 
     public PModeInitializerImpl(PModeProvider pModeProvider,
                                 DomibusConfigurationService domibusConfigurationService,
-                                AuthUtils authUtils) {
+                                AuthUtils authUtils,
+                                ServerInfoService serverInfoService) {
         this.pModeProvider = pModeProvider;
         this.domibusConfigurationService = domibusConfigurationService;
         this.authUtils = authUtils;
+        this.serverInfoService = serverInfoService;
     }
 
     @Override
@@ -46,12 +53,25 @@ public class PModeInitializerImpl implements PModeInitializer {
             return;
         }
 
+        int serverPort;
+        try {
+            serverPort = serverInfoService.getServerPort();
+        } catch (DomibusCoreException e) {
+            LOG.error("Could not get server port, default PMode will not be initialized", e);
+            return;
+        }
+
         try (InputStream defaultPmodeStream = getClass().getClassLoader().getResourceAsStream("pmode/default/domibus-default-pmode-blue.xml")) {
             if (defaultPmodeStream == null) {
                 LOG.error("Could not load default PMode blue.xml");
                 return;
             }
-            final byte[] pmodeByteArray = IOUtils.toByteArray(defaultPmodeStream);
+
+            String pmodeContent = IOUtils.toString(defaultPmodeStream, StandardCharsets.UTF_8);
+            LOG.debug("Replacing server port with: [{}]", serverPort);
+            pmodeContent = Strings.CS.replace(pmodeContent, "_serverPort_", serverPort + "");
+
+            final byte[] pmodeByteArray = pmodeContent.getBytes(StandardCharsets.UTF_8);
 
             LOG.info("Uploading default PMode");
             authUtils.runWithDomibusSecurityContext(() -> pModeProvider.updatePModes(pmodeByteArray, "default Pmode"), AuthRole.ROLE_AP_ADMIN, true);
