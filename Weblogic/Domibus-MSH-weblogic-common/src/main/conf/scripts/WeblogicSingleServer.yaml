@@ -83,6 +83,7 @@ resources:
   FileStore:
     eDeliveryFileStore:
       Directory: '@@PROP:filestore.location@@'
+      Target: '@@PROP:Target@@'
 #  JDBCStore:
 #    eDeliveryJdbcStore:
 #      Target: '@@PROP:Target@@'
