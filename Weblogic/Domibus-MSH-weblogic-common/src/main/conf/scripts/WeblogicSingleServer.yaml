@@ -84,13 +84,13 @@ resources:
 #    eDeliveryFileStore:
 #      Directory: '@@PROP:filestore.location@@'
   JDBCStore:
-    eDeliveryFileStore:
+    eDeliveryJdbcStore:
       Target: '@@PROP:Target@@'
       DataSource: jdbcStoreDataSource
   JMSServer:
     eDeliveryJMS:
       Target: '@@PROP:Target@@'
-      PersistentStore: eDeliveryFileStore
+      PersistentStore: eDeliveryJdbcStore
   JMSSystemResource:
     eDeliveryModule:
       Target: '@@PROP:Target@@'
