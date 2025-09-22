@@ -242,8 +242,10 @@ public class RoutingService {
     public void updateBackendFilters(final List<BackendFilter> filters) {
         validateFilters(filters);
 
-        List<BackendFilterEntity> allBackendFilterEntities = backendFilterDao.findAll();
-        LOG.debug("Delete BackendFilterEntities [{}]", allBackendFilterEntities);
+        List<BackendFilterEntity> existingEntities = backendFilterDao.findAll();
+        List<BackendFilterEntity> toBeDeleted = existingEntities.stream().filter(entity -> filters.stream().noneMatch(filter -> filter.getEntityId() != null && filter.getEntityId().equals(String.valueOf(entity.getEntityId())))).collect(Collectors.toList());
+        LOG.debug("Deleting BackendFilterEntities [{}]", toBeDeleted);
+        backendFilterDao.delete(toBeDeleted);
 
         List<BackendFilterEntity> backendFilterEntities = backendFilterCoreMapper.backendFilterListToBackendFilterEntityList(filters);
         updateFilterIndices(backendFilterEntities);
