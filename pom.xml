@@ -195,7 +195,6 @@
         <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
         <junit.version>5.13.4</junit.version>
         <mockito.version>5.19.0</mockito.version>
-        <bytebuddy.version>1.17.7</bytebuddy.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
