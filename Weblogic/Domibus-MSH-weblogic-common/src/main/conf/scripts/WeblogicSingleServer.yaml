@@ -91,7 +91,7 @@ resources:
     eDeliveryJMS:
       MessageBufferSize: 8589934592
       Target: '@@PROP:Target@@'
-      PersistentStore: eDeliveryJdbcStore
+      PersistentStore: eDeliveryFileStore
       ExpirationScanInterval: 0
   JMSSystemResource:
     eDeliveryModule:
