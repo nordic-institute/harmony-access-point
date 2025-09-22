@@ -89,8 +89,10 @@ resources:
       DataSource: jdbcStoreDataSource
   JMSServer:
     eDeliveryJMS:
+      MessageBufferSize: 8589934592
       Target: '@@PROP:Target@@'
       PersistentStore: eDeliveryJdbcStore
+      ExpirationScanInterval: 0
   JMSSystemResource:
     eDeliveryModule:
       Target: '@@PROP:Target@@'
@@ -100,8 +102,12 @@ resources:
       JmsResource:
         ConnectionFactory:
           eDeliveryConnectionFactory:
-            DefaultTargetingEnabled: false
+            DefaultTargetingEnabled: true
             JNDIName: jms/ConnectionFactory
+            ClientParams:
+              MessagesMaximum: 100
+            LoadBalancingParams:
+              ServerAffinityEnabled: false
         Queue:
           DomibusBusinessMessageOutQueue:
             JNDIName: jms/domibus.backend.jms.outQueue
