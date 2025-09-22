@@ -497,8 +497,6 @@
         <vulnerabilityName>CVE-2024-38828</vulnerabilityName>
         <!-- Domibus does not use org.springframework.http.ContentDisposition -->
         <vulnerabilityName>CVE-2025-41234</vulnerabilityName>
-        <!-- Feature used just in testing environment-->
-        <vulnerabilityName>CVE-2025-41249</vulnerabilityName>
     </suppress>
 
     <suppress>
@@ -951,8 +949,6 @@
         <packageUrl regex="true">^pkg:maven/org\.springframework/spring-core@.*$</packageUrl>
         <!-- Domibus is not deployed on non compliant Servlet containers(supported ones are Tomcat, Wildfly,Weblogic) -->
         <vulnerabilityName>CVE-2025-41242</vulnerabilityName>
-        <!-- Feature used in testing environment  -->
-        <vulnerabilityName>CVE-2025-41249</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
