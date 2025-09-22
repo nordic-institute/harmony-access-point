@@ -507,7 +507,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             }
             LOG.info("Receiver certificate exists and is valid [{}]", alias);
         } catch (DomibusCertificateException | CryptoException e) {
-            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
+            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, e.getMessage(), e);
         }
     }
 
