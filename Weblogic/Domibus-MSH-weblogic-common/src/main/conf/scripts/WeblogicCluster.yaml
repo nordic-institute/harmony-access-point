@@ -31,21 +31,6 @@ resources:
         MaxThreadsConstraint: MshMaxThreadsConstraint
         Target: '@@PROP:Target@@'
   JDBCSystemResource:
-    jdbcStoreDataSource:
-      Target: '@@PROP:Target@@'
-      JdbcResource:
-        JDBCConnectionPoolParams:
-          TestTableName: '@@PROP:jdbc.datasource.pool.connection.test.sql@@'
-        JDBCDataSourceParams:
-          JNDIName: jdbc/jdbcStoreDataSource
-          GlobalTransactionsProtocol: None
-        JDBCDriverParams:
-          DriverName: '@@PROP:jdbc.datasource.jdbcStore.driver.name@@'
-          PasswordEncrypted: '@@PROP:jdbc.datasource.password@@'
-          URL: '@@PROP:jdbc.datasource.url@@'
-          Properties:
-            user:
-              Value: '@@PROP:jdbc.datasource.user@@'
     eDeliveryDs:
       Target: '@@PROP:Target@@'
       JdbcResource:
@@ -82,18 +67,15 @@ resources:
           Properties:
             user:
               Value: '@@PROP:jdbc.datasource.user@@'
-#  FileStore:
-#    eDeliveryFileStore:
-#      Directory: '@@PROP:filestore.location@@'
-  JDBCStore:
-    eDeliveryJdbcStore:
+  FileStore:
+    eDeliveryFileStore:
+      Directory: '@@PROP:filestore.location@@'
       Target: '@@PROP:Target@@'
-      DataSource: jdbcStoreDataSource
   JMSServer:
     eDeliveryJMS:
       MessageBufferSize: 8589934592
       Target: '@@PROP:Target@@'
-      PersistentStore: eDeliveryJdbcStore
+      PersistentStore: eDeliveryFileStore
       ExpirationScanInterval: 0
   JMSSystemResource:
     eDeliveryModule:
