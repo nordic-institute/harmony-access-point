@@ -121,7 +121,7 @@
         <cve>CVE-2025-53506</cve>
         <cve>CVE-2025-48989</cve>
         <cve>CVE-2025-55668</cve>
-</suppress>
+    </suppress>
     <suppress>
         <notes><![CDATA[
    file name: tomcat-embed-websocket-9.0.xx.jar
@@ -372,18 +372,6 @@
         <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-tx@.*$</packageUrl>
         <cve>CVE-2016-1000027</cve>
     </suppress>
-
-    <suppress>
-        <notes><![CDATA[
-   file name: spring-core-5.3.20.jar
-   ]]></notes>
-        <!--
-        see EDELIVERY-9237 (vulnerability CVE-2016-1000027 not affecting the project or affecting probability is low)
-        -->
-        <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
-        <cve>CVE-2016-1000027</cve>
-    </suppress>
-
     <suppress>
         <notes><![CDATA[
    file name: spring-aop-5.3.20.jar
@@ -428,6 +416,8 @@
         <vulnerabilityName>CVE-2024-38828</vulnerabilityName>
         <!-- Domibus does not use org.springframework.http.ContentDisposition -->
         <vulnerabilityName>CVE-2025-41234</vulnerabilityName>
+        <!-- Feaature used in Domibus only in testing environment -->
+        <vulnerabilityName>CVE-2025-41249</vulnerabilityName>
     </suppress>
 
     <suppress>
@@ -674,6 +664,14 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
+   file name: @angular/platform-server:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fplatform-server@.*$</packageUrl>
+        <!--The srr functionality is not used in Domibus-->
+        <vulnerabilityName>GHSA-68x2-mx4q-78m7</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
    file name: cxf-rt-bindings-soap-3.x.x.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.apache\.cxf/cxf\-rt\-bindings\-soap@.*$</packageUrl>
@@ -840,13 +838,17 @@
     <!--disallowedFields in DataBinder - to be removed when Spring is updated-->
     <suppress>
         <notes><![CDATA[
-   file name: spring-core-5.3.39.jar
+   file name: spring-core-5.3.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.springframework/spring\-core@.*$</packageUrl>
+        <!-- see EDELIVERY-9237 (vulnerability CVE-2016-1000027 not affecting the project or affecting probability is low) -->
+        <cve>CVE-2016-1000027</cve>
         <!-- Domibus does not use disallowedFields in DataBinder -->
         <cve>CVE-2024-38820</cve>
         <!-- Domibus is not deployed on non compliant Servlet containers(supported ones are Tomcat, Wildfly,Weblogic) -->
         <vulnerabilityName>CVE-2025-41242</vulnerabilityName>
+        <!--Functionality used only in testing environment-->
+        <vulnerabilityName>CVE-2025-41249</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
