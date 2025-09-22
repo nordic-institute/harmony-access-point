@@ -37,7 +37,7 @@ resources:
         JDBCConnectionPoolParams:
           TestTableName: '@@PROP:jdbc.datasource.pool.connection.test.sql@@'
         JDBCDataSourceParams:
-#          JNDIName: jdbc/jdbcStoreDataSource
+          JNDIName: jdbcStoreDataSource
           GlobalTransactionsProtocol: None
         JDBCDriverParams:
           DriverName: '@@PROP:jdbc.datasource.jdbcStore.driver.name@@'
