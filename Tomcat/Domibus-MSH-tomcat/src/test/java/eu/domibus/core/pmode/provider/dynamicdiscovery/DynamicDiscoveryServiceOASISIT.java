@@ -37,8 +37,6 @@ public class DynamicDiscoveryServiceOASISIT extends AbstractTomcatTestIT {
     private static SMPEndpoint expired_endpoint;
     private static SMPEndpoint emptyCertificate_endpoint;
 
-
-
     @Configuration
     static class ContextConfiguration {
         @Primary

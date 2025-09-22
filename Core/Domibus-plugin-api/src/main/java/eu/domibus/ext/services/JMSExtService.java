@@ -4,7 +4,7 @@ import eu.domibus.ext.domain.JmsMessageDTO;
 import eu.domibus.messaging.MessageNotFoundException;
 import org.springframework.jms.core.JmsOperations;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.Collection;
 
 /**

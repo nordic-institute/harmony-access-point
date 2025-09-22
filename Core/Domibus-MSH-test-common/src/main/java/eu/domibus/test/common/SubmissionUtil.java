@@ -5,8 +5,8 @@ import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.Submission;
 import org.springframework.stereotype.Service;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.UUID;

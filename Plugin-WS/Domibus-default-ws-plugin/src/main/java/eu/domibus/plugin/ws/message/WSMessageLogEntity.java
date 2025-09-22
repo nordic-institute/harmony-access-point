@@ -2,7 +2,7 @@ package eu.domibus.plugin.ws.message;
 
 import eu.domibus.plugin.ws.AbstractWSEntity;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.Date;
 
 /**

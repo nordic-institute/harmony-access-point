@@ -5,13 +5,13 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <properties>
-        <artemis.version>2.19.0</artemis.version>
+        <artemis.version>2.41.0</artemis.version>
     </properties>
 
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>wildfly</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
     <artifactId>domibus-msh-jms-wildfly-artemis</artifactId>
     <packaging>jar</packaging>
@@ -69,7 +69,6 @@
             <groupId>org.apache.activemq</groupId>
             <artifactId>artemis-core-client</artifactId>
             <version>${artemis.version}</version>
-            <scope>provided</scope>
         </dependency>
         <!-- End Artemis provided dependencies -->
         <dependency>
@@ -121,6 +120,10 @@
             <groupId>org.jmockit</groupId>
             <artifactId>jmockit</artifactId>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.jms</groupId>
+            <artifactId>jakarta.jms-api</artifactId>
         </dependency>
         <!-- End Test dependencies -->
     </dependencies>

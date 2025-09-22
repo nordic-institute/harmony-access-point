@@ -1,4 +1,4 @@
-package eu.domibus.core.pmode;
+package eu.domibus.pmode;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.pmode.PModeValidationException;
@@ -8,13 +8,17 @@ import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.pmode.ConfigurationDAO;
+import eu.domibus.core.pmode.ConfigurationRawDAO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.PModeResource;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
+import jakarta.annotation.Resource;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.Validate;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -22,11 +26,10 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,7 +49,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author Catalin Enache
  */
 @SuppressWarnings("ConstantConditions")
-@Transactional
 public class UploadPModeIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UploadPModeIT.class);
@@ -71,6 +73,7 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
 
     @Autowired()
     @Qualifier("jaxbContextConfig")
+    @Resource(name = "jaxbContextConfig")
     private JAXBContext jaxbContext;
 
     @Autowired
@@ -79,14 +82,26 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
     @Autowired
     ConfigurationRawDAO configurationRawDAO;
 
+    private Locale defaultLocale;
+
     @BeforeEach
     public void setUp() {
+        defaultLocale = Locale.getDefault();
         Locale.setDefault(Locale.ENGLISH);
         SecurityContextHolder.getContext()
                 .setAuthentication(new UsernamePasswordAuthenticationToken(
                         "domibus",
                         "domibus",
                         Collections.singleton(new SimpleGrantedAuthority(AuthRole.ROLE_ADMIN.name()))));
+        deleteCurrentPMode();
+    }
+
+    @AfterEach
+    public void tearDown() {
+        if (defaultLocale != null) {
+            Locale.setDefault(defaultLocale);
+        }
+        setAuth();
         deleteCurrentPMode();
     }
 
@@ -128,7 +143,6 @@ public class UploadPModeIT extends AbstractTomcatTestIT {
      * PMODE Key  = Initiator Party: Responder Party: Service name: Action name: Agreement: Test case name
      */
     @Test
-    @Transactional
     public void testVerifyPModeContent() throws IOException, JAXBException, SQLException, EbMS3Exception {
 //        Server.createWebServer("-web", "-webAllowOthers", "-webPort", "8082").start();
 

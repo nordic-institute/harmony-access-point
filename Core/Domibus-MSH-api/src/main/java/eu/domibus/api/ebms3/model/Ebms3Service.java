@@ -3,7 +3,7 @@ package eu.domibus.api.ebms3.model;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.*;
 
 /**
  * This element identifies the service that acts on the message. Its actual semantics is beyond the scope of

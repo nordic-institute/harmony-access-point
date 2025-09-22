@@ -1,6 +1,6 @@
 package eu.domibus.core.rest.validators;
 
-import javax.validation.ValidationException;
+import jakarta.validation.ValidationException;
 
 /**
  * @author G. Maier

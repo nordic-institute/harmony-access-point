@@ -6,8 +6,8 @@ import eu.domibus.ext.domain.SecurityProfileDTO;
 import org.apache.cxf.staxutils.StaxUtils;
 import org.w3c.dom.Document;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
 import javax.xml.stream.XMLStreamException;
 import java.io.InputStream;
 import java.util.*;

@@ -13,11 +13,12 @@ import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.soap.*;
+import javax.xml.parsers.ParserConfigurationException;
+import jakarta.xml.soap.*;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;

@@ -1,19 +1,16 @@
 package eu.domibus.ext.rest.util;
 
-import eu.domibus.ext.domain.CertificatePurposeDTO;
-import eu.domibus.ext.domain.SecurityProfileDTO;
 import org.apache.commons.io.IOUtils;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 
 import java.io.IOException;
 import java.io.InputStream;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static eu.domibus.AbstractTomcatTestIT.csrfCookie;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,7 +44,7 @@ public abstract class RestUtilBase {
                             .file(multiPartFile)
                             .params(params)
                             .with(httpBasic(pluginUser, pluginPassword))
-                            .with(csrf()))
+                            .with(csrfCookie()))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
         }
@@ -60,7 +57,7 @@ public abstract class RestUtilBase {
                             .file(multiPartFile)
                             .params(params)
                             .with(httpBasic(pluginUser, pluginPassword))
-                            .with(csrf()))
+                            .with(csrfCookie()))
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
         }

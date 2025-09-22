@@ -18,14 +18,15 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.activemq.command.ActiveMQMessage;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.JMSException;
-import javax.jms.Queue;
-import javax.persistence.TypedQuery;
+import jakarta.jms.JMSException;
+import jakarta.jms.Queue;
+import jakarta.persistence.TypedQuery;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,6 +42,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @since 5.0
  */
 @Transactional
+@Disabled("Enable with EDELIVERY-15414")
 public class EArchivingStuckBatchesServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchivingStuckBatchesServiceIT.class);

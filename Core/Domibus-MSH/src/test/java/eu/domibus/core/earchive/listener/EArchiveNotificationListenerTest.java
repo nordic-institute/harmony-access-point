@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.ObjectProvider;
 
-import javax.jms.Message;
+import jakarta.jms.Message;
 import java.util.UUID;
 
 /**

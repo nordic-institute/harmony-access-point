@@ -3,7 +3,7 @@ package eu.domibus.api.usermessage.domain;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 
 /**
  * @author Tiago Miguel

@@ -7,7 +7,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.xml.ws.Endpoint;
+import jakarta.xml.ws.Endpoint;
 
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.SCHEMA_VALIDATION_ENABLED_PROPERTY;
 

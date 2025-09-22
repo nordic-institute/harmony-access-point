@@ -21,8 +21,8 @@ import org.springframework.jms.core.JmsOperations;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.*;
-import javax.jms.Queue;
+import jakarta.jms.Queue;
+import jakarta.jms.*;
 import javax.management.ObjectName;
 import javax.management.openmbean.CompositeData;
 import javax.management.openmbean.CompositeDataSupport;

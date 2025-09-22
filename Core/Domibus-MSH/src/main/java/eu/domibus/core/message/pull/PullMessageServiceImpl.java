@@ -32,8 +32,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.xml.soap.SOAPMessage;
+import jakarta.jms.Queue;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;

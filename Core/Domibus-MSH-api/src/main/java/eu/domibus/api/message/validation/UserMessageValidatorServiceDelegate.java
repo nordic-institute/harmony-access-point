@@ -2,7 +2,7 @@ package eu.domibus.api.message.validation;
 
 import eu.domibus.api.usermessage.domain.UserMessage;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 import java.io.InputStream;
 
 public interface UserMessageValidatorServiceDelegate {

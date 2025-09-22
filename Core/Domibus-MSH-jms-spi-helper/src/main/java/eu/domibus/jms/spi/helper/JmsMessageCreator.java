@@ -3,7 +3,7 @@ package eu.domibus.jms.spi.helper;
 import eu.domibus.jms.spi.InternalJmsMessage;
 import org.springframework.jms.core.MessageCreator;
 
-import javax.jms.*;
+import jakarta.jms.*;
 import java.util.Map;
 
 /**

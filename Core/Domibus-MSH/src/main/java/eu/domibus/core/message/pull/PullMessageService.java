@@ -10,8 +10,8 @@ import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 
-import javax.jms.Queue;
-import javax.xml.soap.SOAPMessage;
+import jakarta.jms.Queue;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.List;
 
 public interface PullMessageService {

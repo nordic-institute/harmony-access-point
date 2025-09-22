@@ -24,8 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Holder;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Holder;
 import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

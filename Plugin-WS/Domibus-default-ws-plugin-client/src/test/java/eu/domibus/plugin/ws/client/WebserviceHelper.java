@@ -4,15 +4,15 @@ import eu.domibus.plugin.ws.generated.body.ErrorResultImpl;
 import eu.domibus.plugin.ws.generated.body.ErrorResultImplArray;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBElement;
-import javax.xml.bind.JAXBException;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.JAXBException;
 import javax.xml.namespace.QName;
-import javax.xml.soap.AttachmentPart;
-import javax.xml.soap.MessageFactory;
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Dispatch;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.xml.soap.AttachmentPart;
+import jakarta.xml.soap.MessageFactory;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Dispatch;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.io.InputStream;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -53,9 +53,9 @@ class WebserviceHelper {
     private static SOAPMessage dispatchMessage(Messaging messaging) throws Exception {
         final QName serviceName = new QName("http://domibus.eu", "msh-dispatch-service");
         final QName portName = new QName("http://domibus.eu", "msh-dispatch");
-        final javax.xml.ws.Service service = javax.xml.ws.Service.create(serviceName);
+        final jakarta.xml.ws.Service service = jakarta.xml.ws.Service.create(serviceName);
         service.addPort(portName, SOAPBinding.SOAP12HTTP_BINDING, WebserviceClientTest.mshWSLoc);
-        final Dispatch<SOAPMessage> dispatch = service.createDispatch(portName, SOAPMessage.class, javax.xml.ws.Service.Mode.MESSAGE);
+        final Dispatch<SOAPMessage> dispatch = service.createDispatch(portName, SOAPMessage.class, jakarta.xml.ws.Service.Mode.MESSAGE);
 
         SOAPMessage soapMessage = messageFactory.createMessage();
         jaxbMessagingContext.createMarshaller().marshal(new JAXBElement<>(new QName("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/", "Messaging"), Messaging.class, messaging), soapMessage.getSOAPHeader());

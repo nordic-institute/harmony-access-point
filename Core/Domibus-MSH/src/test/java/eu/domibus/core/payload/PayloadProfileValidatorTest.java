@@ -12,17 +12,13 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
-import org.hibernate.validator.internal.util.CollectionHelper;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
+import java.util.*;
 
 import static eu.domibus.api.model.Property.MIME_TYPE;
 import static eu.domibus.messaging.MessageConstants.COMPRESSION_PROPERTY_KEY;
@@ -218,7 +214,7 @@ class PayloadProfileValidatorTest {
 
     private PayloadProfile getPayloadProfile(Payload... payloads) {
         PayloadProfile payloadProfile = new PayloadProfile();
-        ReflectionTestUtils.setField(payloadProfile, "payloads", CollectionHelper.asSet(payloads));
+        ReflectionTestUtils.setField(payloadProfile, "payloads", Set.of(payloads));
         return payloadProfile;
     }
 

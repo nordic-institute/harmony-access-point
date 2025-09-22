@@ -52,26 +52,29 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
 
     @BeforeEach
     public void setUp() {
+        final LocalDateTime now = LocalDateTime.now();
         createAlert("blue_gw", "red_gw", false, null);
         createAlert("blue_gw", "red_gw", true, null);
+        createAlert("green_gw", "black_gw", true, asDate(now.minusMinutes(10)));
+        createAlert("green_gw", "black_gw", true, asDate(now.minusMinutes(20)));
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
     }
 
 
     public void createAlert(String fromParty, String toParty, boolean processed, Date reportingTime) {
         Event event = new Event();
-        final StringEventProperty blue_gw = new StringEventProperty();
-        blue_gw.setStringValue(fromParty);
+        final StringEventProperty fromProperty = new StringEventProperty();
+        fromProperty.setStringValue(fromParty);
 
-        final StringEventProperty red_gw = new StringEventProperty();
-        red_gw.setStringValue(toParty);
+        final StringEventProperty toProperty = new StringEventProperty();
+        toProperty.setStringValue(toParty);
 
-        final StringEventProperty role = new StringEventProperty();
-        role.setStringValue("SENDER");
+        final StringEventProperty roleProperty = new StringEventProperty();
+        roleProperty.setStringValue("SENDER");
 
-        event.addProperty("FROM_PARTY", blue_gw);
-        event.addProperty("TO_PARTY", red_gw);
-        event.addProperty("ROLE", role);
+        event.addProperty("FROM_PARTY", fromProperty);
+        event.addProperty("TO_PARTY", toProperty);
+        event.addProperty("ROLE", roleProperty);
         event.setType(EventType.MSG_STATUS_CHANGED);
         event.setReportingTime(new Date());
 
@@ -162,6 +165,50 @@ public class AlertDaoIT extends AbstractTomcatTestIT {
         alertCriteria.setProcessed(true);
         final Long count = alertDao.countAlerts(alertCriteria);
         assertEquals(1, count.intValue());
+    }
+
+    @Test
+    public void countAlertsFrom() {
+        final LocalDateTime now = LocalDateTime.now();
+
+        final AlertCriteria alertCriteria = new AlertCriteria();
+        alertCriteria.getParameters().put("FROM_PARTY", "green_gw");
+        alertCriteria.getParameters().put("TO_PARTY", "black_gw");
+        alertCriteria.setProcessed(true);
+
+        alertCriteria.setReportingFrom(asDate(now.minusMinutes(25)));
+        Long count = alertDao.countAlerts(alertCriteria);
+        assertEquals(2, count.intValue());
+
+        alertCriteria.setReportingFrom(asDate(now.minusMinutes(15)));
+        count = alertDao.countAlerts(alertCriteria);
+        assertEquals(1, count.intValue());
+
+        alertCriteria.setReportingFrom(asDate(now.minusMinutes(5)));
+        count = alertDao.countAlerts(alertCriteria);
+        assertEquals(0, count.intValue());
+    }
+
+    @Test
+    public void countAlertsTo() {
+        final LocalDateTime now = LocalDateTime.now();
+
+        final AlertCriteria alertCriteria = new AlertCriteria();
+        alertCriteria.getParameters().put("FROM_PARTY", "green_gw");
+        alertCriteria.getParameters().put("TO_PARTY", "black_gw");
+        alertCriteria.setProcessed(true);
+
+        alertCriteria.setReportingTo(asDate(now.minusMinutes(25)));
+        Long count = alertDao.countAlerts(alertCriteria);
+        assertEquals(0, count.intValue());
+
+        alertCriteria.setReportingTo(asDate(now.minusMinutes(15)));
+        count = alertDao.countAlerts(alertCriteria);
+        assertEquals(1, count.intValue());
+
+        alertCriteria.setReportingTo(asDate(now.minusMinutes(5)));
+        count = alertDao.countAlerts(alertCriteria);
+        assertEquals(2, count.intValue());
     }
 
     public static Date asDate(LocalDateTime localDate) {

@@ -17,6 +17,7 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -80,8 +81,29 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
     @Test
     public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
+        // Verify the entity to be deleted is present in DB
+        Map<String, Object> verifyFilters = new HashMap<>();
+        verifyFilters.put("errorDetail", "error test 3");
+        List<ErrorLogEntry> beforeDelete = errorLogDao.findPaged(0, 10, "timestamp", false, verifyFilters);
+        Assertions.assertEquals(1, beforeDelete.size(), "Expected to find ErrorLogEntry with errorDetail 'error test 3' before deletion");
+
+        // This is the entity that will be deleted by the method call below
+        ErrorLogEntry entryToDelete = logEntries.stream()
+                .filter(e -> "error test 3".equals(e.getErrorDetail()))
+                .findFirst()
+                .orElse(null);
+
         int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
         Assertions.assertEquals(1, result);
+
+        // Verify the deleted entity no longer exists: search by its unique errorDetail
+        List<ErrorLogEntry> afterDelete = errorLogDao.findPaged(0, 10, "timestamp", false, verifyFilters);
+        Assertions.assertTrue(afterDelete.isEmpty(), "Expected no ErrorLogEntry with errorDetail 'error test 3' after deletion");
+
+        //Remove the deleted entity from the list so tearDown() doesn't fail
+        if (entryToDelete != null) {
+            logEntries.remove(entryToDelete);
+        }
     }
 
     @Test

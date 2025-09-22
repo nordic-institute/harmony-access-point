@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Primary;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;

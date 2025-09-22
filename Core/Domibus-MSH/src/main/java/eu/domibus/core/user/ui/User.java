@@ -4,11 +4,11 @@ import eu.domibus.api.audit.envers.RevisionLogicalName;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.api.user.UserEntityBaseImpl;
+import jakarta.validation.constraints.Email;
 import org.hibernate.envers.Audited;
-import org.hibernate.validator.constraints.Email;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;

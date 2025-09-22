@@ -12,9 +12,8 @@ import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
-import java.time.LocalDateTime;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
 import java.util.ArrayList;
 import java.util.Collection;
 
@@ -70,7 +69,7 @@ class StubDtoTransformerTest {
         submissionObj.addPayload(objPayload1);
 
         UserMessage objUserMessage = new UserMessage();
-        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager());
+        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager(), new WSPluginDateUtil());
         objUserMessage = testObj.transformFromSubmission(submissionObj, objUserMessage);
 
         Assertions.assertEquals("1234", objUserMessage.getMessageInfo().getMessageId());
@@ -105,7 +104,7 @@ class StubDtoTransformerTest {
 
         /*UserMessage.MessageInfo population start*/
         MessageInfo messageInfoObj = new MessageInfo();
-        messageInfoObj.setTimestamp(LocalDateTime.now());
+//        messageInfoObj.setTimestamp(LocalDateTime.now());
         userMessageObj.setMessageInfo(messageInfoObj);
         /*UserMessage.MessageInfo population end*/
 
@@ -174,7 +173,7 @@ class StubDtoTransformerTest {
         Messaging ebmsHeaderInfo = new Messaging();
         ebmsHeaderInfo.setUserMessage(userMessageObj);
 
-        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager());
+        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager(), new WSPluginDateUtil());
         Submission objSubmission = testObj.transformToSubmission(ebmsHeaderInfo);
 
         Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
@@ -238,7 +237,7 @@ class StubDtoTransformerTest {
 
         /*UserMessage.MessageInfo population start*/
         MessageInfo messageInfoObj = new MessageInfo();
-        messageInfoObj.setTimestamp(LocalDateTime.now());
+//        messageInfoObj.setTimestamp(LocalDateTime.now());
         userMessageObj.setMessageInfo(messageInfoObj);
         /*UserMessage.MessageInfo population end*/
 
@@ -306,7 +305,7 @@ class StubDtoTransformerTest {
         userMessageObj.setPayloadInfo(objPayloadInfo);
         /*UserMessage.PayLoadInfo population end*/
 
-        eu.domibus.plugin.ws.webservice.StubDtoTransformer testObj = new StubDtoTransformer(new MockMessageServiceImpl(), mockWSPluginPropertyManager());
+        eu.domibus.plugin.ws.webservice.StubDtoTransformer testObj = new StubDtoTransformer(new MockMessageServiceImpl(), mockWSPluginPropertyManager(), new WSPluginDateUtil());
         Submission objSubmission = testObj.transformFromMessaging(userMessageObj);
 
         Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
