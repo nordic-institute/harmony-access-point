@@ -1,5 +1,5 @@
 
-Lists of 238 third-party dependencies.
+Lists of 237 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:6.1.7 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:6.1.7 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: Generic JMS Pool (org.apache.activemq:activemq-jms-pool:6.1.7 - http://activemq.apache.org/activemq-jms-pool)
