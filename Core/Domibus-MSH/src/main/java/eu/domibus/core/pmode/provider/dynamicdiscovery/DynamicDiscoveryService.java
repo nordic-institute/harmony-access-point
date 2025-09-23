@@ -16,6 +16,8 @@ public interface DynamicDiscoveryService {
                                    final String processId,
                                    final String processIdScheme);
 
+    void clearDynamicDiscoveryClientCache();
+
     String getPartyIdType();
     String getResponderRole();
 

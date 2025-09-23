@@ -508,6 +508,11 @@ public abstract class CachingPModeProvider extends PModeProvider {
     }
 
     @Override
+    public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
+        LOG.debug("Nothing to do for update property [{}] with value [{}] and domain [{}]", propertyName, propertyValue, domainCode);
+    }
+
+    @Override
     public boolean hasLegWithSplittingConfiguration() {
         final BusinessProcesses businessProcesses = doGetConfiguration().getBusinessProcesses();
         final Set<eu.domibus.common.model.configuration.LegConfiguration> legConfigurations = businessProcesses.getLegConfigurations();

@@ -55,6 +55,11 @@ public class MultiDomainPModeProvider extends PModeProvider {
         getCurrentPModeProvider().refresh();
     }
 
+    @Override
+    public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
+        getCurrentPModeProvider().propertyValueChanged(domainCode, propertyName, propertyValue);
+    }
+
     public PModeProvider getCurrentPModeProvider() {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
         LOG.debug("Get domain PMode provider for domain [{}]", currentDomain);

@@ -13,7 +13,6 @@ import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +35,7 @@ class DynamicDiscoveryServiceDefaultWireMockServerIT extends AbstractTomcatTestI
     HttpUtil httpUtil;
 
     @Autowired
-    DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
+    OasisDynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
 
     @Test
     void testFetchFromAnUntrustedSMPServer(WireMockRuntimeInfo wmRuntimeInfo) {

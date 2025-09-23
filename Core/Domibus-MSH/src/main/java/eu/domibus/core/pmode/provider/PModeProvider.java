@@ -113,6 +113,8 @@ public abstract class PModeProvider {
 
     public abstract boolean hasLegWithSplittingConfiguration();
 
+    public abstract void propertyValueChanged(String domainCode, String propertyName, String propertyValue);
+
     @Transactional(readOnly = true)
     public byte[] getPModeFile(long id) {
         final ConfigurationRaw rawConfiguration = getRawConfiguration(id);
