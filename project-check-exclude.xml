@@ -461,61 +461,18 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: wiremock-3.0.0-beta-10.jar
-   ]]></notes>
-        <packageUrl regex="true">^pkg:maven/com\.github\.tomakehurst/wiremock@.*$</packageUrl>
-        <cve>CVE-2023-41329</cve>
-        <cve>CVE-2023-41327</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
-   file name: wiremock-3.0.0-beta-10.jar: swagger-ui-bundle.js
+   file name: wiremock-3.x.x.jar: swagger-ui-bundle.js
    ]]></notes>
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
-        <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
-        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
-        <vulnerabilityName>CVE-2024-48910</vulnerabilityName>
         <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: wiremock-3.0.0-beta-10.jar: swagger-ui-es-bundle.js
+   file name: wiremock-3.x.x.jar: swagger-ui-es-bundle.js
    ]]></notes>
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
-        <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
-        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
-        <vulnerabilityName>CVE-2024-48910</vulnerabilityName>
-        <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
-   file name: wiremock-2.27.2.jar: jquery-3.4.1.min.js
-   ]]></notes>
-        <packageUrl regex="true">^pkg:javascript/jquery@.*$</packageUrl>
-        <!--Used in testing environment-->
-        <cve>CVE-2020-11022</cve>
-        <cve>CVE-2020-11023</cve>
-        <cve>CVE-2020-23064</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
-   file name: wiremock-2.27.2.jar: swagger-ui-bundle.js
-   ]]></notes>
-        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
-        <!--Used in testing environment-->
-        <vulnerabilityName>Fix a possible XSS in Chrome that is hidden behind #enable-experimental-web-platform-features</vulnerabilityName>
-        <vulnerabilityName>Fixed a new MathML-based bypass submitted by PewGrand. Fixed a new SVG-related bypass submitted by SecurityMB</vulnerabilityName>
-        <vulnerabilityName>Fixed an mXSS bypass dropped on us publicly via</vulnerabilityName>
-        <vulnerabilityName>Fixed an mXSS issue reported</vulnerabilityName>
-        <vulnerabilityName>Fixed an mXSS-based bypass caused by nested forms inside MathML</vulnerabilityName>
-        <vulnerabilityName>Fixed another bypass causing mXSS by using MathML</vulnerabilityName>
-        <vulnerabilityName>Fixed several possible mXSS patterns, thanks @hackvertor</vulnerabilityName>
-        <cve>CVE-2020-26870</cve>
-        <vulnerabilityName>CVE-2024-45801</vulnerabilityName>
-        <vulnerabilityName>CVE-2024-47875</vulnerabilityName>
-        <vulnerabilityName>CVE-2024-48910</vulnerabilityName>
         <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
     </suppress>
     <suppress>
@@ -891,14 +848,6 @@
         <packageUrl regex="true">^pkg:maven/junit/junit@.*$</packageUrl>
         <!-- Brought as a dependency by commons-test, used in testing environment -->
         <cve>CVE-2020-15250</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[
-   file name: xmlunit-core-2.9.1.jar
-   ]]></notes>
-        <!--This is a dependency brought by wiremock and is used only in testing environment-->
-        <packageUrl regex="true">^pkg:maven/org\.xmlunit/xmlunit\-core@.*$</packageUrl>
-        <vulnerabilityName>CVE-2024-31573</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
