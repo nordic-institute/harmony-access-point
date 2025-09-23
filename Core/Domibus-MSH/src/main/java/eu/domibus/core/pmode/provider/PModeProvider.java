@@ -41,7 +41,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.lang.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Propagation;
@@ -530,7 +529,7 @@ public abstract class PModeProvider {
 
     public abstract String getServiceType(String serviceValue);
 
-    public abstract List<Process> findMatchingProcesses(String initiatorPartyId, String serviceValue);
+    public abstract List<Process> findMatchingProcesses(String initiatorPartyId, String responderPartyId, String testService);
 
     public abstract LegConfigurationPerMpc getAllLegConfigurations();
 
