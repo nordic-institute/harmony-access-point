@@ -43,6 +43,10 @@ export class PluginUserService {
   }
 
   getUserRoles(): Observable<String[]> {
+    const isMultiDomain = this.domainService.isMultiDomain();
+    if (isMultiDomain) {
+      return this.userService.getUserRoles();
+    }
     return this.userService.getUserRoles().map(items => items.filter(item => item !== this.ROLE_AP_ADMIN));
   }
 
