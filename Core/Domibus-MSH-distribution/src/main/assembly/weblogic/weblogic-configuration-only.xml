@@ -48,12 +48,22 @@
 
     <files>
         <file>
-            <source>${project.basedir}/../../Weblogic/Domibus-MSH-weblogic-common/src/main/conf/scripts/WeblogicCluster.properties</source>
+            <source>${project.basedir}/../../Weblogic/Domibus-MSH-weblogic-common/src/main/conf/scripts/WeblogicCluster.yaml</source>
             <outputDirectory>scripts</outputDirectory>
             <filtered>false</filtered>
         </file>
         <file>
-            <source>${project.basedir}/../../Weblogic/Domibus-MSH-weblogic-common/src/main/conf/scripts/WeblogicSingleServer.properties</source>
+            <source>${project.basedir}/../../Weblogic/Domibus-MSH-weblogic-common/src/main/conf/scripts/WeblogicSingleServer.yaml</source>
+            <outputDirectory>scripts</outputDirectory>
+            <filtered>false</filtered>
+        </file>
+        <file>
+            <source>${project.basedir}/../../Weblogic/Domibus-MSH-weblogic-common/src/main/conf/scripts/WeblogicClusterVariables.properties</source>
+            <outputDirectory>scripts</outputDirectory>
+            <filtered>false</filtered>
+        </file>
+        <file>
+            <source>${project.basedir}/../../Weblogic/Domibus-MSH-weblogic-common/src/main/conf/scripts/WeblogicSingleServerVariables.properties</source>
             <outputDirectory>scripts</outputDirectory>
             <filtered>false</filtered>
         </file>
