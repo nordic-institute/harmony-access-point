@@ -75,7 +75,6 @@ Lists of 238 third-party dependencies.
      (Apache-2.0) ClassMate (com.fasterxml:classmate:1.7.0 - https://github.com/FasterXML/java-classmate)
      (Apache-2.0) com.helger:profiler (com.helger:profiler:1.1.1 - https://github.com/phax/profiler)
      (LGPL-3.0) Commons IP (org.roda-community:commons-ip2:2.10.0 - https://keeps.github.io/commons-ip/)
-     (Apache-2.0) Commons Lang (commons-lang:commons-lang:2.6 - http://commons.apache.org/lang/)
      (Apache-2.0) (LGPL-2.1+) Cryptacular Library (org.cryptacular:cryptacular:1.2.7 - https://www.cryptacular.org)
      (BSD-3-Clause) dnsjava (dnsjava:dnsjava:3.6.3 - https://github.com/dnsjava/dnsjava)
      (Plexus) dom4j (org.dom4j:dom4j:2.1.5 - http://dom4j.github.io/)
