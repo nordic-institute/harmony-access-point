@@ -90,7 +90,7 @@ public class MessageFilterResourceIT extends BaseResourceIT {
         List<BackendFilter> backendFilters = routingService.getBackendFiltersWithCache();
         assertEquals(2, backendFilters.size());
 
-        BackendFilter backendFilter = backendFilters.get(0);
+        BackendFilter backendFilter = backendFilters.get(1);
         RoutingCriteria routingCriteria = new RoutingCriteria();
         routingCriteria.setName("From");
         routingCriteria.setExpression("a:b");
@@ -99,7 +99,7 @@ public class MessageFilterResourceIT extends BaseResourceIT {
 
         List<BackendFilter> backendFiltersAfterUpdate = routingService.getBackendFiltersWithCache();
         assertEquals(2, backendFiltersAfterUpdate.size());
-        assertEquals(1, backendFiltersAfterUpdate.get(0).getRoutingCriterias().size());
+        assertEquals(1, backendFiltersAfterUpdate.get(1).getRoutingCriterias().size());
     }
 
     public void deleteMessageFilter() {
