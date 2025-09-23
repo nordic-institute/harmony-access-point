@@ -1,4 +1,5 @@
 Domibus 5.2
+- Replace the WeblogicCluster.properties and WeblogicSingleServer.properties with WeblogicCluster.yaml and WeblogicSingleServer.yaml. These new scripts shall be run with Weblogic Deploy tooling.
 - Easier installation with H2 database by default
 - New Admin Guide page listing all local cache entries (except sensitive values as defined by new properties) with the possibility to evict all or individual entries or the technical cache
 - The REST API endpoint for the local cache has changed to /ext/local-caches
