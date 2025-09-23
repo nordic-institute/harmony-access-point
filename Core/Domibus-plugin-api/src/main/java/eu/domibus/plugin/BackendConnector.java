@@ -55,7 +55,7 @@ public interface BackendConnector<U, T> {
     }
 
     /**
-     * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * provides the message with the corresponding messageId. A target object (i.e. an instance of jakarta.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
      * factory (i.e. a JMS session). Persists the message state as downloaded, and we only downloads messages that were not already downloaded.
      *
@@ -67,7 +67,7 @@ public interface BackendConnector<U, T> {
     T downloadMessage(final String messageId, final T target) throws MessageNotFoundException;
 
     /**
-     * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * provides the message with the corresponding messageId. A target object (i.e. an instance of jakarta.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
      * factory (i.e. a JMS session).
      *
@@ -82,7 +82,7 @@ public interface BackendConnector<U, T> {
     }
 
     /**
-     * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * provides the message with the corresponding messageId. A target object (i.e. an instance of jakarta.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
      * factory (i.e. a JMS session).
      *
@@ -94,7 +94,7 @@ public interface BackendConnector<U, T> {
     T downloadMessage(final Long messageEntityId, final T target) throws MessageNotFoundException;
 
     /**
-     * provides the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * provides the message with the corresponding messageId. A target object (i.e. an instance of jakarta.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
      * factory (i.e. a JMS session).
      *
@@ -124,7 +124,7 @@ public interface BackendConnector<U, T> {
     }
 
     /**
-     * Browses the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * Browses the message with the corresponding messageId. A target object (i.e. an instance of jakarta.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
      * factory (i.e. a JMS session).
      *
@@ -138,7 +138,7 @@ public interface BackendConnector<U, T> {
     T browseMessage(final String messageId, final MSHRole mshRole, final T target) throws MessageNotFoundException;
 
     /**
-     * Browses the message with the corresponding messageId. A target object (i.e. an instance of javax.jms.Message)
+     * Browses the message with the corresponding messageId. A target object (i.e. an instance of jakarta.jms.Message)
      * can be provided. This is necessary in case the DTO for transfer to the backend is constructed by a
      * factory (i.e. a JMS session).
      *

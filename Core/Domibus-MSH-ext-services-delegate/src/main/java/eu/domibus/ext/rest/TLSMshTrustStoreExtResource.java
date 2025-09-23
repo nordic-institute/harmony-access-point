@@ -34,7 +34,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -188,14 +188,14 @@ public class TLSMshTrustStoreExtResource {
     @Operation(summary = "Remove Certificate", description = "Remove Certificate from the TLS truststore",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @DeleteMapping(value = "/entries/{alias:.+}")
-    public String removeTLSCertificate(@ValidString @PathVariable String alias) throws RequestValidationException {
+    public String removeTLSCertificate(@ValidString @PathVariable(name = "alias") String alias) throws RequestValidationException {
         return doRemoveCertificate(alias);
     }
 
     @Operation(summary = "Remove Certificate", description = "Remove Certificate from the TLS truststore",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @DeleteMapping(value = "/certificates/{partyName:.+}")
-    public String removeTLSCertificate(@ValidString @PathVariable String partyName,
+    public String removeTLSCertificate(@ValidString @PathVariable(name = "partyName") String partyName,
                                        @RequestParam("securityProfile") @NotNull String securityProfile,
                                        @RequestParam("certificatePurpose") @NotNull CertificatePurposeDTO certificatePurposeDTO) throws RequestValidationException {
         CertificatePurpose certificatePurpose = domibusExtMapper.certificatePurposeDTOToApi(certificatePurposeDTO);

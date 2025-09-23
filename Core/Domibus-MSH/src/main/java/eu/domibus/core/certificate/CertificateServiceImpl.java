@@ -49,8 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.naming.InvalidNameException;
 import javax.naming.ldap.LdapName;
 import javax.naming.ldap.Rdn;
-import javax.validation.ValidationException;
-import javax.xml.bind.DatatypeConverter;
+import jakarta.validation.ValidationException;
+import jakarta.xml.bind.DatatypeConverter;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -906,6 +906,11 @@ public class CertificateServiceImpl implements CertificateService {
 
     protected X509Certificate[] getCertificateChain(KeyStore trustStore, String alias) throws KeyStoreException {
         //TODO get the certificate chain manually based on the issued by info from the original certificate
+        if (trustStore == null) {
+            String currentDomainName = domainContextProvider.getCurrentDomain().getName();
+            LOG.error("No valid trust store found in domain:[{}] to process the message.", currentDomainName);
+            throw new CryptoException("No valid trust store found in domain:[" + currentDomainName + "] to process the message.");
+        }
         final java.security.cert.Certificate[] certificateChain = trustStore.getCertificateChain(alias);
         if (certificateChain == null) {
             X509Certificate certificate = (X509Certificate) trustStore.getCertificate(alias);

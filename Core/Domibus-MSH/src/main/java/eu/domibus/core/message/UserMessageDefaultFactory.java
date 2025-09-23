@@ -13,7 +13,7 @@ import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import org.springframework.stereotype.Service;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.io.InputStream;
 import java.util.*;
 

@@ -1,7 +1,7 @@
 package eu.domibus.core.alerts.model.persist;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * @author Thomas Dussart

@@ -24,7 +24,7 @@ import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.Map;
 
 /**

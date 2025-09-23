@@ -45,17 +45,18 @@ import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.eb
 import eu.domibus.plugin.ws.message.WSMessageLogEntity;
 import eu.domibus.plugin.ws.message.WSMessageLogService;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
+import jakarta.activation.DataHandler;
+import jakarta.activation.URLDataSource;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.ws.BindingType;
+import jakarta.xml.ws.Holder;
+import jakarta.xml.ws.soap.SOAPBinding;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.activation.DataHandler;
-import javax.activation.URLDataSource;
-import javax.xml.bind.JAXBElement;
-import javax.xml.ws.BindingType;
-import javax.xml.ws.Holder;
-import javax.xml.ws.soap.SOAPBinding;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.sql.Timestamp;
@@ -78,7 +79,7 @@ import static org.apache.commons.lang3.BooleanUtils.toBooleanDefaultIfNull;
 import static org.apache.commons.lang3.BooleanUtils.toBooleanObject;
 
 @SuppressWarnings("ValidExternallyBoundObject")
-@javax.jws.WebService(
+@jakarta.jws.WebService(
         serviceName = "WebServicePlugin",
         portName = "WEBSERVICEPLUGIN_PORT",
         targetNamespace = "http://eu.domibus.wsplugin/",
@@ -125,6 +126,9 @@ public class WebServiceImpl implements WebServicePluginInterface {
 
     private DateExtService dateUtil;
 
+    @Autowired
+    WSPluginDateUtil wsPluginDateUtil;
+
     public WebServiceImpl(MessageAcknowledgeExtService messageAcknowledgeExtService,
                           WebServiceExceptionFactory webServicePluginExceptionFactory,
                           WSMessageLogService wsMessageLogService,
@@ -166,7 +170,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
         addPartInfos(submitRequest, ebMSHeaderInfo);
         if (ebMSHeaderInfo.getUserMessage().getMessageInfo() == null) {
             MessageInfo messageInfo = new MessageInfo();
-            messageInfo.setTimestamp(LocalDateTime.now());
+            messageInfo.setTimestamp(wsPluginDateUtil.fromNow());
             ebMSHeaderInfo.getUserMessage().setMessageInfo(messageInfo);
         } else {
             final String submittedMessageId = ebMSHeaderInfo.getUserMessage().getMessageInfo().getMessageId();
@@ -197,7 +201,7 @@ public class WebServiceImpl implements WebServicePluginInterface {
         try {
             userMessage = wsPlugin.downloadMessage(messageId, null);
         } catch (final WSMessageLogNotFoundException wsmlnfEx) {
-           LOG.warn("WSMessageLog not found for messageId [{}]", messageId, wsmlnfEx);
+            LOG.warn("WSMessageLog not found for messageId [{}]", messageId, wsmlnfEx);
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]", wsmlnfEx);
         } catch (final MessageNotFoundException mnfEx) {
             throw new WSPluginException(MESSAGE_NOT_FOUND_ID + messageId + "]");
@@ -400,8 +404,8 @@ public class WebServiceImpl implements WebServicePluginInterface {
                 listPendingMessagesRequest.getRefToMessageId(),
                 listPendingMessagesRequest.getOriginalSender(),
                 finalRecipient,
-                listPendingMessagesRequest.getReceivedFrom(),
-                listPendingMessagesRequest.getReceivedTo(),
+                wsPluginDateUtil.toLocalDateTime(listPendingMessagesRequest.getReceivedFrom()),
+                wsPluginDateUtil.toLocalDateTime(listPendingMessagesRequest.getReceivedTo()),
                 intMaxPendingMessagesRetrieveCount);
 
         final Collection<String> ids = pending.stream()
@@ -434,8 +438,8 @@ public class WebServiceImpl implements WebServicePluginInterface {
                 validListPushFailedMessagesRequest.getMessageId(),
                 validListPushFailedMessagesRequest.getOriginalSender(),
                 finalRecipient,
-                validListPushFailedMessagesRequest.getReceivedFrom(),
-                validListPushFailedMessagesRequest.getReceivedTo(),
+                wsPluginDateUtil.toLocalDateTime(validListPushFailedMessagesRequest.getReceivedFrom()),
+                wsPluginDateUtil.toLocalDateTime(validListPushFailedMessagesRequest.getReceivedTo()),
                 intMaxPendingMessagesRetrieveCount);
 
         final Collection<String> ids = pending.stream()
@@ -480,10 +484,10 @@ public class WebServiceImpl implements WebServicePluginInterface {
         pushFailedMessagesRequest.setFinalRecipient(StringUtils.trim(listPushFailedMessagesRequest.getFinalRecipient()));
         pushFailedMessagesRequest.setOriginalSender(StringUtils.trim(listPushFailedMessagesRequest.getOriginalSender()));
         if (listPushFailedMessagesRequest.getReceivedFrom() != null) {
-            pushFailedMessagesRequest.setReceivedFrom(dateUtil.getUtcLocalDateTime(listPushFailedMessagesRequest.getReceivedFrom()));
+            pushFailedMessagesRequest.setReceivedFrom(listPushFailedMessagesRequest.getReceivedFrom());
         }
         if (listPushFailedMessagesRequest.getReceivedTo() != null) {
-            pushFailedMessagesRequest.setReceivedTo(dateUtil.getUtcLocalDateTime(listPushFailedMessagesRequest.getReceivedTo()));
+            pushFailedMessagesRequest.setReceivedTo(listPushFailedMessagesRequest.getReceivedTo());
         }
         return pushFailedMessagesRequest;
     }
@@ -969,11 +973,11 @@ public class WebServiceImpl implements WebServicePluginInterface {
             if (errorResult.getNotified() != null) {
                 dateTime = errorResult.getNotified().toInstant().atZone(ZoneOffset.UTC).toLocalDateTime();
             }
-            errorResultImpl.setNotified(dateTime);
+            errorResultImpl.setNotified(wsPluginDateUtil.fromLocalDateTime(dateTime));
             if (errorResult.getTimestamp() != null) {
                 dateTime = errorResult.getTimestamp().toInstant().atZone(ZoneOffset.UTC).toLocalDateTime();
             }
-            errorResultImpl.setTimestamp(dateTime);
+            errorResultImpl.setTimestamp(wsPluginDateUtil.fromLocalDateTime(dateTime));
             errorList.getItem().add(errorResultImpl);
         }
         return errorList;

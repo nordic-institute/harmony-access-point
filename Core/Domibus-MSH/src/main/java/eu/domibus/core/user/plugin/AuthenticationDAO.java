@@ -4,22 +4,24 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.core.dao.ListDao;
 import eu.domibus.core.user.UserDaoBase;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.NotImplementedException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static eu.domibus.api.property.DomibusGeneralConstants.JPA_ESCAPE_CHAR;
 
 @Repository("securityAuthenticationDAO")
 @Transactional
@@ -95,7 +97,7 @@ public class AuthenticationDAO extends ListDao<AuthenticationEntity> implements 
                     predicates.add(cb.isNull(ele.<String>get("certificateId")));
                 }
             } else {
-                predicates.add(cb.like(ele.<String>get(filter.getKey()), (String) filter.getValue()));
+                predicates.add(cb.like(ele.<String>get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
             }
         }
         return predicates;

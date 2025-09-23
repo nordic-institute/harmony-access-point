@@ -18,14 +18,12 @@ import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscoveryBuilder;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
-import eu.europa.ec.dynamicdiscovery.core.locator.IMetadataLocator;
+import eu.europa.ec.dynamicdiscovery.core.locator.IPublisherLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
-import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
+import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultDocumentRequestProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultProxy;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultSignatureValidator;
@@ -129,7 +127,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
     protected ObjectProvider<DefaultBDXRReader> bdxrReaders;
 
     @Autowired
-    protected ObjectProvider<DefaultProvider> defaultProviders;
+    protected ObjectProvider<DefaultDocumentRequestProvider> defaultProviders;
 
     @Autowired
     protected ObjectProvider<DefaultSignatureValidator> signatureValidators;
@@ -189,9 +187,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
     }
 
     protected SMPEndpoint discoverEndpoint(String dynamicDiscoveryIdentifierValue, String dynamicDiscoveryIdentifierType, String documentId, String processId, String processIdScheme) throws TechnicalException {
-        DynamicDiscovery smpClient = createDynamicDiscoveryClient();
-
-        eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = (eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService) smpClient.getService();
+        eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = createDynamicDiscoveryClient();
 
         LOG.debug("Getting Request details for ServiceMetadata");
         final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType);
@@ -228,7 +224,7 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         }
     }
 
-    protected DynamicDiscovery createDynamicDiscoveryClient() {
+    protected eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService createDynamicDiscoveryClient() {
         final String regexCertificateSubjectValidationPropertyName = getRegexCertificateSubjectValidationPropertyName();
         final String certRegex = domibusPropertyProvider.getProperty(regexCertificateSubjectValidationPropertyName);
         if (StringUtils.isBlank(certRegex)) {
@@ -245,33 +241,41 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
             LOG.debug("Creating SMP client [{}] proxy.", (defaultProxy != null ? "with" : "without"));
 
-            final IMetadataLocator metadataLocator = createMetadataLocator();
+            final IPublisherLocator metadataLocator = createMetadataLocator();
             SSLContext sslContext = tlsGenericSSLContext.getNewTLSGenericSSLContext();
             String[] supportedProtocols = tlsGenericSSLContext.getSupportedProtocols();
             final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy, sslContext, supportedProtocols);
 
+            final DefaultSignatureValidator defaultSignatureValidator = signatureValidators.getObject(domibusSMPCertificateValidator);
+            final DefaultBDXRReader metadataReader = bdxrReaders.getObject(defaultSignatureValidator);
+
+            final DefaultDocumentRequestProvider defaultProvider = defaultProviders.getObject();
+
             final List<IExtension> smpDocumentExtensions = getSMPDocumentExtensions();
             LOG.debug("Using SMP document extensions [{}]", smpDocumentExtensions);
-            final DefaultSignatureValidator defaultSignatureValidator = signatureValidators.getObject(domibusSMPCertificateValidator);
-            final DefaultBDXRReader metadataReader = bdxrReaders.getObject(defaultSignatureValidator, smpDocumentExtensions);
 
-            final List<String> wildcardDocumentSchemes = getWildcardDocumentSchemes();
+            final String[] wildcardDocumentSchemes = getWildcardDocumentSchemes();
             LOG.debug("Creating the dynamic discovery client using wildcard document schemes [{}]", wildcardDocumentSchemes);
-            final DefaultProvider defaultProvider = defaultProviders.getObject(urlFetcher, metadataReader, wildcardDocumentSchemes);
-            final boolean redirectionEnabled = domibusPropertyProvider.getBooleanProperty(domainProvider.getCurrentDomain(), DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED);
-            return DynamicDiscoveryBuilder.newInstance()
-                    .fetcher(urlFetcher)
-                    .locator(metadataLocator)
-                    .reader(metadataReader)
-                    .provider(defaultProvider)
-                    .redirectionEnabled(redirectionEnabled)
+
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService service = new eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService.Builder()
+                    .documentFetcher(urlFetcher)
+                    .publisherLocator(metadataLocator)
+                    .documentReader(metadataReader)
+                    .documentRequestProvider(defaultProvider)
+                    .wildcardSubresourceSchemes(wildcardDocumentSchemes)
+                    .addExtensions(smpDocumentExtensions)
                     .build();
+
+            final boolean redirectionEnabled = domibusPropertyProvider.getBooleanProperty(domainProvider.getCurrentDomain(), DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED);
+            service.setRedirectionEnabled(redirectionEnabled);
+
+            return service;
         } catch (TechnicalException | NoSuchAlgorithmException | KeyManagementException exc) {
             throw new ConfigurationException("Could not create smp client to fetch metadata from SMP", exc);
         }
     }
 
-    protected IMetadataLocator createMetadataLocator() {
+    protected IPublisherLocator createMetadataLocator() {
         LOG.debug("Getting the dynamic discovery metadata locator");
         final String smpUrl = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL);
         if (StringUtils.isNotBlank(smpUrl)) {
@@ -331,14 +335,14 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         return proxies.getObject(domibusProxy.getHttpProxyHost(), domibusProxy.getHttpProxyPort(), domibusProxy.getHttpProxyUser(), domibusProxy.getHttpProxyPassword(), domibusProxy.getNonProxyHosts());
     }
 
-    protected List<String> getWildcardDocumentSchemes() {
+    protected String[] getWildcardDocumentSchemes() {
         final String wildcardDocumentSchemePropertyName = DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES;
         final List<String> wildcardSchemes = domibusPropertyProvider.getCommaSeparatedPropertyValues(wildcardDocumentSchemePropertyName);
         if (CollectionUtils.isEmpty(wildcardSchemes)) {
             LOG.debug("No wildcard schemes were configured for property [{}]", wildcardDocumentSchemePropertyName);
             return null;
         }
-        return wildcardSchemes;
+        return wildcardSchemes.toArray(new String[0]);
     }
 
     /**

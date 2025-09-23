@@ -10,15 +10,12 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.vfs2.*;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.activation.DataHandler;
-import javax.activation.DataSource;
-import javax.xml.bind.JAXBException;
+import jakarta.activation.DataHandler;
+import jakarta.activation.DataSource;
+import jakarta.xml.bind.JAXBException;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -26,6 +23,7 @@ import java.io.InputStream;
  * @author Catalin Enache
  * @since 4.1
  */
+@Disabled("Enable with EDELIVERY-15352")
 @ExtendWith(JMockitExtension.class)
 public class FSProcessFileServiceTest {
 

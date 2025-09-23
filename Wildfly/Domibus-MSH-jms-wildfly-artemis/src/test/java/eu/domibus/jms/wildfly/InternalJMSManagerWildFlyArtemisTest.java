@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.jms.core.JmsOperations;
 
-import javax.jms.MapMessage;
+import jakarta.jms.MapMessage;
 import javax.management.*;
 import java.util.*;
 import java.util.function.Function;

@@ -4,7 +4,7 @@ import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.common.model.configuration.Process;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 

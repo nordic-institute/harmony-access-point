@@ -1,17 +1,15 @@
 package eu.domibus.core.jpa;
 
-import eu.domibus.api.cache.CacheConstants;
 import eu.domibus.api.datasource.DataSourceConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.common.JPAConstants;
-import eu.domibus.core.cache.DomibusCacheConfiguration;
 import eu.domibus.core.cache.DomibusCacheKeysFactory;
 import eu.domibus.core.property.PrefixedProperties;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.persistence.EntityManagerFactory;
 import org.apache.commons.lang3.StringUtils;
-import org.hibernate.MultiTenancyStrategy;
 import org.hibernate.cfg.Environment;
 import org.hibernate.context.spi.CurrentTenantIdentifierResolver;
 import org.hibernate.engine.jdbc.connections.spi.ConnectionProvider;
@@ -22,13 +20,11 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.core.io.Resource;
 import org.springframework.orm.jpa.JpaTransactionManager;
-import org.springframework.orm.jpa.JpaVendorAdapter;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.vendor.HibernateJpaDialect;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import javax.persistence.EntityManagerFactory;
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.util.Optional;
@@ -81,7 +77,7 @@ public class DomibusJPAConfiguration {
             jpaProperties.put(Environment.CONNECTION_PROVIDER, singleTenantConnectionProviderImpl.get());
         } else if (multiTenantConnectionProviderImpl.isPresent()) {
             LOG.info("Configuring jpaProperties for multi-tenancy");
-            jpaProperties.put(Environment.MULTI_TENANT, MultiTenancyStrategy.SCHEMA);
+            jpaProperties.put("hibernate.multiTenancy", "SCHEMA");
             jpaProperties.put(Environment.MULTI_TENANT_CONNECTION_PROVIDER, multiTenantConnectionProviderImpl.get());
             if (tenantIdentifierResolver.isPresent()) {
                 jpaProperties.put(Environment.MULTI_TENANT_IDENTIFIER_RESOLVER, tenantIdentifierResolver.get());

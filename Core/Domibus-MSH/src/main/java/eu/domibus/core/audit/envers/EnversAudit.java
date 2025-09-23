@@ -3,7 +3,7 @@ package eu.domibus.core.audit.envers;
 import eu.domibus.api.model.AbstractBaseEntity;
 import org.hibernate.envers.RevisionType;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * @author Thomas Dussart

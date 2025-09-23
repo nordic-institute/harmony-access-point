@@ -3,10 +3,10 @@ package eu.domibus.core.user.plugin.security.password;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.core.user.UserPasswordHistory;
 
-import javax.persistence.Entity;
-import javax.persistence.NamedQueries;
-import javax.persistence.NamedQuery;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.NamedQueries;
+import jakarta.persistence.NamedQuery;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /**

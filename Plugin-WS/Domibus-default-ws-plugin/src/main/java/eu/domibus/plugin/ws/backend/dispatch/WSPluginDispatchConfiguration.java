@@ -4,8 +4,8 @@ import eu.domibus.webservice.backend.generated.BackendInterface;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
 
 /**
  * Class responsible for the configuration of the push functionality of the ws plugin

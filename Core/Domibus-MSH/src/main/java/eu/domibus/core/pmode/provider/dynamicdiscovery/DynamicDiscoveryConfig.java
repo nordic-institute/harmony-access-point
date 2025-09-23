@@ -3,14 +3,11 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
-import eu.europa.ec.dynamicdiscovery.core.fetcher.IMetadataFetcher;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
 import eu.europa.ec.dynamicdiscovery.core.locator.dns.impl.DefaultDNSLookup;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
-import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
-import eu.europa.ec.dynamicdiscovery.core.reader.IMetadataReader;
+import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultDocumentRequestProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultProxy;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultSignatureValidator;
@@ -66,7 +63,6 @@ public class DynamicDiscoveryConfig {
             dnsLookupTypeMap.forEach((key, value) -> {
                 LOG.debug("Adding DNS lookup type [{}] with value [{}]", key, value);
                 dnsLookupBuilder.addRequiredNaptrService(key);
-                dnsLookupBuilder.addRequiredNaptrServiceHttpBinding(key, value);
             });
             builder.dnsLookup(dnsLookupBuilder.build());
         }
@@ -82,12 +78,8 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultProvider defaultProvider(IMetadataFetcher metadataFetcher, IMetadataReader metadataReader, List<String> wildcardSchemes) {
-        return new DefaultProvider.Builder()
-                .metadataFetcher(metadataFetcher)
-                .metadataReader(metadataReader)
-                .wildcardSchemes(wildcardSchemes)
-                .build();
+    public DefaultDocumentRequestProvider defaultProvider() {
+        return new DefaultDocumentRequestProvider.Builder().build();
     }
 
     @Bean
@@ -105,9 +97,8 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultBDXRReader bdxrReader(DefaultSignatureValidator defaultSignatureValidator, List<IExtension> extensions) {
+    public DefaultBDXRReader bdxrReader(DefaultSignatureValidator defaultSignatureValidator) {
         return new DefaultBDXRReader.Builder()
-                .addExtensions(extensions)
                 .signatureValidator(defaultSignatureValidator)
                 .build();
     }

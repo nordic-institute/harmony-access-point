@@ -2,7 +2,7 @@ package eu.domibus.ext.domain;
 
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.io.Serializable;
 
 /**

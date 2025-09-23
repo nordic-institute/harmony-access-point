@@ -7,6 +7,8 @@ import eu.europa.ec.dynamicdiscovery.core.extension.impl.peppol.PeppolSMPExtensi
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
+import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -29,7 +31,7 @@ public class DynamicDiscoveryServicePEPPOL extends AbstractDynamicDiscoveryServi
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServicePEPPOL.class);
 
-    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new PeppolSMPExtension());
+    private static final List<IExtension> DOCUMENT_EXTENSIONS = List.of(new PeppolSMPExtension());
 
     @Override
     protected String getPartyIdTypePropertyName() {

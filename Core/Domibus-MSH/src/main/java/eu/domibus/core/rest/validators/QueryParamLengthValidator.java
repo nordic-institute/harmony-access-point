@@ -3,7 +3,7 @@ package eu.domibus.core.rest.validators;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
-import javax.validation.ValidationException;
+import jakarta.validation.ValidationException;
 import java.util.Map;
 
 /**

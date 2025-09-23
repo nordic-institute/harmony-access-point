@@ -27,10 +27,10 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import weblogic.messaging.runtime.MessageInfo;
 
-import javax.annotation.Resource;
-import javax.jms.Destination;
-import javax.jms.InvalidSelectorException;
-import javax.jms.Topic;
+import jakarta.annotation.Resource;
+import jakarta.jms.Destination;
+import jakarta.jms.InvalidSelectorException;
+import jakarta.jms.Topic;
 import javax.management.*;
 import javax.management.openmbean.CompositeData;
 import javax.naming.NamingException;

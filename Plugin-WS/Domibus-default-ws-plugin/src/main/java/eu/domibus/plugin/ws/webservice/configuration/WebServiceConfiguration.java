@@ -28,8 +28,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.core.env.Environment;
 
-import javax.jms.Queue;
-import javax.xml.ws.Endpoint;
+import jakarta.jms.Queue;
+import jakarta.xml.ws.Endpoint;
 import java.util.*;
 
 /**

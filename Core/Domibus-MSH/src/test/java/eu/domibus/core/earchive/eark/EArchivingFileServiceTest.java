@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;

@@ -26,8 +26,8 @@ import org.apache.cxf.ws.policy.PolicyConstants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Dispatch;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Dispatch;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executor;

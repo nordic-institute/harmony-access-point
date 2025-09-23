@@ -12,7 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import javax.validation.Path;
+import jakarta.validation.Path;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Objects;

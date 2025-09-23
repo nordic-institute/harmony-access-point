@@ -42,7 +42,7 @@ public class DomibusCacheKeysFactory extends DefaultCacheKeysFactory implements 
             LOG.trace("Resolving the tenant identifier skipped in single tenancy");
             return null;
         } else { // multi-tenancy
-            String tenantIdentifier = DomibusCacheKeysFactory.tenantIdentifierResolver.resolveCurrentTenantIdentifier();
+            String tenantIdentifier = (String)DomibusCacheKeysFactory.tenantIdentifierResolver.resolveCurrentTenantIdentifier();
             LOG.trace("Tenant identifier resolved to [{}]", tenantIdentifier);
             return tenantIdentifier;
         }
