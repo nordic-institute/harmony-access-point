@@ -18,4 +18,11 @@ public interface ServerInfoService {
      */
     String getServerName();
 
+    /**
+     * Returns the server port
+     *
+     * @return server port
+     */
+    int getServerPort();
+
 }

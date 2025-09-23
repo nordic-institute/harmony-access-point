@@ -178,8 +178,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             return 0; // 0 pull requests initiated
         }
 
-        //TODO fix getValidProcesses
-        final List<Process> validPullProcesses = getValidProcesses(pullProcesses);
+        final List<Process> validPullProcesses = pullProcessValidator.getValidProcesses(pullProcesses);
 
         pullMessageService.addMpcToFrequencyHelper(validPullProcesses);
 
@@ -271,19 +270,6 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             }
         }
         return result;
-    }
-
-    private List<Process> getValidProcesses(List<Process> pullProcesses) {
-        final List<Process> validPullProcesses = new ArrayList<>();
-        for (Process pullProcess : pullProcesses) {
-            try {
-                pullProcessValidator.validatePullProcess(Lists.newArrayList(pullProcess));
-                validPullProcesses.add(pullProcess);
-            } catch (PModeException e) {
-                LOG.warn("Invalid pull process configuration found during pull try", e);
-            }
-        }
-        return validPullProcesses;
     }
 
     /**
@@ -521,7 +507,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             }
             LOG.info("Receiver certificate exists and is valid [{}]", alias);
         } catch (DomibusCertificateException | CryptoException e) {
-            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, chainExceptionMessage, e);
+            throw new ChainCertificateInvalidException(DomibusCoreErrorCode.DOM_001, e.getMessage(), e);
         }
     }
 
