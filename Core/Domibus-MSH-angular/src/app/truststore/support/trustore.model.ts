@@ -11,5 +11,6 @@ export class TrustStoreEntry {
   isExpired: boolean;
   isAboutToExpire: boolean;
   certificateExpiryAlertDays: number;
+  fingerprints: string;
 }
 
