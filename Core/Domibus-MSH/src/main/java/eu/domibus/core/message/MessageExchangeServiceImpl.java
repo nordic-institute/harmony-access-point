@@ -1,6 +1,5 @@
 package eu.domibus.core.message;
 
-import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
@@ -379,19 +378,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             final Party initiatorParty;
             if (initiatorFromPR != null) { // initiator exists in PR
                 initiatorParty = initiatorFromPR;
-            } else { // no initiator in PR - we must have chosen a process with exactly one initiator
-
-                // too many candidates left?
-                if (candidateProcesses.size() > 1) {
-                    // TODO: EDELIVERY-14841
-                    // don't throw an exception here if there are exactly 2 matching processes that are different
-                    // only by their agreement; the agreement from the userMessage will be used to choose between them
-                    throw new PModeException(DomibusCoreErrorCode.DOM_003, "More than one matching pull process found for pull request with mpc " + mpcAttribute + ": "
-                            + candidateProcesses.stream().map(Process::getName).collect(Collectors.joining(", ")));
-                }
-
-                final Process chosenProcess = candidateProcesses.get(0);
-                initiatorParty = chosenProcess.getInitiatorParties().stream().iterator().next();
+            } else { // no initiator in PR - we must choose an initiator
+                initiatorParty = getInitiatorParty(candidateProcesses, mpcAttribute);
             }
 
             return new PullContext(responderParty, initiatorParty, mpc.getQualifiedName());
@@ -403,6 +391,33 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             else
                 throw new PModeException(DomibusCoreErrorCode.DOM_003, "Could not extract valid pull process on mpc " + mpcAttribute);
         }
+    }
+
+    private static Party getInitiatorParty(List<Process> candidateProcesses, String mpcAttribute) {
+        if (candidateProcesses.size() == 1) {
+            final Process chosenProcess = candidateProcesses.get(0);
+            final Party initiatorParty = chosenProcess.getInitiatorParties().stream().iterator().next();
+            return initiatorParty;
+        }
+        // too many candidates left
+
+        // TODO: EDELIVERY-14841
+        // don't throw an exception here if there are exactly 2 matching processes that are different
+        // only by their agreement; the agreement from the userMessage will be used to choose between them
+
+        Set<Party> initiatorParties = candidateProcesses.stream()
+                .flatMap(process -> process.getInitiatorParties().stream())
+                .collect(Collectors.toSet());
+        // if all processes have one and the same initiator, we can choose it safely
+        if (initiatorParties.size() == 1) {
+            return initiatorParties.iterator().next();
+        }
+        // otherwise, throw an exception
+        throw new PModeException(DomibusCoreErrorCode.DOM_003,
+                "More than one matching pull process with different initiator parties found for pull request with mpc " + mpcAttribute + ": "
+                        + ", processes: " + candidateProcesses.stream().map(Process::getName).collect(Collectors.joining(", "))
+                        + ", initiators: " + initiatorParties.stream().map(Party::getName).collect(Collectors.joining(", ")));
+
     }
 
     private boolean processResponderMismatch(String mpcAttribute, Party responderParty, Process process) {
