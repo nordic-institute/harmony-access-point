@@ -394,8 +394,10 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     private static Party getInitiatorParty(List<Process> candidateProcesses, String mpcAttribute) {
+        // we already made sure candidateProcesses is not empty
         if (candidateProcesses.size() == 1) {
             final Process chosenProcess = candidateProcesses.get(0);
+            // we already made sure there is exactly one initiator party in the process
             final Party initiatorParty = chosenProcess.getInitiatorParties().stream().iterator().next();
             return initiatorParty;
         }
@@ -414,7 +416,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         }
         // otherwise, throw an exception
         throw new PModeException(DomibusCoreErrorCode.DOM_003,
-                "More than one matching pull process with different initiator parties found for pull request with mpc " + mpcAttribute + ": "
+                "More than one matching pull process with different initiator parties found for mpc: " + mpcAttribute
                         + ", processes: " + candidateProcesses.stream().map(Process::getName).collect(Collectors.joining(", "))
                         + ", initiators: " + initiatorParties.stream().map(Party::getName).collect(Collectors.joining(", ")));
 
