@@ -98,11 +98,7 @@ public class TestService {
         connectionMonitoringHelper.validateSender(senderParty);
         connectionMonitoringHelper.validateReceiver(receiverParty);
 
-        Submission messageData = createSubmission(senderParty);
-
-        // Set Receiver
-        messageData.getToParties().clear();
-        messageData.addToParty(receiverParty, pModeProvider.getPartyIdType(receiverParty));
+        Submission messageData = createSubmission(senderParty, receiverParty);
 
         String result = messageSubmitter.submit(messageData, BACKEND_NAME);
 
@@ -116,7 +112,7 @@ public class TestService {
 
         connectionMonitoringHelper.validateSender(senderParty);
 
-        Submission messageData = createSubmission(senderParty);
+        Submission messageData = createSubmission(senderParty, null);
 
         // Clears Receivers
         messageData.getToParties().clear();
@@ -276,7 +272,7 @@ public class TestService {
         return result;
     }
 
-    public Submission createSubmission(String senderPartyId) throws IOException {
+    public Submission createSubmission(String senderPartyId, String receiverPartyId) throws IOException {
         Resource testServiceFile = new ClassPathResource("messages/testservice/testservicemessage.json");
         String jsonStr = new String(IOUtils.toByteArray(testServiceFile.getInputStream()), StandardCharsets.UTF_8);
         ObjectMapper mapper = new ObjectMapper();
@@ -294,7 +290,7 @@ public class TestService {
 
         submission.setServiceType(pModeProvider.getServiceType(Ebms3Constants.TEST_SERVICE));
 
-        List<Process> processes = pModeProvider.findMatchingProcesses(senderPartyId, Ebms3Constants.TEST_SERVICE);
+        List<Process> processes = pModeProvider.findMatchingProcesses(senderPartyId, receiverPartyId, Ebms3Constants.TEST_SERVICE);
         if (processes.isEmpty()) {
             throw new TestServiceException("No suitable process found for service [" + Ebms3Constants.TEST_SERVICE + "]");
         }
@@ -319,6 +315,12 @@ public class TestService {
         submission.setConversationId("1");
 
         submission.setProcessingType(ProcessingType.PUSH);
+
+        // Set Receiver
+        if(receiverPartyId != null) {
+            submission.getToParties().clear();
+            submission.addToParty(receiverPartyId, pModeProvider.getPartyIdType(receiverPartyId));
+        }
 
         return submission;
     }

@@ -1,5 +1,6 @@
 package eu.domibus.core.pmode.multitenancy;
 
+import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
@@ -188,8 +189,8 @@ public class MultiDomainPModeProvider extends PModeProvider {
     }
 
     @Override
-    public List<Process> findMatchingProcesses(String initiatorPartyId, String serviceValue) {
-        return getCurrentPModeProvider().findMatchingProcesses(initiatorPartyId, serviceValue);
+    public List<Process> findMatchingProcesses(String initiatorPartyId, String responderPartyId, String testService) {
+        return getCurrentPModeProvider().findMatchingProcesses(initiatorPartyId, responderPartyId, Ebms3Constants.TEST_SERVICE);
     }
 
     @Override

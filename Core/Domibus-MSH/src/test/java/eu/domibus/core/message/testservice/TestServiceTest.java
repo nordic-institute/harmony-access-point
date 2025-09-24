@@ -25,7 +25,6 @@ import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -181,7 +180,7 @@ public class TestServiceTest {
     }
 
     private void whenCreatingTheSubmissionMessageData() throws IOException {
-        returnedSubmission = testService.createSubmission(sender);
+        returnedSubmission = testService.createSubmission(sender, null);
     }
 
     private void whenSubmittingTheTestMessageNormallyWithoutDynamicDiscovery() throws Exception {
