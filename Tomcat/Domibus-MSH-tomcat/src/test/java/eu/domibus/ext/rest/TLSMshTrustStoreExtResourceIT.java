@@ -5,9 +5,6 @@ import eu.domibus.ext.rest.util.RestUtil;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
@@ -16,10 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * <p>
  * Pay attention with using gateway_truststore.jks because it will be overridden by 'uploadTruststore'
  */
-@EnableMethodSecurity
 public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
-    @Autowired
-    private TLSMshTrustStoreExtResource tlsMshTrustStoreExtResource;
 
     public static final String TEST_ENDPOINT_RESOURCE = "/ext/tlstruststore";
     public static final String TEST_ENDPOINT_DOWNLOAD = TEST_ENDPOINT_RESOURCE + "/download";
@@ -36,7 +30,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void uploadTrustStore() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -50,7 +43,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void downloadTrustStore() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -64,7 +56,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void add() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks", TEST_ENDPOINT_RESOURCE);
@@ -78,7 +69,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void addWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/gateway_truststore2.jks", "gateway_truststore2.jks", TEST_ENDPOINT_RESOURCE);
@@ -92,7 +82,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void delete() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
@@ -106,7 +95,6 @@ public class TLSMshTrustStoreExtResourceIT extends TrustStoreExtResourceBaseIT {
     }
 
     @Test
-    @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void deleteWithSecurityProfiles() throws Exception {
         //given
         uploadTrustStore("keystores/default.jks", "default.jks", TEST_ENDPOINT_RESOURCE);
