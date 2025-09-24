@@ -1,6 +1,7 @@
 package eu.domibus.api.earchive;
 
 import eu.domibus.api.model.AbstractBaseEntity;
+import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 
@@ -233,7 +234,7 @@ public class EArchiveBatchEntity extends AbstractBaseEntity {
                 .append(manifestChecksum, that.manifestChecksum)
                 .append(reExported, that.reExported)
                 .append(originalBatchId, that.originalBatchId)
-                .append(dateDeleted, that.dateDeleted)
+                .append(ObjectUtils.getIfNull(dateDeleted, new Date(0)).getTime(), ObjectUtils.getIfNull(that.dateDeleted, new Date(0)).getTime())
                 .isEquals();
     }
 
