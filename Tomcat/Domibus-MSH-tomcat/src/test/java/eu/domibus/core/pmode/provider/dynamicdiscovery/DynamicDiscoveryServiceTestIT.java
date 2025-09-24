@@ -9,6 +9,8 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pmode.PModeService;
@@ -30,12 +32,19 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.PKIUtil;
+import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
+import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis10.OasisSMP10Extension;
+import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis20.OasisSMP20Extension;
+import eu.europa.ec.dynamicdiscovery.core.extension.impl.peppol.PeppolSMPExtension;
+import eu.europa.ec.dynamicdiscovery.core.fetcher.IDocumentFetcher;
+import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
 import eu.europa.ec.dynamicdiscovery.core.locator.IPublisherLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.PublisherLookupResult;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
@@ -43,25 +52,27 @@ import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService;
+import jakarta.jms.Topic;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.RandomUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.hamcrest.MatcherAssert;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import jakarta.jms.Topic;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
-import java.net.URI;
 import java.security.KeyPair;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
@@ -98,6 +109,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     MultiDomainPModeProvider multiDomainPModeProvider;
 
     @Autowired
+    protected DomainContextProvider domainContextProvider;
+
+    @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
@@ -130,7 +144,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     //real instance(no mock)
     @Autowired
-    DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
+    OasisDynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
+
+    @Autowired
+    private PeppolDynamicDiscoveryServiceRealInstance dynamicDiscoveryServicePEPPOL;
 
     @Autowired
     protected PModeProviderFactoryImpl pModeProviderFactory;
@@ -139,7 +156,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     protected MSHDispatcher mshDispatcher;
 
     @Autowired
-    @Qualifier("messageSenderErrorHandler")
+    @Qualifier("messageSenderErrorHandler" )
     protected MessageSenderErrorHandler messageSenderErrorHandler;
 
     @Autowired
@@ -167,19 +184,19 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     private void initializePmodeAndProperties(String pmodeFilePath) throws XmlProcessingException, IOException {
         uploadPMode(SERVICE_PORT, pmodeFilePath, null);
 
-        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true" );
         setClusteredProperty(true);
 
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, DynamicDiscoveryClientSpecification.PEPPOL.getName());
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "peppol-transport-as4-v2_0");
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "peppol-transport-as4-v2_0" );
     }
 
     @AfterEach
     public void clean() {
         domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, DynamicDiscoveryClientSpecification.OASIS.getName());
-        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "false");
+        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "false" );
         setClusteredProperty(false);
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0");
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v1p0" );
     }
 
     //start tests
@@ -226,7 +243,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public void lookupFinalRecipientRegisteredOnSmp20() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
-        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v2p0");
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, "bdxr-transport-ebms3-as4-v2p0" );
 
         certificateTestUtils.resetTruststore(KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS, KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS_PASSWORD);
 
@@ -329,7 +346,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //we have the blue_gw and red_gw already present in the truststore
         dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(2);
         //the blue_gw party is present already in the Pmode
-        dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(1, "blue_gw");
+        dynamicDiscoveryAssertionUtil.verifyIfPartyIsPresentInTheListOfPartiesFromPmode(1, "blue_gw" );
 
         int numberOfThreads = 10;
 
@@ -340,14 +357,14 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             final String partyName = String.format(PARTY_NAME_MULTIPLE_THREADS_FORMAT, index);
             //we create the certificate for the party Access Point associated to the final recipient
             final Long certificateSerialNumber = Long.valueOf(String.format(PARTY_NAME_MULTIPLE_THREADS_CERTIFICATE_SERIAL_NUMBER_FORMAT, index));
-            final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
+            final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(certificateSerialNumber), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU" );
 
             //we add the configuration so that the final recipient can be lookup up and Endpoint is returned(simulating the lookup in SMP)
             DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(
                     finalRecipient,
                     partyName,
                     "peppol-transport-as4-v2_0",
-                    new SMPProcessIdentifier("bdx:noprocess", "tc1"),
+                    new SMPProcessIdentifier("bdx:noprocess", "tc1" ),
                     partyCertificate
             );
         }
@@ -369,7 +386,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                     try {
                         Thread.sleep(millisecondsToSleep);
                     } catch (InterruptedException e) {
-                        LOG.error("Error sleeping");
+                        LOG.error("Error sleeping" );
                         throw new RuntimeException(e);
                     }
                     //perform lookup
@@ -383,7 +400,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             threads.add(thread);
         }
 
-        LOG.info("Waiting for threads to finish");
+        LOG.info("Waiting for threads to finish" );
         //we wait for all threads to finish
         for (Thread thread : threads) {
             try {
@@ -424,7 +441,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -439,7 +456,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //it should take the responder party details from the cache; to verify if dynamic discovery lookup in SMP is triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is not changed,
         //it means that the SMP lookup was not performed; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was not triggered again
         dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
@@ -464,7 +481,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -483,7 +500,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //it should not trigger a dynamic discovery because the receiver party is not missing from the Pmode this time as it was persistet in the db the first time it was found;
         // to verify if dynamic discovery lookup in SMP is not triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was triggered again
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
@@ -492,7 +509,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void dynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain() throws EbMS3Exception, XmlProcessingException, IOException {
-        doDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain("domibus-dyn-disc-party");
+        doDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain("domibus-dyn-disc-party" );
     }
 
     private void doDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain(String partyName) throws IOException, EbMS3Exception {
@@ -506,9 +523,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         final PartyId toPartyId = new PartyId();
         toPartyId.setValue(partyName);
-        toPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
+        toPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap" );
         final PartyRole partyRole = new PartyRole();
-        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
+        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver" );
         final To toParty = userMessage.getPartyInfo().getTo();
         toParty.setToRole(partyRole);
         toParty.setToPartyId(toPartyId);
@@ -558,7 +575,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -576,7 +593,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //it should trigger a dynamic discovery because the receiver party public certificate is missing from the truststore; to verify if dynamic discovery lookup in SMP is triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was triggered again
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
@@ -593,7 +610,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //we simulate the following scenario
         //- message is submitted on server 1 and the dynamic discovery is triggered at submission time: Pmode and truststore are updated normally
@@ -610,31 +627,31 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_ONLY);
 
         try {
-            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "false");
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "false" );
 
             //clean up
             cleanBeforeLookup();
 
             final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
             //we change the action to match the process tc2Process
-            userMessage.getAction().setValue("TC1Leg2");
+            userMessage.getAction().setValue("TC1Leg2" );
 
             //we set the party identifier for the party already configured in the Pmode
             final To toParty = userMessage.getPartyInfo().getTo();
             final PartyId fromPartyId = new PartyId();
             fromPartyId.setValue(PARTY_NAME5);
-            fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
+            fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap" );
             final PartyRole partyRole = new PartyRole();
-            partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
+            partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver" );
             toParty.setToRole(partyRole);
             toParty.setToPartyId(fromPartyId);
 
             //no dynamic discovery should be triggered and no check of the public certificate is done; exception is not raised
-            final MessageExchangeConfiguration exchangeConfig = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+            final MessageExchangeConfiguration exchangeConfig = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
             assertNotNull(exchangeConfig);
 
         } finally {
-            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "true");
+            domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_SECURITY_ENCRYPTION_ENABLED, "true" );
         }
     }
 
@@ -649,7 +666,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //it throws an exception because the discovered certificate is expired
         Assertions.assertThrows(AuthenticationException.class, () -> {
-            multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+            multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         });
 
     }
@@ -754,7 +771,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Test
     public void testSignalForPartyAndFinalRecipientDeletion() throws EbMS3Exception, XmlProcessingException, IOException {
-        Object saveField = ReflectionTestUtils.getField(signalService, "jmsManager");
+        Object saveField = ReflectionTestUtils.getField(signalService, "jmsManager" );
 
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
@@ -837,7 +854,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     private void cleanTruststore() throws IOException {
-        certificateTestUtils.resetTruststore("keystores/gateway_truststore_dyn_disc.jks", "test123");
+        certificateTestUtils.resetTruststore("keystores/gateway_truststore_dyn_disc.jks", "test123" );
     }
 
     private void doLookupForFinalRecipient(String finalRecipient) throws EbMS3Exception {
@@ -906,32 +923,32 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     private UserMessage buildUserMessage(String finalRecipient) {
         UserMessage userMessage = new UserMessage();
         final MpcEntity mpc = new MpcEntity();
-        mpc.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC");
+        mpc.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC" );
         userMessage.setMpc(mpc);
 
         Set<MessageProperty> messageProperties = new HashSet<>();
         final MessageProperty finalRecipientProperty = new MessageProperty();
-        finalRecipientProperty.setName("finalRecipient");
+        finalRecipientProperty.setName("finalRecipient" );
         finalRecipientProperty.setValue(finalRecipient);
         messageProperties.add(finalRecipientProperty);
         userMessage.setMessageProperties(messageProperties);
 
         ServiceEntity serviceEntity = new ServiceEntity();
-        serviceEntity.setValue("bdx:noprocess");
-        serviceEntity.setType("tc1");
+        serviceEntity.setValue("bdx:noprocess" );
+        serviceEntity.setType("tc1" );
         userMessage.setService(serviceEntity);
 
         final ActionEntity actionEntity = new ActionEntity();
-        actionEntity.setValue("TC1Leg1");
+        actionEntity.setValue("TC1Leg1" );
         userMessage.setAction(actionEntity);
 
         final PartyInfo partyInfo = new PartyInfo();
         From from = new From();
         final PartyId fromPartyId = new PartyId();
-        fromPartyId.setValue("blue_gw");
-        fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap");
+        fromPartyId.setValue("blue_gw" );
+        fromPartyId.setType("urn:fdc:peppol.eu:2017:identifiers:ap" );
         final PartyRole partyRole = new PartyRole();
-        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
+        partyRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender" );
         from.setFromRole(partyRole);
         from.setFromPartyId(fromPartyId);
         partyInfo.setFrom(from);
@@ -951,7 +968,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         domibusPropertyProvider.setProperty(currentDomain,
                 DOMIBUS_DYNAMICDISCOVERY_CLIENT_CERTIFICATE_POLICY_OID_VALIDATION,
-                "");
+                "" );
 
         assertTrue(CollectionUtils.isEmpty(dynamicDiscoveryService.getAllowedSMPCertificatePolicyOIDs()));
 
@@ -1010,7 +1027,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public void testIsValidEndpointForNullPeriod() {
         boolean result = dynamicDiscoveryService.isValidEndpoint(null, null);
 
-        assertTrue(result, "If period is not given the endpoint must be considered as valid!");
+        assertTrue(result, "If period is not given the endpoint must be considered as valid!" );
     }
 
     @Test
@@ -1054,7 +1071,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         final String initialValue = domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_SMLZONE);
 
-        domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SMLZONE, "");
+        domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SMLZONE, "" );
 
         Assertions.assertThrows(DomibusCoreException.class, () -> {
             dynamicDiscoveryService.lookupInformation("domain",
@@ -1062,7 +1079,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                     "participantIdScheme",
                     "scheme::value",
                     "urn:epsosPatientService::List",
-                    "ehealth-procid-qns");
+                    "ehealth-procid-qns" );
         });
 
         domibusPropertyProvider.setProperty(currentDomain, DOMIBUS_SMLZONE, initialValue);
@@ -1104,6 +1121,153 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
+    public void createDynamicDiscoveryClientForMultipleDomainsWithCaching() {
+        domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+        try {
+            final DynamicDiscoveryService firstDynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.getDynamicDiscoveryClient();
+            Assertions.assertNotNull(firstDynamicDiscoveryClient);
+            final DynamicDiscoveryService secondDynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.getDynamicDiscoveryClient();
+            //check that the client is cached
+            Assertions.assertEquals(firstDynamicDiscoveryClient, secondDynamicDiscoveryClient);
+
+            Domain red = new Domain("red", "red" );
+            domainContextProvider.setCurrentDomain(red);
+
+            final DynamicDiscoveryService firstDynamicDiscoveryClientRed = dynamicDiscoveryServiceRealInstance.getDynamicDiscoveryClient();
+            Assertions.assertNotNull(firstDynamicDiscoveryClientRed);
+            final DynamicDiscoveryService secondDynamicDiscoveryClientRed = dynamicDiscoveryServiceRealInstance.getDynamicDiscoveryClient();
+            //check that the client for the default domain is different from the red domain
+            Assertions.assertNotEquals(firstDynamicDiscoveryClient, secondDynamicDiscoveryClientRed);
+        } finally {
+            domainContextProvider.setCurrentDomain(DomainService.DEFAULT_DOMAIN);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_REGEX_CERTIFICATE_SUBJECT_VALIDATION + ",.*",
+            DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_REGEX_CERTIFICATE_SUBJECT_VALIDATION + ",.*",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_CERTIFICATE_POLICY_OID_VALIDATION + ",.*",
+            DOMIBUS_DYNAMICDISCOVERY_SMP_URL + ",http://localhost:9090",
+            DOMIBUS_SMLZONE + ",mySmlZone",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_TYPES + ",NAPTR",
+            DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED + ",false",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_ALIAS + ",blue_tls",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_PASSWORD + ",test123",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_CLIENT_ID + ",myClientId",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SCOPE + ",myScope",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SERVER_URL + ",http://authorizationServer:9090",
+            DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES + ",myWildcardScheme",
+    })
+    void dynamicDiscoveryClientCacheForDomainIsClearedOnPropertyUpdate(String propertyName, String propertyValue) throws Exception {
+        //we initialize the Pmode provider for the current domain
+        uploadPMode();
+        final PModeProvider currentPModeProvider = multiDomainPModeProvider.getCurrentPModeProvider();
+        Assertions.assertInstanceOf(DynamicDiscoveryPModeProvider.class, currentPModeProvider);
+        DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) currentPModeProvider;
+
+        final String initialValue = domibusPropertyProvider.getProperty(propertyName);
+        try {
+            final eu.domibus.core.pmode.provider.dynamicdiscovery.AbstractDynamicDiscoveryService dynamicDiscoveryService = (eu.domibus.core.pmode.provider.dynamicdiscovery.AbstractDynamicDiscoveryService) dynamicDiscoveryPModeProvider.getDynamicDiscoveryService();
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService firstInstanceDynamicDiscoveryService = dynamicDiscoveryService.getDynamicDiscoveryClient();
+
+            //check that the client is cached
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService secondInstanceDynamicDiscoveryService = dynamicDiscoveryService.getDynamicDiscoveryClient();
+            Assertions.assertEquals(firstInstanceDynamicDiscoveryService, secondInstanceDynamicDiscoveryService);
+
+            //updating the dynamic discovery property should clear the cache
+            domibusPropertyProvider.setProperty(propertyName, propertyValue);
+
+            //check that after the property update a new instance of the dynamic discovery client is created
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService thirdInstanceDynamicDiscoveryService = dynamicDiscoveryService.getDynamicDiscoveryClient();
+            Assertions.assertNotEquals(firstInstanceDynamicDiscoveryService, thirdInstanceDynamicDiscoveryService);
+        } finally {
+            domibusPropertyProvider.setProperty(propertyName, StringUtils.defaultString(initialValue));
+        }
+    }
+
+    @Test
+    public void createOasisDynamicDiscoveryClientWithMultipleExtensions() {
+        final String oasisDocumentExtensions = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_DOCUMENT_EXTENSIONS);
+        String smlZonePropertyValueWithMultipleSmlZones = "oasisSMP20Extension=oasis-bdxr-smp-2,meta:service1;oasisSMP10Extension=meta:smp";
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_DOCUMENT_EXTENSIONS, smlZonePropertyValueWithMultipleSmlZones);
+
+        try {
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final List<IExtension> extensions = dynamicDiscoveryClient.getExtensions();
+            Assertions.assertNotNull(extensions);
+            Assertions.assertEquals(2, extensions.size());
+            assertInstanceOf(OasisSMP20Extension.class, extensions.get(0));
+            final OasisSMP20Extension oasisSMP20Extension = (OasisSMP20Extension) extensions.get(0);
+            final List<String> oasisSmp20LookupServices = oasisSMP20Extension.lookupServices();
+            Assertions.assertEquals(2, oasisSmp20LookupServices.size());
+            Assertions.assertEquals("oasis-bdxr-smp-2", oasisSmp20LookupServices.get(0));
+            Assertions.assertEquals("meta:service1", oasisSmp20LookupServices.get(1));
+
+            assertInstanceOf(OasisSMP10Extension.class, extensions.get(1));
+            final OasisSMP10Extension oasisSMP10Extension = (OasisSMP10Extension) extensions.get(1);
+            final List<String> oasisSmp10LookupServices = oasisSMP10Extension.lookupServices();
+            Assertions.assertEquals(1, oasisSmp10LookupServices.size());
+            Assertions.assertEquals("meta:smp", oasisSmp10LookupServices.get(0));
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_DOCUMENT_EXTENSIONS, oasisDocumentExtensions);
+        }
+    }
+
+    @Test
+    public void createOasisDynamicDiscoveryClientWithJWTAuthorizationAndMtls() {
+        final Boolean smpMtlsActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_ACTIVE);
+        final String mTlsPrivateCertificateAlias = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_ALIAS);
+        final String mTlsPrivateCertificatePassword = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_PASSWORD);
+        final Boolean jwtAuthorization = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_ACTIVE);
+        String clientId = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_CLIENT_ID);
+        String scope = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SCOPE);
+        String authorizationUrl = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SERVER_URL);
+        final Boolean jwtAuthorizationMtlsActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_MTLS_ACTIVE);
+
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_ACTIVE, "true" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_ALIAS, "blue_tls" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_PASSWORD, "test1234" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_ACTIVE, "true" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_CLIENT_ID, "myClientId" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SCOPE, "myScope" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SERVER_URL, "http://localhost:8080/auth" );
+        domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_MTLS_ACTIVE, "true" );
+
+
+        try {
+            final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServiceRealInstance.createDynamicDiscoveryClient();
+            final IDocumentFetcher documentFetcher = dynamicDiscoveryClient.getDocumentFetcher();
+            Assertions.assertNotNull(documentFetcher);
+            assertInstanceOf(DefaultURLFetcher.class, documentFetcher);
+            final DefaultURLFetcher defaultUrlFetcher = (DefaultURLFetcher) documentFetcher;
+            //if we got here it means that the URL fetcher was created with mtls and jwt authorization
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_ACTIVE, BooleanUtils.toStringTrueFalse(smpMtlsActive));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_ALIAS, StringUtils.defaultString(mTlsPrivateCertificateAlias));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_PASSWORD, StringUtils.defaultString(mTlsPrivateCertificatePassword));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_ACTIVE, BooleanUtils.toStringTrueFalse(jwtAuthorization));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_CLIENT_ID, StringUtils.defaultString(clientId));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SCOPE, StringUtils.defaultString(scope));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SERVER_URL, StringUtils.defaultString(authorizationUrl));
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_MTLS_ACTIVE, BooleanUtils.toStringTrueFalse(jwtAuthorizationMtlsActive));
+        }
+    }
+
+    @Test
+    public void createPeppolDynamicDiscoveryClientWithMultipleExtensions() throws IOException {
+        final DynamicDiscoveryService dynamicDiscoveryClient = dynamicDiscoveryServicePEPPOL.createDynamicDiscoveryClient();
+        final List<IExtension> extensions = dynamicDiscoveryClient.getExtensions();
+        Assertions.assertNotNull(extensions);
+        Assertions.assertEquals(1, extensions.size());
+        assertInstanceOf(PeppolSMPExtension.class, extensions.get(0));
+        final PeppolSMPExtension oasisSMP10Extension = (PeppolSMPExtension) extensions.get(0);
+        final List<String> peppolLookupServices = oasisSMP10Extension.lookupServices();
+        Assertions.assertEquals(1, peppolLookupServices.size());
+        Assertions.assertEquals("meta:smp", peppolLookupServices.get(0));
+    }
+
+    @Test
     public void createDynamicDiscoveryClientWithStaticSmpUrl() throws TechnicalException {
         String staticSmpUrl = "http://localhost:8080/staticSmp";
         domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, staticSmpUrl);
@@ -1113,10 +1277,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             final IPublisherLocator metadataLocator = dynamicDiscoveryClient.getPublisherLocator();
             assertInstanceOf(StaticMapMetadataLocator.class, metadataLocator);
             final StaticMapMetadataLocator staticMapMetadataLocator = (StaticMapMetadataLocator) metadataLocator;
-            final List<PublisherLookupResult> lookedUpSmpUrl = staticMapMetadataLocator.lookup("partId", "partScheme");
+            final List<PublisherLookupResult> lookedUpSmpUrl = staticMapMetadataLocator.lookup("partId", "partScheme" );
             assertEquals(staticSmpUrl, lookedUpSmpUrl.getFirst().getUrl().toString());
         } finally {
-            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, "");
+            domibusPropertyProvider.setProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL, "" );
         }
     }
 
@@ -1177,7 +1341,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //we clean the Pmode memory
         //if it hadn't been persisted, the party would have been lost
@@ -1186,47 +1350,48 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //we prove it is not lost
         final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
         Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
-                .anyMatch(party -> party.getName().equals("party1"));
+                .anyMatch(party -> party.getName().equals("party1" ));
         assertTrue(exists);
 
         //double-check it is in db
-        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty("party1");
+        DynamicParty dynamicParty = dynamicPartyDao.findDynamicParty("party1" );
         assertNotNull(dynamicParty);
     }
 
     @Test
-    public void testDynamicPartyNotLostWhenUploadingPmode() throws EbMS3Exception, XmlProcessingException, IOException {
+    public void testDynamicPartyNotLostWhenUploadingPmode() throws
+            EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
         cleanBeforeLookup();
 
         //check dynamic party is added in db
-        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1" );
         assertNull(dynamicParty1);
 
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //check dynamic party is added in db
-        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1" );
         assertNotNull(dynamicParty1);
 
         //we upload pmode again
-        final InputStream inputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml").getInputStream();
-        pModeService.updatePModeFile(IOUtils.toByteArray(inputStream), "PModeTemplate.xml");
+        final InputStream inputStream = new ClassPathResource("dataset/pmode/PModeTemplate.xml" ).getInputStream();
+        pModeService.updatePModeFile(IOUtils.toByteArray(inputStream), "PModeTemplate.xml" );
 
         //verify that the dynamic party is still in the db
-        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1" );
         assertNotNull(dynamicParty1);
 
         refreshPmode();
         //we prove it is not lost
         final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
         Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
-                .anyMatch(party -> party.getName().equals("party1"));
+                .anyMatch(party -> party.getName().equals("party1" ));
         assertTrue(exists);
 
     }
@@ -1242,40 +1407,41 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         cleanBeforeLookup();
 
         //check dynamic party is added in db
-        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1" );
         assertNull(dynamicParty1);
 
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         List<DynamicParty> all = dynamicPartyDao.findAll();
         Assertions.assertEquals(2, all.size());
 
         //check dynamic party is added in db
-        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1" );
         assertNotNull(dynamicParty1);
 
         //remove the dynamic party and update the parties
         List<eu.domibus.api.party.Party> parties = partyService.getParties(null, null, null, null, null, 0, 1000);
-        parties.removeIf(party -> party.getName().equals("party1"));
+        parties.removeIf(party -> party.getName().equals("party1" ));
         partyService.updateParties(parties, new HashMap<>());
 
         //verify that the dynamic party is removed from the db
-        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        dynamicParty1 = dynamicPartyDao.findDynamicParty("party1" );
         assertNull(dynamicParty1);
 
         refreshPmode();
         //double check
         DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
         Boolean exists = dynamicDiscoveryPModeProvider.getConfiguration().getBusinessProcesses().getParties().stream()
-                .anyMatch(party -> party.getName().equals("party1"));
+                .anyMatch(party -> party.getName().equals("party1" ));
         assertFalse(exists);
     }
 
     @Test
-    public void deleteDynamicPartiesNotDiscoveredInTheLastPeriod() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
+    public void deleteDynamicPartiesNotDiscoveredInTheLastPeriod() throws
+            EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
@@ -1346,7 +1512,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void propagateAddingPartyOnAnotherNode() throws EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
+    public void propagateAddingPartyOnAnotherNode() throws
+            EbMS3Exception, KeyStoreException, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
         cleanBeforeLookup();
 
@@ -1370,10 +1537,10 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     private void createDynamicPartyInDb(String partyName, Configuration configuration, Party party) {
         DynamicParty dynamicParty = new DynamicParty();
-        dynamicParty.setEndpoint("http://localhost:8080/anotherParty");
+        dynamicParty.setEndpoint("http://localhost:8080/anotherParty" );
         dynamicParty.setName(partyName);
-        dynamicParty.setUserName("anotherPartyUserName");
-        dynamicParty.setPassword("anotherPartyUserPassword");
+        dynamicParty.setUserName("anotherPartyUserName" );
+        dynamicParty.setPassword("anotherPartyUserPassword" );
         dynamicParty.setDynamic(true);
         dynamicParty.setBusinessProcess(configuration.getBusinessProcesses().getEntityId());
 
@@ -1396,7 +1563,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         String partyName = "party1";
         List<DynamicParty> all = dynamicPartyDao.findAll();
@@ -1444,18 +1611,18 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         // Configure the system to return cert2 when doLookupForFinalRecipient is called with testRecipient2
         String finalRecipient1 = "testRecipient1";
         DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient1, "cert1",
-                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert1);
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1" ), cert1);
 
         String finalRecipient2 = "testRecipient2";
         DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient2, "cert2",
-                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert2);
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1" ), cert2);
 
         // Call doLookupForFinalRecipient to add the duplicated certificate to the truststore
         CryptoSpiException exception = Assertions.assertThrows(CryptoSpiException.class, () -> {
             doLookupForFinalRecipient(finalRecipient1);
             doLookupForFinalRecipient(finalRecipient2);
         });
-        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier"));
+        MatcherAssert.assertThat(exception.getMessage(), containsString("Duplicate Subject Key Identifier" ));
     }
 
     /**
@@ -1481,16 +1648,16 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         String finalRecipient = "testRecipient";
         String partyName = "party1";
         DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient, partyName,
-                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert1);
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1" ), cert1);
 
         // Call doLookupForFinalRecipient with the specific finalRecipient
         doLookupForFinalRecipient(finalRecipient);
 
         // The first certificate should be in the store
         X509Certificate storedCert = multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName);
-        assertNotNull(storedCert, "First certificate should be in the truststore");
+        assertNotNull(storedCert, "First certificate should be in the truststore" );
         assertEquals(cert1.getSerialNumber(), storedCert.getSerialNumber(),
-                "The stored certificate should be the first certificate");
+                "The stored certificate should be the first certificate" );
 
         // reset all, but keep the truststore
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
@@ -1500,15 +1667,15 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         // Configure the system to return the second certificate when doLookupForFinalRecipient is called
         DynamicDiscoveryServicePEPPOLConfigurationMockup.addParticipantConfiguration(finalRecipient, partyName,
-                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1"), cert2);
+                "peppol-transport-as4-v2_0", new SMPProcessIdentifier("bdx:noprocess", "tc1" ), cert2);
 
         // Call doLookupForFinalRecipient again with the same finalRecipient
         doLookupForFinalRecipient(finalRecipient);
 
         // The second certificate should be in the store
         storedCert = multiDomainCertificateProvider.getCertificateFromTruststore(DOMAIN, partyName);
-        assertNotNull(storedCert, "Certificate should be in the truststore");
+        assertNotNull(storedCert, "Certificate should be in the truststore" );
         assertEquals(cert2.getSerialNumber(), storedCert.getSerialNumber(),
-                "The stored certificate should be the second certificate");
+                "The stored certificate should be the second certificate" );
     }
 }

@@ -135,14 +135,26 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED = "domibus.dynamicdiscovery.redirection.enabled";
     String DOMIBUS_DYNAMICDISCOVERY_SMP_URL = "domibus.dynamicdiscovery.smp.url";
     String DOMIBUS_SMLZONE = "domibus.smlzone";
+    String DOMIBUS_DYNAMICDISCOVERY_DNS_SERVER = "domibus.dynamicdiscovery.lookup.dns.server";
+    String DOMIBUS_DYNAMICDISCOVERY_DNS_PORT = "domibus.dynamicdiscovery.lookup.dns.port";
     String DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE = "domibus.dynamicdiscovery.lookup.source";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION = "domibus.dynamicdiscovery.client.specification";
+    String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_DOCUMENT_EXTENSIONS = "domibus.dynamicdiscovery.oasisclient.extensions";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_REGEX_CERTIFICATE_SUBJECT_VALIDATION = "domibus.dynamicdiscovery.oasisclient.regexCertificateSubjectValidation";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_REGEX_CERTIFICATE_SUBJECT_VALIDATION = "domibus.dynamicdiscovery.peppolclient.regexCertificateSubjectValidation";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_CERTIFICATE_POLICY_OID_VALIDATION = "domibus.dynamicdiscovery.client.allowedCertificatePolicyOIDs";
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES = "domibus.dynamicdiscovery.client.wildcardDocumentSchemes";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_ACTIVE = "domibus.dynamicdiscovery.client.smp.mtls.active";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_ALIAS = "domibus.dynamicdiscovery.client.smp.mtls.certificate.private.alias";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_PASSWORD = "domibus.dynamicdiscovery.client.smp.mtls.certificate.private.password";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_ACTIVE = "domibus.dynamicdiscovery.client.smp.jwtAuthorization.active";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SERVER_URL = "domibus.dynamicdiscovery.client.smp.jwtAuthorization.url";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_CLIENT_ID = "domibus.dynamicdiscovery.client.smp.jwtAuthorization.clientId";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SCOPE = "domibus.dynamicdiscovery.client.smp.jwtAuthorization.scope";
+    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_MTLS_ACTIVE = "domibus.dynamicdiscovery.client.smp.jwtAuthorization.mtls.active";
+
     String DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_TYPES = "domibus.dynamicdiscovery.client.dns.lookup.types";
-    String DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_NAPTR_BINDINGS = "domibus.dynamicdiscovery.client.dns.lookup.naptr.bindings";
+    String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_DOCUMENT_EXTENSIONS = "domibus.dynamicdiscovery.peppolclient.extensions";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_RESPONDER_ROLE = "domibus.dynamicdiscovery.peppolclient.partyid.responder.role";
     String DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_PARTYID_RESPONDER_ROLE = "domibus.dynamicdiscovery.oasisclient.partyid.responder.role";
     String DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_TYPE = "domibus.dynamicdiscovery.peppolclient.partyid.type";
