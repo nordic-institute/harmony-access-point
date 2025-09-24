@@ -2,7 +2,6 @@ package eu.domibus.core.pmode.provider;
 
 import com.google.common.collect.Lists;
 import eu.domibus.api.ebms3.MessageExchangePattern;
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.PartyId;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.multitenancy.Domain;
@@ -11,7 +10,6 @@ import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.PModeEventListener;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pmode.ValidationIssue;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
@@ -20,16 +18,14 @@ import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
-import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.CallableMethod;
 import eu.domibus.core.pmode.LongestMatchWithWildcard;
-import eu.domibus.core.pmode.ProcessPartyExtractorProvider;
-import eu.domibus.core.pmode.ProcessTypePartyExtractor;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
+import jakarta.persistence.OptimisticLockException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -38,15 +34,14 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.persistence.OptimisticLockException;
 import java.net.URI;
 import java.util.*;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static eu.domibus.api.ebms3.MessageExchangePattern.*;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_UPDATE_LOCK_OPTIMISTIC_ATTEMPTS_MAX;
 import static org.apache.commons.lang3.StringUtils.*;
 
 /**
@@ -708,16 +703,40 @@ public abstract class CachingPModeProvider extends PModeProvider {
         return null;
     }
 
-    public List<Process> findMatchingProcesses(String initiatorPartyId, String serviceValue) {
+    public List<Process> findMatchingProcesses(String initiatorPartyId, String responderPartyId, String testService) {
+        Party initiatorParty = getInitiatorParty(initiatorPartyId);
+
+        Party responderParty = getResponderParty(responderPartyId);
+
+        List<Process> processes = doGetConfiguration().getBusinessProcesses().getProcesses();
+        return processes.stream()
+                .filter(process -> matchesSenderReceiverAndService(testService, initiatorParty, responderParty, process))
+                .collect(Collectors.toList());
+    }
+
+    private Party getInitiatorParty(String initiatorPartyId) {
         Party initiatorParty = getPartyByIdentifier(initiatorPartyId);
         if (initiatorParty == null) {
             throw new ConfigurationException("No matching party found with identifier: " + initiatorPartyId);
         }
-        List<Process> allProcs = doGetConfiguration().getBusinessProcesses().getProcesses();
-        return allProcs.stream().filter(process ->
-                        process.getLegs().stream().anyMatch(legConfiguration -> equalsIgnoreCase(legConfiguration.getService().getValue(), serviceValue))
-                                && process.getInitiatorParties().stream().anyMatch(party -> equalsIgnoreCase(party.getName(), initiatorParty.getName())))
-                .collect(Collectors.toList());
+        return initiatorParty;
+    }
+
+    private Party getResponderParty(String responderPartyId) {
+        Party responderParty = null;
+        if (responderPartyId != null) {
+            responderParty = getPartyByIdentifier(responderPartyId);
+            if (responderParty == null) {
+                throw new ConfigurationException("No matching party found with identifier: " + responderPartyId);
+            }
+        }
+        return responderParty;
+    }
+
+    private boolean matchesSenderReceiverAndService(String testService, Party initiatorParty, Party responderParty, Process process) {
+        return process.getLegs().stream().anyMatch(legConfiguration -> equalsIgnoreCase(legConfiguration.getService().getValue(), testService))
+                && process.getInitiatorParties().stream().anyMatch(party -> equalsIgnoreCase(party.getName(), initiatorParty.getName()))
+                && (responderParty == null || process.getResponderParties().stream().anyMatch(party -> equalsIgnoreCase(party.getName(), responderParty.getName())));
     }
 
     @Override
