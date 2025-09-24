@@ -26,6 +26,11 @@
         <mat-label>Valid until</mat-label>
         <input matInput value="{{trustStoreEntry.validUntil| domibusDate}}" readonly/>
       </mat-form-field>
+
+      <mat-form-field style="width:100%">
+        <mat-label>Fingerprint</mat-label>
+        <input matInput value="{{trustStoreEntry.fingerprints}}" readonly/>
+      </mat-form-field>
     </mat-card-content>
   </mat-card>
 </mat-dialog-content>
