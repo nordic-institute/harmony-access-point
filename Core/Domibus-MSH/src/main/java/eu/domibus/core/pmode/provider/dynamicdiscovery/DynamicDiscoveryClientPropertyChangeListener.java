@@ -49,7 +49,7 @@ public class DynamicDiscoveryClientPropertyChangeListener implements DomibusProp
 
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
-        LOG.info("Clearing the dynamic discovery client cache");
+        LOG.info("Dynamic Discovery Client property [{}] changed to [{}]", propertyName, propertyValue);
         pModeProvider.propertyValueChanged(domainCode, propertyName, propertyValue);
     }
 }

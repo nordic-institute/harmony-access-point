@@ -11,7 +11,7 @@ import eu.domibus.api.multitenancy.Domain;
 public interface DomibusCertificateListener {
 
     /**
-     * Called when the keystore has changed.
+     * Called when the truststore has changed.
      */
     void onDomibusTrustStoreChanged(Domain domain);
 }

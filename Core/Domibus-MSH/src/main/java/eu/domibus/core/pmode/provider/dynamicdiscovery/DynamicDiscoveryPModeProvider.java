@@ -160,7 +160,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
     @Override
     public void onTlsMshKeyStoreChanged(Domain domain) {
-        //TODO this is not called at all, possible bug?
+        //TODO EDELIVERY-15621
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH keystore");
         dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
