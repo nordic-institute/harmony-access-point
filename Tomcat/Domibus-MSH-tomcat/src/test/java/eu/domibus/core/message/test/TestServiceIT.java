@@ -62,7 +62,7 @@ public class TestServiceIT extends AbstractTomcatTestIT {
     public void createSubmission() throws MessagingProcessingException, IOException {
         uploadPMode(null, "dataset/pmode/PMode_testService.xml", null);
 
-        Submission submission = testService.createSubmission("sti-taxud");
+        Submission submission = testService.createSubmission("sti-taxud", null);
 
         Assert.notNull(submission, "Submission is null");
         assertEquals("sti-taxud", submission.getFromParties().iterator().next().getPartyId());
