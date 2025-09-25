@@ -393,7 +393,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         }
     }
 
-    private static Party getInitiatorParty(List<Process> candidateProcesses, String mpcAttribute) {
+    private Party getInitiatorParty(List<Process> candidateProcesses, String mpcAttribute) {
         // we already made sure candidateProcesses is not empty
         if (candidateProcesses.size() == 1) {
             final Process chosenProcess = candidateProcesses.get(0);
