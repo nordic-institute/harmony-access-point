@@ -6,14 +6,18 @@ import eu.domibus.core.alerts.dao.EventDao;
 import eu.domibus.core.alerts.model.common.AlertStatus;
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.model.common.EventType;
+import eu.domibus.core.alerts.model.persist.AbstractEventProperty;
 import eu.domibus.core.alerts.model.persist.Alert;
 import eu.domibus.core.alerts.model.persist.Event;
 import eu.domibus.core.alerts.model.persist.StringEventProperty;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
  * @since 5.2
  */
 class EventDaoIT extends AbstractTomcatTestIT {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EventDaoIT.class);
 
     public static final String FROM_PARTY = "FROM_PARTY";
 
@@ -63,12 +69,15 @@ class EventDaoIT extends AbstractTomcatTestIT {
 
     @Test
     void findWithTypeAndPropertyValue() {
-        createEvent("blue_gw");
+        createEvent("findWithTypeAndPropertyValue");
 
-        Event event = eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "blue_gw");
+        Event event = eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "findWithTypeAndPropertyValue");
+        for (Map.Entry<String, AbstractEventProperty> stringAbstractEventPropertyEntry : event.getProperties().entrySet()) {
+            LOG.info("findWithTypeAndPropertyValue [{}] : [{}]", stringAbstractEventPropertyEntry.getKey(), stringAbstractEventPropertyEntry.getValue().toString());
+        }
         assertNotNull(event);
         assertNotNull(event.toString());
-        assertEquals(7, event.getProperties().size());
+        assertEquals(1, event.getProperties().size());
     }
 
     @Test

@@ -8,15 +8,16 @@ import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static eu.domibus.api.earchive.EArchiveBatchStatus.ARCHIVED;
@@ -34,7 +35,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author François Gautier
  * @since 5.0
  */
-@Transactional
 class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveBatchDaoIT.class);
@@ -49,16 +49,28 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
     private EArchiveBatchEntity firstManual;
     private EArchiveBatchEntity deletedBatch1;
     private EArchiveBatchEntity deletedBatch2;
+    private EArchiveBatchEntity toMarkAsDeleted;
 
     @BeforeEach
     public void setup() {
         firstContinuous = create(10L, CONTINUOUS, ARCHIVED);
         secondContinuous = create(20L, CONTINUOUS, QUEUED);
         firstManual = create(30L, MANUAL, QUEUED);
+        toMarkAsDeleted = create(40L, MANUAL, QUEUED);
         deletedBatch1 = create(51L, MANUAL, QUEUED);
         deletedBatch2 = create(52L, CONTINUOUS, QUEUED);
         eArchiveBatchDao.markAsDeleted(deletedBatch1);
         eArchiveBatchDao.markAsDeleted(deletedBatch2);
+    }
+
+    @AfterEach
+    public void tearDown() {
+        eArchiveBatchDao.deleteAll(Arrays.asList(firstContinuous,
+                secondContinuous,
+                firstManual,
+                toMarkAsDeleted,
+                deletedBatch1,
+                deletedBatch2));
     }
 
     @Test
@@ -74,13 +86,12 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
 
     @Test
     void testMarkAsDeleted() {
-        EArchiveBatchEntity batch = create(40L, MANUAL, QUEUED);
-        assertNull(batch.getDateDeleted());
-        EArchiveBatchStatus batchStatus = batch.getEArchiveBatchStatus();
-        eArchiveBatchDao.markAsDeleted(batch);
+        assertNull(toMarkAsDeleted.getDateDeleted());
+        EArchiveBatchStatus batchStatus = toMarkAsDeleted.getEArchiveBatchStatus();
+        eArchiveBatchDao.markAsDeleted(toMarkAsDeleted);
 
-        assertNotNull(batch.getDateDeleted(), "Batch deletion should set the date deleted");
-        assertEquals(batchStatus, batch.getEArchiveBatchStatus(), "Batch deletion shouldn't change the existing batch status");
+        assertNotNull(toMarkAsDeleted.getDateDeleted(), "Batch deletion should set the date deleted");
+        assertEquals(batchStatus, toMarkAsDeleted.getEArchiveBatchStatus(), "Batch deletion shouldn't change the existing batch status");
     }
 
     @Test
@@ -134,10 +145,11 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
         assertIsOrderedByEntityId(result);
     }
 
-    private EArchiveBatchEntity create(Long lastPkUserMessage, EArchiveRequestType continuous, EArchiveBatchStatus status) {
+    private EArchiveBatchEntity create(Long lastPkUserMessage, EArchiveRequestType type, EArchiveBatchStatus status) {
         EArchiveBatchEntity eArchiveBatch = new EArchiveBatchEntity();
+        eArchiveBatch.setBatchId("EArchiveBatchDaoIT_" + UUID.randomUUID().toString());
         eArchiveBatch.setLastPkUserMessage(lastPkUserMessage);
-        eArchiveBatch.setRequestType(continuous);
+        eArchiveBatch.setRequestType(type);
         eArchiveBatch.setEArchiveBatchStatus(status);
         eArchiveBatchDao.create(eArchiveBatch);
         return eArchiveBatch;
