@@ -7,9 +7,11 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidator;
 import org.springframework.core.annotation.Order;
-import org.springframework.scheduling.support.CronExpression;
+//import org.springframework.scheduling.support.CronExpression;
+import org.quartz.CronExpression;
 import org.springframework.stereotype.Component;
 
+import java.text.ParseException;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -49,7 +51,15 @@ public class PullJobValidator implements PModeValidator {
         if (isBlank(pullCron)) {
             return issues;
         }
-        long durationBetweenExecutions = getDurationBetweenExecutions(pullCron);
+
+        long durationBetweenExecutions;
+        try {
+            durationBetweenExecutions = getDurationBetweenExecutions(pullCron);
+        } catch (ParseException e) {
+            issues.add(new ValidationIssue(String.format("Cannot parse Pull cron expression %s", pullCron), ValidationIssue.Level.WARNING));
+            return issues;
+        }
+
         Map<Long, List<LegConfiguration>> legsByRetryTimeout = new HashMap<>();
 
         configuration.getBusinessProcesses().getProcesses().stream()
@@ -67,16 +77,17 @@ public class PullJobValidator implements PModeValidator {
         return Collections.unmodifiableList(issues);
     }
 
-    protected long getDurationBetweenExecutions(String pullCron) {
-        CronExpression cronExpression = CronExpression.parse(pullCron);
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime firstRun = getNextRun(cronExpression, now);
-        LocalDateTime secondRun = getNextRun(cronExpression, firstRun);
-        return Duration.between(firstRun, secondRun).toMinutes();
+    protected long getDurationBetweenExecutions(String pullCron) throws ParseException {
+        CronExpression cronExpression = new CronExpression(pullCron);
+        Date now = new Date();
+        Date firstRun = getNextRun(cronExpression, now);
+        Date secondRun = getNextRun(cronExpression, firstRun);
+        long diffInMillis = secondRun.getTime() - firstRun.getTime();
+        return diffInMillis / (60 * 1000);
     }
 
-    protected LocalDateTime getNextRun(CronExpression cronExpression, LocalDateTime from) {
-        LocalDateTime firstRun = cronExpression.next(from);
+    protected Date getNextRun(CronExpression cronExpression, Date from) {
+        Date firstRun = cronExpression.getNextValidTimeAfter(from);
         if (firstRun == null) {
             firstRun = from;
         }
