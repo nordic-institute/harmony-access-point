@@ -73,10 +73,9 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * Therefore, on the receiver there is no lookup for the sender. The message is accepted based on the root CA as long as the process matches.
  */
 
-    public class DynamicDiscoveryPModeProvider extends CachingPModeProvider implements DomibusCertificateListener, TlsMshCertificateListener {
+    public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryPModeProvider.class);
-    private static final Logger log = LoggerFactory.getLogger(DynamicDiscoveryPModeProvider.class);
 
     @Autowired
     protected MultiDomainCryptoService multiDomainCertificateProvider;
@@ -152,21 +151,18 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
         dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
 
-    @Override
-    public void onTlsMshTrustStoreChanged(Domain domain) {
+    public void onTlsMshTrustStoreChanged() {
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH truststore");
         dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
 
-    @Override
-    public void onTlsMshKeyStoreChanged(Domain domain) {
+    public void onTlsMshKeyStoreChanged() {
         //TODO EDELIVERY-15621
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH keystore");
         dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
 
-    @Override
-    public void onDomibusTrustStoreChanged(Domain domain) {
+    public void onDomibusTrustStoreChanged() {
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the truststore");
         dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
