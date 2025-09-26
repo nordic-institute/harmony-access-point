@@ -7,7 +7,6 @@ import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidator;
 import org.springframework.core.annotation.Order;
-//import org.springframework.scheduling.support.CronExpression;
 import org.quartz.CronExpression;
 import org.springframework.stereotype.Component;
 
