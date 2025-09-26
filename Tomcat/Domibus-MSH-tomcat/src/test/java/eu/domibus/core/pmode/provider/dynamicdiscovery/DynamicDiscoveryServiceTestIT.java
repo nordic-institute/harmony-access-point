@@ -109,6 +109,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     MultiDomainPModeProvider multiDomainPModeProvider;
 
     @Autowired
+    SignalService signalService;
+
+    @Autowired
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
@@ -122,9 +125,6 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
-
-    @Autowired
-    SignalService signalService;
 
     @Autowired
     DynamicDiscoveryDeleteFinalRecipientsFromCacheCommandTask dynamicDiscoveryDeleteFinalRecipientsFromCacheCommandTask;
@@ -1183,6 +1183,32 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             Assertions.assertNotEquals(firstInstanceDynamicDiscoveryService, thirdInstanceDynamicDiscoveryService);
         } finally {
             domibusPropertyProvider.setProperty(propertyName, StringUtils.defaultString(initialValue));
+        }
+    }
+
+    @Test
+    public void dynamicDiscoveryClientCacheWhenTruststoreIsChanged() throws IOException {
+        //we initialize the Pmode provider for the current domain
+        uploadPMode();
+        final PModeProvider currentPModeProvider = multiDomainPModeProvider.getCurrentPModeProvider();
+        Assertions.assertInstanceOf(DynamicDiscoveryPModeProvider.class, currentPModeProvider);
+        DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) currentPModeProvider;
+
+        try {
+            final eu.domibus.core.pmode.provider.dynamicdiscovery.AbstractDynamicDiscoveryService dynamicDiscoveryService = (eu.domibus.core.pmode.provider.dynamicdiscovery.AbstractDynamicDiscoveryService) dynamicDiscoveryPModeProvider.getDynamicDiscoveryService();
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService firstInstanceDynamicDiscoveryService = dynamicDiscoveryService.getDynamicDiscoveryClient();
+
+            //check that the client is cached
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService secondInstanceDynamicDiscoveryService = dynamicDiscoveryService.getDynamicDiscoveryClient();
+            Assertions.assertEquals(firstInstanceDynamicDiscoveryService, secondInstanceDynamicDiscoveryService);
+
+            //signaling that the truststore was updated should clear the cache
+            signalService.signalTrustStoreUpdate(domainContextProvider.getCurrentDomain());
+
+            //check that after the property update a new instance of the dynamic discovery client is created
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService thirdInstanceDynamicDiscoveryService = dynamicDiscoveryService.getDynamicDiscoveryClient();
+            Assertions.assertNotEquals(firstInstanceDynamicDiscoveryService, thirdInstanceDynamicDiscoveryService);
+        } finally {
         }
     }
 
