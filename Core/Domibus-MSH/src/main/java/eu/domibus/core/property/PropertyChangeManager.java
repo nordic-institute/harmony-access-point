@@ -125,16 +125,6 @@ public class PropertyChangeManager {
             return serializableValue;
         }
 
-        if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.CRON) {
-            try {
-                CronExpression.parse(propertyValue);
-            } catch (Exception ex) {
-                throw new DomibusPropertyException("Invalid cron property value: " + propertyValue, ex);
-            }
-
-            LOG.debug("Property [{}] is of type CRON has a valid value [{}]", propMeta.getName(), propertyValue);
-            return propertyValue;
-        }
         return propertyValue;
     }
 
