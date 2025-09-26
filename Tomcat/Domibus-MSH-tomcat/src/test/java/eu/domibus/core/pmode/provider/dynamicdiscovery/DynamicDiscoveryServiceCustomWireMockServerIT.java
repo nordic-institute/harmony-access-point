@@ -39,7 +39,7 @@ class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT
     HttpUtil httpUtil;
 
     @Autowired
-    DynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
+    OasisDynamicDiscoveryServiceRealInstance dynamicDiscoveryServiceRealInstance;
 
     @RegisterExtension
     static WireMockExtension wireMockExtension = WireMockExtension.newInstance()

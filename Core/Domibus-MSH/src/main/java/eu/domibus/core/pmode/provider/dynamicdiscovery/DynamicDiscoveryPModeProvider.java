@@ -1,11 +1,13 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.crypto.TlsMshCertificateListener;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
+import eu.domibus.api.pki.DomibusCertificateListener;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
@@ -33,6 +35,8 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -69,9 +73,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * Therefore, on the receiver there is no lookup for the sender. The message is accepted based on the root CA as long as the process matches.
  */
 
-public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
-
-    private static final String DYNAMIC_DISCOVERY_CLIENT_SPECIFICATION = DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION;
+    public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryPModeProvider.class);
 
@@ -136,11 +138,33 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LOG.debug("Initialising the dynamic discovery configuration.");
         dynamicResponderProcesses = findDynamicResponderProcesses();
         dynamicInitiatorProcesses = findDynamicSenderProcesses();
-        if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(domibusPropertyProvider.getProperty(DYNAMIC_DISCOVERY_CLIENT_SPECIFICATION))) {
+        if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION))) {
             dynamicDiscoveryService = dynamicDiscoveryServicePEPPOL;
         } else { // OASIS client is used by default
             dynamicDiscoveryService = dynamicDiscoveryServiceOASIS;
         }
+    }
+
+    @Override
+    public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of property [{}]", propertyName);
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+    }
+
+    public void onTlsMshTrustStoreChanged() {
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH truststore");
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+    }
+
+    public void onTlsMshKeyStoreChanged() {
+        //TODO EDELIVERY-15621
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH keystore");
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+    }
+
+    public void onDomibusTrustStoreChanged() {
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the truststore");
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
 
     public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(ProcessingType processingType, final MSHRole mshRole) {
@@ -1255,6 +1279,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } else { // MSHRole.SENDING
             return process.isDynamicResponder() || process.getResponderParties().contains(this.doGetConfiguration().getParty());
         }
+    }
+
+    public DynamicDiscoveryService getDynamicDiscoveryService() {
+        return dynamicDiscoveryService;
     }
 
 
