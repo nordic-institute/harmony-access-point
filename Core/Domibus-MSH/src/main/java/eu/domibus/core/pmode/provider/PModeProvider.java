@@ -528,7 +528,7 @@ public abstract class PModeProvider {
 
     public abstract String getServiceType(String serviceValue);
 
-    public abstract List<Process> findMatchingProcesses(String initiatorPartyId, String serviceValue);
+    public abstract List<Process> findMatchingProcesses(String initiatorPartyId, String responderPartyId, String testService);
 
     public abstract LegConfigurationPerMpc getAllLegConfigurations();
 

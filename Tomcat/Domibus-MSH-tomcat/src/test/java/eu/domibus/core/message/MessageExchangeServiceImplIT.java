@@ -2,16 +2,16 @@ package eu.domibus.core.message;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.pki.SecurityProfileProvider;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.jms.JMSManagerImpl;
-import eu.domibus.core.message.pull.MpcPullFrequency;
-import eu.domibus.core.message.pull.PullFrequencyHelper;
-import eu.domibus.core.message.pull.PullRequestSender;
-import eu.domibus.core.message.pull.PullMessageService;
+import eu.domibus.core.message.pull.*;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.XmlProcessingException;
@@ -32,6 +32,7 @@ import javax.xml.soap.SOAPException;
 import javax.xml.soap.SOAPMessage;
 import java.io.IOException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -67,6 +68,9 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
     private PullFrequencyHelper pullFrequencyHelper;
     private Object savedJmsManager;
 
+    @Autowired
+    private SecurityProfileProvider securityProfileProvider;
+
     @BeforeEach
     public void setUp() throws Exception {
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_REQUEST_FREQUENCY_RECOVERY_TIME, "2");
@@ -98,18 +102,46 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_REQUEST_FREQUENCY_RECOVERY_TIME, "0");
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_REQUEST_FREQUENCY_ERROR_COUNT, "10");
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_REQUEST_SEND_PER_JOB_CYCLE, "1");
+
+        uploadPMode();
+    }
+
+    @Test
+    public void testCorrectPullConfig() throws IOException {
+        uploadPMode(null, "dataset/pmode/PModePullProcesses.xml", null);
+
+        List<SecurityProfile> securityProfiles = securityProfileProvider.getDefinedSecurityProfiles();
+
+        PullContext pullContext = messageExchangeService.extractPullContextByMpc("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/mpcPull", securityProfiles.get(0));
+        Assertions.assertEquals("red_gw", pullContext.getInitiator().getName());
+        Assertions.assertEquals("blue_gw", pullContext.getResponder().getName());
+    }
+
+    @Test
+    public void testIncorrectPullConfig() throws IOException {
+        uploadPMode(null, "dataset/pmode/PModePullProcesses.xml", null);
+
+        List<SecurityProfile> securityProfiles = securityProfileProvider.getDefinedSecurityProfiles();
+
+        try {
+            PullContext pullContext = messageExchangeService.extractPullContextByMpc("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/mpcPullRetDownNull", securityProfiles.get(0));
+            Assertions.fail();
+        } catch (PModeException ex) {
+            Assertions.assertTrue(ex.getMessage().contains("More than one matching pull process with different initiator parties found for mpc"));
+            Assertions.assertTrue(ex.getMessage().contains("processes: tc133Process, tc134Process, tc15Process, initiators: red_gw, blue_gw"));
+        }
     }
 
     /**
      * 2 Initiates Pull request generating 2 call each
      * DOMIBUS_PULL_REQUEST_SEND_PER_JOB_CYCLE = 2
-     *
+     * <p>
      * All response are without userMessage: no message to be pulled
-     *
+     * <p>
      * DOMIBUS_PULL_REQUEST_FREQUENCY_ERROR_COUNT = 3
-     *
+     * <p>
      * On the third call, the system goes to lowFrequency (From 2 call per request to 1)
-     *
+     * <p>
      * Somehow, the delete PullRequest (eu.domibus.core.pulling.PullRequestDao#deletePullRequest(java.lang.String))
      * is not working so on the third initiate Pull Request: the system goes into pause count PR > frequency
      * I planned for the 5th response to have a message to be pull so the system would go to high frequency
