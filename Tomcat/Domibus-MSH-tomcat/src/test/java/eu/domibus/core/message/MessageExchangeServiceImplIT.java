@@ -124,11 +124,12 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
         List<SecurityProfile> securityProfiles = securityProfileProvider.getDefinedSecurityProfiles();
 
         try {
-            PullContext pullContext = messageExchangeService.extractPullContextByMpc("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/mpcPullRetDownNull", securityProfiles.get(0));
+            messageExchangeService.extractPullContextByMpc("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/mpcPullRetDownNull", securityProfiles.get(0));
             Assertions.fail();
         } catch (PModeException ex) {
             Assertions.assertTrue(ex.getMessage().contains("More than one matching pull process with different initiator parties found for mpc"));
-            Assertions.assertTrue(ex.getMessage().contains("processes: tc133Process, tc134Process, tc15Process, initiators: red_gw, blue_gw"));
+            Assertions.assertTrue(ex.getMessage().contains("processes: tc133Process, tc134Process, tc15Process"));
+            Assertions.assertTrue(ex.getMessage().contains("initiators: red_gw, blue_gw") || ex.getMessage().contains("initiators: blue_gw, red_gw"));
         }
     }
 
