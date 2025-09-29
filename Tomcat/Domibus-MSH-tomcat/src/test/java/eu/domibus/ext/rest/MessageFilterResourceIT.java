@@ -5,11 +5,8 @@ import eu.domibus.api.routing.RoutingCriteria;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.routing.RoutingService;
-import eu.domibus.core.plugin.routing.dao.BackendFilterDao;
 import eu.domibus.web.rest.BaseResourceIT;
-import eu.domibus.web.rest.MessageFilterResource;
 import org.hamcrest.Matchers;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -17,8 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -112,11 +108,8 @@ public class MessageFilterResourceIT extends BaseResourceIT {
         List<BackendFilter> backendFiltersAfterDelete = routingService.getBackendFiltersWithCache();
         assertEquals(1, backendFiltersAfterDelete.size());
 
-        try {
-            backendFilters.remove(0);
-            routingService.updateBackendFilters(backendFilters);
-        } catch (ConfigurationException e) {
-            assertTrue(e.getMessage().contains("Each installed plugin must have at least one filter and the following do not: backendConnectorMock"));
-        }
+        backendFilters.remove(0);
+        ConfigurationException ex = assertThrows(ConfigurationException.class, () -> routingService.updateBackendFilters(backendFilters));
+        assertTrue(ex.getMessage().contains("Each installed plugin must have at least one filter and the following do not: backendConnectorMock"));
     }
 }

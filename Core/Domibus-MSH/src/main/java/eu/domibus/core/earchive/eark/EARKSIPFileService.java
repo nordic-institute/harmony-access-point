@@ -9,6 +9,7 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import jakarta.annotation.Nullable;
+import jakarta.xml.bind.JAXBException;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -16,6 +17,7 @@ import org.roda_project.commons_ip.utils.IPException;
 import org.roda_project.commons_ip2.mets_v1_12.beans.DivType;
 import org.roda_project.commons_ip2.mets_v1_12.beans.FileType;
 import org.roda_project.commons_ip2.mets_v1_12.beans.MetsType;
+import org.roda_project.commons_ip2.model.IPConstants;
 import org.roda_project.commons_ip2.model.MetsWrapper;
 import org.roda_project.commons_ip2.model.impl.eark.EARKMETSCreator;
 import org.roda_project.commons_ip2.model.impl.eark.EARKMETSCreator210;
@@ -30,6 +32,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.GregorianCalendar;
@@ -73,7 +76,7 @@ public class EARKSIPFileService {
                 StringUtils.join(sip.getIds(), " "),  // id
                 displayVersion,                        // label
                 sip.getProfile(),                     // profile
-                true,                                 // mainMets
+                false,                                 // mainMets
                 Optional.ofNullable(sip.getAncestors()), // ancestors
                 sip.getBasePath(),                    // metsPath
                 sip.getHeader(),                      // ipHeader
@@ -123,13 +126,11 @@ public class EARKSIPFileService {
     @Timer(clazz = EARKSIPFileService.class, value = "earchive22_addMetsFileToFolder")
     @Counter(clazz = EARKSIPFileService.class, value = "earchive22_addMetsFileToFolder")
     protected Path addMetsFileToFolder(Path destinationDirectory, MetsWrapper mainMETSWrapper) throws IPException {
-        //TODO: FIX
-//        try {
-//            return METSUtils.marshallMETS(mainMETSWrapper.getMets(), Paths.get(destinationDirectory.toFile().getAbsolutePath(), IPConstants.METS_FILE), true);
-//        } catch (javax.xml.bind.JAXBException | IOException e) {
-//            throw new DomibusEArchiveException("Could not create METS.xml to [" + destinationDirectory.toFile().getName() + "]", e);
-//        }
-        return null;
+        try {
+            return METSUtils.marshallMETS(mainMETSWrapper.getMets(), Paths.get(destinationDirectory.toFile().getAbsolutePath(), IPConstants.METS_FILE), true);
+        } catch (JAXBException | IOException e) {
+            throw new DomibusEArchiveException("Could not create METS.xml to [" + destinationDirectory.toFile().getName() + "]", e);
+        }
     }
 
     public void addBatchJsonToMETS(MetsWrapper representationMETS, String pathFromData) {

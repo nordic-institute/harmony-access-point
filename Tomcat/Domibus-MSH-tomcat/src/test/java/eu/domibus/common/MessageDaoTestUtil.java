@@ -12,6 +12,7 @@ import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.UserMessageDeletionService;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
+import eu.domibus.core.message.testservice.TestService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.ITTestsService;
@@ -176,9 +177,11 @@ public class MessageDaoTestUtil {
         UserMessageLog userMessageLog = new UserMessageLog();
         userMessageLog.setMshRole(mshRoleDao.findOrCreate(mshRole));
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(messageStatus));
+        userMessageLog.setBackend(TestService.BACKEND_NAME);
         if (messageStatus == MessageStatus.SEND_FAILURE) {
             userMessageLog.setFailed(new Date());
         }
+        userMessageLog.setProcessingType(ProcessingType.PUSH);
         itTestsService.setUserMessageLogDates(userMessageLog, received, archivedAndExported);
         userMessageLog.setNotificationStatus(notificationStatusDao.findOrCreate(NotificationStatus.NOTIFIED));
 

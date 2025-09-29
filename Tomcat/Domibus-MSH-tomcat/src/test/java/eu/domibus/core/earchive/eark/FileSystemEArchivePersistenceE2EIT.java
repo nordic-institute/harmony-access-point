@@ -9,9 +9,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.earchive.BatchEArchiveDTO;
 import eu.domibus.core.earchive.BatchEArchiveDTOBuilder;
 import eu.domibus.core.earchive.storage.EArchiveFileStorage;
-import eu.domibus.core.earchive.storage.EArchiveFileStorageFactory;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
-import eu.domibus.core.ebms3.receiver.MSHWebservice;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -24,13 +22,11 @@ import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.VFS;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.roda_project.commons_ip2.model.IPConstants;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.io.IOException;
@@ -51,8 +47,6 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author François Gautier
  * @since 5.0
  */
-@Transactional
-@Disabled("Enable with EDELIVERY-15414")
 public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FileSystemEArchivePersistenceE2EIT.class);
@@ -64,9 +58,6 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
     private FileSystemEArchivePersistence fileSystemEArchivePersistence;
 
     @Autowired
-    protected MSHWebservice mshWebserviceTest;
-
-    @Autowired
     protected SoapSampleUtil soapSampleUtil;
 
     @Autowired
@@ -74,12 +65,6 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    protected DomainService domainService;
-
-    @Autowired
-    protected EArchiveFileStorageFactory storageFactory;
 
     @Autowired
     private BackendConnectorProvider backendConnectorProvider;
@@ -97,7 +82,6 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
     private String messageId3;
     private String batchId;
 
-    @Transactional
     @BeforeEach
     public void setUp() throws Exception {
 
@@ -105,11 +89,11 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
                 .thenReturn(backendConnectorMock);
         // because we must not use DirtyContext do not use common identifiers!
         //messageId = "43bb6883-77d2-4a41-bac4-52a485d50084@domibus.eu";
-        messageId = UUID.randomUUID() + "@domibus.eu";
-        messageId2 = UUID.randomUUID() + "@domibus.eu";
-        messageId3 = UUID.randomUUID() + "@domibus.eu";
+        messageId = "FileSystemEArchivePersistenceE2EIT" + UUID.randomUUID();
+        messageId2 = "FileSystemEArchivePersistenceE2EIT" + UUID.randomUUID();
+        messageId3 = "FileSystemEArchivePersistenceE2EIT" + UUID.randomUUID();
 
-        batchId = UUID.randomUUID().toString();
+        batchId = "FileSystemEArchivePersistenceE2EIT" + UUID.randomUUID();
         batchEArchiveDTO = new BatchEArchiveDTOBuilder()
                 .batchId(batchId)
                 .messageEndId("")
@@ -141,6 +125,9 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
     @AfterEach
     public void tearDown() throws IOException {
         FileUtils.deleteDirectory(temp);
+        itTestsService.deleteAllMessages(messageId,
+                messageId2,
+                messageId3);
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
     }
 
