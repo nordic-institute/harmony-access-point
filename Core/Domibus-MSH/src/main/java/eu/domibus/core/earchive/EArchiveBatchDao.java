@@ -46,6 +46,7 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
         return getFirstResult(query);
     }
 
+    @Transactional
     public EArchiveBatchEntity findEArchiveBatchByBatchId(String batchId) {
         TypedQuery<EArchiveBatchEntity> query = this.em.createNamedQuery("EArchiveBatchEntity.findByBatchId", EArchiveBatchEntity.class);
         query.setParameter("BATCH_ID", batchId);
@@ -65,6 +66,7 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
         if (eArchiveBatch.getDateDeleted() == null) {
             LOG.info("Marking as deleted eArchive batch [{}]", eArchiveBatch.getBatchId());
             eArchiveBatch.setDateDeleted(new Date());
+            merge(eArchiveBatch);
         }
         else {
             LOG.warn("The eArchive batch with id [{}] was already marked as deleted on [{}]", eArchiveBatch.getBatchId(), eArchiveBatch.getDateDeleted());
