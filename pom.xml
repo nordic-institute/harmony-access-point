@@ -16,6 +16,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
         <cxf.version>3.5.11</cxf.version>
+        <cxf-core.version>3.5.11-fix-CXF-9007</cxf-core.version>
         <wss4j-ws-security.version>2.4.1</wss4j-ws-security.version>
         <xmlsec.version>2.3.4</xmlsec.version>
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
@@ -870,7 +871,7 @@
             <dependency>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-core</artifactId>
-                <version>${cxf.version}</version>
+                <version>${cxf-core.version}</version>
             </dependency>
             <!-- End CXF -->
 
