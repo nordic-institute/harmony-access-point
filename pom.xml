@@ -230,6 +230,17 @@
             <name>KEEP Artifacts-releases</name>
             <url>https://artifactory.keep.pt/artifactory/keep</url>
         </repository>
+        <repository>
+            <id>eDelivery-third-party</id>
+            <url>https://ec.europa.eu/digital-building-blocks/artifact/repository/eDelivery-third-party/</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>daily</updatePolicy>
+            </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
     </repositories>
 
     <dependencyManagement>
