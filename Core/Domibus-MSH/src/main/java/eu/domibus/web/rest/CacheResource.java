@@ -96,6 +96,19 @@ public class CacheResource {
                 .collect(Collectors.toList());
     }
 
+    @Operation(summary = "Evict all entries for a caches",
+            description = "Clear all caches from the cacheManager",
+            security = @SecurityRequirement(name = "DomibusBasicAuth"))
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successful operation", content = @Content),
+            @ApiResponse(responseCode = "403", description = "Admin role needed")
+    })
+    @DeleteMapping(path = "/{cacheName}")
+    public void evictEntriesForCache(@PathVariable(name = "cacheName") String cacheName) {
+        LOG.info("API call to clear all entries for cache [{}]", cacheName);
+        cacheService.clearCache(cacheName);
+    }
+
     @Operation(summary = "Evict all Caches",
             description = "Clear all caches from the cacheManager (Admin rights needed)",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))

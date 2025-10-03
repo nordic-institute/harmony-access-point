@@ -162,6 +162,24 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     });
   }
 
+  async onEvictCurrentCache() {
+    const yes = await this.confirmEvictCurrentCacheDialog();
+    if (yes) {
+      let urlEvictCurrentCache = this.getUrlEvictCurrentCache(this.selectedCache);
+      const result = await this.http.delete<Array<string>>(urlEvictCurrentCache).toPromise().then((result) => {
+          this.alertService.success('Cache successfully evicted');
+          this.onSelectCache(this.selectedCache, undefined);
+          return true;
+        },
+        (reason: HttpErrorResponse) => {
+          this.alertService.error('Could not evict cache (Reason: ' + reason.statusText + ')');
+          this.onSelectCache(this.selectedCache, undefined);
+          return false;
+        });
+      return;
+    }
+  }
+
   async onEvictAllCaches() {
     const yes = await this.confirmEvictAllCachesDialog();
     if (yes) {
@@ -224,6 +242,10 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     return CacheManagementComponent.CACHE_RESOURCE_URL + '/caches/' + encodeURIComponent(cache.name) + '/' + encodeURIComponent(entry.key);
   }
 
+  getUrlEvictCurrentCache(cache: Cache) {
+    return CacheManagementComponent.CACHE_RESOURCE_URL + '/' + encodeURIComponent(cache.name);
+  }
+
   getUrlEvictAllCaches() {
     return CacheManagementComponent.CACHE_RESOURCE_URL;
   }
@@ -233,6 +255,14 @@ export class CacheManagementComponent extends mix(BaseListComponent)
   }
 
   // confirmation dialogs
+  private confirmEvictCurrentCacheDialog(): Promise<boolean> {
+    return this.dialogsService.openYesNoDialogDialog({
+      data: {
+        title: 'Are you sure you want to evict the cache [' + this.selectedCache.name + ']?'
+      }
+    });
+  }
+
   private confirmEvictAllCachesDialog(): Promise<boolean> {
     return this.dialogsService.openYesNoDialogDialog({
       data: {
