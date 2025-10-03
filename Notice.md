@@ -688,7 +688,11 @@ This product includes dynamically linked software developed by third parties whi
   - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
 ***net.shibboleth:shib-support:9.1.3*** 
-  - Copyright (c) 2024
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
 ***net.shibboleth:shib-velocity:9.1.3*** 
 - License: Apache-2.0
@@ -1418,7 +1422,11 @@ This product includes dynamically linked software developed by third parties whi
   - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
 ***org.opensaml:opensaml-saml-impl:5.1.3*** 
-  - Copyright (c) 2024
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
 ***org.opensaml:opensaml-security-api:5.1.3*** 
 - License: Apache-2.0
@@ -1456,7 +1464,11 @@ This product includes dynamically linked software developed by third parties whi
   - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
 ***org.opensaml:opensaml-xacml-saml-api:5.1.3*** 
-  - Copyright (c) 2024
+- License: Apache-2.0
+- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
+- File: license/third-party-licenses/Apache-2.0.txt
+- Copyright:
+  - Copyright (c) 1999 - 2024 Shibboleth Consortium (https://shibboleth.net), Ian Young, Brent Putman, Rod Widdowson, Scott Cantor, Daniel Fisher, Phil Smart, Henri Mikkonen
 
 ***org.opensaml:opensaml-xacml-saml-impl:5.1.3*** 
 - License: Apache-2.0
