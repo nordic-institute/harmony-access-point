@@ -32,7 +32,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
   .with(ModifiableListMixin, FilterableListMixin, ClientPageableListMixin, ClientSortableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly CACHE_RESOURCE_URL: string = 'rest/internal/admin/caches/';
+  static readonly CACHE_RESOURCE_URL: string = 'rest/internal/admin/caches';
 
   caches: Cache[];
   filteredCaches: Cache[];
@@ -162,6 +162,24 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     });
   }
 
+  async onEvictCurrentCache() {
+    const yes = await this.confirmEvictCurrentCacheDialog();
+    if (yes) {
+      let urlEvictCurrentCache = this.getUrlEvictCurrentCache(this.selectedCache);
+      const result = await this.http.delete<Array<string>>(urlEvictCurrentCache).toPromise().then((result) => {
+          this.alertService.success('Cache successfully evicted');
+          this.onSelectCache(this.selectedCache, undefined);
+          return true;
+        },
+        (reason: HttpErrorResponse) => {
+          this.alertService.error('Could not evict cache (Reason: ' + reason.statusText + ')');
+          this.onSelectCache(this.selectedCache, undefined);
+          return false;
+        });
+      return;
+    }
+  }
+
   async onEvictAllCaches() {
     const yes = await this.confirmEvictAllCachesDialog();
     if (yes) {
@@ -181,7 +199,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
   }
 
   async onEvictTechnicalCaches() {
-    const yes = await this.confirmEvictAllCachesDialog();
+    const yes = await this.confirmEvictTechnicalCacheDialog();
     if (yes) {
       let urlEvictTechnicalCaches = this.getUrlEvictTechnicalCaches();
       const result = await this.http.delete<Array<string>>(urlEvictTechnicalCaches).toPromise().then((result) => {
@@ -213,15 +231,19 @@ export class CacheManagementComponent extends mix(BaseListComponent)
 
   //url builders
   getUrlListCaches() {
-    return CacheManagementComponent.CACHE_RESOURCE_URL + 'caches/names';
+    return CacheManagementComponent.CACHE_RESOURCE_URL + '/caches/names';
   }
 
   getUrlListCacheEntries(cache: Cache) {
-    return CacheManagementComponent.CACHE_RESOURCE_URL + 'caches/' + encodeURIComponent(cache.name);
+    return CacheManagementComponent.CACHE_RESOURCE_URL + '/caches/' + encodeURIComponent(cache.name);
   }
 
   getUrlEvictCacheEntry(cache: Cache, entry: CacheEntry) {
-    return CacheManagementComponent.CACHE_RESOURCE_URL + 'caches/' + encodeURIComponent(cache.name) + '/' + encodeURIComponent(entry.key);
+    return CacheManagementComponent.CACHE_RESOURCE_URL + '/caches/' + encodeURIComponent(cache.name) + '/' + encodeURIComponent(entry.key);
+  }
+
+  getUrlEvictCurrentCache(cache: Cache) {
+    return CacheManagementComponent.CACHE_RESOURCE_URL + '/' + encodeURIComponent(cache.name);
   }
 
   getUrlEvictAllCaches() {
@@ -229,14 +251,30 @@ export class CacheManagementComponent extends mix(BaseListComponent)
   }
 
   getUrlEvictTechnicalCaches() {
-    return CacheManagementComponent.CACHE_RESOURCE_URL + '2LCache';
+    return CacheManagementComponent.CACHE_RESOURCE_URL + '/2LCache';
   }
 
   // confirmation dialogs
+  private confirmEvictCurrentCacheDialog(): Promise<boolean> {
+    return this.dialogsService.openYesNoDialogDialog({
+      data: {
+        title: 'Are you sure you want to evict the cache [' + this.selectedCache.name + ']?'
+      }
+    });
+  }
+
   private confirmEvictAllCachesDialog(): Promise<boolean> {
     return this.dialogsService.openYesNoDialogDialog({
       data: {
-        title: 'Are you sure you want to empty the cache [' + this.selectedCache.name + ']?'
+        title: 'Are you sure you want to evict the contents of all caches?'
+      }
+    });
+  }
+
+  private confirmEvictTechnicalCacheDialog(): Promise<boolean> {
+    return this.dialogsService.openYesNoDialogDialog({
+      data: {
+        title: 'Are you sure you want to evict the contents of the Second Level Cache?'
       }
     });
   }
