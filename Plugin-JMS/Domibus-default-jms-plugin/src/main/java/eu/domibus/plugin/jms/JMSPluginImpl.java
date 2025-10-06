@@ -251,7 +251,9 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                 errorResult,
                 null,
                 NotificationType.MESSAGE_SEND_FAILURE).createMessage();
-
+        if (errorResult == null) {
+            jmsMessageDTO.setProperty(MESSAGE_ID, event.getMessageId());
+        }
         QueueContext queueContext = createQueueContext(event);
         sendJmsMessage(jmsMessageDTO, queueContext, JMSPLUGIN_QUEUE_PRODUCER_NOTIFICATION_ERROR, JMSPLUGIN_QUEUE_PRODUCER_NOTIFICATION_ERROR_ROUTING);
     }
