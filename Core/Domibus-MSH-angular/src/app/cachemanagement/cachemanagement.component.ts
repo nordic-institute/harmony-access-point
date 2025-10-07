@@ -149,7 +149,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         this.removeFromEntryGrid(entry);
         this.alertService.success('The entry was successfully evicted from the cache');
       } catch (error) {
-        await this.alertService.exception('Could not evict cache entry:', error);
+        this.alertService.exception('Could not evict cache entry:', error);
       }
     }
   }
@@ -169,7 +169,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         this.alertService.success('Cache successfully evicted');
         await this.onSelectCache(this.selectedCache, undefined);
       } catch (error) {
-        await this.alertService.exception('Could not evict cache:', error);
+        this.alertService.exception('Could not evict cache:', error);
         await this.onSelectCache(this.selectedCache, undefined);
       }
     }
@@ -184,7 +184,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         this.alertService.success('All caches were successfully evicted');
         await this.onSelectCache(this.selectedCache, undefined);
       } catch (error) {
-          await this.alertService.exception('Could not evict caches: ', error);
+          this.alertService.exception('Could not evict caches: ', error);
           await this.onSelectCache(this.selectedCache, undefined);
       }
   }
@@ -198,7 +198,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         await this.http.delete<void>(urlEvictTechnicalCaches).toPromise();
         this.alertService.success('The technical cache was successfully evicted');
       } catch (error) {
-        await this.alertService.exception('Could not evict the technical cache: ', error);
+        this.alertService.exception('Could not evict the technical cache: ', error);
       }
     }
   }
