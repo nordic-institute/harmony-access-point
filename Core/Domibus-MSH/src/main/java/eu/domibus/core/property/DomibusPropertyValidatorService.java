@@ -44,6 +44,7 @@ public class DomibusPropertyValidatorService {
     }
 
     public void enforceValidation() {
+        validateRequiredProperties();
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
@@ -52,6 +53,14 @@ public class DomibusPropertyValidatorService {
             validationEArchiveAndRetention();
         }
         validatePropertiesPasswordPolicy();
+    }
+
+    private void validateRequiredProperties() {
+        final Map<String, DomibusPropertyMetadata> allProperties = globalPropertyMetadataManager.getAllProperties();
+        allProperties.values().stream()
+                .filter(DomibusPropertyMetadata::isRequired)
+                .filter(property -> StringUtils.isBlank(domibusPropertyProvider.getProperty(property.getName())))
+                .forEach(property -> LOG.warn(WarningUtil.warnOutput("The required property [" + property.getName() + "] is empty.")));
     }
 
     private void validationEArchiveAndRetentionForAllDomains() {
