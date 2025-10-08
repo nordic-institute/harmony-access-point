@@ -184,11 +184,11 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         this.alertService.success('All caches were successfully evicted');
         await this.onSelectCache(this.selectedCache, undefined);
       } catch (error) {
-          this.alertService.exception('Could not evict caches: ', error);
-          await this.onSelectCache(this.selectedCache, undefined);
+        this.alertService.exception('Could not evict caches: ', error);
+        await this.onSelectCache(this.selectedCache, undefined);
       }
-  }
     }
+  }
 
   async onEvictTechnicalCaches() {
     const yes = await this.confirmEvictTechnicalCacheDialog();
