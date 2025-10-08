@@ -162,7 +162,7 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    void receivePullRequest_PULL_FAILED() {
+    void receivePullRequest_PULL_FAILED() throws Exception {
         int sendAttempts = 1000;
         userMessageLog.setSendAttempts(sendAttempts);
         userMessageLogDao.update(userMessageLog);
@@ -181,8 +181,6 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             MessagingLock lock = messagingLockDao.getLock(messageOneId);
             assertEquals(MessageState.DEL, lock.getMessageState());
         }
-
-
     }
 
     @Test
