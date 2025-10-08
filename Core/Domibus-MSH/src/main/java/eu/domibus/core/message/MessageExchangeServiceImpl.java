@@ -219,24 +219,39 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         Set<LegConfiguration> result = new HashSet<>();
 
         final Map<String, List<LegConfiguration>> legConfigurationsToMapByMpcAndSecurityProfile = legConfigurationsToMapByMpcAndSecurityProfile(legs);
-        legConfigurationsToMapByMpcAndSecurityProfile.entrySet().stream().forEach(entry -> {
-            List<LegConfiguration> legConfigurations = entry.getValue();
-            if (legConfigurations.size() > 1) {
-                LOG.info("More than one leg configuration found for mpc [{}] with different security profiles [{}].", entry.getKey(), entry.getValue());
-                final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domainProvider.getCurrentDomain());
-                final LegConfiguration legConfigurationWithTheHighestSecurityProfilePriority = getLegConfigurationWithTheHighestSecurityProfilePriority(legConfigurations, securityProfileWithHighestPriority);
-                LOG.debug("Adding leg configuration [{}] with the highest security profile [{}] to the list of leg configurations to send the pull request.", legConfigurationWithTheHighestSecurityProfilePriority, securityProfileWithHighestPriority);
-                result.add(legConfigurationWithTheHighestSecurityProfilePriority);
-            } else if (legConfigurations.size() == 1) {
-                final LegConfiguration legConfiguration = legConfigurations.get(0);
+        legConfigurationsToMapByMpcAndSecurityProfile.forEach((mpc, legConfigurations) -> {
+            if (legConfigurations.isEmpty()) {
+                LOG.warn("No leg configuration found for mpc [{}].", mpc);
+                return;
+            }
+            List<LegConfiguration> enabledLegConfigurations = getLegConfigurationsWithEnabledSecProfile(legConfigurations);
+            if(enabledLegConfigurations.isEmpty()) {
+                LOG.info("No leg configuration found for mpc [{}] with an enabled security profile. All leg configurations: [{}]", mpc, legConfigurations);
+                return;
+            }
+            if (enabledLegConfigurations.size() == 1) {
+                final LegConfiguration legConfiguration = enabledLegConfigurations.get(0);
                 LOG.debug("Adding leg configuration [{}] to the list of leg configurations to send the pull request.", legConfiguration);
                 result.add(legConfiguration);
             } else {
-                LOG.warn("No leg configuration found for mpc [{}].", entry.getKey());
+                LOG.info("More than one leg configuration found for mpc [{}] with different security profiles [{}].", mpc, legConfigurations);
+                final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domainProvider.getCurrentDomain());
+                final LegConfiguration legConfigurationWithTheHighestSecurityProfilePriority = getLegConfigurationWithTheHighestSecurityProfilePriority(enabledLegConfigurations, securityProfileWithHighestPriority);
+                LOG.debug("Adding leg configuration [{}] with the highest security profile [{}] to the list of leg configurations to send the pull request.", legConfigurationWithTheHighestSecurityProfilePriority, securityProfileWithHighestPriority);
+                result.add(legConfigurationWithTheHighestSecurityProfilePriority);
             }
         });
 
         return result;
+    }
+
+    private List<LegConfiguration> getLegConfigurationsWithEnabledSecProfile(List<LegConfiguration> legConfigurations) {
+        List<String> securityProfiles = securityProfileProvider.getDefinedSecurityProfiles().stream()
+                .map(securityProfile -> securityProfile.getCode().toLowerCase())
+                .toList();
+        return legConfigurations.stream()
+                .filter(legConfiguration -> securityProfiles.contains(legConfiguration.getSecurity().getSecurityProfile().toLowerCase()))
+                .toList();
     }
 
     private LegConfiguration getLegConfigurationWithTheHighestSecurityProfilePriority(List<LegConfiguration> legConfigurations, SecurityProfile securityProfileWithHighestPriority) {
