@@ -200,11 +200,12 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         //TODO [EDELIVERY-14841] PULL refactoring mpc is not taken into account when getting the the legs
 
         Set<LegConfiguration> legConfigurationsForSendingPullRequest = getLegConfigurationsForSendingPullRequest(pullProcess.getLegs());
-        LOG.debug("Preparing pull requests for pull process [{}] - [{}] distinct mpcs found: [{}], chosen legs: [{}]",
-                pullProcess.getName(), legConfigurationsForSendingPullRequest.size(),
-                legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
-                legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
-
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Preparing pull requests for pull process [{}] - [{}] distinct mpcs found: [{}], chosen legs: [{}]",
+                    pullProcess.getName(), legConfigurationsForSendingPullRequest.size(),
+                    legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
+                    legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
+        }
         int totalPullRequests = 0;
         for (LegConfiguration legConfiguration : legConfigurationsForSendingPullRequest) {
             LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
