@@ -144,15 +144,13 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     const yes = await this.confirmEvictEntryDialog(this.selectedCache, entry);
     if (yes) {
       let urlEvictCacheEntry = this.getUrlEvictCacheEntry(this.selectedCache, entry);
-      const result = await this.http.delete<Array<string>>(urlEvictCacheEntry).toPromise().then((result) => {
-          this.removeFromEntryGrid(entry);
-          this.alertService.success('The entry was successfully evicted from the cache');
-          return true;
-        },
-        (reason: HttpErrorResponse) => {
-          this.alertService.error('Could not evict cache entry (Reason: ' + reason.statusText + ')');
-          return false;
-        });
+      try {
+        await this.http.delete<void>(urlEvictCacheEntry).toPromise();
+        this.removeFromEntryGrid(entry);
+        this.alertService.success('The entry was successfully evicted from the cache');
+      } catch (error) {
+        this.alertService.exception('Could not evict cache entry:', error);
+      }
     }
   }
 
@@ -166,17 +164,14 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     const yes = await this.confirmEvictCurrentCacheDialog();
     if (yes) {
       let urlEvictCurrentCache = this.getUrlEvictCurrentCache(this.selectedCache);
-      const result = await this.http.delete<Array<string>>(urlEvictCurrentCache).toPromise().then((result) => {
-          this.alertService.success('Cache successfully evicted');
-          this.onSelectCache(this.selectedCache, undefined);
-          return true;
-        },
-        (reason: HttpErrorResponse) => {
-          this.alertService.error('Could not evict cache (Reason: ' + reason.statusText + ')');
-          this.onSelectCache(this.selectedCache, undefined);
-          return false;
-        });
-      return;
+      try {
+        await this.http.delete<void>(urlEvictCurrentCache).toPromise();
+        this.alertService.success('Cache successfully evicted');
+        await this.onSelectCache(this.selectedCache, undefined);
+      } catch (error) {
+        this.alertService.exception('Could not evict cache:', error);
+        await this.onSelectCache(this.selectedCache, undefined);
+      }
     }
   }
 
@@ -184,17 +179,14 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     const yes = await this.confirmEvictAllCachesDialog();
     if (yes) {
       let urlEvictAllCaches = this.getUrlEvictAllCaches();
-      const result = await this.http.delete<Array<string>>(urlEvictAllCaches).toPromise().then((result) => {
-          this.alertService.success('All caches were successfully evicted');
-          this.onSelectCache(this.selectedCache, undefined);
-          return true;
-        },
-        (reason: HttpErrorResponse) => {
-          this.alertService.error('Could not evict caches (Reason: ' + reason.statusText + ')');
-          this.onSelectCache(this.selectedCache, undefined);
-          return false;
-        });
-      return;
+      try {
+        await this.http.delete<void>(urlEvictAllCaches).toPromise();
+        this.alertService.success('All caches were successfully evicted');
+        await this.onSelectCache(this.selectedCache, undefined);
+      } catch (error) {
+        this.alertService.exception('Could not evict caches: ', error);
+        await this.onSelectCache(this.selectedCache, undefined);
+      }
     }
   }
 
@@ -202,15 +194,12 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     const yes = await this.confirmEvictTechnicalCacheDialog();
     if (yes) {
       let urlEvictTechnicalCaches = this.getUrlEvictTechnicalCaches();
-      const result = await this.http.delete<Array<string>>(urlEvictTechnicalCaches).toPromise().then((result) => {
-          this.alertService.success('The technical cache was successfully evicted');
-          return true;
-        },
-        (reason: HttpErrorResponse) => {
-          this.alertService.error('Could not evict the technical cache (Reason: ' + reason.statusText + ')');
-          return false;
-        }).then(() => this.onSelectCache(this.selectedCache, undefined));
-      return;
+      try {
+        await this.http.delete<void>(urlEvictTechnicalCaches).toPromise();
+        this.alertService.success('The technical cache was successfully evicted');
+      } catch (error) {
+        this.alertService.exception('Could not evict the technical cache: ', error);
+      }
     }
   }
 
