@@ -252,6 +252,7 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
                 null,
                 NotificationType.MESSAGE_SEND_FAILURE).createMessage();
         if (errorResult == null) {
+            LOG.info("No error found for message [{}] with mshRole [{}]. Set manually Message id [{}]", event.getMessageId(), MSHRole.SENDING, event.getMessageId());
             jmsMessageDTO.setProperty(MESSAGE_ID, event.getMessageId());
         }
         QueueContext queueContext = createQueueContext(event);
