@@ -24,6 +24,7 @@ import eu.domibus.test.common.SoapSampleUtil;
 import jakarta.xml.soap.SOAPMessage;
 import org.apache.cxf.message.ExchangeImpl;
 import org.apache.cxf.phase.PhaseInterceptorChain;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,8 @@ import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
 
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -65,6 +68,8 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
 
     @Spy
     private ExchangeImpl exchange;
+    private UserMessageLog userMessageLog;
+    private long entityId;
 
     @BeforeEach
     public void setup() throws Exception {
@@ -75,13 +80,23 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
         messageOneId = "msg1-" + randomUUID();
 
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
+
+        //prepare message to be pulled
+        userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
+        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+
+        entityId = userMessageLog.getEntityId();
+    }
+
+    @AfterEach
+    public void tearDown() {
+        errorLogService.deleteErrorLogsByMessageIdInError(List.of(entityId));
+        itTestsService.deleteAllMessages(messageOneId);
     }
 
     @Test
     void receivePullRequest() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
@@ -97,14 +112,12 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             assertEquals(MessageStatus.ACKNOWLEDGED, userMessageLogDao.findByEntityId(userMessageLog.getEntityId()).getMessageStatus());
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
     @Test
     void receivePullRequest_expired() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
@@ -122,15 +135,13 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             assertEquals(MessageState.DEL, lock.getMessageState());
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
 
     @Test
     void receivePullRequest_MessagingLockExpired() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
         int sendAttempts = 99;
         executeInTransaction(() -> {
@@ -149,15 +160,13 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             checkSendFailureNotificationProducer("Message expired on pull request for initiator [domibus-red] and mpc [http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull]. Reason: [Maximum number of attempts to send the message has been reached:[" + sendAttempts + "]]");
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
     @Test
     @Disabled("EDELIVERY-15672")
     void receivePullRequest_PULL_FAILED() {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
 
         userMessageLog.setSendAttempts(1000);
@@ -178,14 +187,12 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             assertEquals(MessageState.DEL, lock.getMessageState());
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
     @Test
     void receivePullRequest_ABORT_ChainCertificateInvalidException() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
@@ -202,14 +209,12 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             assertEquals(MessageState.DEL, lock.getMessageState());
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
     @Test
     void receivePullRequest_PULL_FAILED_reset() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
@@ -225,14 +230,12 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             assertEquals(MessageStatus.READY_TO_PULL, userMessageLogDao.findByEntityId(userMessageLog.getEntityId()).getMessageStatus());
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
     @Test
     void receivePullRequest_PULL_FAILED_failed() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+        
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
@@ -255,14 +258,11 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             checkSendFailureNotificationProducer("[PULL_RECEIPT]: has no more attempt, it has been pulled [" + (sendAttempts + 1) + "] times");
         }
 
-        itTestsService.deleteAllMessages(messageOneId);
+        
     }
 
     @Test
     void sendPullRequest() throws Exception {
-        //prepare the message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
@@ -278,7 +278,7 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             assertEquals(MessageStatus.ACKNOWLEDGED, userMessageLogDao.findByEntityId(userMessageLog.getEntityId()).getMessageStatus());
 
         }
-        itTestsService.deleteAllMessages(messageOneId);
+        
 
     }
 

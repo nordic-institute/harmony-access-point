@@ -17,7 +17,6 @@ import org.apache.commons.lang3.time.DateUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -29,7 +28,7 @@ import java.util.*;
  */
 public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
-    private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
     public static final long USER_MESSAGE_ENTITY_ID = 19700101L;
 
     @Autowired
@@ -46,7 +45,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     MessageRetriever messageRetriever;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
         logEntries = new ArrayList<>();
         logEntries.add(createErrorLog(MSHRole.SENDING, "messageId_123", ErrorCode.EBMS_0003, "error test 4", new Date()));
@@ -80,7 +79,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
+    void test_deleteErrorLogsWithoutMessageIdOlderThan() {
         // Verify the entity to be deleted is present in DB
         Map<String, Object> verifyFilters = new HashMap<>();
         verifyFilters.put("errorDetail", "error test 3");
@@ -107,7 +106,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void test_findPaged() {
+    void test_findPaged() {
         Map<String, Object> filters = new HashMap<>();
         filters.put("mshRole", MSHRole.RECEIVING);
 
@@ -122,7 +121,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void getErrorsForMessage() throws MessageNotFoundException {
+    void getErrorsForMessage() throws MessageNotFoundException {
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(USER_MESSAGE_ENTITY_ID);
         for (ErrorResult errorResult : errorsForMessage) {
             LOG.info(errorResult.toString());
