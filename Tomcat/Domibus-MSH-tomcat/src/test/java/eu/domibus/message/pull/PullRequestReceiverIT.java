@@ -25,7 +25,6 @@ import jakarta.xml.soap.SOAPMessage;
 import org.apache.cxf.message.ExchangeImpl;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
@@ -37,7 +36,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(MockitoExtension.class)
 public class PullRequestReceiverIT extends AbstractTomcatTestIT {
@@ -153,14 +151,13 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Disabled("EDELIVERY-15672")
-    void receivePullRequest_PULL_FAILED() {
+    void receivePullRequest_PULL_FAILED() throws Exception {
         //prepare message to be pulled
         UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
         assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
 
-
-        userMessageLog.setSendAttempts(1000);
+        int sendAttempts = 1000;
+        userMessageLog.setSendAttempts(sendAttempts);
         userMessageLogDao.update(userMessageLog);
 
         try (MockedStatic<PhaseInterceptorChain> mockedStatic = Mockito.mockStatic(PhaseInterceptorChain.class)) {
@@ -169,10 +166,10 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
 
             Mockito.lenient().when(exchange.put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE)).thenThrow(new IllegalArgumentException("TEST"));
 
-            assertThrows(IllegalArgumentException.class, () -> itTestsService.receiveMessage("soapEnvelope-PullRequest-defaultTemplate.xml", null, false, null));
+            itTestsService.receiveMessage("soapEnvelope-PullRequest-defaultTemplate.xml", null, false, null);
             assertEquals(MessageStatus.SEND_FAILURE, userMessageLogDao.getMessageStatusById(messageOneId));
 
-            checkSendFailureNotificationProducer("[PULL_REQUEST]:Message aborted by reliability check. Increased send attempts to [1]");
+            checkSendFailureNotificationProducer("[PULL_REQUEST]: has no more attempt, it has been pulled [" + (sendAttempts + 2) + "] times");
 
             MessagingLock lock = messagingLockDao.getLock(messageOneId);
             assertEquals(MessageState.DEL, lock.getMessageState());
