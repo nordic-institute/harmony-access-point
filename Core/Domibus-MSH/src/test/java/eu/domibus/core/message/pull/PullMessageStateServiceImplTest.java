@@ -2,6 +2,7 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.model.*;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
@@ -44,6 +45,9 @@ public class PullMessageStateServiceImplTest {
 
     @Injectable
     protected MessageStatusDao messageStatusDao;
+
+    @Injectable
+    protected ErrorLogService errorLogService;
 
     @Test
     public void expirePullMessageTest(@Injectable UserMessageLog userMessageLog) {
