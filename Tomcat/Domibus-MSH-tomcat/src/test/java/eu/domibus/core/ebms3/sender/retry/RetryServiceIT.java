@@ -11,17 +11,19 @@ import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
 import eu.domibus.core.message.pull.MessagingLockDao;
-import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_RECEIPT_TIMEOUT;
 import static java.util.UUID.randomUUID;
@@ -35,9 +37,6 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
     public static final String PULL_MPC = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull";
 
     private String messageOneId;
-
-    @Autowired
-    protected SoapUtil soapUtil;
 
     @Autowired
     protected RetryService retryService;
@@ -55,6 +54,8 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     private EntityManager entityManager;
+    private long entityId;
+    private UserMessageLog userMessageLog;
 
     @BeforeEach
     public void setup() throws Exception {
@@ -62,17 +63,25 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
 
         uploadPMode();
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString())).thenReturn(backendConnectorMock);
-        messageOneId = "msg1-" + randomUUID();
+        messageOneId = "RetryServiceIT-" + randomUUID();
 
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
+
+        //prepare message to be pulled
+        userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
+        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+
+        entityId = userMessageLog.getEntityId();
+    }
+
+    @AfterEach
+    public void teardown() {
+        errorLogService.deleteErrorLogsByMessageIdInError(List.of(entityId));
+        itTestsService.deleteAllMessages(messageOneId);
     }
 
     @Test
-    void bulkExpirePullMessages_staled() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
-
+    void bulkExpirePullMessages_staled()  {
         executeInTransaction(() -> {
             MessagingLock lock = messagingLockDao.getLock(messageOneId);
             lock.setStaled(dateUtil.getDateMinutesAgo(9999));
@@ -85,16 +94,10 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
         assertNull(lock);
         assertEquals(MessageStatus.SEND_FAILURE, userMessageLogDao.getMessageStatusById(messageOneId));
         checkSendFailureNotificationProducer("Message expired before being pulled");
-
-        itTestsService.deleteAllMessages(messageOneId);
     }
 
     @Test
-    void bulkExpirePullMessages_WaitingForReceipt() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
-
+    void bulkExpirePullMessages_WaitingForReceipt()  {
         userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.WAITING_FOR_RECEIPT));
 
         userMessageLogDao.update(userMessageLog);
@@ -111,15 +114,10 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
         assertNull(lock);
         assertEquals(MessageStatus.SEND_FAILURE, userMessageLogDao.getMessageStatusById(messageOneId));
         checkSendFailureNotificationProducer("Receipt is missing");
-
-        itTestsService.deleteAllMessages(messageOneId);
     }
 
     @Test
-    void resetWaitingForReceiptPullMessages_sendFailed() throws Exception {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+    void resetWaitingForReceiptPullMessages_sendFailed()  {
         Integer saved = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PULL_RECEIPT_TIMEOUT);
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_RECEIPT_TIMEOUT, "1");
         int sendAttempts = 1000;
@@ -147,17 +145,11 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
         assertEquals(MessageStatus.SEND_FAILURE, userMessageLogDao.getMessageStatusById(messageOneId));
         checkSendFailureNotificationProducer("[resetWaitingForReceiptPullMessages]: Message has no more attempt or is expired. Send Attempts: ["+sendAttempts+"]; Send Attempts max:");
 
-        itTestsService.deleteAllMessages(messageOneId);
         domibusPropertyProvider.setProperty(DOMIBUS_PULL_RECEIPT_TIMEOUT, saved+"");
-
     }
 
     @Test
     void bulkDeletePullMessages() {
-        //prepare message to be pulled
-        UserMessageLog userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
-        assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
-
         executeInTransaction(() -> {
             MessagingLock lock = messagingLockDao.getLock(messageOneId);
             lock.setMessageState(MessageState.DEL);
@@ -168,7 +160,5 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
 
         MessagingLock lock = messagingLockDao.getLock(messageOneId);
         assertNull(lock);
-
-        itTestsService.deleteAllMessages(messageOneId);
     }
 }
