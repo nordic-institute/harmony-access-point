@@ -59,7 +59,14 @@ public class DomibusPropertyValidatorService {
         final Map<String, DomibusPropertyMetadata> allProperties = globalPropertyMetadataManager.getAllProperties();
         allProperties.values().stream()
                 .filter(DomibusPropertyMetadata::isRequired)
-                .filter(property -> StringUtils.isBlank(domibusPropertyProvider.getProperty(property.getName())))
+                .filter(property -> {
+                    try {
+                        return StringUtils.isBlank(domibusPropertyProvider.getProperty(property.getName()));
+                    } catch (DomibusPropertyException domibusPropertyException) {
+                        LOG.warn(String.format("Reading value of required property [%s] isn't possible at the moment", property.getName()), domibusPropertyException.getMessage());
+                        return true;
+                    }
+                })
                 .forEach(property -> LOG.warn(WarningUtil.warnOutput("The required property [" + property.getName() + "] is empty.")));
     }
 
