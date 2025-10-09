@@ -198,7 +198,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 throw new MessageNotFoundException(USER_MESSAGE_IS_NULL);
             }
 
-            fillDefaultMpcIfApplicable(submission, userMessage);
+            fillDefaultMpcIfApplicable(userMessage);
 
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
 
@@ -571,12 +571,12 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void fillDefaultMpcIfApplicable(Submission submission, UserMessage userMessage) {
+    private void fillDefaultMpcIfApplicable(UserMessage userMessage) {
         // we need to call this before calling findUserMessageExchangeContext because the mpc is used there
         boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
         // when the mpc is missing, use Ebms3Constants.DEFAULT_MPC unless Domibus is configured to extract the mpc value from the matching leg configuration
         if (userMessage.getMpc() == null && !defaultMpcFromLegEnabled) {
-            userMessage.setMpc(mpcDictionaryService.findOrCreateMpc(submission.getMpc()));
+            userMessage.setMpc(mpcDictionaryService.findOrCreateMpc(Ebms3Constants.DEFAULT_MPC));
         }
     }
 
