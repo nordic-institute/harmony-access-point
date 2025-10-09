@@ -30,7 +30,7 @@ import java.util.*;
 
 public class LegConfiguration extends AbstractBaseEntity {
 
-
+    // it seems to be always empty
     @Transient
     protected final List<PartyMpc> partyMpc = new ArrayList<>(); //NOSONAR
 
@@ -321,6 +321,7 @@ public class LegConfiguration extends AbstractBaseEntity {
                 break;
             }
         }
+        // this.partyMpc being always empty, this results in an empty map
         for (final PartyMpc pmpc : this.partyMpc) {
             Party key = null;
             Mpc value = null;
