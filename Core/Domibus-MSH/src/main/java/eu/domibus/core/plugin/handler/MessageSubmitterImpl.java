@@ -14,7 +14,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.error.ErrorLogService;
@@ -198,6 +197,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 throw new MessageNotFoundException(USER_MESSAGE_IS_NULL);
             }
 
+            fillDefaultMpcIfApplicable(submission, userMessage);
+
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
 
             userMessageValidatorSpiService.validate(userMessage, partInfos);
@@ -209,7 +210,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
 
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, MessageConstants.ORIGINAL_SENDER);
-            
+
             final eu.domibus.api.model.ProcessingType processingType;
             if (submission.getProcessingType() == null) {
                 processingType = pModeProvider.findProcessingType(userMessage);
@@ -227,8 +228,19 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 //            Party to = null;
             if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
                 // TAXUD scenario, with mpc concatenated wth partyId
-                if(mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
-                // why do we check this?
+                if (mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+                    String umToPartyId = userMessage.getPartyInfo().getToParty();
+                    if (umToPartyId != null) {
+                        String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+                        if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
+                            LOG.warn("The To party [{}] is overridden by the initiator party extracted from the mpc [{}]",
+                                    umToPartyId, userMessage.getMpcValue());
+                        }
+                    } else {
+                        LOG.warn("The To party is not set");
+//                        LOG.debug("Setting the To party from the initiator party extracted from the mpc [{}]", userMessage.getMpcValue());
+                        // add party to?
+                    }
 //              if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
                     // mpc party id takes precedence over submission party id. Is it correct? Shall we at least validate that they are equal?
 //                    to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
@@ -236,16 +248,16 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             }
             // To party can be null only for PUSH messages
 //            if (to == null) {
-                // why take it from here? why not using the one from userMessage?
+            // why take it from here? why not using the one from userMessage?
 //                to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
-                messageValidations(userMessage, partInfos, exchangeConfig, backendName);
+            messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 //            }
 
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-            if (userMessage.getMpc() == null) {
+//            if (userMessage.getMpc() == null) {
 //                fillMpc(userMessage, legConfiguration, to);
-                fillMpc(userMessage, legConfiguration);
-            }
+            fillMpcIfNull(userMessage, legConfiguration);
+//            }
 
             backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
             backendMessageValidator.validatePropertyProfile(userMessage, legConfiguration);
@@ -370,6 +382,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         if (StringUtils.isEmpty(messageId)) {
             throw new MessagingProcessingException("Message fragment id is empty");
         }
+
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
         LOG.debug("Preparing to submit message fragment");
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
@@ -389,10 +402,10 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
 //            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-            if (userMessage.getMpc() == null) {
+//            if (userMessage.getMpc() == null) {
 //                fillMpc(userMessage, legConfiguration, to);
-                fillMpc(userMessage, legConfiguration);
-            }
+            fillMpcIfNull(userMessage, legConfiguration);
+//            }
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
             final UserMessageLog userMessageLog = userMessageLogService.save(
@@ -542,16 +555,14 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         try {
             // why taking them from pMode and not from userMessage?
 //            Party from = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
-            Party from = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getFromParty());
 //            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
-            Party to = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getToParty());
 //            backendMessageValidator.validateParties(from, to);
-            Party gatewayParty = pModeProvider.getGatewayParty();
+//            Party gatewayParty = pModeProvider.getGatewayParty();
 
-            backendMessageValidator.validateSenderParty(gatewayParty, from);
-            backendMessageValidator.validateReceiverParty(gatewayParty, to);
-
-            backendMessageValidator.validatePayloads(partInfos);
+//            backendMessageValidator.validateSenderParty(gatewayParty, from);
+//            backendMessageValidator.validateReceiverParty(gatewayParty, to);
+//
+//            backendMessageValidator.validatePayloads(partInfos);
 
             backendMessageValidator.validateMessageFromSubmission(userMessage, partInfos);
         } catch (IllegalArgumentException runTimeEx) {
@@ -560,18 +571,23 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-//    private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
-private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration) {
-        // use mpc from leg, if possible; use default mpc in other cases
-
+    private void fillDefaultMpcIfApplicable(Submission submission, UserMessage userMessage) {
+        // we need to call this before calling findUserMessageExchangeContext because the mpc is used there
         boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
-        String mpc = null;
         // when the mpc is missing, use Ebms3Constants.DEFAULT_MPC unless Domibus is configured to extract the mpc value from the matching leg configuration
-        if(defaultMpcFromLegEnabled && legConfiguration.getDefaultMpc() != null) {
-            mpc = legConfiguration.getDefaultMpc().getQualifiedName();
-        } else {
-            mpc = Ebms3Constants.DEFAULT_MPC;
+        if (userMessage.getMpc() == null && !defaultMpcFromLegEnabled) {
+            userMessage.setMpc(mpcDictionaryService.findOrCreateMpc(submission.getMpc()));
         }
+    }
+
+    //    private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
+    private void fillMpcIfNull(UserMessage userMessage, LegConfiguration legConfiguration) {
+        if (userMessage.getMpc() != null) {
+            LOG.debug("MPC already set on UserMessage, not overwriting it");
+            return;
+        }
+
+        // use mpc from leg, if possible; use default mpc in other cases
 
 //        String mpc = Ebms3Constants.DEFAULT_MPC;
 //        if (legConfiguration.getDefaultMpc() != null) {
@@ -582,7 +598,11 @@ private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration)
 //        if (mpcMap != null && mpcMap.containsKey(to)) {
 //            mpc = mpcMap.get(to).getQualifiedName();
 //        }
-        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(StringUtils.isBlank(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
+
+        String mpc = legConfiguration.getDefaultMpc() != null ? legConfiguration.getDefaultMpc().getQualifiedName() : Ebms3Constants.DEFAULT_MPC;
+        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
+
+//        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(StringUtils.isBlank(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
         userMessage.setMpc(mpcEntity);
     }
 
