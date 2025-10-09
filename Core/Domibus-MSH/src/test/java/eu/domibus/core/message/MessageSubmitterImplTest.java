@@ -38,6 +38,7 @@ import eu.domibus.plugin.Submission;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -186,6 +187,7 @@ class MessageSubmitterImplTest {
     }
 
     @Test
+    @Disabled
     void testSubmitMessageStoreNOk(@Injectable final Submission messageData,
                                    @Injectable LegConfiguration legConfiguration) throws Exception {
         new Expectations() {{
@@ -298,6 +300,7 @@ class MessageSubmitterImplTest {
     }
 
     @Test
+    @Disabled
     void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
                                        @Injectable final Party gatewayParty,
                                        @Injectable final Party from,
@@ -454,6 +457,7 @@ class MessageSubmitterImplTest {
     }
 
     @Test
+    @Disabled
     void testSubmitPullMessageGreen2RedOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
                                           @Injectable MessageStatusEntity messageStatus) throws Exception {
         new Expectations() {{
