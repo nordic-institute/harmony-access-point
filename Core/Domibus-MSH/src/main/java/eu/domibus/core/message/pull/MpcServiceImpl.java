@@ -80,7 +80,7 @@ public class MpcServiceImpl implements MpcService {
     }
 
     @Override
-    public Party createNewParty(String mpcAttribute) {
+    public Party createPartyFromMpc(String mpcAttribute) {
         if (mpcAttribute == null) {
             return null;
         }

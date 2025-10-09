@@ -1,6 +1,5 @@
 package eu.domibus.core.message.pull;
 
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.model.configuration.Party;
 
 /**
@@ -43,5 +42,5 @@ public interface MpcService {
      */
     String extractBaseMpc(String mpc);
 
-    Party createNewParty(String mpcAttribute);
+    Party createPartyFromMpc(String mpcAttribute);
 }

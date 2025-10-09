@@ -513,7 +513,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     private Party createParty(String mpcAttribute, String initiatorPartyId) {
         LOG.debug("Could not find initiator party with id [{}] in the PMode. Assuming dynamic initiator.", initiatorPartyId);
-        return mpcService.createNewParty(mpcAttribute);
+        return mpcService.createPartyFromMpc(mpcAttribute);
     }
 
     @Override
