@@ -13,6 +13,7 @@ import eu.domibus.common.model.configuration.Role;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.payload.PayloadProfileValidator;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
 import eu.domibus.core.util.DomibusStringUtilImpl;
@@ -75,6 +76,9 @@ class BackendMessageValidatorTest {
 
     @Injectable
     private DomibusStringUtilImpl domibusStringUtil;
+
+    @Injectable
+    private PModeProvider pModeProvider;
 
     @Test
     void validateMessageId() throws Exception {
@@ -271,26 +275,6 @@ class BackendMessageValidatorTest {
         }
     }
 
-    /**
-     * Verifies that the initiator and the responder parties are different.
-     */
-    @Test
-    void validatePartiesOk() {
-
-        final Party from = new Party();
-        from.setName(RED);
-
-        final Party to = new Party();
-        to.setName(BLUE);
-
-        backendMessageValidatorObj.validateParties(from, to);
-
-        new Verifications() {{
-            Assertions.assertNotEquals(from, to);
-        }};
-
-    }
-
 
     /** Verifies that the message is being sent by the same party as the one configured for the sending access point
     * */
@@ -303,7 +287,7 @@ class BackendMessageValidatorTest {
         final Party from = new Party();
         from.setName(BLUE);
 
-        backendMessageValidatorObj.validateInitiatorParty(gatewayParty, from);
+        backendMessageValidatorObj.validateSenderParty(gatewayParty, from);
 
         Assertions.assertEquals(gatewayParty, from);
 
@@ -333,7 +317,7 @@ class BackendMessageValidatorTest {
         from.setName(BLUE);
 
         try {
-            backendMessageValidatorObj.validateInitiatorParty(gatewayParty, from);
+            backendMessageValidatorObj.validateSenderParty(gatewayParty, from);
             Assertions.fail("It should throw " + EbMS3Exception.class.getCanonicalName());
         } catch (EbMS3Exception ex) {
             assert (ex.getEbMS3ErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
@@ -359,7 +343,7 @@ class BackendMessageValidatorTest {
         final Party to = new Party();
         to.setName(RED);
 
-        backendMessageValidatorObj.validateResponderParty(gatewayParty, to);
+        backendMessageValidatorObj.validateReceiverParty(gatewayParty, to);
 
         new Verifications() {{
             Assertions.assertNotEquals(gatewayParty, to);

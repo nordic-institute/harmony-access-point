@@ -14,7 +14,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -58,7 +57,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED;
@@ -222,27 +220,31 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             final DynamicDiscoveryValueSource dynamicDiscoveryValueSource = getDynamicDiscoveryValueSource(submission.getDynamicDiscoveryValueSource());
 
-            final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
+            //this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
+            final MessageExchangeConfiguration exchangeConfig =
+                    pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
 
-            Party to = null;
+//            Party to = null;
             if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
                 // TAXUD scenario, with mpc concatenated wth partyId
                 if(mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                 // why do we check this?
 //              if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
                     // mpc party id takes precedence over submission party id. Is it correct? Shall we at least validate that they are equal?
-                    to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
+//                    to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
                 }
             }
-            // To can be null only for PUSH messages
-            if (to == null) {
-                to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
+            // To party can be null only for PUSH messages
+//            if (to == null) {
+                // why take it from here? why not using the one from userMessage?
+//                to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
                 messageValidations(userMessage, partInfos, exchangeConfig, backendName);
-            }
+//            }
 
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             if (userMessage.getMpc() == null) {
-                fillMpc(userMessage, legConfiguration, to);
+//                fillMpc(userMessage, legConfiguration, to);
+                fillMpc(userMessage, legConfiguration);
             }
 
             backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
@@ -385,10 +387,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 
-            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
+//            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
             if (userMessage.getMpc() == null) {
-                fillMpc(userMessage, legConfiguration, to);
+//                fillMpc(userMessage, legConfiguration, to);
+                fillMpc(userMessage, legConfiguration);
             }
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
@@ -537,22 +540,28 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected void messageValidations(UserMessage userMessage, List<PartInfo> partInfos, MessageExchangeConfiguration exchangeConfig, String backendName) throws EbMS3Exception, MessagingProcessingException {
         try {
-            Party from = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
-            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
-            backendMessageValidator.validateParties(from, to);
-
+            // why taking them from pMode and not from userMessage?
+//            Party from = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
+            Party from = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getFromParty());
+//            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
+            Party to = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getToParty());
+//            backendMessageValidator.validateParties(from, to);
             Party gatewayParty = pModeProvider.getGatewayParty();
-            backendMessageValidator.validateInitiatorParty(gatewayParty, from);
-            backendMessageValidator.validateResponderParty(gatewayParty, to);
+
+            backendMessageValidator.validateSenderParty(gatewayParty, from);
+            backendMessageValidator.validateReceiverParty(gatewayParty, to);
 
             backendMessageValidator.validatePayloads(partInfos);
-        } catch (IllegalArgumentException runTimEx) {
-            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + userMessage.getMessageId() + TO_STR + backendName + "]", runTimEx);
-            throw MessagingExceptionFactory.transform(runTimEx, ErrorCode.EBMS_0003);
+
+            backendMessageValidator.validateMessageFromSubmission(userMessage, partInfos);
+        } catch (IllegalArgumentException runTimeEx) {
+            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + userMessage.getMessageId() + TO_STR + backendName + "]", runTimeEx);
+            throw MessagingExceptionFactory.transform(runTimeEx, ErrorCode.EBMS_0003);
         }
     }
 
-    private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
+//    private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
+private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration) {
         // use mpc from leg, if possible; use default mpc in other cases
 
         boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);

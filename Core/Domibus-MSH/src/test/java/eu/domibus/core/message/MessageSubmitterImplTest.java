@@ -1,15 +1,12 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.ebms3.Ebms3Constants;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.AuthenticationException;
@@ -20,17 +17,10 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.compression.CompressionException;
-import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.dictionary.MpcDictionaryService;
-import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.pull.MpcService;
-import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.signal.SignalMessageDao;
-import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
-import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
-import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
-import eu.domibus.core.payload.PayloadProfileValidator;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.core.plugin.handler.MessageSubmitterHelper;
@@ -38,14 +28,11 @@ import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
-import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
-import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.plugin.Submission;
 import mockit.*;
@@ -53,9 +40,7 @@ import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.context.ApplicationEventPublisher;
 
-import jakarta.jms.Queue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -351,12 +336,11 @@ class MessageSubmitterImplTest {
             result = from;
             pModeProvider.getPartyByName("red_gw");
             result = to;
-            backendMessageValidator.validateParties(from, to);
 
             pModeProvider.getGatewayParty();
             result = gatewayParty;
 
-            backendMessageValidator.validateInitiatorParty(gatewayParty, from);
+            backendMessageValidator.validateSenderParty(gatewayParty, from);
             result = EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("The initiator party's name [" + GREEN + "] does not correspond to the access point's name [" + BLUE + "]")
@@ -383,9 +367,7 @@ class MessageSubmitterImplTest {
 
             pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH, null,null);
             times = 1;
-            backendMessageValidator.validateParties(withAny(new Party()), withAny(new Party()));
-            times = 1;
-            backendMessageValidator.validateInitiatorParty(withAny(new Party()), withAny(new Party()));
+            backendMessageValidator.validateSenderParty(withAny(new Party()), withAny(new Party()));
             times = 1;
             backendMessageValidator.validateSubmissionSending(submission);
             times = 1;
