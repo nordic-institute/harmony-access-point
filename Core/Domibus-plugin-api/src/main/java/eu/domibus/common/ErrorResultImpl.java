@@ -1,6 +1,7 @@
 package eu.domibus.common;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.util.Date;
 
@@ -88,5 +89,18 @@ public class ErrorResultImpl implements ErrorResult {
 
     public void setErrorCodeAsString(String errorCodeAsString) {
         this.errorCodeAsString = errorCodeAsString;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this)
+                .append("mshRole", mshRole)
+                .append("messageInErrorId", messageInErrorId)
+                .append("errorCode", errorCode)
+                .append("errorCodeAsString", errorCodeAsString)
+                .append("ErrorDetail", ErrorDetail)
+                .append("timestamp", timestamp)
+                .append("notified", notified)
+                .toString();
     }
 }
