@@ -14,6 +14,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.common.model.configuration.Mpc;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.error.ErrorLogService;
@@ -233,22 +234,21 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                     if (umToPartyId != null) {
                         String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
                         if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
-                            LOG.warn("The To party [{}] is overridden by the initiator party extracted from the mpc [{}]",
+                            LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
                                     umToPartyId, userMessage.getMpcValue());
                         }
                     } else {
+                        // To party can be null only for PUSH messages, in which case the dynamic discovery is triggered and the To party is set to the one discovered
+                        // so, we should never get here
                         LOG.warn("The To party is not set");
-//                        LOG.debug("Setting the To party from the initiator party extracted from the mpc [{}]", userMessage.getMpcValue());
                         // add party to?
                     }
 //              if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
-                    // mpc party id takes precedence over submission party id. Is it correct? Shall we at least validate that they are equal?
 //                    to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
                 }
             }
-            // To party can be null only for PUSH messages
+
 //            if (to == null) {
-            // why take it from here? why not using the one from userMessage?
 //                to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 //            }
@@ -588,6 +588,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
 
         // use mpc from leg, if possible; use default mpc in other cases
+        Mpc legMpc = legConfiguration.getDefaultMpc();
+        String mpc = legMpc != null ? legMpc.getQualifiedName() : Ebms3Constants.DEFAULT_MPC;
+        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
 
 //        String mpc = Ebms3Constants.DEFAULT_MPC;
 //        if (legConfiguration.getDefaultMpc() != null) {
@@ -598,11 +601,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 //        if (mpcMap != null && mpcMap.containsKey(to)) {
 //            mpc = mpcMap.get(to).getQualifiedName();
 //        }
-
-        String mpc = legConfiguration.getDefaultMpc() != null ? legConfiguration.getDefaultMpc().getQualifiedName() : Ebms3Constants.DEFAULT_MPC;
-        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
-
 //        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(StringUtils.isBlank(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
+
         userMessage.setMpc(mpcEntity);
     }
 
