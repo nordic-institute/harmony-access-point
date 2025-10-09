@@ -297,6 +297,7 @@ public abstract class PModeProvider {
         return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */, null);
     }
 
+    // this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
                                                                        final MSHRole mshRole,
                                                                        final ProcessingType processingType,

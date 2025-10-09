@@ -213,8 +213,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
     }
 
-    /* Method finds MessageExchangeConfiguration for the given parameters. If property domibus.smlzone
-     * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
+    /* Method finds MessageExchangeConfiguration for the given parameters.
+    * If property domibus.dynamicdiscovery.useDynamicDiscovery is false, only static search is done
+    * else (if static search did not return result) also dynamic discovery is executed.
+    * this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
