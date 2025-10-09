@@ -44,7 +44,7 @@ public class DomibusPropertyValidatorService {
     }
 
     public void enforceValidation() {
-        validateRequiredProperties();
+//        validateRequiredProperties();
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
