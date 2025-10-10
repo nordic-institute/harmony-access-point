@@ -246,10 +246,10 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     private List<LegConfiguration> getLegConfigurationsWithEnabledSecProfile(List<LegConfiguration> legConfigurations) {
         List<String> securityProfiles = securityProfileProvider.getDefinedSecurityProfiles().stream()
-                .map(securityProfile -> securityProfile.getCode().toLowerCase())
+                .map(securityProfile ->  StringUtils.toRootLowerCase(securityProfile.getCode()))
                 .toList();
         return legConfigurations.stream()
-                .filter(legConfiguration -> securityProfiles.contains(legConfiguration.getSecurity().getSecurityProfile().toLowerCase()))
+                .filter(legConfiguration -> securityProfiles.contains(StringUtils.toRootLowerCase(legConfiguration.getSecurity().getSecurityProfile())))
                 .toList();
     }
 
