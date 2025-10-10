@@ -226,38 +226,24 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final MessageExchangeConfiguration exchangeConfig =
                     pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
 
+            handleComplexMpc(userMessage, processingType);
+
 //            Party to = null;
-            if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
-                // TAXUD scenario, with mpc concatenated wth partyId
-                if (mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
-                    String umToPartyId = userMessage.getPartyInfo().getToParty();
-                    if (umToPartyId != null) {
-                        String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
-                        if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
-                            LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
-                                    umToPartyId, userMessage.getMpcValue());
-                        }
-                    } else {
-                        // To party can be null only for PUSH messages, in which case the dynamic discovery is triggered and the To party is set to the one discovered
-                        // so, we should never get here
-                        LOG.warn("The To party is not set");
-                        // add party to?
-                    }
-//              if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
-//                    to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
-                }
-            }
+//            if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
+//                  to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
+//            }
 
 //            if (to == null) {
-//                to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
-            messageValidations(userMessage, partInfos, exchangeConfig, backendName);
+//                to = messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 //            }
 
+            messageValidations(userMessage, partInfos, exchangeConfig, backendName);
+
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-//            if (userMessage.getMpc() == null) {
-//                fillMpc(userMessage, legConfiguration, to);
+//          if (userMessage.getMpc() == null) {
+//              fillMpc(userMessage, legConfiguration, to);
+//          }
             fillMpcIfNull(userMessage, legConfiguration);
-//            }
 
             backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
             backendMessageValidator.validatePropertyProfile(userMessage, legConfiguration);
@@ -293,7 +279,34 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private static void fillMDC(Submission submission) {
+    private void handleComplexMpc(UserMessage userMessage, eu.domibus.api.model.ProcessingType processingType) {
+        if (processingType != eu.domibus.api.model.ProcessingType.PULL) {
+            LOG.debug("Not a PULL message, no special handling required for MPC [{}]", userMessage.getMpcValue());
+            return;
+        }
+        if (!mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+            LOG.debug("MPC [{}] does not contain initiator party, no special handling required", userMessage.getMpcValue());
+            return;
+        }
+        // TAXUD scenario, with mpc concatenated wth partyId
+        try {
+            String umToPartyId = userMessage.getPartyInfo().getToParty();
+            if (umToPartyId != null) {
+                String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+                if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
+                    LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
+                            umToPartyId, userMessage.getMpcValue());
+                }
+            } else {
+                LOG.warn("The To party is not set");
+                // add party to?
+            }
+        } catch (Exception e) {
+            LOG.warn("Error handling complex MPC [{}]", userMessage.getMpcValue(), e);
+        }
+    }
+
+    private void fillMDC(Submission submission) {
         if (StringUtils.isNotEmpty(submission.getMessageId())) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, submission.getMessageId());
             LOG.debug("Add message ID to LOG MDC [{}]", submission.getMessageId());
