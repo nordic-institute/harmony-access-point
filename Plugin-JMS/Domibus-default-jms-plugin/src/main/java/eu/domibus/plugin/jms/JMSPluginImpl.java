@@ -219,7 +219,10 @@ public class JMSPluginImpl extends AbstractBackendConnector<MapMessage, MapMessa
 
         final ErrorResult errorResult = getErrorResult(event.getMessageId(), MSHRole.SENDING);
         final JmsMessageDTO jmsMessageDTO = new ErrorMessageCreator(errorResult, null, NotificationType.MESSAGE_SEND_FAILURE).createMessage();
-
+        if (errorResult == null) {
+            LOG.info("No error found for message [{}] with mshRole [{}]. Set manually Message id", event.getMessageId(), MSHRole.SENDING);
+            jmsMessageDTO.setProperty(MESSAGE_ID, event.getMessageId());
+        }
         QueueContext queueContext = createQueueContext(event);
         sendJmsMessage(jmsMessageDTO, queueContext, JMSPLUGIN_QUEUE_PRODUCER_NOTIFICATION_ERROR, JMSPLUGIN_QUEUE_PRODUCER_NOTIFICATION_ERROR_ROUTING);
     }
