@@ -24,6 +24,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -101,6 +102,15 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
         }
 
         return getPropertyValue(propertyName, domain);
+    }
+
+    @Override
+    public String getPropertyOrElse(Domain domain, String propertyName, BiConsumer<Domain, String> orElseAction) throws DomibusPropertyException {
+        String value = getProperty(domain, propertyName);
+        if (StringUtils.isBlank(value)) {
+            orElseAction.accept(domain, propertyName);
+        }
+        return value;
     }
 
     @Override
