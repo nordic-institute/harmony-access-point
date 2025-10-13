@@ -96,8 +96,6 @@ public class DomibusPropertyMetadata {
      */
     private boolean storedGlobally = true;
 
-    private boolean required;
-
     public static DomibusPropertyMetadata getOnTheFlyProperty(String propertyName) {
         DomibusPropertyMetadata domibusPropertyMetadata = new DomibusPropertyMetadata(propertyName, Usage.ANY, true);
         domibusPropertyMetadata.setModule(Module.UNKNOWN);
@@ -132,7 +130,7 @@ public class DomibusPropertyMetadata {
     }
 
     public static DomibusPropertyMetadata getReadOnlyGlobalProperty(String name, Type type, boolean encrypted) {
-        return new DomibusPropertyMetadata(name, type, Module.MSH, false, Usage.GLOBAL, false, false, encrypted, false, false);
+        return new DomibusPropertyMetadata(name, type, Module.MSH, false, Usage.GLOBAL, false, false, encrypted, false);
     }
 
     public static DomibusPropertyMetadata getReadOnlyGlobalProperty(String name, String module) {
@@ -140,17 +138,17 @@ public class DomibusPropertyMetadata {
     }
 
     public static DomibusPropertyMetadata getReadOnlyGlobalProperty(String name, Type type, String module) {
-        return new DomibusPropertyMetadata(name, type, module, false, Usage.GLOBAL, false, false, false, false, false);
+        return new DomibusPropertyMetadata(name, type, module, false, Usage.GLOBAL, false, false, false, false);
     }
 
     public DomibusPropertyMetadata() {
     }
 
     public DomibusPropertyMetadata(String name, String module, boolean writable, Usage usage, boolean withFallback, boolean clusterAware, boolean encrypted, boolean isComposable) {
-        this(name, Type.STRING, module, writable, usage, withFallback, clusterAware, encrypted, isComposable, false);
+        this(name, Type.STRING, module, writable, usage, withFallback, clusterAware, encrypted, isComposable);
     }
 
-    public DomibusPropertyMetadata(String name, Type type, String module, boolean writable, Usage usage, boolean withFallback, boolean clusterAware, boolean encrypted, boolean isComposable, boolean required) {
+    public DomibusPropertyMetadata(String name, Type type, String module, boolean writable, Usage usage, boolean withFallback, boolean clusterAware, boolean encrypted, boolean isComposable) {
         this.name = name;
         this.type = type.name();
         this.writable = writable;
@@ -160,11 +158,10 @@ public class DomibusPropertyMetadata {
         this.module = module;
         this.encrypted = encrypted;
         this.isComposable = isComposable;
-        this.required = required;
     }
 
     public DomibusPropertyMetadata(String name, Type type, Usage usage, boolean withFallback) {
-        this(name, type, Module.MSH, true, usage, withFallback, true, false, false, false);
+        this(name, type, Module.MSH, true, usage, withFallback, true, false, false);
     }
 
     public DomibusPropertyMetadata(String name, Usage usage, boolean withFallback) {
@@ -176,7 +173,7 @@ public class DomibusPropertyMetadata {
     }
 
     public DomibusPropertyMetadata(String name, Type type, boolean writable, Usage usage, boolean withFallback) {
-        this(name, type, Module.MSH, writable, usage, withFallback, true, false, false, false);
+        this(name, type, Module.MSH, writable, usage, withFallback, true, false, false);
     }
 
     public DomibusPropertyMetadata(String name, boolean writable, Usage usage, boolean withFallback) {
@@ -188,7 +185,7 @@ public class DomibusPropertyMetadata {
     }
 
     public DomibusPropertyMetadata(String name, Type type, boolean writable, Usage usage, boolean withFallback, boolean encrypted) {
-        this(name, type, Module.MSH, writable, usage, withFallback, true, encrypted, false, false);
+        this(name, type, Module.MSH, writable, usage, withFallback, true, encrypted, false);
     }
 
     public String getName() {
@@ -296,14 +293,6 @@ public class DomibusPropertyMetadata {
 
     public String getUsageText() {
         return usage.getText();
-    }
-
-    public boolean isRequired() {
-        return required;
-    }
-
-    public void setRequired(boolean required) {
-        this.required = required;
     }
 
     @Override
