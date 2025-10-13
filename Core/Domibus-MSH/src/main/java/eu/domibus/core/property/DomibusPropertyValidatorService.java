@@ -44,7 +44,6 @@ public class DomibusPropertyValidatorService {
     }
 
     public void enforceValidation() {
-        validateRequiredProperties();
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
@@ -53,21 +52,6 @@ public class DomibusPropertyValidatorService {
             validationEArchiveAndRetention();
         }
         validatePropertiesPasswordPolicy();
-    }
-
-    private void validateRequiredProperties() {
-        final Map<String, DomibusPropertyMetadata> allProperties = globalPropertyMetadataManager.getAllProperties();
-        allProperties.values().stream()
-                .filter(DomibusPropertyMetadata::isRequired)
-                .filter(property -> {
-                    try {
-                        return StringUtils.isBlank(domibusPropertyProvider.getProperty(property.getName()));
-                    } catch (DomibusPropertyException domibusPropertyException) {
-                        LOG.warn(String.format("Reading value of required property [%s] isn't possible at the moment", property.getName()), domibusPropertyException.getMessage());
-                        return true;
-                    }
-                })
-                .forEach(property -> LOG.warn(WarningUtil.warnOutput("The required property [" + property.getName() + "] is empty.")));
     }
 
     private void validationEArchiveAndRetentionForAllDomains() {
