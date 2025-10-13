@@ -206,6 +206,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                     legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getDefaultMpc).map(Mpc::getName).collect(Collectors.joining(",")),
                     legConfigurationsForSendingPullRequest.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")));
         }
+
         int totalPullRequests = 0;
         for (LegConfiguration legConfiguration : legConfigurationsForSendingPullRequest) {
             LOG.debug("Pull request initiated for mpc [{}] and party [{}] having Leg configuration [{}] with default mpc [{}] and security [{}]",
@@ -225,7 +226,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                 return;
             }
             List<LegConfiguration> enabledLegConfigurations = getLegConfigurationsWithEnabledSecProfile(legConfigurations);
-            if(enabledLegConfigurations.isEmpty()) {
+            if (enabledLegConfigurations.isEmpty()) {
                 LOG.info("No leg configuration found for mpc [{}] with an enabled security profile. All leg configurations: [{}]", mpc, legConfigurations);
                 return;
             }
@@ -246,12 +247,17 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     private List<LegConfiguration> getLegConfigurationsWithEnabledSecProfile(List<LegConfiguration> legConfigurations) {
-        List<String> securityProfiles = securityProfileProvider.getDefinedSecurityProfiles().stream()
-                .map(securityProfile ->  StringUtils.toRootLowerCase(securityProfile.getCode()))
+        LOG.debug("Filtering leg configurations [{}] with enabled security profiles.", legConfigurations);
+        List<String> activeSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles().stream()
+                .map(securityProfile -> securityProfile.getCode().toLowerCase())
                 .toList();
-        return legConfigurations.stream()
-                .filter(legConfiguration -> securityProfiles.contains(StringUtils.toRootLowerCase(legConfiguration.getSecurity().getSecurityProfile())))
+        LOG.debug("Active security profiles: [{}].", activeSecurityProfiles);
+        List<LegConfiguration> filteredLegs = legConfigurations.stream()
+                .filter(legConfiguration -> legConfiguration.getSecurity().getSecurityProfile() == null
+                        || activeSecurityProfiles.contains(legConfiguration.getSecurity().getSecurityProfile().toLowerCase()))
                 .toList();
+        LOG.debug("Filtered leg configurations with enabled security profiles: [{}].", filteredLegs);
+        return filteredLegs;
     }
 
     private LegConfiguration getLegConfigurationWithTheHighestSecurityProfilePriority(List<LegConfiguration> legConfigurations, SecurityProfile securityProfileWithHighestPriority) {
