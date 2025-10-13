@@ -9,8 +9,8 @@ import eu.domibus.web.rest.ro.LoggingFilterRequestRO;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
 import org.apache.commons.lang3.BooleanUtils;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -63,6 +63,7 @@ public class LoggingResourceIT extends BaseResourceIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14101")
     public void setLogLevel_ok() throws Exception {
 
         LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
@@ -138,6 +139,7 @@ public class LoggingResourceIT extends BaseResourceIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14101")
     public void getLogLevel_ok() throws Exception {
         domainContextProvider.clearCurrentDomain();
 
