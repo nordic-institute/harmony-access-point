@@ -4,7 +4,6 @@ import eu.domibus.api.multitenancy.Domain;
 
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 /**
@@ -64,8 +63,6 @@ public interface DomibusPropertyProvider {
 
 
     List<String> getNestedProperties(Domain domain, String prefix);
-
-    String getPropertyOrElse(Domain domain, String propertyName, BiConsumer<Domain, String> orElseAction) throws DomibusPropertyException;
 
     /**
      * <p>Reads a property value and parses it safely as an {@code Integer} before returning it.</p><br />
