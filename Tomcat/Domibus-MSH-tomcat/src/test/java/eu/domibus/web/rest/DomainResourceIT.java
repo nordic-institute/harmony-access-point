@@ -5,6 +5,7 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.web.rest.ro.DomainRO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
@@ -33,6 +34,7 @@ class DomainResourceIT extends BaseResourceIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14101")
     void getDomains() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/super/domains")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))

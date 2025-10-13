@@ -127,7 +127,7 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             itTestsService.receiveMessage("soapEnvelope-PullRequest-defaultTemplate.xml", null, false, null);
             assertEquals(MessageStatus.SEND_FAILURE, userMessageLogDao.findByEntityId(userMessageLog.getEntityId()).getMessageStatus());
 
-            checkSendFailureNotificationProducer("[WAITING_FOR_CALLBACK]:Message expired]");
+            checkSendFailureNotificationProducer("[WAITING_FOR_CALLBACK]:Message expired");
 
             MessagingLock lock = messagingLockDao.getLock(messageOneId);
             assertEquals(MessageState.DEL, lock.getMessageState());
@@ -176,7 +176,7 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             itTestsService.receiveMessage("soapEnvelope-PullRequest-defaultTemplate.xml", null, false, null);
             assertEquals(MessageStatus.SEND_FAILURE, userMessageLogDao.getMessageStatusById(messageOneId));
 
-            checkSendFailureNotificationProducer("[PULL_REQUEST]: has no more attempt, it has been pulled [" + (sendAttempts + 2) + "] times");
+            checkSendFailureNotificationProducer("[PULL_REQUEST]: Message has no more attempt, it has been pulled [" + (sendAttempts + 2) + "] times");
 
             MessagingLock lock = messagingLockDao.getLock(messageOneId);
             assertEquals(MessageState.DEL, lock.getMessageState());
