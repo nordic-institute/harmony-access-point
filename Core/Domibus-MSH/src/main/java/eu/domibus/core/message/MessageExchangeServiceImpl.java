@@ -247,16 +247,16 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     }
 
     private List<LegConfiguration> getLegConfigurationsWithEnabledSecProfile(List<LegConfiguration> legConfigurations) {
-        LOG.info("Filtering leg configurations [{}] with enabled security profiles.", legConfigurations);
+        LOG.debug("Filtering leg configurations [{}] with enabled security profiles.", legConfigurations);
         List<String> activeSecurityProfiles = securityProfileProvider.getDefinedSecurityProfiles().stream()
                 .map(securityProfile -> securityProfile.getCode().toLowerCase())
                 .toList();
-        LOG.info("Active security profiles: [{}].", activeSecurityProfiles);
+        LOG.debug("Active security profiles: [{}].", activeSecurityProfiles);
         List<LegConfiguration> filteredLegs = legConfigurations.stream()
                 .filter(legConfiguration -> legConfiguration.getSecurity().getSecurityProfile() == null
                         || activeSecurityProfiles.contains(legConfiguration.getSecurity().getSecurityProfile().toLowerCase()))
                 .toList();
-        LOG.info("Filtered leg configurations with enabled security profiles: [{}].", filteredLegs);
+        LOG.debug("Filtered leg configurations with enabled security profiles: [{}].", filteredLegs);
         return filteredLegs;
     }
 
