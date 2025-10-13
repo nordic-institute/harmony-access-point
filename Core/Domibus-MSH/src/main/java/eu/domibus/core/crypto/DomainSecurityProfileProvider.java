@@ -8,7 +8,6 @@ import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.core.exception.ConfigurationException;
-import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -16,7 +15,6 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
-import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -220,13 +218,11 @@ public class DomainSecurityProfileProvider {
         final boolean signatureEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".signature.enabled"));
         if (signatureEnabled) {
             LOG.debug("Signature is enabled for security profile [{}]", definedSecurityProfile.getCode());
-            BiConsumer<Domain, String> warnValueMissing = (propertyDomain, property) ->
-                    LOG.warn(WarningUtil.warnOutput("In the domain [" + propertyDomain + "] the security profile signature is enabled but the property [" + property + "] is empty."));
             result
                     .signatureEnabled(true)
                     .pkiPath(BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.pkipath")))
-                    .signaturePrivateKeyAlias(domibusPropertyProvider.getPropertyOrElse(domain, securityProfilePropertyName + ".key.private.sign.alias", warnValueMissing))
-                    .signaturePrivateKeyPassword(domibusPropertyProvider.getPropertyOrElse(domain, securityProfilePropertyName + ".key.private.sign.password", warnValueMissing))
+                    .signaturePrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.alias"))
+                    .signaturePrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.sign.password"))
                     .signatureOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.keyIdentifier"))
                     .signatureOutSignedParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.parts"))
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
@@ -239,12 +235,11 @@ public class DomainSecurityProfileProvider {
         final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".encryption.enabled"));
         if (encryptionEnabled) {
             LOG.debug("Encryption is enabled for security profile [{}]", definedSecurityProfile.getCode());
-            BiConsumer<Domain, String> warnValueMissing = (propertyDomain, property) ->
-                    LOG.warn(WarningUtil.warnOutput("In the domain [" + propertyDomain + "] the security profile encryption is enabled but the property [" + property + "] is empty."));
+
             result
                     .encryptionEnabled(true)
-                    .encryptionPrivateKeyAlias(domibusPropertyProvider.getPropertyOrElse(domain, securityProfilePropertyName + ".key.private.decrypt.alias", warnValueMissing))
-                    .encryptionPrivateKeyPassword(domibusPropertyProvider.getPropertyOrElse(domain, securityProfilePropertyName + ".key.private.decrypt.password", warnValueMissing))
+                    .encryptionPrivateKeyAlias(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.alias"))
+                    .encryptionPrivateKeyPassword(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".key.private.decrypt.password"))
                     .encryptionOutKeyIdentifier(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyIdentifier"))
                     .encryptionOutSymAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.symAlgorithm"))
                     .encryptionOutKeyTransportAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyTransportAlgorithm"))
