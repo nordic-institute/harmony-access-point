@@ -232,7 +232,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
             }
             if (enabledLegConfigurations.size() == 1) {
                 final LegConfiguration legConfiguration = enabledLegConfigurations.get(0);
-                LOG.info("Adding leg configuration [{}] to the list of leg configurations to send the pull request.", legConfiguration);
+                LOG.debug("Adding leg configuration [{}] to the list of leg configurations to send the pull request.", legConfiguration);
                 result.add(legConfiguration);
             } else {
                 LOG.info("More than one leg configuration found for mpc [{}] with different security profiles [{}].", mpc, legConfigurations);
