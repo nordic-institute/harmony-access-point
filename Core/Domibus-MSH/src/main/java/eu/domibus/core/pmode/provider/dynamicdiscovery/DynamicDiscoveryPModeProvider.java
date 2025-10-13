@@ -1,13 +1,11 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.api.crypto.TlsMshCertificateListener;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.CertificateService;
-import eu.domibus.api.pki.DomibusCertificateListener;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
@@ -31,12 +29,11 @@ import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.PModeMismatchException;
+import jakarta.persistence.PersistenceException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -44,7 +41,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.InvalidNameException;
-import jakarta.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -73,7 +69,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * Therefore, on the receiver there is no lookup for the sender. The message is accepted based on the root CA as long as the process matches.
  */
 
-    public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
+public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryPModeProvider.class);
 
@@ -238,9 +234,9 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
     }
 
     /* Method finds MessageExchangeConfiguration for the given parameters.
-    * If property domibus.dynamicdiscovery.useDynamicDiscovery is false, only static search is done
-    * else (if static search did not return result) also dynamic discovery is executed.
-    * this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
+     * If property domibus.dynamicdiscovery.useDynamicDiscovery is false, only static search is done
+     * else (if static search did not return result) also dynamic discovery is executed.
+     * this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
@@ -621,6 +617,10 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
     }
 
     private void addReceiverPartyInPull(UserMessage userMessage, PartyId partyId) throws EbMS3Exception {
+        if (partyId == null) {
+            LOG.warn("No partyId found in the UserMessage [{}], skipping adding the receiver party in the PMode for PULL processing type", userMessage.getMessageId());
+            return;
+        }
         addReceiverParty(ProcessingType.PULL, userMessage, partyId.getValue(), partyId.getType(), null, null);
     }
 
