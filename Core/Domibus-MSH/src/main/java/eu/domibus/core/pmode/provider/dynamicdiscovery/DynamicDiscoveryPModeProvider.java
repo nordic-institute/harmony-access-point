@@ -214,9 +214,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     /* Method finds MessageExchangeConfiguration for the given parameters.
-    * If property domibus.dynamicdiscovery.useDynamicDiscovery is false, only static search is done
-    * else (if static search did not return result) also dynamic discovery is executed.
-    * this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
+     * If property domibus.dynamicdiscovery.useDynamicDiscovery is false, only static search is done
+     * else (if static search did not return result) also dynamic discovery is executed.
+     * this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
@@ -597,6 +597,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     private void addReceiverPartyInPull(UserMessage userMessage, PartyId partyId) throws EbMS3Exception {
+        if (partyId == null) {
+            LOG.warn("No partyId found in the UserMessage [{}], skipping adding the receiver party in the PMode for PULL processing type", userMessage.getMessageId());
+            return;
+        }
         addReceiverParty(ProcessingType.PULL, userMessage, partyId.getValue(), partyId.getType(), null, null);
     }
 

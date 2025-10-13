@@ -28,6 +28,7 @@ import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.DuplicateMessageException;
@@ -145,6 +146,9 @@ class MessageSubmitterImplTest {
 
     @Injectable
     private MpcService mpcService;
+
+    @Injectable
+    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
 
     @Test
     void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {

@@ -33,6 +33,7 @@ import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryHelper;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -123,6 +124,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     private MpcService mpcService;
 
+    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
+
     public MessageSubmitterImpl() {
     }
 
@@ -147,7 +150,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
                                 BackendConnectorService backendConnectorService,
-                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService) {
+                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService,
+                                DynamicDiscoveryHelper dynamicDiscoveryHelper) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
         this.pModeDefaultService = pModeDefaultService;
@@ -170,6 +174,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.mpcService = mpcService;
+        this.dynamicDiscoveryHelper = dynamicDiscoveryHelper;
     }
 
     @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
@@ -288,18 +293,21 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             LOG.debug("MPC [{}] does not contain initiator party, no special handling required", userMessage.getMpcValue());
             return;
         }
-        // TAXUD scenario, with mpc concatenated wth partyId
+        // TAXUD PULL scenario, with mpc concatenated wth partyId
         try {
+            String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
             String umToPartyId = userMessage.getPartyInfo().getToParty();
             if (umToPartyId != null) {
-                String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
                 if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
                     LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
                             umToPartyId, userMessage.getMpcValue());
                 }
             } else {
-                LOG.warn("The To party is not set");
-                // add party to?
+                // To party not set, set it
+                LOG.warn("The To party is not set, setting it to the initiator party extracted from the mpc [{}]",
+                        userMessage.getMpcValue());
+                To to = dynamicDiscoveryHelper.getDynamicPartyTo(mpcToPartyId);
+                userMessage.getPartyInfo().setTo(to);
             }
         } catch (Exception e) {
             LOG.warn("Error handling complex MPC [{}]", userMessage.getMpcValue(), e);
