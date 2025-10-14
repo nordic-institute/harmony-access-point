@@ -244,6 +244,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_PROPERTY_VAULT_EXCLUDE_REGEX = "domibus.property.vault.exclude.regex";
     //composable property
     String DOMIBUS_PROPERTY_VAULT_PROPERTY = "domibus.property.vault.property";
+    String DOMIBUS_PROPERTY_VAULT_CREDENTIALS = "domibus.property.vault.credentials";
 
     String DOMIBUS_PROPERTY_LENGTH_MAX = "domibus.property.length.max";
     String DOMIBUS_PROPERTY_VALIDATION_ENABLED = "domibus.property.validation.enabled";

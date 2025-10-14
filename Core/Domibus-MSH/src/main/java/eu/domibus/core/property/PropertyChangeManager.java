@@ -160,11 +160,7 @@ public class PropertyChangeManager {
             if (shouldPropertyBeHandledInVault) {
                 LOG.info("Property [{}] is a secret and will be stored in the Vault.", propertyName);
 
-                byte[] secretBytes = null;
-                if (StringUtils.isNotBlank(propertyValue)) {
-                    secretBytes = propertyValue.getBytes(StandardCharsets.UTF_8);
-                }
-                vaultApi.storeSecret(propertyKey, secretBytes);
+                vaultApi.storeSecret(propertyKey, propertyValue);
             } else {
                 LOG.info("Property [{}] will be stored as non-secret.", propertyName);
                 persistValueInDomibusEnvironmentAndInFileOrExternalRepository(domain, propertyName, propertyValue, propertyKey);

@@ -141,10 +141,20 @@ public class DomibusVaultPropertyProvider implements DomainsAware {
 
             VaultApi vaultInstance = vaultClass.getDeclaredConstructor().newInstance();
 
-            Properties properties = getVaultProperties(domain);
+            Properties vaultCredentialsProperties = getVaultProperties(domain, DOMIBUS_PROPERTY_VAULT_CREDENTIALS);
+            Properties vaultProperties = getVaultProperties(domain, DOMIBUS_PROPERTY_VAULT_PROPERTY);
+
+            LOG.info("Passing credentials to Vault for domain [{}]", domain);
+            // Create a new Map and copy entries from the Properties object
+            Map<String, Object> credentialsMap = new HashMap<>();
+            for (Map.Entry<Object, Object> entry : vaultCredentialsProperties.entrySet()) {
+                credentialsMap.put((String) entry.getKey(), entry.getValue());
+            }
+            vaultInstance.setCredentials(credentialsMap);
+            LOG.info("Finished passing credentials to Vault for domain [{}]", domain);
 
             LOG.info("Initializing Vault for domain [{}]", domain);
-            vaultInstance.initVault(properties);
+            vaultInstance.initVault(vaultProperties);
             LOG.info("Finished initializing Vault for domain [{}]", domain);
 
             LOG.info("Successfully created Vault instance of type [{}] for domain [{}]", vaultImplementationClass, domain);
@@ -158,19 +168,17 @@ public class DomibusVaultPropertyProvider implements DomainsAware {
         }
     }
 
-    protected Properties getVaultProperties(Domain domain) {
+    protected Properties getVaultProperties(Domain domain, String vaultPropertyPrefix) {
         Properties properties = new Properties();
 
-
-        final String domibusPropertyVaultPropertyPrefix = DOMIBUS_PROPERTY_VAULT_PROPERTY;
-        final DomibusPropertyMetadata domibusPropertyVaultPropertyPrefixMetadata = corePropertyMetadataManager.getKnownProperty(domibusPropertyVaultPropertyPrefix);
+        final DomibusPropertyMetadata domibusPropertyVaultPropertyPrefixMetadata = corePropertyMetadataManager.getKnownProperty(vaultPropertyPrefix);
 
         List<String> nestedProperties = nestedPropertiesManager.getNestedProperties(domain, domibusPropertyVaultPropertyPrefixMetadata);
 
         nestedProperties.forEach(nestedProp -> {
-            String propertyName = domibusPropertyVaultPropertyPrefix + NAME_SEPARATOR + nestedProp;
+            String propertyName = vaultPropertyPrefix + NAME_SEPARATOR + nestedProp;
             final String propertyValue = propertyRetrieveManager.getGlobalOrDomainPropertyFromEnvironment(propertyName);
-            LOG.debug("Adding property [{}] to the Vault properties", propertyName);
+            LOG.debug("Found vault property [{}]", propertyName);
             properties.put(nestedProp, propertyValue);
         });
 
