@@ -94,9 +94,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected CertificateService certificateService;
 
     @Autowired
-    protected PartyRoleDictionaryService partyRoleDictionaryService;
-
-    @Autowired
     protected PartyIdDictionaryService partyIdDictionaryService;
 
     @Autowired
@@ -375,12 +372,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     final Party receiverPartyFromPmode = dynamicDiscoveryCheckResult.getPmodeReceiverParty();
                     final PartyId receiverPartyTo = getPartyToIdForDynamicDiscovery(dynamicDiscoveryValueSource, receiverPartyFromPmode.getName(), null);
 
-                    userMessage.getPartyInfo().getTo().setToPartyId(receiverPartyTo);
-                    if (userMessage.getPartyInfo().getTo().getToRole() == null) {
-                        String responderRoleValue = dynamicDiscoveryService.getResponderRole();
-                        PartyRole partyRole = partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
-                        userMessage.getPartyInfo().getTo().setToRole(partyRole);
-                    }
+                    addPartyToInUserMessage(userMessage, receiverPartyTo);
                 } else {
                     LOG.debug("Skip DDC lookup. No need to add the 'To Party' in the UserMessage, as it was already provided by the user at message submission");
                 }
@@ -1108,12 +1100,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected void addPartyToInUserMessage(UserMessage userMessage, PartyId receiverParty) {
         LOG.debug("Adding partyTo in the UserMessage [{}]", receiverParty);
 
-        userMessage.getPartyInfo().getTo().setToPartyId(receiverParty);
-        if (userMessage.getPartyInfo().getTo().getToRole() == null) {
-            String responderRoleValue = dynamicDiscoveryService.getResponderRole();
-            LOG.debug("Adding partyTo role in the UserMessage [{}]", responderRoleValue);
-            PartyRole partyRole = partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
-            userMessage.getPartyInfo().getTo().setToRole(partyRole);
+        To toPartyInfo = userMessage.getPartyInfo().getTo();
+        toPartyInfo.setToPartyId(receiverParty);
+        if (toPartyInfo.getToRole() == null) {
+            PartyRole partyRole = dynamicDiscoveryHelper.getDynamicPartyRole();
+            LOG.debug("Adding partyTo role in the UserMessage [{}]", partyRole.getValue());
+            toPartyInfo.setToRole(partyRole);
         }
     }
 
