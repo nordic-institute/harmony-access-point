@@ -99,7 +99,7 @@ public class DomibusVaultPropertyProviderInitializerTestIT extends AbstractTomca
         Assertions.assertNull(domibusPropertyProvider.getProperty(secretPropertyName));
 
         //we store the secret in the vault
-        vaultMock.storeSecret(secretPropertyName, secretPropertyValue.getBytes(StandardCharsets.UTF_8), null);
+        vaultMock.storeSecret(secretPropertyName, secretPropertyValue, null);
 
         //we clear the cache of the properties so that it goes and gets it from the vault
         cacheManager.getCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE).clear();
