@@ -396,6 +396,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } else {
             //MSHRole.SENDING
             PartyId partyId = userMessageServiceHelper.getPartyTo(userMessage);
+            // if party to is not set, we try to extract it from the mpc value
             if(partyId == null) {
                 if (mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                     String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());

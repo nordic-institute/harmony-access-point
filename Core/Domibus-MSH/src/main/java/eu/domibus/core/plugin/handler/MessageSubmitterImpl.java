@@ -268,28 +268,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void handleComplexMpc(UserMessage userMessage, eu.domibus.api.model.ProcessingType processingType) {
-        if (processingType != eu.domibus.api.model.ProcessingType.PULL) {
-            LOG.debug("Not a PULL message, no special handling required for MPC [{}]", userMessage.getMpcValue());
-            return;
-        }
-        if (!mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
-            LOG.debug("MPC [{}] does not contain initiator party, no special handling required", userMessage.getMpcValue());
-            return;
-        }
-        // TAXUD PULL scenario, with mpc concatenated wth partyId
-        try {
-            String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
-            String umToPartyId = userMessage.getPartyInfo().getToParty();
-            if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
-                LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
-                        umToPartyId, userMessage.getMpcValue());
-            }
-        } catch (Exception e) {
-            LOG.warn("Error handling complex MPC [{}]", userMessage.getMpcValue(), e);
-        }
-    }
-
     private void fillMDC(Submission submission) {
         if (StringUtils.isNotEmpty(submission.getMessageId())) {
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, submission.getMessageId());
@@ -552,6 +530,28 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         } catch (IllegalArgumentException runTimeEx) {
             LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + userMessage.getMessageId() + TO_STR + backendName + "]", runTimeEx);
             throw MessagingExceptionFactory.transform(runTimeEx, ErrorCode.EBMS_0003);
+        }
+    }
+
+    private void handleComplexMpc(UserMessage userMessage, eu.domibus.api.model.ProcessingType processingType) {
+        if (processingType != eu.domibus.api.model.ProcessingType.PULL) {
+            LOG.debug("Not a PULL message, no special handling required for MPC [{}]", userMessage.getMpcValue());
+            return;
+        }
+        if (!mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+            LOG.debug("MPC [{}] does not contain initiator party, no special handling required", userMessage.getMpcValue());
+            return;
+        }
+        // TAXUD PULL scenario, with mpc concatenated wth partyId
+        try {
+            String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+            String umToPartyId = userMessage.getPartyInfo().getToParty();
+            if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
+                LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
+                        umToPartyId, userMessage.getMpcValue());
+            }
+        } catch (Exception e) {
+            LOG.warn("Error handling complex MPC [{}]", userMessage.getMpcValue(), e);
         }
     }
 

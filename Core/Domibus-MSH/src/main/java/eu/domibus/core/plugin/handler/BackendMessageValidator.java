@@ -180,20 +180,6 @@ public class BackendMessageValidator {
         }
     }
 
-    /**
-     * Verifies that the initiator and the responder parties are set.
-     *
-     * @param from      the initiator party.
-     * @param to        the responder party.
-     * @param partInfos
-     * @throws NullPointerException if either initiator party or responder party is null
-     */
-//    public void validateParties(Party from, Party to) {
-//
-//        Validate.notNull(from, "Initiator party was not found");
-//        Validate.notNull(to, "Responder party was not found");
-//    }
-
     public void validateMessageFromSubmission(UserMessage userMessage, List<PartInfo> partInfos) throws EbMS3Exception {
         Party from = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getFromParty());
         Party to = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getToParty());
