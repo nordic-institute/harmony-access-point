@@ -51,30 +51,27 @@ public class DynamicDiscoveryHelper {
     }
 
     private PartyId getDynamicPartyId(String toPartyId) {
-        DynamicDiscoveryService dynamicDiscoveryService = getDynamicDiscoveryService(domibusPropertyProvider);
+        DynamicDiscoveryService dynamicDiscoveryService = getDynamicDiscoveryService();
         String configuredPartyType = dynamicDiscoveryService.getPartyIdType();
-        final PartyId receiverParty = partyIdDictionaryService.findOrCreateParty(toPartyId, configuredPartyType);
-        return receiverParty;
+        return partyIdDictionaryService.findOrCreateParty(toPartyId, configuredPartyType);
     }
 
-    private PartyRole getDynamicPartyRole() {
-        DynamicDiscoveryService dynamicDiscoveryService = getDynamicDiscoveryService(domibusPropertyProvider);
+    public PartyRole getDynamicPartyRole() {
+        DynamicDiscoveryService dynamicDiscoveryService = getDynamicDiscoveryService();
         String responderRoleValue = dynamicDiscoveryService.getResponderRole();
-        PartyRole partyRole = partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
-        return partyRole;
+        return partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
     }
 
-    private DynamicDiscoveryService getDynamicDiscoveryService(DomibusPropertyProvider domibusPropertyProvider) {
+    private synchronized DynamicDiscoveryService getDynamicDiscoveryService() {
         if (this.dynamicDiscoveryService != null) {
             return this.dynamicDiscoveryService;
         }
-        final DynamicDiscoveryService dynamicDiscoveryService;
+
         String dynamicDiscoveryClient = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION);
         if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(dynamicDiscoveryClient)) {
-            dynamicDiscoveryService = this.dynamicDiscoveryServicePEPPOL;
+            return this.dynamicDiscoveryServicePEPPOL;
         } else {
-            dynamicDiscoveryService = this.dynamicDiscoveryServiceOASIS;
+            return this.dynamicDiscoveryServiceOASIS;
         }
-        return dynamicDiscoveryService;
     }
 }
