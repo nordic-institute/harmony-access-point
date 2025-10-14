@@ -43,16 +43,22 @@
   </div>
 
   <div class="group-action-button">
+    <button mat-raised-button id="emptyCrtCacheButtonId" color="primary" (click)="onEvictCurrentCache()" [disabled]="!selectedCache"
+            button-click-behaviour>
+      <mat-icon>delete</mat-icon>
+      <span>Evict Current Cache</span>
+    </button>
+
     <button mat-raised-button id="emptyAllCachesButtonId" color="primary" (click)="onEvictAllCaches()"
             button-click-behaviour>
       <mat-icon>delete</mat-icon>
-      <span>Evict all Caches</span>
+      <span>Evict All Caches</span>
     </button>
 
     <button mat-raised-button id="emptyCacheButtonId" color="primary" (click)="onEvictTechnicalCaches()"
             button-click-behaviour>
       <mat-icon>delete</mat-icon>
-      <span>Evict Second Level Caches</span>
+      <span>Evict Second Level Cache</span>
     </button>
   </div>
 

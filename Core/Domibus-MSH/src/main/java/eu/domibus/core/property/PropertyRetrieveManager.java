@@ -82,7 +82,7 @@ public class PropertyRetrieveManager {
                 return getDomainOrDefaultValue(prop, domain);
             }
             throw new DomibusPropertyException(
-                    String.format("Property [%s] is not applicable for a specific domain (it is global or super), so null was returned for domain [%s].", propertyName, domain));
+                    String.format("Property [%s] is not applicable for a specific domain (it is global or super) for domain [%s].", propertyName, domain));
         }
         //current domain being null, it is super or global property (but not both)
         if (prop.isGlobal()) {
@@ -94,7 +94,7 @@ public class PropertyRetrieveManager {
             return getSuperOrDefaultValue(prop);
         }
         throw new DomibusPropertyException(
-                String.format("Property [%s] is not applicable for global or super usage, so null was returned (as current domain is null).", propertyName));
+                String.format("Property [%s] is not applicable for global or super usage (as current domain is null).", propertyName));
     }
 
     /**
