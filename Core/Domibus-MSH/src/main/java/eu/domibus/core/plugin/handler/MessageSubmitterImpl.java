@@ -268,14 +268,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    private void fillMDC(Submission submission) {
-        if (StringUtils.isNotEmpty(submission.getMessageId())) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, submission.getMessageId());
-            LOG.debug("Add message ID to LOG MDC [{}]", submission.getMessageId());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
-        }
-    }
-
     private DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(eu.domibus.common.DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         if (dynamicDiscoveryValueSource == null || StringUtils.isBlank(dynamicDiscoveryValueSource.name())) {
             return null;
@@ -543,15 +535,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             return;
         }
         // TAXUD PULL scenario, with mpc concatenated wth partyId
-        try {
-            String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
-            String umToPartyId = userMessage.getPartyInfo().getToParty();
-            if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
-                LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
-                        umToPartyId, userMessage.getMpcValue());
-            }
-        } catch (Exception e) {
-            LOG.warn("Error handling complex MPC [{}]", userMessage.getMpcValue(), e);
+        String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+        String umToPartyId = userMessage.getPartyInfo().getToParty();
+        if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
+            LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
+                    umToPartyId, userMessage.getMpcValue());
         }
     }
 
@@ -579,4 +567,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         userMessage.setMpc(mpcEntity);
     }
 
+    private void fillMDC(Submission submission) {
+        if (StringUtils.isNotEmpty(submission.getMessageId())) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, submission.getMessageId());
+            LOG.debug("Add message ID to LOG MDC [{}]", submission.getMessageId());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
+        }
+    }
 }
