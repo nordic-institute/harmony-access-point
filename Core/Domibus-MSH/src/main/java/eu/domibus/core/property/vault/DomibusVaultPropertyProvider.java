@@ -151,7 +151,7 @@ public class DomibusVaultPropertyProvider implements DomainsAware {
                 credentialsMap.put((String) entry.getKey(), entry.getValue());
             }
             vaultInstance.setCredentials(credentialsMap);
-            LOG.info("Finished passing credentials to Vault for domain [{}]", domain);
+            LOG.info("Finished passing [{}] credentials to Vault for domain [{}]", credentialsMap.size(), domain);
 
             LOG.info("Initializing Vault for domain [{}]", domain);
             vaultInstance.initVault(vaultProperties);
