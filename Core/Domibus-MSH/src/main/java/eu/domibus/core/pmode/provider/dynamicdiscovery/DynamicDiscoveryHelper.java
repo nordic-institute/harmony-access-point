@@ -17,7 +17,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  */
 @Service
 public class DynamicDiscoveryHelper {
-    private final DynamicDiscoveryService dynamicDiscoveryService;
+    private DynamicDiscoveryService dynamicDiscoveryService;
 
     private final PartyIdDictionaryService partyIdDictionaryService;
 
@@ -40,12 +40,7 @@ public class DynamicDiscoveryHelper {
         this.dynamicDiscoveryServiceOASIS = dynamicDiscoveryServiceOASIS;
         this.dynamicDiscoveryServicePEPPOL = dynamicDiscoveryServicePEPPOL;
 
-        String dynamicDiscoveryClient = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION);
-        if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(dynamicDiscoveryClient)) {
-            dynamicDiscoveryService = this.dynamicDiscoveryServicePEPPOL;
-        } else {
-            dynamicDiscoveryService = this.dynamicDiscoveryServiceOASIS;
-        }
+//        dynamicDiscoveryService = getDynamicDiscoveryService(domibusPropertyProvider);
 
     }
 
@@ -59,15 +54,30 @@ public class DynamicDiscoveryHelper {
     }
 
     private PartyId getDynamicPartyId(String toPartyId) {
+        DynamicDiscoveryService dynamicDiscoveryService = getDynamicDiscoveryService(domibusPropertyProvider);
         String configuredPartyType = dynamicDiscoveryService.getPartyIdType();
         final PartyId receiverParty = partyIdDictionaryService.findOrCreateParty(toPartyId, configuredPartyType);
         return receiverParty;
     }
 
     private PartyRole getDynamicPartyRole() {
+        DynamicDiscoveryService dynamicDiscoveryService = getDynamicDiscoveryService(domibusPropertyProvider);
         String responderRoleValue = dynamicDiscoveryService.getResponderRole();
         PartyRole partyRole = partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
         return partyRole;
     }
 
+    private DynamicDiscoveryService getDynamicDiscoveryService(DomibusPropertyProvider domibusPropertyProvider) {
+        if (this.dynamicDiscoveryService != null) {
+            return this.dynamicDiscoveryService;
+        }
+        final DynamicDiscoveryService dynamicDiscoveryService;
+        String dynamicDiscoveryClient = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION);
+        if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(dynamicDiscoveryClient)) {
+            dynamicDiscoveryService = this.dynamicDiscoveryServicePEPPOL;
+        } else {
+            dynamicDiscoveryService = this.dynamicDiscoveryServiceOASIS;
+        }
+        return dynamicDiscoveryService;
+    }
 }

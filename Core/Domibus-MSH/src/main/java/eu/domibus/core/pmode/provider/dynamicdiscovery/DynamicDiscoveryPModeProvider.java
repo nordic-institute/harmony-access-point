@@ -24,6 +24,7 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -111,6 +112,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Autowired
     protected DynamicPartyDao dynamicPartyDao;
+
+    @Autowired
+    private MpcService mpcService;
+
+    @Autowired
+    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
 
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicResponderProcesses;
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicInitiatorProcesses;
@@ -368,8 +375,15 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             LOG.info("Dynamic discovery is not performed for PULL processing type in RECEIVING mode.");
         } else {
             //MSHRole.SENDING
-            PartyId partyId = getToPartyId(userMessage);
-            synchronizedCall(() -> addReceiverPartyInPull(userMessage, partyId));
+            PartyId partyId = userMessageServiceHelper.getPartyTo(userMessage);
+            if(partyId == null) {
+                if (mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+                    String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+                    To to = dynamicDiscoveryHelper.getDynamicPartyTo(mpcToPartyId);
+                    userMessage.getPartyInfo().setTo(to);
+                }
+            }
+            synchronizedCall(() -> addReceiverPartyInPull(userMessage, userMessageServiceHelper.getPartyTo(userMessage)));
         }
     }
 
@@ -761,32 +775,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return null;
     }
 
-    protected PartyId getToPartyId(UserMessage userMessage) throws EbMS3Exception {
-        PartyId to = null;
-        String messageId = getMessageId(userMessage);
-        if (userMessage != null &&
-                userMessage.getPartyInfo() != null &&
-                userMessage.getPartyInfo().getTo() != null) {
-            to = userMessage.getPartyInfo().getTo().getToPartyId();
-        }
-        if (to == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Invalid To party identifier")
-                    .refToMessageId(messageId)
-                    .build();
-        }
-
-        return to;
-    }
-
     protected PartyId getFromPartyId(UserMessage userMessage) throws EbMS3Exception {
         PartyId from = null;
         String messageId = getMessageId(userMessage);
-        if (userMessage != null &&
-                userMessage.getPartyInfo() != null &&
-                userMessage.getPartyInfo().getFrom() != null) {
-            from = userMessage.getPartyInfo().getFrom().getFromPartyId();
+        if (userMessage != null) {
+            from = userMessageServiceHelper.getPartyFrom(userMessage);
         }
         if (from == null) {
             throw EbMS3ExceptionBuilder.getInstance()
