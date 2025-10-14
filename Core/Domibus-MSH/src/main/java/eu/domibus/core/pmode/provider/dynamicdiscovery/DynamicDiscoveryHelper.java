@@ -39,9 +39,6 @@ public class DynamicDiscoveryHelper {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.dynamicDiscoveryServiceOASIS = dynamicDiscoveryServiceOASIS;
         this.dynamicDiscoveryServicePEPPOL = dynamicDiscoveryServicePEPPOL;
-
-//        dynamicDiscoveryService = getDynamicDiscoveryService(domibusPropertyProvider);
-
     }
 
     public To getDynamicPartyTo(String toPartyId) {
