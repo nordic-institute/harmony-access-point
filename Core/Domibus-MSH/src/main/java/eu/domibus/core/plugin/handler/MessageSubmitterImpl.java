@@ -33,7 +33,6 @@ import eu.domibus.core.payload.persistence.InvalidPayloadSizeException;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryHelper;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -124,8 +123,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     private MpcService mpcService;
 
-    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
-
     public MessageSubmitterImpl() {
     }
 
@@ -150,8 +147,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                                 MessageSubmitterHelper messageSubmitterHelper,
                                 TestMessageValidator testMessageValidator,
                                 BackendConnectorService backendConnectorService,
-                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService,
-                                DynamicDiscoveryHelper dynamicDiscoveryHelper) {
+                                DomibusPropertyProvider domibusPropertyProvider, MpcService mpcService) {
         this.authUtils = authUtils;
         this.splitAndJoinConfigurationService = splitAndJoinConfigurationService;
         this.pModeDefaultService = pModeDefaultService;
@@ -174,7 +170,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         this.backendConnectorService = backendConnectorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.mpcService = mpcService;
-        this.dynamicDiscoveryHelper = dynamicDiscoveryHelper;
     }
 
     @Timer(clazz = MessageSubmitterImpl.class, value = "submitMessage")
@@ -227,27 +222,16 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             final DynamicDiscoveryValueSource dynamicDiscoveryValueSource = getDynamicDiscoveryValueSource(submission.getDynamicDiscoveryValueSource());
 
-            //this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
+            // this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
             final MessageExchangeConfiguration exchangeConfig =
                     pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
 
             handleComplexMpc(userMessage, processingType);
 
-//            Party to = null;
-//            if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
-//                  to = mpcService.createPartyFromMpc(userMessage.getMpcValue());
-//            }
-
-//            if (to == null) {
-//                to = messageValidations(userMessage, partInfos, exchangeConfig, backendName);
-//            }
-
             messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-//          if (userMessage.getMpc() == null) {
-//              fillMpc(userMessage, legConfiguration, to);
-//          }
+
             fillMpcIfNull(userMessage, legConfiguration);
 
             backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
@@ -297,17 +281,9 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         try {
             String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
             String umToPartyId = userMessage.getPartyInfo().getToParty();
-            if (umToPartyId != null) {
-                if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
-                    LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
-                            umToPartyId, userMessage.getMpcValue());
-                }
-            } else {
-                // To party not set, set it
-                LOG.warn("The To party is not set, setting it to the initiator party extracted from the mpc [{}]",
-                        userMessage.getMpcValue());
-                To to = dynamicDiscoveryHelper.getDynamicPartyTo(mpcToPartyId);
-                userMessage.getPartyInfo().setTo(to);
+            if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
+                LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
+                        umToPartyId, userMessage.getMpcValue());
             }
         } catch (Exception e) {
             LOG.warn("Error handling complex MPC [{}]", userMessage.getMpcValue(), e);
@@ -421,12 +397,10 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 
-//            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-//            if (userMessage.getMpc() == null) {
-//                fillMpc(userMessage, legConfiguration, to);
+
             fillMpcIfNull(userMessage, legConfiguration);
-//            }
+
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
             final UserMessageLog userMessageLog = userMessageLogService.save(
@@ -574,17 +548,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
     protected void messageValidations(UserMessage userMessage, List<PartInfo> partInfos, MessageExchangeConfiguration exchangeConfig, String backendName) throws EbMS3Exception, MessagingProcessingException {
         try {
-            // why taking them from pMode and not from userMessage?
-//            Party from = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
-//            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
-//            backendMessageValidator.validateParties(from, to);
-//            Party gatewayParty = pModeProvider.getGatewayParty();
-
-//            backendMessageValidator.validateSenderParty(gatewayParty, from);
-//            backendMessageValidator.validateReceiverParty(gatewayParty, to);
-//
-//            backendMessageValidator.validatePayloads(partInfos);
-
             backendMessageValidator.validateMessageFromSubmission(userMessage, partInfos);
         } catch (IllegalArgumentException runTimeEx) {
             LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + userMessage.getMessageId() + TO_STR + backendName + "]", runTimeEx);
@@ -601,7 +564,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    //    private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
     private void fillMpcIfNull(UserMessage userMessage, LegConfiguration legConfiguration) {
         if (userMessage.getMpc() != null) {
             LOG.debug("MPC already set on UserMessage, not overwriting it");
@@ -609,20 +571,10 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
 
         // use mpc from leg, if possible; use default mpc in other cases
+        // we do not read the property DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED here because it is read in fillDefaultMpcIfApplicable
         Mpc legMpc = legConfiguration.getDefaultMpc();
         String mpc = legMpc != null ? legMpc.getQualifiedName() : Ebms3Constants.DEFAULT_MPC;
         MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
-
-//        String mpc = Ebms3Constants.DEFAULT_MPC;
-//        if (legConfiguration.getDefaultMpc() != null) {
-//            mpc = legConfiguration.getDefaultMpc().getQualifiedName();
-//        }
-        // looks like this does nothing since getPartyMpcMap is always empty
-//        final Map<Party, Mpc> mpcMap = legConfiguration.getPartyMpcMap();
-//        if (mpcMap != null && mpcMap.containsKey(to)) {
-//            mpc = mpcMap.get(to).getQualifiedName();
-//        }
-//        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(StringUtils.isBlank(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
 
         userMessage.setMpc(mpcEntity);
     }
