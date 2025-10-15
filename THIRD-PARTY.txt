@@ -1,5 +1,5 @@
 
-Lists of 235 third-party dependencies.
+Lists of 232 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:6.1.7 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:6.1.7 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: Generic JMS Pool (org.apache.activemq:activemq-jms-pool:6.1.7 - http://activemq.apache.org/activemq-jms-pool)
@@ -70,7 +70,6 @@ Lists of 235 third-party dependencies.
      (Apache-2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.15.11 - https://bytebuddy.net/byte-buddy)
      (Apache-2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.17.6 - https://bytebuddy.net/byte-buddy)
      (Apache-2.0) Byte Buddy (without dependencies) (net.bytebuddy:byte-buddy:1.17.7 - https://bytebuddy.net/byte-buddy)
-     (EPL-1.0) (GNU Lesser General Public License, Version 2.1) c3p0 (com.mchange:c3p0:0.9.5.4 - https://github.com/swaldman/c3p0)
      (Apache-2.0) Caffeine cache (com.github.ben-manes.caffeine:caffeine:3.2.0 - https://github.com/ben-manes/caffeine)
      (Apache-2.0) ClassMate (com.fasterxml:classmate:1.5.1 - https://github.com/FasterXML/java-classmate)
      (Apache-2.0) ClassMate (com.fasterxml:classmate:1.7.0 - https://github.com/FasterXML/java-classmate)
@@ -96,7 +95,6 @@ Lists of 235 third-party dependencies.
      (LGPL-2.1+) Hibernate ORM - hibernate-jcache (org.hibernate.orm:hibernate-jcache:6.6.28.Final - https://hibernate.org/orm)
      (Apache-2.0) Hibernate Validator Engine (org.hibernate.validator:hibernate-validator:9.0.1.Final - https://hibernate.org/validator)
      (Apache-2.0) HikariCP (com.zaxxer:HikariCP:7.0.2 - https://github.com/brettwooldridge/HikariCP)
-     (Apache-2.0) HikariCP (com.zaxxer:HikariCP-java7:2.4.13 - https://github.com/brettwooldridge/HikariCP)
      (MIT) hypersistence-tsid (io.hypersistence:hypersistence-tsid:2.1.4 - https://github.com/vladmihalcea/hypersistence-tsid)
      (Apache-2.0) Infinispan Commons (org.infinispan:infinispan-commons:15.2.5.Final - https://infinispan.org/infinispan-commons-parent/infinispan-commons)
      (Apache-2.0) Infinispan Commons SPI (org.infinispan:infinispan-commons-spi:15.2.5.Final - https://infinispan.org/infinispan-commons-parent/infinispan-commons-spi)
@@ -153,7 +151,6 @@ Lists of 235 third-party dependencies.
      (EPL-1.0) (LGPL-2.1+) Logback Classic Module (ch.qos.logback:logback-classic:1.5.13 - http://logback.qos.ch/logback-classic)
      (EPL-1.0) (LGPL-2.1+) Logback Core Module (ch.qos.logback:logback-core:1.5.13 - http://logback.qos.ch/logback-core)
      (Apache-2.0) MapStruct Core (org.mapstruct:mapstruct:1.6.3 - https://mapstruct.org/mapstruct/)
-     (EPL-1.0) (GNU Lesser General Public License, Version 2.1) mchange-commons-java (com.mchange:mchange-commons-java:0.2.15 - https://github.com/swaldman/mchange-commons-java)
      (Apache-2.0) Metrics Core (io.dropwizard.metrics:metrics-core:4.2.37 - https://metrics.dropwizard.io/metrics-core)
      (Apache-2.0) Metrics Health Checks (io.dropwizard.metrics:metrics-healthchecks:4.2.37 - https://metrics.dropwizard.io/metrics-healthchecks)
      (Apache-2.0) Metrics Integration for Jakarta Servlets (io.dropwizard.metrics:metrics-jakarta-servlet:4.2.37 - https://metrics.dropwizard.io/metrics-jakarta-servlet)
@@ -195,7 +192,7 @@ Lists of 235 third-party dependencies.
      (Apache-2.0) ProtoStream - annotation processor (org.infinispan.protostream:protostream-processor:5.0.13.Final - https://github.com/infinispan/protostream)
      (Apache-2.0) ProtoStream - builtin types (org.infinispan.protostream:protostream-types:5.0.13.Final - https://infinispan.org)
      (Apache-2.0) ProtoStream - core (org.infinispan.protostream:protostream:5.0.13.Final - https://github.com/infinispan/protostream)
-     (Apache-2.0) quartz (org.quartz-scheduler:quartz:2.3.2 - http://www.quartz-scheduler.org/quartz)
+     (Apache-2.0) quartz (org.quartz-scheduler:quartz:2.5.0 - https://www.quartz-scheduler.org/)
      (MIT) reactive-streams (org.reactivestreams:reactive-streams:1.0.4 - http://www.reactive-streams.org/)
      (Apache-2.0) (WTFPL) Reflections (org.reflections:reflections:0.10.2 - http://github.com/ronmamo/reflections)
      (Apache-2.0) RxJava (io.reactivex.rxjava3:rxjava:3.1.10 - https://github.com/ReactiveX/RxJava)
