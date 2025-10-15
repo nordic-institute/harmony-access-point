@@ -11,7 +11,6 @@ import java.util.*;
  * @author Christian Koch, Stefan Mueller
  */
 @XmlAccessorType(XmlAccessType.FIELD)
-@XmlType(name = "", propOrder = "partyMpc")
 @Entity
 @Table(name = "TB_PM_LEG")
 @NamedQueries({
