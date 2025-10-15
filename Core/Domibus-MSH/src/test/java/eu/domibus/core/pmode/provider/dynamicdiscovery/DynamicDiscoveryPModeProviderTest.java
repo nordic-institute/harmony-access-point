@@ -28,6 +28,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.PModeBeanConfiguration;
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.xml.bind.JAXBContext;
@@ -155,6 +157,12 @@ public class DynamicDiscoveryPModeProviderTest {
 
     @Injectable
     CachingPModeProvider cachingPModeProvider;
+
+    @Injectable
+    private MpcService mpcService;
+
+    @Injectable
+    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
 
     @BeforeEach
     public void init() {

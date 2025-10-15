@@ -24,6 +24,7 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
 import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
+import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -95,9 +96,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected CertificateService certificateService;
 
     @Autowired
-    protected PartyRoleDictionaryService partyRoleDictionaryService;
-
-    @Autowired
     protected PartyIdDictionaryService partyIdDictionaryService;
 
     @Autowired
@@ -111,6 +109,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     @Autowired
     protected DynamicPartyDao dynamicPartyDao;
+
+    @Autowired
+    private MpcService mpcService;
+
+    @Autowired
+    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
 
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicResponderProcesses;
     protected Collection<eu.domibus.common.model.configuration.Process> dynamicInitiatorProcesses;
@@ -213,8 +217,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
     }
 
-    /* Method finds MessageExchangeConfiguration for the given parameters. If property domibus.smlzone
-     * is not defined only static search is done else (if static search did not return result) also dynamic discovery is executed.
+    /* Method finds MessageExchangeConfiguration for the given parameters.
+     * If property domibus.dynamicdiscovery.useDynamicDiscovery is false, only static search is done
+     * else (if static search did not return result) also dynamic discovery is executed.
+     * this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
      */
     @Override
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
@@ -346,12 +352,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                     final Party receiverPartyFromPmode = dynamicDiscoveryCheckResult.getPmodeReceiverParty();
                     final PartyId receiverPartyTo = getPartyToIdForDynamicDiscovery(dynamicDiscoveryValueSource, receiverPartyFromPmode.getName(), null);
 
-                    userMessage.getPartyInfo().getTo().setToPartyId(receiverPartyTo);
-                    if (userMessage.getPartyInfo().getTo().getToRole() == null) {
-                        String responderRoleValue = dynamicDiscoveryService.getResponderRole();
-                        PartyRole partyRole = partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
-                        userMessage.getPartyInfo().getTo().setToRole(partyRole);
-                    }
+                    addPartyToInUserMessage(userMessage, receiverPartyTo);
                 } else {
                     LOG.debug("Skip DDC lookup. No need to add the 'To Party' in the UserMessage, as it was already provided by the user at message submission");
                 }
@@ -366,8 +367,18 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             LOG.info("Dynamic discovery is not performed for PULL processing type in RECEIVING mode.");
         } else {
             //MSHRole.SENDING
-            PartyId partyId = getToPartyId(userMessage);
-            synchronizedCall(() -> addReceiverPartyInPull(userMessage, partyId));
+            PartyId partyId = userMessageServiceHelper.getPartyTo(userMessage);
+            // if party to is not set, we try to extract it from the mpc value
+            if(partyId == null) {
+                if (mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+                    LOG.debug("'To Party' not set in the UserMessage, trying to extract it from the MPC value [{}]", userMessage.getMpcValue());
+                    String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+                    To to = dynamicDiscoveryHelper.getDynamicPartyTo(mpcToPartyId);
+                    LOG.debug("Extracted 'To Party' [{}] from the MPC value [{}]", to, userMessage.getMpcValue());
+                    userMessage.getPartyInfo().setTo(to);
+                }
+            }
+            synchronizedCall(() -> addReceiverPartyInPull(userMessage, userMessageServiceHelper.getPartyTo(userMessage)));
         }
     }
 
@@ -595,6 +606,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     private void addReceiverPartyInPull(UserMessage userMessage, PartyId partyId) throws EbMS3Exception {
+        if (partyId == null) {
+            LOG.warn("No partyId found in the UserMessage [{}], skipping adding the receiver party in the PMode for PULL processing type", userMessage.getMessageId());
+            return;
+        }
         addReceiverParty(ProcessingType.PULL, userMessage, partyId.getValue(), partyId.getType(), null, null);
     }
 
@@ -755,32 +770,11 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         return null;
     }
 
-    protected PartyId getToPartyId(UserMessage userMessage) throws EbMS3Exception {
-        PartyId to = null;
-        String messageId = getMessageId(userMessage);
-        if (userMessage != null &&
-                userMessage.getPartyInfo() != null &&
-                userMessage.getPartyInfo().getTo() != null) {
-            to = userMessage.getPartyInfo().getTo().getToPartyId();
-        }
-        if (to == null) {
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Invalid To party identifier")
-                    .refToMessageId(messageId)
-                    .build();
-        }
-
-        return to;
-    }
-
     protected PartyId getFromPartyId(UserMessage userMessage) throws EbMS3Exception {
         PartyId from = null;
         String messageId = getMessageId(userMessage);
-        if (userMessage != null &&
-                userMessage.getPartyInfo() != null &&
-                userMessage.getPartyInfo().getFrom() != null) {
-            from = userMessage.getPartyInfo().getFrom().getFromPartyId();
+        if (userMessage != null) {
+            from = userMessageServiceHelper.getPartyFrom(userMessage);
         }
         if (from == null) {
             throw EbMS3ExceptionBuilder.getInstance()
@@ -1088,12 +1082,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     protected void addPartyToInUserMessage(UserMessage userMessage, PartyId receiverParty) {
         LOG.debug("Adding partyTo in the UserMessage [{}]", receiverParty);
 
-        userMessage.getPartyInfo().getTo().setToPartyId(receiverParty);
-        if (userMessage.getPartyInfo().getTo().getToRole() == null) {
-            String responderRoleValue = dynamicDiscoveryService.getResponderRole();
-            LOG.debug("Adding partyTo role in the UserMessage [{}]", responderRoleValue);
-            PartyRole partyRole = partyRoleDictionaryService.findOrCreateRole(responderRoleValue);
-            userMessage.getPartyInfo().getTo().setToRole(partyRole);
+        To toPartyInfo = userMessage.getPartyInfo().getTo();
+        toPartyInfo.setToPartyId(receiverParty);
+        if (toPartyInfo.getToRole() == null) {
+            PartyRole partyRole = dynamicDiscoveryHelper.getDynamicPartyRole();
+            LOG.debug("Adding partyTo role in the UserMessage [{}]", partyRole.getValue());
+            toPartyInfo.setToRole(partyRole);
         }
     }
 
