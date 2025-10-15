@@ -40,7 +40,7 @@
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
         <commons-codec.version>1.19.0</commons-codec.version>
         <bouncycastle.version>1.81</bouncycastle.version>
-        <quartz.version>2.4.0</quartz.version>
+        <quartz.version>2.5.0</quartz.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
         <jackson.version>2.19.2</jackson.version>
         <!-- see project-check-exclude.xml file -->
