@@ -68,7 +68,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  * @author Cosmin Baciu
  * @since 5.0
  */
-// TODO: this class has a per-domain map, it needs to implement DomainAware interface
+// TODO: this class has a per-domain map, it needs to implement DomainAware interface: EDELIVERY-15709
 public abstract class AbstractDynamicDiscoveryService implements DynamicDiscoveryService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractDynamicDiscoveryService.class);
