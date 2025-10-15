@@ -1,6 +1,5 @@
 package eu.domibus.core.message.pull;
 
-import com.mchange.v2.lang.StringUtils;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
