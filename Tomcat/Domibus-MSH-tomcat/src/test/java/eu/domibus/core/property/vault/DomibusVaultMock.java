@@ -16,28 +16,39 @@ public class DomibusVaultMock implements VaultApi {
     protected Map<String, String> secrets = new HashMap<>();
 
     @Override
+    public void setCredentials(Map<String, Object> credentials) {
+
+    }
+
+    @Override
     public void initVault(Properties properties) {
         this.properties = properties;
     }
 
     @Override
-    public void storeSecret(String key, byte[] value, String description) {
-        secrets.put(key, new String(value, StandardCharsets.UTF_8));
+    public void storeSecret(VaultProperty vaultProperty) {
+        secrets.put(vaultProperty.getKey(), vaultProperty.getValueAsString());
     }
 
     @Override
     public VaultProperty getSecret(String key) {
         final String value = secrets.get(key);
-        byte[] valueBytes = null;
-        if (StringUtils.isNotBlank(value)) {
-            valueBytes = value.getBytes(StandardCharsets.UTF_8);
-        }
-        return new VaultProperty(key, valueBytes, null);
+        return new VaultProperty(key, value, null);
     }
 
     @Override
     public String vaultIdentifier() {
         return "MyVaultMock";
+    }
+
+    @Override
+    public boolean isInitialized() {
+        return false;
+    }
+
+    @Override
+    public void destroy() {
+
     }
 
     public Properties getProperties() {
