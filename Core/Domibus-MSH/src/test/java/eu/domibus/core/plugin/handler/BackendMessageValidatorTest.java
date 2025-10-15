@@ -276,8 +276,9 @@ class BackendMessageValidatorTest {
     }
 
 
-    /** Verifies that the message is being sent by the same party as the one configured for the sending access point
-    * */
+    /**
+     * Verifies that the message is being sent by the same party as the one configured for the sending access point
+     */
     @Test
     void validateInitiatorPartyOk() throws Exception {
 
@@ -291,11 +292,12 @@ class BackendMessageValidatorTest {
 
         Assertions.assertEquals(gatewayParty, from);
 
-        new Verifications() {};
+        new Verifications() {
+        };
 
     }
 
-    
+
     /*
     Verifies that
     the message
@@ -316,18 +318,15 @@ class BackendMessageValidatorTest {
         final Party from = new Party();
         from.setName(BLUE);
 
-        try {
-            backendMessageValidatorObj.validateSenderParty(gatewayParty, from);
-            Assertions.fail("It should throw " + EbMS3Exception.class.getCanonicalName());
-        } catch (EbMS3Exception ex) {
-            assert (ex.getEbMS3ErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
-            assert (ex.getErrorDetail().contains("does not correspond to the access point's name"));
-            assert (ex.getMshRole().equals(MSHRole.SENDING));
-        }
 
+        EbMS3Exception ex = Assertions.assertThrows(EbMS3Exception.class, () -> backendMessageValidatorObj.validateSenderParty(gatewayParty, from));
+
+        assert (ex.getEbMS3ErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
+        assert (ex.getErrorDetail().contains("does not correspond to the access point's name"));
+        assert (ex.getMshRole().equals(MSHRole.SENDING));
     }
 
-    
+
     /*
     Verifies that
     the message
@@ -351,7 +350,7 @@ class BackendMessageValidatorTest {
 
     }
 
-   
+
     /*
     Verifies that
     the parties' roles are different. */
@@ -374,7 +373,7 @@ class BackendMessageValidatorTest {
 
     }
 
-    
+
     /*
     Verifies that
     the parties' roles are the same. */
