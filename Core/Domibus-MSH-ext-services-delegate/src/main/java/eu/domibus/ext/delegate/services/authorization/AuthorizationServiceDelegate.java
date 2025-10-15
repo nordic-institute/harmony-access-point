@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.services.authorization;
 
-import com.mchange.v2.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.usermessage.domain.PartyId;
@@ -49,7 +49,7 @@ public class AuthorizationServiceDelegate implements eu.domibus.api.authorizatio
         Set<PartyId> partyIds = userMessage.getPartyInfo().getFrom().getPartyId();
         for (PartyId partyId : partyIds) {
             partyName = pModeService.findPartyName(partyId.getValue(), partyId.getType());
-            if (StringUtils.nonEmptyString(partyName)) {
+            if (StringUtils.isNotEmpty(partyName)) {
                 break;
             }
         }
