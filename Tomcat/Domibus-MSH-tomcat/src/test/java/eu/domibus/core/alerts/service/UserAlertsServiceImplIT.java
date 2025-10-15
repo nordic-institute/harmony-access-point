@@ -101,7 +101,7 @@ class UserAlertsServiceImplIT extends AbstractTomcatTestIT {
 
     @Test
     void triggerPasswordExpirationEvents2() {
-        userAlertsService.triggerPasswordExpirationEvents();
+        userAlertsService.triggerPasswordExpirationEvents(() -> false);
         checkAndClean(AlertType.PLUGIN_PASSWORD_IMMINENT_EXPIRATION, 4);
         checkAndClean(AlertType.PLUGIN_PASSWORD_EXPIRED, 2);
     }

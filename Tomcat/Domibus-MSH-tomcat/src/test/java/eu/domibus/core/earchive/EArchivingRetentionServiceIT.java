@@ -216,7 +216,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
 
             domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "false");
 
-            eArchivingRetentionService.cleanStoredBatches();
+            eArchivingRetentionService.cleanStoredBatches(() -> false);
         });
 
 

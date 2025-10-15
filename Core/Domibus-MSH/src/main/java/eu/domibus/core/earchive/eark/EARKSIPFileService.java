@@ -71,7 +71,8 @@ public class EARKSIPFileService {
         EARKSIP sip = new EARKSIP();
         sip.addCreatorSoftwareAgent(artifactName, displayVersion);
 
-        MetsWrapper mainMETSWrapper = new EARKMETSUtils.generateMETS(
+        EARKMETSCreator eARKMETSCreator = new EARKMETSCreator210();
+        MetsWrapper mainMETSWrapper = eARKMETSCreator.generateMETS(
                 StringUtils.join(sip.getIds(), " "),  // id
                 displayVersion,                        // label
                 sip.getProfile(),                     // profile
