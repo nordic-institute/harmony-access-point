@@ -15,7 +15,6 @@ import eu.domibus.api.security.AuthUtils;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Mpc;
-import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.error.ErrorLogService;
@@ -58,9 +57,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_SUBMISSION_DIAGNOSTICS_ENABLED;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED;
 import static eu.domibus.logging.DomibusLogger.*;
 import static eu.domibus.logging.DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING;
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -181,16 +180,12 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("Backend connector [%s] is not enabled; Cancelling submit", backendName));
         }
 
-        if (StringUtils.isNotEmpty(submission.getMessageId())) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, submission.getMessageId());
-            LOG.debug("Add message ID to LOG MDC [{}]", submission.getMessageId());
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
-        }
+        fillMDC(submission);
         LOG.debug("Preparing to submit message");
+
         if (!authUtils.isUnsecureLoginAllowed()) {
             authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
         }
-
 
         String messageId = null;
         try {
@@ -202,6 +197,8 @@ public class MessageSubmitterImpl implements MessageSubmitter {
                 LOG.businessError(MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "UserMessage");
                 throw new MessageNotFoundException(USER_MESSAGE_IS_NULL);
             }
+
+            fillDefaultMpcIfApplicable(userMessage);
 
             List<PartInfo> partInfos = transformer.generatePartInfoList(submission);
 
@@ -215,9 +212,6 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(userMessage, MessageConstants.ORIGINAL_SENDER);
 
-            final MessageExchangeConfiguration exchangeConfig;
-            Party to = null;
-            final MessageStatus messageStatus;
             final eu.domibus.api.model.ProcessingType processingType;
             if (submission.getProcessingType() == null) {
                 processingType = pModeProvider.findProcessingType(userMessage);
@@ -228,25 +222,17 @@ public class MessageSubmitterImpl implements MessageSubmitter {
 
             final DynamicDiscoveryValueSource dynamicDiscoveryValueSource = getDynamicDiscoveryValueSource(submission.getDynamicDiscoveryValueSource());
 
-            exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
-            final MessageStatusEntity messageStatusEntity = messageExchangeService.getMessageStatusForProcessingType(processingType);
-            messageStatus = messageStatusEntity.getMessageStatus();
+            // this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
+            final MessageExchangeConfiguration exchangeConfig =
+                    pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType, null, dynamicDiscoveryValueSource);
 
-            if (processingType == eu.domibus.api.model.ProcessingType.PULL) {
-                if (!StringUtils.equalsIgnoreCase(userMessage.getMpcValue(), exchangeConfig.getMpc())) {
-                    to = mpcService.createNewParty(userMessage.getMpcValue());
-                }
-            }
+            handleComplexMpc(userMessage, processingType);
 
-            if (to == null) {
-                //TODO validation should not return a business value
-                to = messageValidations(userMessage, partInfos, exchangeConfig, backendName);
-            }
+            messageValidations(userMessage, partInfos, exchangeConfig, backendName);
 
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-            if (userMessage.getMpc() == null) {
-                fillMpc(userMessage, legConfiguration, to);
-            }
+
+            fillMpcIfNull(userMessage, legConfiguration);
 
             backendMessageValidator.validatePayloadProfile(userMessage, partInfos, legConfiguration);
             backendMessageValidator.validatePropertyProfile(userMessage, legConfiguration);
@@ -260,6 +246,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             final Boolean testMessage = testMessageValidator.checkTestMessage(userMessage.getServiceValue(), userMessage.getActionValue());
             userMessage.setTestMessage(testMessage);
 
+            final MessageStatus messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType).getMessageStatus();
             if (splitAndJoin) {
                 saveSplitAndJoinMessage(backendName, messageId, userMessage, partInfos, messageStatus, processingType, legConfiguration);
             } else {
@@ -362,6 +349,7 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         if (StringUtils.isEmpty(messageId)) {
             throw new MessagingProcessingException("Message fragment id is empty");
         }
+
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
         LOG.debug("Preparing to submit message fragment");
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
@@ -377,9 +365,11 @@ public class MessageSubmitterImpl implements MessageSubmitter {
             List<PartInfo> partInfos = new ArrayList<>();
             partInfos.add(partInfo);
 
-            Party to = messageValidations(userMessage, partInfos, exchangeConfig, backendName);
+            messageValidations(userMessage, partInfos, exchangeConfig, backendName);
+
             LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
-            fillMpc(userMessage, legConfiguration, to);
+
+            fillMpcIfNull(userMessage, legConfiguration);
 
             saveMessageFragment(userMessage, messageFragmentEntity, backendName, messageId, partInfos, legConfiguration);
             MessageStatusEntity messageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
@@ -526,37 +516,62 @@ public class MessageSubmitterImpl implements MessageSubmitter {
         }
     }
 
-    protected Party messageValidations(UserMessage userMessage, List<PartInfo> partInfos, MessageExchangeConfiguration exchangeConfig, String backendName) throws EbMS3Exception, MessagingProcessingException {
+    protected void messageValidations(UserMessage userMessage, List<PartInfo> partInfos, MessageExchangeConfiguration exchangeConfig, String backendName) throws EbMS3Exception, MessagingProcessingException {
         try {
-            Party from = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
-            Party to = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
-            backendMessageValidator.validateParties(from, to);
-
-            Party gatewayParty = pModeProvider.getGatewayParty();
-            backendMessageValidator.validateInitiatorParty(gatewayParty, from);
-            backendMessageValidator.validateResponderParty(gatewayParty, to);
-
-            backendMessageValidator.validatePayloads(partInfos);
-
-            return to;
-        } catch (IllegalArgumentException runTimEx) {
-            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + userMessage.getMessageId() + TO_STR + backendName + "]", runTimEx);
-            throw MessagingExceptionFactory.transform(runTimEx, ErrorCode.EBMS_0003);
+            backendMessageValidator.validateMessageFromSubmission(userMessage, partInfos);
+        } catch (IllegalArgumentException runTimeEx) {
+            LOG.error(ERROR_SUBMITTING_THE_MESSAGE_STR + userMessage.getMessageId() + TO_STR + backendName + "]", runTimeEx);
+            throw MessagingExceptionFactory.transform(runTimeEx, ErrorCode.EBMS_0003);
         }
     }
 
-    private void fillMpc(UserMessage userMessage, LegConfiguration legConfiguration, Party to) {
+    private void handleComplexMpc(UserMessage userMessage, eu.domibus.api.model.ProcessingType processingType) {
+        if (processingType != eu.domibus.api.model.ProcessingType.PULL) {
+            LOG.debug("Not a PULL message, no special handling required for MPC [{}]", userMessage.getMpcValue());
+            return;
+        }
+        if (!mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+            LOG.debug("MPC [{}] does not contain initiator party, no special handling required", userMessage.getMpcValue());
+            return;
+        }
+        // TAXUD PULL scenario, with mpc concatenated wth partyId
+        String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
+        String umToPartyId = userMessage.getPartyInfo().getToParty();
+        if (!StringUtils.equals(mpcToPartyId, umToPartyId)) {
+            LOG.warn("The To party [{}] is different than the initiator party extracted from the mpc [{}]",
+                    umToPartyId, userMessage.getMpcValue());
+        }
+    }
+
+    private void fillDefaultMpcIfApplicable(UserMessage userMessage) {
+        // we need to call this before calling findUserMessageExchangeContext because the mpc is used there
+        boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
+        // when the mpc is missing, use Ebms3Constants.DEFAULT_MPC unless Domibus is configured to extract the mpc value from the matching leg configuration
+        if (userMessage.getMpc() == null && !defaultMpcFromLegEnabled) {
+            userMessage.setMpc(mpcDictionaryService.findOrCreateMpc(Ebms3Constants.DEFAULT_MPC));
+        }
+    }
+
+    private void fillMpcIfNull(UserMessage userMessage, LegConfiguration legConfiguration) {
+        if (userMessage.getMpc() != null) {
+            LOG.debug("MPC already set on UserMessage, not overwriting it");
+            return;
+        }
+
         // use mpc from leg, if possible; use default mpc in other cases
-        final Map<Party, Mpc> mpcMap = legConfiguration.getPartyMpcMap();
-        String mpc = Ebms3Constants.DEFAULT_MPC;
-        if (legConfiguration.getDefaultMpc() != null) {
-            mpc = legConfiguration.getDefaultMpc().getQualifiedName();
-        }
-        if (mpcMap != null && mpcMap.containsKey(to)) {
-            mpc = mpcMap.get(to).getQualifiedName();
-        }
-        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(StringUtils.isBlank(mpc) ? Ebms3Constants.DEFAULT_MPC : mpc);
+        // we do not read the property DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED here because it is read in fillDefaultMpcIfApplicable
+        Mpc legMpc = legConfiguration.getDefaultMpc();
+        String mpc = legMpc != null ? legMpc.getQualifiedName() : Ebms3Constants.DEFAULT_MPC;
+        MpcEntity mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
+
         userMessage.setMpc(mpcEntity);
     }
 
+    private void fillMDC(Submission submission) {
+        if (StringUtils.isNotEmpty(submission.getMessageId())) {
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, submission.getMessageId());
+            LOG.debug("Add message ID to LOG MDC [{}]", submission.getMessageId());
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, MSHRole.SENDING.name());
+        }
+    }
 }

@@ -1,6 +1,5 @@
 package eu.domibus.core.plugin.transformer;
 
-import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.generator.id.MessageIdGenerator;
@@ -14,8 +13,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -60,16 +57,9 @@ public class SubmissionAS4Transformer {
 
     public UserMessage transformFromSubmission(final Submission submission) {
         final UserMessage result = new UserMessage();
-        boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
-        String mpc = submission.getMpc();
-        // when the mpc is missing, use Ebms3Constants.DEFAULT_MPC unless Domibus is configured to extract the mpc value from the matching leg configuration
-        if(StringUtils.isBlank(mpc) && !defaultMpcFromLegEnabled) {
-            mpc = Ebms3Constants.DEFAULT_MPC;
+        if (StringUtils.isNotBlank(submission.getMpc())) {
+            result.setMpc(mpcDictionaryService.findOrCreateMpc(submission.getMpc()));
         }
-        MpcEntity mpcEntity = null;
-        if(StringUtils.isNotBlank(mpc)) {
-            mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
-        }        result.setMpc(mpcEntity);
         this.generateMessageInfo(submission, result);
         this.generatePartyInfo(submission, result);
         this.generateCollaborationInfo(submission, result);
@@ -137,7 +127,7 @@ public class SubmissionAS4Transformer {
 
         final Set<Submission.Party> fromParties = submission.getFromParties();
         if (CollectionUtils.isNotEmpty(fromParties)) {
-            if(fromParties.size() > 1) {
+            if (fromParties.size() > 1) {
                 LOG.warn("Cannot have multiple from parties, using the first party");
             }
 
@@ -158,7 +148,7 @@ public class SubmissionAS4Transformer {
 
         final Set<Submission.Party> toParties = submission.getToParties();
         if (CollectionUtils.isNotEmpty(toParties)) {
-            if(toParties.size() > 1) {
+            if (toParties.size() > 1) {
                 LOG.warn("Cannot have multiple to parties, using the first party");
             }
             final Submission.Party party = toParties.iterator().next();

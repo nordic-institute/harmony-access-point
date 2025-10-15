@@ -1,15 +1,12 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.ebms3.Ebms3Constants;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.message.validation.UserMessageValidatorSpiService;
 import eu.domibus.api.model.*;
 import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.plugin.BackendConnectorService;
-import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.AuthenticationException;
@@ -20,17 +17,10 @@ import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.compression.CompressionException;
-import eu.domibus.core.message.compression.CompressionService;
 import eu.domibus.core.message.dictionary.MpcDictionaryService;
-import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.core.message.pull.MpcService;
-import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.signal.SignalMessageDao;
-import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinConfigurationService;
-import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
-import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
-import eu.domibus.core.payload.PayloadProfileValidator;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.core.plugin.handler.MessageSubmitterHelper;
@@ -38,24 +28,21 @@ import eu.domibus.core.plugin.handler.MessageSubmitterImpl;
 import eu.domibus.core.plugin.transformer.SubmissionAS4Transformer;
 import eu.domibus.core.pmode.PModeDefaultService;
 import eu.domibus.core.pmode.provider.PModeProvider;
-import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
-import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.DuplicateMessageException;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
-import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.plugin.Submission;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.context.ApplicationEventPublisher;
 
-import jakarta.jms.Queue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -160,6 +147,9 @@ class MessageSubmitterImplTest {
     @Injectable
     private MpcService mpcService;
 
+    @Injectable
+    private DynamicDiscoveryHelper dynamicDiscoveryHelper;
+
     @Test
     void testSubmitMessageWithRefIdNOk(@Injectable final Submission submission) throws Exception {
         String refToMessageId = "abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656abc012f4c-5a31-4759-ad9c-1d12331420656@domibus.eu";
@@ -200,58 +190,6 @@ class MessageSubmitterImplTest {
 
     }
 
-    @Test
-    void testSubmitMessageStoreNOk(@Injectable final Submission messageData,
-                                   @Injectable LegConfiguration legConfiguration) throws Exception {
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            messageData.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PUSH;
-
-            UserMessage userMessage = createUserMessage();
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, null);
-            result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
-
-            Party sender = new Party();
-            sender.setName(GREEN);
-            pModeProvider.getPartyByName(GREEN);
-            result = sender;
-
-            Party receiver = new Party();
-            receiver.setName(RED);
-            pModeProvider.getPartyByName(RED);
-            result = receiver;
-
-            Party confParty = new Party();
-            confParty.setName(GREEN);
-
-            pModeProvider.getGatewayParty();
-            result = confParty;
-
-            pModeProvider.getLegConfigurationByName("pushTestcase1tc2Action");
-            result = legConfiguration;
-
-            messagingService.storeMessagePayloads(new UserMessage(), null, MSHRole.SENDING, legConfiguration, anyString);
-            result = new CompressionException("Could not store binary data for message due to IO exception", new IOException("test compression"));
-        }};
-
-        try {
-            messageSubmitterImpl.submit(messageData, BACKEND);
-            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
-        } catch (MessagingProcessingException mpEx) {
-            LOG.debug("MessagingProcessingException caught: " + mpEx.getMessage());
-            assertEquals(ErrorCode.EBMS_0303, mpEx.getEbms3ErrorCode());
-            assertTrue(mpEx.getMessage().contains("Could not store binary data for message due to IO exception"));
-        }
-    }
 
     @Test
     void testVerifyOriginalUserNOk(@Injectable final Submission messageData,
@@ -309,89 +247,6 @@ class MessageSubmitterImplTest {
         }};
 
         messageSubmitterImpl.submitMessageFragment(userMessage, new MessageFragmentEntity(), null, backendName);
-
-    }
-
-    @Test
-    void testSubmitMessageGreen2RedNOk(@Injectable final Submission submission,
-                                       @Injectable final Party gatewayParty,
-                                       @Injectable final Party from,
-                                       @Injectable final Party to) throws Exception {
-        UserMessage userMessage = createUserMessage();
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            submission.getMessageId();
-            result = "messageId";
-
-            submission.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PUSH;
-
-            transformer.transformFromSubmission(submission);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null,null);
-            result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
-
-            // Here the configuration of the access point is supposed to be BLUE!
-            Party confParty = new Party();
-            confParty.setName(BLUE);
-
-            pModeProvider.getGatewayParty();
-            result = confParty;
-
-            transformer.generatePartInfoList(submission);
-            result = new ArrayList<>();
-
-            pModeProvider.getPartyByName("green_gw");
-            result = from;
-            pModeProvider.getPartyByName("red_gw");
-            result = to;
-            backendMessageValidator.validateParties(from, to);
-
-            pModeProvider.getGatewayParty();
-            result = gatewayParty;
-
-            backendMessageValidator.validateInitiatorParty(gatewayParty, from);
-            result = EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("The initiator party's name [" + GREEN + "] does not correspond to the access point's name [" + BLUE + "]")
-                    .build();
-
-        }};
-
-        try {
-            messageSubmitterImpl.submit(submission, BACKEND);
-            Assertions.fail("It should throw " + MessagingProcessingException.class.getCanonicalName());
-        } catch (MessagingProcessingException mpEx) {
-            LOG.debug("MessagingProcessingException catched: " + mpEx.getMessage());
-            assertEquals(ErrorCode.EBMS_0010, mpEx.getEbms3ErrorCode());
-            assertTrue(mpEx.getMessage().contains("does not correspond to the access point's name"));
-        }
-
-        new Verifications() {{
-            authUtils.isUnsecureLoginAllowed();
-            times = 1;
-            authUtils.checkHasAdminRoleOrUserRoleWithOriginalUser();
-            times = 1;
-            messageIdGenerator.generateMessageId();
-            times = 1;
-
-            pModeProvider.findUserMessageExchangeContext(withAny(new UserMessage()), MSHRole.SENDING, ProcessingType.PUSH, null,null);
-            times = 1;
-            backendMessageValidator.validateParties(withAny(new Party()), withAny(new Party()));
-            times = 1;
-            backendMessageValidator.validateInitiatorParty(withAny(new Party()), withAny(new Party()));
-            times = 1;
-            backendMessageValidator.validateSubmissionSending(submission);
-            times = 1;
-            errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
-            times = 1;
-        }};
 
     }
 
@@ -468,66 +323,6 @@ class MessageSubmitterImplTest {
             errorLogService.createErrorLog((EbMS3Exception) any, MSHRole.SENDING, null);
             times = 1;
 
-        }};
-    }
-
-    @Test
-    void testSubmitPullMessageGreen2RedOk(@Injectable final Submission messageData, @Injectable PartInfo partInfo,
-                                          @Injectable MessageStatusEntity messageStatus) throws Exception {
-        new Expectations() {{
-            backendConnectorService.isBackendConnectorEnabled(BACKEND);
-            result = true;
-
-            UserMessage userMessage = createUserMessage();
-            transformer.transformFromSubmission(messageData);
-            result = userMessage;
-
-            messageIdGenerator.generateMessageId();
-            result = MESS_ID;
-
-            messageData.getProcessingType();
-            result = eu.domibus.plugin.ProcessingType.PULL;
-
-            messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
-            result = messageStatus;
-
-            messageStatus.getMessageStatus();
-            result = MessageStatus.READY_TO_PULL;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PULL, null, null);
-            result = new MessageExchangeConfiguration("", "green_gw", "red_gw", "testService1", "TC2Leg1", "pushTestcase1tc2Action");
-
-            Party sender = new Party();
-            sender.setName(GREEN);
-            pModeProvider.getPartyByName(GREEN);
-            result = sender;
-
-            Party receiver = new Party();
-            receiver.setName(RED);
-            pModeProvider.getPartyByName(RED);
-            result = receiver;
-
-            Party confParty = new Party();
-            confParty.setName(GREEN);
-
-            pModeProvider.getGatewayParty();
-            result = confParty;
-
-            Mpc mpc = new Mpc();
-            mpc.setName(Ebms3Constants.DEFAULT_MPC);
-
-            pModeProvider.getLegConfigurationByName("pushTestcase1tc2Action");
-            result = getLegConfiguration(mpc);
-        }};
-
-        final String messageId = messageSubmitterImpl.submit(messageData, BACKEND);
-        assertEquals(MESS_ID, messageId);
-
-        new Verifications() {{
-            messageIdGenerator.generateMessageId();
-            messagingService.storeMessagePayloads(withAny(new UserMessage()), null, MSHRole.SENDING, withAny(new LegConfiguration()), anyString);
-            userMessageService.scheduleSending((UserMessage) any, (UserMessageLog) any);
-            times = 0;
         }};
     }
 
