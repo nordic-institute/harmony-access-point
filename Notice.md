@@ -193,28 +193,6 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024, Jeroen van Erp
 
-***com.mchange:c3p0:0.9.5.4*** 
-- License: GNU Lesser General Public License, Version 2.1
-- Url: http://www.gnu.org/licenses/lgpl-2.1.html
-- File: license/third-party-licenses/GNU Lesser General Public License, Version 2.1.txt
-- Copyright:
-- License: EPL-1.0
-- Url: http://www.eclipse.org/org/documents/epl-v10.php
-- File: license/third-party-licenses/EPL-1.0.txt
-- Copyright:
-  - Copyright (c) 2024, Steve Waldman
-
-***com.mchange:mchange-commons-java:0.2.15*** 
-- License: GNU Lesser General Public License, Version 2.1
-- Url: http://www.gnu.org/licenses/lgpl-2.1.html
-- File: license/third-party-licenses/GNU Lesser General Public License, Version 2.1.txt
-- Copyright:
-- License: EPL-1.0
-- Url: http://www.eclipse.org/org/documents/epl-v10.html
-- File: license/third-party-licenses/EPL-1.0.txt
-- Copyright:
-  - Copyright (c) 2024 com.mchange (), Steve Waldman
-
 ***com.opencsv:opencsv:5.12.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
@@ -242,13 +220,6 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2013 - 2024 Zaxxer.com (https://github.com/brettwooldridge), Brett Wooldridge
-
-***com.zaxxer:HikariCP-java7:2.4.13*** 
-- License: Apache-2.0
-- Url: http://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Zaxxer.com (https://github.com/brettwooldridge), Brett Wooldridge
 
 ***commons-beanutils:commons-beanutils:1.11.0*** 
 - License: Apache-2.0
@@ -1505,12 +1476,12 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2000 - 2024 OW2 (http://www.ow2.org/), Eric Bruneton, Eugene Kuleshov, Remi Forax
 
-***org.quartz-scheduler:quartz:2.3.2*** 
+***org.quartz-scheduler:quartz:2.5.0*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
-  - Copyright (c) 2024 Terracotta, Inc. (http://www.terracotta.org), James House
+  - Copyright (c) 2024, Terracotta Engineers
 
 ***org.reactivestreams:reactive-streams:1.0.4*** 
 - License: MIT

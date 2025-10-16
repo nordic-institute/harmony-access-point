@@ -41,7 +41,7 @@
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
         <commons-codec.version>1.19.0</commons-codec.version>
         <bouncycastle.version>1.81</bouncycastle.version>
-        <quartz.version>2.3.2</quartz.version>
+        <quartz.version>2.5.0</quartz.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
         <jackson.version>2.20.0</jackson.version>
         <!-- see project-check-exclude.xml file -->
@@ -430,6 +430,12 @@
                 <groupId>org.quartz-scheduler</groupId>
                 <artifactId>quartz</artifactId>
                 <version>${quartz.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.slf4j</groupId>
+                        <artifactId>slf4j-api</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
 
             <!-- AspectJ -->

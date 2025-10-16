@@ -32,7 +32,8 @@ On all other branches the following command can be used:
 
 **2. Copy and commit the generated files:**
 
-After successfully running one of these commands, the generated [Domibus_main_folder]\target/generated-sources/license/THIRD-PARTY.txt file needs to be copied to [Domibus_main_folder](overwrite the existing file)
+After running one of these commands (even if the command fails), the generated [Domibus_main_folder]\target/generated-sources/license/THIRD-PARTY.txt file needs to be copied to [Domibus_main_folder](overwrite the existing file). 
+Repeat step 1 until the command succeeds.
 The [Domibus_main_folder]/THIRD-PARTY.txt and [Domibus_main_folder]/Notice.md files need to be committed to the repository.
 
 **Troubleshooting**:
