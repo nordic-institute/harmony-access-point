@@ -142,7 +142,7 @@ public class DomibusQuartzStarterTest {
     }
 
     @Test
-    public void getTriggerInfoMultiTenantAwareTest(@Injectable QuartzTriggerDetails triggerInfo) throws Exception {
+    public void getQuartzInfoMultiTenantAwareTest(@Injectable QuartzTriggerDetails triggerInfo) throws Exception {
         final List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
         new Expectations(domibusQuartzStarter) {{
             domibusPropertyProvider.isMultiTenantAware();
@@ -151,7 +151,7 @@ public class DomibusQuartzStarterTest {
             result = triggerInfoList;
         }};
 
-        domibusQuartzStarter.getTriggerInfo();
+        domibusQuartzStarter.getQuartzInfo();
 
         new Verifications() {{
             domibusQuartzStarter.getGeneralSchedulersInfo(generalSchedulers);
@@ -161,7 +161,7 @@ public class DomibusQuartzStarterTest {
     }
 
     @Test
-    public void getTriggerInfoNonMultiTenantAwareTest(@Injectable QuartzTriggerDetails triggerInfo) throws Exception {
+    public void getQuartzInfoNonMultiTenantAwareTest(@Injectable QuartzTriggerDetails triggerInfo) throws Exception {
 
         generalSchedulers.add(scheduler);
         final List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
@@ -174,7 +174,7 @@ public class DomibusQuartzStarterTest {
 
         }};
 
-        QuartzInfo domibusMonitoringInfo = domibusQuartzStarter.getTriggerInfo();
+        QuartzInfo domibusMonitoringInfo = domibusQuartzStarter.getQuartzInfo();
 
         Assertions.assertNotNull(domibusMonitoringInfo);
 

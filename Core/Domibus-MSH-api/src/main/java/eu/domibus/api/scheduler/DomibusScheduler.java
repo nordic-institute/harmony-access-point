@@ -14,6 +14,19 @@ import org.quartz.SchedulerException;
 public interface DomibusScheduler extends DomainsAware {
 
     /**
+     * Initialize Quartz schedulers for all domains and general context.
+     */
+    void initialize();
+
+    /**
+     * Reinitialize Quartz schedulers: shuts down existing schedulers and starts them again.
+     * When shutting down, implementations are expected to use a graceful shutdown (waitForJobsToComplete = true),
+     * which means that if a job is already executing, the shutdown will wait for it to finish before stopping the scheduler.
+     * Can be used to recover from blocked/error states.
+     */
+    void reinitializeQuartzSchedulers();
+
+    /**
      * Reschedules an existing job with a new cron expression
      * @param domain the domain of the job to be rescheduled
      * @param jobNameToReschedule the name of the job to be rescheduled
@@ -63,7 +76,7 @@ public interface DomibusScheduler extends DomainsAware {
      * @return QuartzInfo with all Job Name, Domain Name and trigger State
      * @throws Exception
      */
-    QuartzInfo getTriggerInfo() throws Exception;
+    QuartzInfo getQuartzInfo() throws Exception;
 
     /**
      * Deletes job by domain, jobName

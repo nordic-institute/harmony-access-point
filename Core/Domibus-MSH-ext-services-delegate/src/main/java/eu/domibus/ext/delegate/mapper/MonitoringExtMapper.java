@@ -31,6 +31,7 @@ public interface MonitoringExtMapper {
     JmsBrokerInfoDTO jmsBrokerInfoToJmsBrokerInfoDTO(JmsBrokerInfo jmsBrokerInfo);
 
     @Mapping(source = "quartzTriggerInfos", target = "quartzTriggerDetails")
+    @Mapping(source = "quartzSchedulersInfo", target = "quartzSchedulerDetails")
     QuartzInfo quartzInfoDTOToQuartzInfo(QuartzInfoDTO quartzInfoDTO);
 
     @InheritInverseConfiguration
@@ -39,4 +40,8 @@ public interface MonitoringExtMapper {
     QuartzTriggerDetails quartzTriggerDetailsDTOToQuartzTriggerDetails(QuartzTriggerDetailsDTO quartzTriggerDetailsDTO);
 
     QuartzTriggerDetailsDTO quartzTriggerDetailsToQuartzTriggerDetailsDTO(QuartzTriggerDetails quartzTriggerDetails);
+
+    QuartzSchedulerDetails quartzSchedulerDetailsDTOToQuartzSchedulerDetails(QuartzSchedulerDetailsDTO quartzSchedulerDetailsDTO);
+
+    QuartzSchedulerDetailsDTO quartzSchedulerDetailsToQuartzSchedulerDetailsDTO(QuartzSchedulerDetails quartzSchedulerDetails);
 }

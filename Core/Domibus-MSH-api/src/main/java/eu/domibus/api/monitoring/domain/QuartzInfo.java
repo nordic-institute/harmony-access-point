@@ -20,6 +20,11 @@ public class QuartzInfo extends ServiceInfo {
     protected List<QuartzTriggerDetails> quartzTriggerDetails;
 
     /**
+     * Quartz scheduler instances and their statuses
+     */
+    protected List<QuartzSchedulerDetails> quartzSchedulerDetails;
+
+    /**
      * Get List of Quartz Trigger details
      *
      * @return List of Quartz Trigger details {@link QuartzTriggerDetails}
@@ -37,6 +42,20 @@ public class QuartzInfo extends ServiceInfo {
         this.quartzTriggerDetails = quartzTriggerDetails;
     }
 
+    /**
+     * Get list of Quartz schedulers and their statuses
+     */
+    public List<QuartzSchedulerDetails> getQuartzSchedulerDetails() {
+        return quartzSchedulerDetails;
+    }
+
+    /**
+     * Set list of Quartz schedulers and their statuses
+     */
+    public void setQuartzSchedulerDetails(List<QuartzSchedulerDetails> quartzSchedulerDetails) {
+        this.quartzSchedulerDetails = quartzSchedulerDetails;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -48,6 +67,7 @@ public class QuartzInfo extends ServiceInfo {
         return new EqualsBuilder()
                 .appendSuper(super.equals(o))
                 .append(quartzTriggerDetails, that.quartzTriggerDetails)
+                .append(quartzSchedulerDetails, that.quartzSchedulerDetails)
                 .isEquals();
     }
 
@@ -56,6 +76,7 @@ public class QuartzInfo extends ServiceInfo {
         return new HashCodeBuilder(17, 37)
                 .appendSuper(super.hashCode())
                 .append(quartzTriggerDetails)
+                .append(quartzSchedulerDetails)
                 .toHashCode();
     }
 
@@ -63,6 +84,7 @@ public class QuartzInfo extends ServiceInfo {
     public String toString() {
         return new ToStringBuilder(this)
                 .append("quartzTriggerDetails", quartzTriggerDetails)
+                .append("quartzSchedulersDetails", quartzSchedulerDetails)
                 .append("name", name)
                 .append("status", status)
                 .toString();

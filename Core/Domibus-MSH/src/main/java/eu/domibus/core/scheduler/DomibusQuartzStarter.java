@@ -3,6 +3,8 @@ package eu.domibus.core.scheduler;
 import eu.domibus.api.monitoring.domain.MonitoringStatus;
 import eu.domibus.api.monitoring.domain.QuartzInfo;
 import eu.domibus.api.monitoring.domain.QuartzTriggerDetails;
+import eu.domibus.api.monitoring.domain.QuartzSchedulerDetails;
+import eu.domibus.api.monitoring.domain.SchedulerStatus;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
@@ -91,6 +93,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     protected List<DomibusDomainQuartzJob> jobsToPause = new ArrayList<>();
 
+    @Override
     public void initialize() {
         LOG.info("Initializing Quartz jobs");
 
@@ -113,6 +116,25 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         LOG.info("Finished initializing Quartz jobs");
     }
 
+    /**
+     * Reinitializes all Quartz schedulers. If any job is currently executing,
+     * the shutdown phase will wait for it to complete because we invoke
+     * Scheduler#shutdown(true) under the hood (see shutdownQuartzSchedulers()).
+     * After all schedulers are shut down, fresh scheduler instances are initialized again.
+     */
+    @Override
+    // TODO IB test when SendRetryWorker already executes
+    // TODO IB should I send waitForJobsToComplete parameter?
+    public void reinitializeQuartzSchedulers() {
+        LOG.info("Reinitializing Quartz: shutting down existing schedulers (waiting for running jobs to complete), then initializing again");
+        shutdownQuartzSchedulers();
+        // Clear references to ensure fresh scheduler instances are created
+        schedulers.clear();
+        generalSchedulers.clear();
+        initialize();
+        LOG.info("Reinitializing Quartz: completed");
+    }
+
     @Override
     public void onDomainAdded(final Domain domain) {
         initQuartzSchedulers(Arrays.asList(domain));
@@ -129,8 +151,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         // General Schedulers
         for (Scheduler scheduler : generalSchedulers) {
-            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}]", scheduler);
+            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (waiting for running jobs to complete)", scheduler);
             try {
+                // waitForJobsToComplete = true ensures currently executing jobs finish before shutdown
                 scheduler.shutdown(true);
             } catch (SchedulerException e) {
                 LOG.error("Error while shutting down Quartz Scheduler for general schema", e);
@@ -141,8 +164,10 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
             final Domain domain = domainSchedulerEntry.getKey();
             final Scheduler scheduler = domainSchedulerEntry.getValue();
-            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}]", domain, scheduler);
+            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (waiting for running jobs to complete)", domain, scheduler);
             try {
+                // waitForJobsToComplete = true ensures currently executing jobs finish before shutdown
+                // TODO IB this does not wait for the job to finish
                 scheduler.shutdown(true);
             } catch (SchedulerException e) {
                 LOG.error("Error while shutting down Quartz Scheduler for domain [{}]", domain, e);
@@ -178,24 +203,60 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     /**
-     * Get Quartz Trigger Details with jobName, domainName and trigger status.
+     * Get Quartz Details with jobName, domainName,  trigger status and scheduler status.
      *
      * @throws SchedulerException Quartz scheduler exception
      */
-    public QuartzInfo getTriggerInfo() throws Exception {
+    public QuartzInfo getQuartzInfo() throws Exception {
         List<QuartzTriggerDetails> schedulerTriggers = getSchedulersInfo(schedulers);
         if (domibusPropertyProvider.isMultiTenantAware()) {
             List<QuartzTriggerDetails> generalSchedulerTriggers = getGeneralSchedulersInfo(generalSchedulers);
             schedulerTriggers.addAll(generalSchedulerTriggers);
         }
-        MonitoringStatus state = (schedulerTriggers.size() > 0) ? MonitoringStatus.ERROR : MonitoringStatus.NORMAL;
         QuartzInfo quartzInfo = new QuartzInfo();
-        quartzInfo.setStatus(state);
-        quartzInfo.setName("Quartz Trigger");
+        quartzInfo.setName("Quartz");
         quartzInfo.setQuartzTriggerDetails(schedulerTriggers);
+
+        List<QuartzSchedulerDetails> schedulerStatuses = new ArrayList<>();
+        // general schedulers
+        boolean anyNotStartedScheduler = false;
+        for (Scheduler scheduler : generalSchedulers) {
+            QuartzSchedulerDetails quartzSchedulerDetails = new QuartzSchedulerDetails();
+            quartzSchedulerDetails.setDomainName("general");
+            quartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
+            SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
+            if (schedulerStatus != SchedulerStatus.STARTED) {
+                anyNotStartedScheduler = true;
+            }
+            quartzSchedulerDetails.setStatus(schedulerStatus);
+            schedulerStatuses.add(quartzSchedulerDetails);
+        }
+        // domain schedulers
+        for (Map.Entry<Domain, Scheduler> entry : schedulers.entrySet()) {
+            Domain domain = entry.getKey();
+            Scheduler scheduler = entry.getValue();
+            QuartzSchedulerDetails squartzSchedulerDetails = new QuartzSchedulerDetails();
+            squartzSchedulerDetails.setDomainName(domain != null ? domain.getName() : null);
+            squartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
+            SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
+            if (schedulerStatus != SchedulerStatus.STARTED) {
+                anyNotStartedScheduler = true;
+            }
+            squartzSchedulerDetails.setStatus(schedulerStatus);
+            schedulerStatuses.add(squartzSchedulerDetails);
+        }
+        quartzInfo.setQuartzSchedulerDetails(schedulerStatuses);
+
+        if (anyNotStartedScheduler || !schedulerTriggers.isEmpty()) {
+            quartzInfo.setStatus(MonitoringStatus.ERROR);
+        } else {
+            quartzInfo.setStatus(MonitoringStatus.NORMAL);
+        }
+
         LOG.debug(" Quartz Scheduler trigger Info [{}]", quartzInfo);
         return quartzInfo;
     }
+
 
     /**
      * {@inheritDoc}
@@ -503,6 +564,33 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             return true;
         }
         return false;
+    }
+
+    protected SchedulerStatus getSchedulerStatus(Scheduler scheduler) {
+        try {
+            if (scheduler.isShutdown()) {
+                return SchedulerStatus.SHUT_DOWN;
+            }
+            if (scheduler.isInStandbyMode()) {
+                return SchedulerStatus.STAND_BY;
+            }
+            if (scheduler.isStarted()) {
+                return SchedulerStatus.STARTED;
+            }
+            return SchedulerStatus.NOT_STARTED;
+        } catch (SchedulerException e) {
+            LOG.error("Could not determine scheduler status for [{}]", scheduler, e);
+            return SchedulerStatus.ERROR;
+        }
+    }
+
+    protected String getSchedulerNameSafe(Scheduler scheduler) {
+        try {
+            return scheduler.getSchedulerName();
+        } catch (SchedulerException e) {
+            LOG.debug("Could not get scheduler name for [{}]", scheduler, e);
+            return String.valueOf(scheduler);
+        }
     }
 
     /**

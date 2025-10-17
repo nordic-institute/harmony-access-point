@@ -73,6 +73,8 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         Assertions.assertNotNull(monitoringInfo);
     }
 
+    // TODO IB write tests for the new api
+    // TODO IB all tests should work
     @Test
     public void getDomibusStatusQuartzTriggerTest() throws Exception {
         final String QUARTZ_STATUS_FILTER = "quartzTrigger";
@@ -85,7 +87,7 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         List<String> filter = new ArrayList<>();
         filter.add(QUARTZ_STATUS_FILTER);
         new Expectations() {{
-         domibusQuartzScheduler.getTriggerInfo();
+         domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
@@ -111,7 +113,7 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
             times =1;
             jmsManager.getDestinationSize("pull");
             result = 5;
-            domibusQuartzScheduler.getTriggerInfo();
+            domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
@@ -153,7 +155,7 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         triggerInfoList.add(triggerInfo);
         quartzInfo.setQuartzTriggerDetails(triggerInfoList);
         new Expectations() {{
-            domibusQuartzScheduler.getTriggerInfo();
+            domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 

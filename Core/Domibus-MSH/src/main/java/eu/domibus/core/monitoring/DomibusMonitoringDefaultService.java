@@ -55,6 +55,7 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
                     services.add(jmsBrokerInfo);
                     break;
                 case QUARTZ_STATUS_FILTER:
+                case QUARTZ_STATUS_FILTER_SIMPLE:
                     QuartzInfo quartzInfo = getQuartzTriggerDetails();
                     services.add(quartzInfo);
                     break;
@@ -108,7 +109,7 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
     protected QuartzInfo getQuartzTriggerDetails() {
         QuartzInfo quartzInfo = null;
         try {
-            quartzInfo = domibusQuartzScheduler.getTriggerInfo();
+            quartzInfo = domibusQuartzScheduler.getQuartzInfo();
 
         } catch (Exception ex) {
             LOG.error("Error trying Access Quartz Trigger", ex);
