@@ -116,6 +116,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         LOG.info("Finished initializing Quartz jobs");
     }
 
+    // TODO IB update this doc. inheritdoc
     /**
      * Reinitializes all Quartz schedulers. If any job is currently executing,
      * the shutdown phase will wait for it to complete because we invoke
@@ -126,13 +127,14 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     // TODO IB test when SendRetryWorker already executes
     // TODO IB should I send waitForJobsToComplete parameter?
     public void reinitializeQuartzSchedulers() {
-        LOG.info("Reinitializing Quartz: shutting down existing schedulers (waiting for running jobs to complete), then initializing again");
+        LOG.info("Reinitializing Quartz: shutting down existing schedulers (interrupt any running jobs), then initializing again");
         shutdownQuartzSchedulers();
         // Clear references to ensure fresh scheduler instances are created
-        schedulers.clear();
-        generalSchedulers.clear();
-        initialize();
-        LOG.info("Reinitializing Quartz: completed");
+        // TODO IB !!!! also init schedulers
+        //        schedulers.clear();
+        //        generalSchedulers.clear();
+        //        initialize();
+        //        LOG.info("Reinitializing Quartz: completed");
     }
 
     @Override
@@ -145,16 +147,16 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         removeScheduler(domain);
     }
 
+    // TODO IB I changed this from shutdown(true) to shutdown(false)
     @PreDestroy
     public void shutdownQuartzSchedulers() {
         LOG.debug("Shutting down Quartz Schedulers");
 
         // General Schedulers
         for (Scheduler scheduler : generalSchedulers) {
-            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (waiting for running jobs to complete)", scheduler);
+            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (interrupt any running jobs)", scheduler);
             try {
-                // waitForJobsToComplete = true ensures currently executing jobs finish before shutdown
-                scheduler.shutdown(true);
+                scheduler.shutdown(false);
             } catch (SchedulerException e) {
                 LOG.error("Error while shutting down Quartz Scheduler for general schema", e);
             }
@@ -164,11 +166,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
             final Domain domain = domainSchedulerEntry.getKey();
             final Scheduler scheduler = domainSchedulerEntry.getValue();
-            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (waiting for running jobs to complete)", domain, scheduler);
+            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (interrupt any running jobs)", domain, scheduler);
             try {
-                // waitForJobsToComplete = true ensures currently executing jobs finish before shutdown
-                // TODO IB this does not wait for the job to finish
-                scheduler.shutdown(true);
+                scheduler.shutdown(false);
             } catch (SchedulerException e) {
                 LOG.error("Error while shutting down Quartz Scheduler for domain [{}]", domain, e);
             }
@@ -207,6 +207,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      *
      * @throws SchedulerException Quartz scheduler exception
      */
+    // TODO IB extract these from here
     public QuartzInfo getQuartzInfo() throws Exception {
         List<QuartzTriggerDetails> schedulerTriggers = getSchedulersInfo(schedulers);
         if (domibusPropertyProvider.isMultiTenantAware()) {

@@ -18,6 +18,7 @@ public interface DomibusScheduler extends DomainsAware {
      */
     void initialize();
 
+    // TODO IB check this doc
     /**
      * Reinitialize Quartz schedulers: shuts down existing schedulers and starts them again.
      * When shutting down, implementations are expected to use a graceful shutdown (waitForJobsToComplete = true),

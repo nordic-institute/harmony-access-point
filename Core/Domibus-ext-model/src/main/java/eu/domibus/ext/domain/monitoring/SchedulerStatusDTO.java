@@ -4,6 +4,9 @@ import java.io.Serializable;
 
 /**
  * Status of a Quartz scheduler instance in EXT model. Mirrors API SchedulerStatus values.
+ *
+ * @author Breaz Ionut
+ * @since 5.2
  */
 public enum SchedulerStatusDTO implements Serializable {
     /** Scheduler has been started and is running */

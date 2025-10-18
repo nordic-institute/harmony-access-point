@@ -5,17 +5,18 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
 /**
- * Stores per-scheduler monitoring details for Quartz
+ * Stores Quartz scheduler monitoring details
+ *
+ * @author Breaz Ionut
+ * @since 5.2
  */
 public class QuartzSchedulerDetails {
 
     /** The domain name; null or "general" for general scheduler */
     protected String domainName;
 
-    /** The scheduler name or identifier */
     protected String schedulerName;
 
-    /** Scheduler status */
     protected SchedulerStatus status;
 
     public String getDomainName() {

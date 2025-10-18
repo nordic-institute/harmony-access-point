@@ -4,6 +4,11 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.io.Serializable;
 
+/**
+ * @author Breaz Ionut
+ * @since 5.2
+*/
+
 public class QuartzSchedulerDetailsDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
