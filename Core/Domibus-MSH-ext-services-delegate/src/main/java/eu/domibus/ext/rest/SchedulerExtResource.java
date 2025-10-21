@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  * @author Breaz Ionut
  * @since 5.2
  */
-// TODO IB how about the other managed servers?
+// TODO IB ? how about the other managed servers?
 @RestController
 @RequestMapping(value = "/ext/scheduler")
 @Tag(name = "scheduler", description = "Domibus scheduler service API")

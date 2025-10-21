@@ -184,7 +184,6 @@ public class DomibusQuartzStatusService {
             LOG.warn("Trigger [{}] is BLOCKED for domain [{}]", trigger, domainName);
             return MonitoringStatus.BLOCKED;
         }
-        // TODO IB do I need to handle also NONE, PAUSED, COMPLETE ?
         return MonitoringStatus.NORMAL;
     }
 
