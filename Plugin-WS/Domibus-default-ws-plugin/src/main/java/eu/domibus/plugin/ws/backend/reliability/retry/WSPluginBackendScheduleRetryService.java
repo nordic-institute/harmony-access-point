@@ -24,6 +24,7 @@ import javax.jms.Queue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.plugin.ws.backend.reliability.queue.WSMessageListenerContainerConfiguration.WS_PLUGIN_SEND_QUEUE;
 import static java.lang.String.join;
@@ -67,11 +68,15 @@ public class WSPluginBackendScheduleRetryService {
     }
 
     @Transactional
-    public void scheduleWaitingForRetry() {
+    public void scheduleWaitingForRetry(BooleanSupplier isSchedulerRunning) {
         try {
             final List<WSBackendMessageLogEntity> messagesNotAlreadyQueued = getMessagesNotAlreadyScheduled();
 
             for (final WSBackendMessageLogEntity backendMessage : messagesNotAlreadyQueued) {
+                if (isSchedulerRunning != null && !isSchedulerRunning.getAsBoolean()) {
+                    LOG.info("Quartz scheduler no longer running; stopping the job.");
+                    break;
+                }
                 scheduleBackendMessage(backendMessage);
             }
         } catch (Exception e) {

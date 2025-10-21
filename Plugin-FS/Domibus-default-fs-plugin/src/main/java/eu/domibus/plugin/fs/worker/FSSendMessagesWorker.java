@@ -28,6 +28,11 @@ public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
         // TODO IB remove this
         long counter = 0;
         while (counter < 10) {
+            if (!DomibusQuartzJobExtBean.isSchedulerRunning(context)) {
+                LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
+                break;
+            }
+
             LOG.warn("Simulate very long FSSendMessagesWorker. [{}]", counter);
             try {
                 // sleep 30 seconds
