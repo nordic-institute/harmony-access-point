@@ -174,7 +174,7 @@
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <swagger-maven-plugin-jakarta.version>2.2.37</swagger-maven-plugin-jakarta.version>
-        <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
+        <license-maven-plugin.version>2.7.0</license-maven-plugin.version>
         <commons-ip2.version>2.10.0</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-configuration2.version>2.12.0</commons-configuration2.version>
@@ -193,7 +193,7 @@
         <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
         <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
         <junit.version>5.13.4</junit.version>
-        <mockito.version>5.19.0</mockito.version>
+        <mockito.version>5.20.0</mockito.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
