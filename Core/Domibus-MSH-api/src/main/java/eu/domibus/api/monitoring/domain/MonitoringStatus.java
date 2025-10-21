@@ -19,7 +19,7 @@ public enum MonitoringStatus {
     ERROR,
 
     /**
-     * Another instance of the quartz trigger is already executing for the trigger's stateful job
+     * For Quartz, a trigger with state BLOCKED means that job is currently executing.
      */
     BLOCKED
 

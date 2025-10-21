@@ -25,6 +25,10 @@ public class QuartzTriggerDetails implements Serializable {
      * Quartz  trigger status {@link MonitoringStatus}
      */
     protected MonitoringStatus triggerStatus;
+    /**
+     * Last time the trigger fired in human readable format, e.g. "10 seconds ago"
+     */
+    protected String lastFireTime;
 
     /**
      * Get Quartz Scheduler job Name
@@ -81,12 +85,27 @@ public class QuartzTriggerDetails implements Serializable {
         this.triggerStatus = triggerStatus;
     }
 
+    /**
+     * Get last fire time in human readable format
+     */
+    public String getLastFireTime() {
+        return lastFireTime;
+    }
+
+    /**
+     * Set last fire time in human readable format
+     */
+    public void setLastFireTime(String lastFireTime) {
+        this.lastFireTime = lastFireTime;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this)
                 .append("jobName", jobName)
                 .append("domainName", domainName)
                 .append("triggerStatus", triggerStatus)
+                .append("lastFireTime", lastFireTime)
                 .toString();
     }
 
@@ -102,6 +121,7 @@ public class QuartzTriggerDetails implements Serializable {
                 .append(jobName, that.jobName)
                 .append(domainName, that.domainName)
                 .append(triggerStatus, that.triggerStatus)
+                .append(lastFireTime, that.lastFireTime)
                 .isEquals();
     }
 
@@ -111,6 +131,7 @@ public class QuartzTriggerDetails implements Serializable {
                 .append(jobName)
                 .append(domainName)
                 .append(triggerStatus)
+                .append(lastFireTime)
                 .toHashCode();
     }
 }

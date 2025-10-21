@@ -72,10 +72,12 @@ public interface DomibusScheduler extends DomainsAware {
     void resumeJobs(Domain domain, String ... jobNamesToResume) throws DomibusSchedulerException;
 
 
+    // TODO IB add documentation
+    void stopQuartzSchedulers();
+
     /**
      * Get The Quartz Trigger Details
      * @return QuartzInfo with all Job Name, Domain Name and trigger State
-     * @throws Exception
      */
     QuartzInfo getQuartzInfo() throws Exception;
 

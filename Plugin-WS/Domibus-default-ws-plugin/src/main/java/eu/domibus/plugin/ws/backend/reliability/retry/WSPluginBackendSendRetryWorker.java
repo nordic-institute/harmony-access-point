@@ -2,6 +2,8 @@ package eu.domibus.plugin.ws.backend.reliability.retry;
 
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.quartz.DomibusQuartzJobExtBean;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 @DisallowConcurrentExecution //Only one SenderWorker runs at any time
 public class WSPluginBackendSendRetryWorker extends DomibusQuartzJobExtBean {
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(WSPluginBackendSendRetryWorker.class);
 
     @Autowired
     protected WSPluginBackendScheduleRetryService retryService;
@@ -24,5 +27,20 @@ public class WSPluginBackendSendRetryWorker extends DomibusQuartzJobExtBean {
     @Override
     protected void executeJob(final JobExecutionContext context, DomainDTO domain) {
         retryService.scheduleWaitingForRetry();
+
+        // TODO IB remove this
+        long counter = 0;
+        while (counter < 10) {
+            LOG.warn("Simulate very long WSPluginBackendSendRetryWorker. [{}]", counter);
+            try {
+                // sleep 30 seconds
+                Thread.sleep(30 * 1000);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                LOG.warn("WSPluginBackendSendRetryWorker interrupted; exiting loop");
+                break;
+            }
+            counter++;
+        }
     }
 }

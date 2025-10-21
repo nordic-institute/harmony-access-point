@@ -15,6 +15,7 @@ import org.springframework.scheduling.quartz.QuartzJobBean;
  * @author Cosmin Baciu
  * @since 4.0
  */
+// TODO IB 1 also make this one stop. Add isSchedulerRunning
 public abstract class DomibusQuartzJobExtBean extends QuartzJobBean {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzJobExtBean.class);
@@ -51,5 +52,4 @@ public abstract class DomibusQuartzJobExtBean extends QuartzJobBean {
     }
 
     protected abstract void executeJob(final JobExecutionContext context, final DomainDTO domain) throws JobExecutionException;
-
 }

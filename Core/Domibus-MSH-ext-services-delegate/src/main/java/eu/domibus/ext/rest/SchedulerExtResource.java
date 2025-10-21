@@ -35,8 +35,25 @@ public class SchedulerExtResource {
         this.domibusScheduler = domibusScheduler;
     }
 
+
     /**
-     * Reinitialize Quartz schedulers (shutdown and start again).
+     * Stop Quartz schedulers
+     * Intended to recover from blocked/error states without restarting the node.
+     */
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    @Operation(summary = "Stop Quartz schedulers", description = "Stop all existing Quartz schedulers. This will trigger the stop of all quartz jobs on this node",
+            security = @SecurityRequirement(name = "DomibusBasicAuth"))
+    @ApiResponse(responseCode = "403", description = "Admin role needed")
+    @PostMapping(path = "stop")
+    public ResponseEntity<String> stopQuartzSchedulers() {
+        LOG.info("External request received on SchedulerExtResource: stop Quartz schedulers");
+        domibusScheduler.stopQuartzSchedulers();
+        return ResponseEntity.ok("Quartz schedulers stopped. Use /ext/monitoring/application/status?filter=quartz to check when all quartz jobs are stopped.");
+    }
+
+
+    /**
+     * Reinitialize Quartz schedulers (shutdown all stopped schedulers and initialize again).
      * Intended to recover from blocked/error states without restarting the node.
      */
     @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
@@ -46,7 +63,12 @@ public class SchedulerExtResource {
     @PostMapping(path = "reinitialize")
     public ResponseEntity<String> reinitializeQuartzSchedulers() {
         LOG.info("External request received on SchedulerExtResource: reinitializing Quartz schedulers");
-        domibusScheduler.reinitializeQuartzSchedulers();
-        return ResponseEntity.ok("Quartz schedulers reinitialized");
+        try {
+            domibusScheduler.reinitializeQuartzSchedulers();
+            return ResponseEntity.ok("Quartz schedulers reinitialized");
+        } catch (IllegalStateException ex) {
+            LOG.error("Cannot reinitialize Quartz schedulers: {}", ex.getMessage());
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        }
     }
 }

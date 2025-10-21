@@ -37,6 +37,9 @@ public abstract class DomibusQuartzJobBean extends QuartzJobBean {
     @Autowired
     protected AuthUtils authUtils;
 
+    @Autowired
+    protected DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Override
     protected void executeInternal(JobExecutionContext context) throws JobExecutionException {
         try {
@@ -45,13 +48,13 @@ public abstract class DomibusQuartzJobBean extends QuartzJobBean {
             domainContextProvider.setCurrentDomain(currentDomain);
             setQuartzJobSecurityContext();
             LOG.putMDC(DomibusLogger.MDC_USER, databaseUtil.getDatabaseUserName());
-            LOG.debug("Start executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass());
+            LOG.warn("Start executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass());
             executeJob(context, currentDomain);
         } catch (Exception e) {
             LOG.error("Error exception while executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass(), e);
             throw new JobExecutionException(e);
         } finally {
-            LOG.debug("Done executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass());
+            LOG.warn("Done executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass());
             domainContextProvider.clearCurrentDomain();
             LOG.clearCustomKeys();
             authUtils.clearSecurityContext();
@@ -69,6 +72,10 @@ public abstract class DomibusQuartzJobBean extends QuartzJobBean {
         } catch (SchedulerException e) {
             throw new JobExecutionException("Could not get Quartz Scheduler", e);
         }
+    }
+
+    protected boolean isSchedulerRunning(final JobExecutionContext context) {
+        return domibusQuartzStatusService.isSchedulerRunning(context);
     }
 
     protected abstract void executeJob(final JobExecutionContext context, final Domain domain) throws JobExecutionException;
