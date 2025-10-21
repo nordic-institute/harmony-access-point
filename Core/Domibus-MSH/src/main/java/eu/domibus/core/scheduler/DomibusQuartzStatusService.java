@@ -72,8 +72,10 @@ public class DomibusQuartzStatusService {
         }
         quartzInfo.setQuartzTriggerDetails(schedulerTriggers);
 
-        // TODO IB 1 we should not consider that it's an error if a job is blocked for more that 10 minutes
-        if (anyNotStartedScheduler || !schedulerTriggers.isEmpty()) {
+        // TODO IB test also in multi-tenant environment
+        // TODO IB ? should I consider that it's an ERROR if schedulers are paused?
+        boolean anyTriggerError = schedulerTriggers.stream().anyMatch(t -> t.getTriggerStatus() == MonitoringStatus.ERROR);
+        if (anyTriggerError || anyNotStartedScheduler) {
             quartzInfo.setStatus(MonitoringStatus.ERROR);
         } else {
             quartzInfo.setStatus(MonitoringStatus.NORMAL);
