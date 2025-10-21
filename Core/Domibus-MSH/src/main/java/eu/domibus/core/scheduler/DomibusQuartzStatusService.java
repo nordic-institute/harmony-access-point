@@ -205,7 +205,6 @@ public class DomibusQuartzStatusService {
         }
     }
 
-    // TODO IB 1  use this in isSchedulerRunning
     protected String getSchedulerNameSafe(Scheduler scheduler) {
         try {
             return scheduler.getSchedulerName();
