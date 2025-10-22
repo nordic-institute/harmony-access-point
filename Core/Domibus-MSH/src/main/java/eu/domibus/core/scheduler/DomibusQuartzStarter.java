@@ -124,10 +124,11 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      */
     @Override
     public void reinitializeQuartzSchedulers() {
-        LOG.info("Reinitializing Quartz: shutting down existing schedulers and stop any running jobs, then initializing again");
+        LOG.info("Reinitializing Quartz: shutting down existing schedulers, then initializing again");
 
         QuartzInfo quartzInfo = getQuartzInfo();
-        // TODO IB 1 this should be in DomibusQuartzStatusService
+        // TODO IB this should be in DomibusQuartzStatusService
+        // TODO IB what should we do when QuartzInfo is in ERROR?
         boolean anyRunningJobs = quartzInfo.getQuartzSchedulerDetails() != null &&
                 quartzInfo.getQuartzSchedulerDetails().stream()
                         .filter(Objects::nonNull)
