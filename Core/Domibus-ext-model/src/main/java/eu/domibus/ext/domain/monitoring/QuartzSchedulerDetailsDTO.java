@@ -3,6 +3,7 @@ package eu.domibus.ext.domain.monitoring;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * @author Breaz Ionut
@@ -15,6 +16,11 @@ public class QuartzSchedulerDetailsDTO implements Serializable {
     protected String domainName;
     protected String schedulerName;
     protected SchedulerStatusDTO status;
+
+    /**
+     * Quartz Trigger details for this scheduler
+     */
+    protected List<QuartzTriggerDetailsDTO> quartzTriggerInfos;
 
     public String getDomainName() {
         return domainName;
@@ -40,12 +46,21 @@ public class QuartzSchedulerDetailsDTO implements Serializable {
         this.status = status;
     }
 
+    public List<QuartzTriggerDetailsDTO> getQuartzTriggerInfos() {
+        return quartzTriggerInfos;
+    }
+
+    public void setQuartzTriggerInfos(List<QuartzTriggerDetailsDTO> quartzTriggerInfos) {
+        this.quartzTriggerInfos = quartzTriggerInfos;
+    }
+
     @Override
     public String toString() {
         return new ToStringBuilder(this)
                 .append("domainName", domainName)
                 .append("schedulerName", schedulerName)
                 .append("status", status)
+                .append("quartzTriggerInfos", quartzTriggerInfos)
                 .toString();
     }
 }

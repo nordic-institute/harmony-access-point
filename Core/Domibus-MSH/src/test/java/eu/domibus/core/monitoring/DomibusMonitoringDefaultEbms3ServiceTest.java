@@ -81,7 +81,11 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
         triggerInfo.setJobName("Retry Worker");
         triggerInfoList.add(triggerInfo);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
         List<String> filter = new ArrayList<>();
         filter.add(QUARTZ_STATUS_FILTER);
         new Expectations() {{
@@ -101,9 +105,12 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
         triggerInfo.setJobName("Retry Worker");
         triggerInfoList.add(triggerInfo);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
         quartzInfo.setName(QUARTZ_STATUS_FILTER);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
         List<String> filter = new ArrayList<>();
         filter.add(ALL_STATUS_FILTER);
         new Expectations() {{
@@ -151,13 +158,17 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
         quartzInfo.setName("Quartz Trigger");
         triggerInfoList.add(triggerInfo);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
         new Expectations() {{
             domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
-        QuartzInfo quartzInfoResult = domibusMonitoringDefaultService.getQuartzTriggerDetails();
+        QuartzInfo quartzInfoResult = domibusMonitoringDefaultService.getQuartzInfo();
 
         Assertions.assertNotNull(quartzInfoResult);
     }

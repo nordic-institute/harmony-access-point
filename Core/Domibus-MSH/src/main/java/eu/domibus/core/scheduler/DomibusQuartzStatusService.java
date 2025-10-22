@@ -5,14 +5,11 @@ import eu.domibus.api.monitoring.domain.QuartzInfo;
 import eu.domibus.api.monitoring.domain.QuartzTriggerDetails;
 import eu.domibus.api.monitoring.domain.QuartzSchedulerDetails;
 import eu.domibus.api.monitoring.domain.SchedulerStatus;
-import eu.domibus.api.monitoring.domain.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections4.CollectionUtils;
 import org.quartz.*;
-import org.quartz.impl.matchers.GroupMatcher;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -23,7 +20,7 @@ import java.util.*;
  * @author Breaz Ionut
  * @since 5.2
  */
-@Service
+@Service // TODO IB add interface
 public class DomibusQuartzStatusService {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
@@ -63,19 +60,18 @@ public class DomibusQuartzStatusService {
         QuartzInfo quartzInfo = new QuartzInfo();
         quartzInfo.setName("Quartz");
 
-        boolean anyNotStartedScheduler = addSchedulerStatuses(quartzInfo, schedulers, generalSchedulers);
+        addSchedulerStatuses(quartzInfo, schedulers, generalSchedulers);
 
-        List<QuartzTriggerDetails> schedulerTriggers = getSchedulersInfo(schedulers);
-        if (domibusPropertyProvider.isMultiTenantAware()) {
-            List<QuartzTriggerDetails> generalSchedulerTriggers = getGeneralSchedulersInfo(generalSchedulers);
-            schedulerTriggers.addAll(generalSchedulerTriggers);
-        }
-        quartzInfo.setQuartzTriggerDetails(schedulerTriggers);
+        // Compute overall trigger error status by inspecting triggers per scheduler
+        boolean anyTriggerError = quartzInfo.getQuartzSchedulerDetails() != null &&
+                quartzInfo.getQuartzSchedulerDetails().stream()
+                        .filter(Objects::nonNull)
+                        .map(QuartzSchedulerDetails::getQuartzTriggerDetails)
+                        .filter(Objects::nonNull)
+                        .flatMap(List::stream)
+                        .anyMatch(t -> t.getTriggerStatus() == MonitoringStatus.ERROR);
 
-        // TODO IB test also in multi-tenant environment
-        // TODO IB 1 Add a Paused state when the schedulers are on pause
-        boolean anyTriggerError = schedulerTriggers.stream().anyMatch(t -> t.getTriggerStatus() == MonitoringStatus.ERROR);
-        if (anyTriggerError || anyNotStartedScheduler) {
+        if (anyTriggerError) {
             quartzInfo.setStatus(MonitoringStatus.ERROR);
         } else {
             quartzInfo.setStatus(MonitoringStatus.NORMAL);
@@ -85,58 +81,43 @@ public class DomibusQuartzStatusService {
         return quartzInfo;
     }
 
-    protected boolean addSchedulerStatuses(QuartzInfo quartzInfo, Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {
+    protected void addSchedulerStatuses(QuartzInfo quartzInfo, Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {
         List<QuartzSchedulerDetails> schedulerStatuses = new ArrayList<>();
-        // general schedulers
-        boolean anyNotStartedScheduler = false;
         for (Scheduler scheduler : generalSchedulers) {
-            QuartzSchedulerDetails quartzSchedulerDetails = new QuartzSchedulerDetails();
-            quartzSchedulerDetails.setDomainName("general");
-            quartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
-            SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
-            if (schedulerStatus != SchedulerStatus.STARTED) {
-                anyNotStartedScheduler = true;
-            }
-            quartzSchedulerDetails.setStatus(schedulerStatus);
-            schedulerStatuses.add(quartzSchedulerDetails);
+            String domainName = "general";
+            schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domainName));
         }
-        // domain schedulers
+
         for (Map.Entry<Domain, Scheduler> entry : schedulers.entrySet()) {
             Domain domain = entry.getKey();
             Scheduler scheduler = entry.getValue();
-            QuartzSchedulerDetails squartzSchedulerDetails = new QuartzSchedulerDetails();
-            squartzSchedulerDetails.setDomainName(domain != null ? domain.getName() : null);
-            squartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
-            SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
-            if (schedulerStatus != SchedulerStatus.STARTED) {
-                anyNotStartedScheduler = true;
-            }
-            squartzSchedulerDetails.setStatus(schedulerStatus);
-            schedulerStatuses.add(squartzSchedulerDetails);
+            String domainName = domain != null ? domain.getName() : null;
+            schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domainName));
         }
         quartzInfo.setQuartzSchedulerDetails(schedulerStatuses);
-        return anyNotStartedScheduler;
     }
 
-    /**
-     * Get Quartz Schedulers Info for all the domains, for both single and  multi tenant scenario
-     */
-    protected List<QuartzTriggerDetails> getSchedulersInfo(Map<Domain, Scheduler> schedulers) {
+    protected QuartzSchedulerDetails getQuartzSchedulerDetails(Scheduler scheduler, String domainName) {
+        QuartzSchedulerDetails quartzSchedulerDetails = new QuartzSchedulerDetails();
+        quartzSchedulerDetails.setDomainName(domainName);
+        quartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
+        SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
+        quartzSchedulerDetails.setStatus(schedulerStatus);
+        quartzSchedulerDetails.setQuartzTriggerDetails(getSchedulerTriggerDetails(scheduler, domainName));
+        return quartzSchedulerDetails;
+    }
+
+    protected List<QuartzTriggerDetails> getSchedulerTriggerDetails(Scheduler scheduler, String domainName) {
         try {
             List<QuartzTriggerDetails> triggers = new ArrayList<>();
-            for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
-                final Domain domain = domainSchedulerEntry.getKey();
-                String domainName = domain.getName();
-                Scheduler quartzScheduler = domainSchedulerEntry.getValue();
-                LOG.debug("Quartz Scheduler  [{}] for domain [{}]", quartzScheduler, domain);
-                for (String groupName : quartzScheduler.getJobGroupNames()) {
-                    List<QuartzTriggerDetails> triggerInfoList = getTriggerDetails(quartzScheduler, groupName, domainName);
-                    triggers.addAll(triggerInfoList);
-                }
+            for (String groupName : scheduler.getJobGroupNames()) {
+                List<QuartzTriggerDetails> triggerInfoList = getTriggerDetails(scheduler, groupName, domainName);
+                triggers.addAll(triggerInfoList);
             }
             return triggers;
         } catch (SchedulerException e) {
-            LOG.error("Could not get quartz scheduler info", e);
+            LOG.error("Could not get quartz scheduler info for scheduler [{}]" , scheduler, e);
+            // TODO IB 1 do not skip this error
             return Collections.emptyList();
         }
     }
@@ -149,12 +130,12 @@ public class DomibusQuartzStatusService {
     protected List<QuartzTriggerDetails> getTriggerDetails(Scheduler quartzScheduler, String groupName, String domainName) throws SchedulerException {
         List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
         List<JobExecutionContext> executingJobs = quartzScheduler.getCurrentlyExecutingJobs();
-        for (JobExecutionContext ctx : executingJobs) {
-            JobKey execJobKey = ctx.getJobDetail().getKey();
+        for (JobExecutionContext context : executingJobs) {
+            JobKey execJobKey = context.getJobDetail().getKey();
             if (!Objects.equals(execJobKey.getGroup(), groupName)) {
                 continue;
             }
-            Trigger trigger = ctx.getTrigger();
+            Trigger trigger = context.getTrigger();
             Trigger.TriggerState triggerState = quartzScheduler.getTriggerState(trigger.getKey());
             MonitoringStatus monitoringStatus = getTriggerMonitoringStatus(triggerState, trigger, domainName);
             if (monitoringStatus != MonitoringStatus.NORMAL) {
@@ -162,8 +143,7 @@ public class DomibusQuartzStatusService {
                 quartzTriggerDetails.setDomainName(domainName);
                 quartzTriggerDetails.setTriggerStatus(monitoringStatus);
                 quartzTriggerDetails.setJobName(execJobKey.getName());
-                // Use the fire time of the currently executing job to compute a human-readable duration
-                quartzTriggerDetails.setLastFireTime(formatLastFireTime(ctx.getFireTime()));
+                quartzTriggerDetails.setLastFireTime(formatLastFireTime(context.getFireTime()));
                 triggerInfoList.add(quartzTriggerDetails);
             }
         }
@@ -214,24 +194,6 @@ public class DomibusQuartzStatusService {
         }
     }
 
-    /**
-     * Get General Schedulers Info and trigger details
-     */
-    protected List<QuartzTriggerDetails> getGeneralSchedulersInfo(List<Scheduler> generalSchedulers) {
-        try {
-            List<QuartzTriggerDetails> triggers = new ArrayList<>();
-            for (Scheduler scheduler : generalSchedulers) {
-                for (String groupName : scheduler.getJobGroupNames()) {
-                    List<QuartzTriggerDetails> triggerInfoList = getTriggerDetails(scheduler, groupName, null);
-                    triggers.addAll(triggerInfoList);
-                }
-            }
-            return triggers;
-        } catch (SchedulerException e) {
-            LOG.error("Could not get general quartz scheduler info", e);
-            return Collections.emptyList();
-        }
-    }
 
     protected String formatLastFireTime(Date previousFireTime) {
         if (previousFireTime == null) {

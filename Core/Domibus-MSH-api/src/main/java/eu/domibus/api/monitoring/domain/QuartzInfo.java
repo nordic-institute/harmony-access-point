@@ -15,32 +15,9 @@ import java.util.List;
 public class QuartzInfo extends ServiceInfo {
 
     /**
-     * Quartz Trigger details {@link QuartzTriggerDetails}
-     */
-    protected List<QuartzTriggerDetails> quartzTriggerDetails;
-
-    /**
      * Quartz scheduler instances and their statuses
      */
     protected List<QuartzSchedulerDetails> quartzSchedulerDetails;
-
-    /**
-     * Get List of Quartz Trigger details
-     *
-     * @return List of Quartz Trigger details {@link QuartzTriggerDetails}
-     */
-    public List<QuartzTriggerDetails> getQuartzTriggerDetails() {
-        return quartzTriggerDetails;
-    }
-
-    /**
-     * Set List of Quartz Trigger details
-     *
-     * @param quartzTriggerDetails List of Quartz Trigger details {@link QuartzTriggerDetails}
-     */
-    public void setQuartzTriggerDetails(List<QuartzTriggerDetails> quartzTriggerDetails) {
-        this.quartzTriggerDetails = quartzTriggerDetails;
-    }
 
     /**
      * Get list of Quartz schedulers and their statuses
@@ -66,7 +43,6 @@ public class QuartzInfo extends ServiceInfo {
 
         return new EqualsBuilder()
                 .appendSuper(super.equals(o))
-                .append(quartzTriggerDetails, that.quartzTriggerDetails)
                 .append(quartzSchedulerDetails, that.quartzSchedulerDetails)
                 .isEquals();
     }
@@ -75,7 +51,6 @@ public class QuartzInfo extends ServiceInfo {
     public int hashCode() {
         return new HashCodeBuilder(17, 37)
                 .appendSuper(super.hashCode())
-                .append(quartzTriggerDetails)
                 .append(quartzSchedulerDetails)
                 .toHashCode();
     }
@@ -83,7 +58,6 @@ public class QuartzInfo extends ServiceInfo {
     @Override
     public String toString() {
         return new ToStringBuilder(this)
-                .append("quartzTriggerDetails", quartzTriggerDetails)
                 .append("quartzSchedulersDetails", quartzSchedulerDetails)
                 .append("name", name)
                 .append("status", status)

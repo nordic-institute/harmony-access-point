@@ -126,7 +126,14 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         LOG.info("Reinitializing Quartz: shutting down existing schedulers and stop any running jobs, then initializing again");
 
         QuartzInfo quartzInfo = getQuartzInfo();
-        if (!quartzInfo.getQuartzTriggerDetails().isEmpty()) {
+        // TODO IB 1 this should be in DomibusQuartzStatusService
+        boolean anyRunningJobs = quartzInfo.getQuartzSchedulerDetails() != null &&
+                quartzInfo.getQuartzSchedulerDetails().stream()
+                        .filter(Objects::nonNull)
+                        .map(eu.domibus.api.monitoring.domain.QuartzSchedulerDetails::getQuartzTriggerDetails)
+                        .filter(Objects::nonNull)
+                        .anyMatch(list -> !list.isEmpty());
+        if (anyRunningJobs) {
             throw new IllegalStateException("Please wait until all jobs are stopped before shutting down the scheduler.");
         }
 

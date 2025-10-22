@@ -4,6 +4,8 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
+import java.util.List;
+
 /**
  * Stores Quartz scheduler monitoring details
  *
@@ -18,6 +20,11 @@ public class QuartzSchedulerDetails {
     protected String schedulerName;
 
     protected SchedulerStatus status;
+
+    /**
+     * Quartz Trigger details for this scheduler
+     */
+    protected List<QuartzTriggerDetails> quartzTriggerDetails;
 
     public String getDomainName() {
         return domainName;
@@ -43,6 +50,14 @@ public class QuartzSchedulerDetails {
         this.status = status;
     }
 
+    public List<QuartzTriggerDetails> getQuartzTriggerDetails() {
+        return quartzTriggerDetails;
+    }
+
+    public void setQuartzTriggerDetails(List<QuartzTriggerDetails> quartzTriggerDetails) {
+        this.quartzTriggerDetails = quartzTriggerDetails;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -52,6 +67,7 @@ public class QuartzSchedulerDetails {
                 .append(domainName, that.domainName)
                 .append(schedulerName, that.schedulerName)
                 .append(status, that.status)
+                .append(quartzTriggerDetails, that.quartzTriggerDetails)
                 .isEquals();
     }
 
@@ -61,6 +77,7 @@ public class QuartzSchedulerDetails {
                 .append(domainName)
                 .append(schedulerName)
                 .append(status)
+                .append(quartzTriggerDetails)
                 .toHashCode();
     }
 
@@ -70,6 +87,7 @@ public class QuartzSchedulerDetails {
                 .append("domainName", domainName)
                 .append("schedulerName", schedulerName)
                 .append("status", status)
+                .append("quartzTriggerDetails", quartzTriggerDetails)
                 .toString();
     }
 }

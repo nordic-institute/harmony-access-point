@@ -56,16 +56,14 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
                     break;
                 case QUARTZ_STATUS_FILTER:
                 case QUARTZ_STATUS_FILTER_SIMPLE:
-                    QuartzInfo quartzInfo = getQuartzTriggerDetails();
-                    services.add(quartzInfo);
+                    services.add(getQuartzInfo());
                     break;
                 default:
                     dataBaseInfo = getDataBaseDetails();
                     services.add(dataBaseInfo);
                     jmsBrokerInfo = getJMSBrokerDetails();
                     services.add(jmsBrokerInfo);
-                    quartzInfo = getQuartzTriggerDetails();
-                    services.add(quartzInfo);
+                    services.add(getQuartzInfo());
                     break;
             }
         }
@@ -106,16 +104,14 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
     }
 
 
-    protected QuartzInfo getQuartzTriggerDetails() {
+    protected QuartzInfo getQuartzInfo() {
         QuartzInfo quartzInfo = null;
         try {
             quartzInfo = domibusQuartzScheduler.getQuartzInfo();
 
         } catch (Exception ex) {
-            LOG.error("Error trying Access Quartz Trigger", ex);
+            LOG.error("Error trying to get Quartz Info", ex);
         }
         return quartzInfo;
     }
-
-
 }
