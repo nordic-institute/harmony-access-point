@@ -58,16 +58,38 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
 
         addSchedulerStatuses(quartzInfo, schedulers, generalSchedulers);
 
-        // Compute overall trigger error status by inspecting triggers per scheduler
-        boolean anyTriggerError = quartzInfo.getQuartzSchedulerDetails() != null &&
-                quartzInfo.getQuartzSchedulerDetails().stream()
-                        .filter(Objects::nonNull)
-                        .map(QuartzSchedulerDetails::getQuartzTriggerDetails)
-                        .filter(Objects::nonNull)
-                        .flatMap(List::stream)
-                        .anyMatch(t -> t.getTriggerStatus() == MonitoringStatus.ERROR);
+        boolean shouldMarkStatusAsError = false;
+        List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();
+        if (quartzSchedulerDetailsList == null) {
+            shouldMarkStatusAsError = true;
+        } else {
+            for (QuartzSchedulerDetails schedulerDetails : quartzSchedulerDetailsList) {
+                if (schedulerDetails == null) {
+                    shouldMarkStatusAsError = true;
+                } else {
+                    if (schedulerDetails.getStatus() == SchedulerStatus.ERROR) {
+                        shouldMarkStatusAsError = true;
+                        break;
+                    }
+                    List<QuartzTriggerDetails> quartzTriggerDetailsList = schedulerDetails.getQuartzTriggerDetails();
+                    if (quartzTriggerDetailsList == null) {
+                        shouldMarkStatusAsError = true;
+                    } else {
+                        for (QuartzTriggerDetails triggerDetails : quartzTriggerDetailsList) {
+                            if (triggerDetails == null || triggerDetails.getTriggerStatus() == MonitoringStatus.ERROR) {
+                                shouldMarkStatusAsError = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (shouldMarkStatusAsError) {
+                    break;
+                }
+            }
+        }
 
-        if (anyTriggerError) {
+        if (shouldMarkStatusAsError) {
             quartzInfo.setStatus(MonitoringStatus.ERROR);
         } else {
             quartzInfo.setStatus(MonitoringStatus.NORMAL);
