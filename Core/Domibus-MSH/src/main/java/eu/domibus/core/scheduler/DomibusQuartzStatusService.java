@@ -51,11 +51,6 @@ public class DomibusQuartzStatusService {
         }
     }
 
-    /**
-     * Get Quartz Details with jobName, domainName,  trigger status and scheduler status.
-     *
-     * @throws SchedulerException Quartz scheduler exception
-     */
     public QuartzInfo getQuartzInfo(Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {
         QuartzInfo quartzInfo = new QuartzInfo();
         quartzInfo.setName("Quartz");
@@ -101,9 +96,14 @@ public class DomibusQuartzStatusService {
         QuartzSchedulerDetails quartzSchedulerDetails = new QuartzSchedulerDetails();
         quartzSchedulerDetails.setDomainName(domainName);
         quartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
+        List<QuartzTriggerDetails> schedulerTriggerDetails = getSchedulerTriggerDetails(scheduler, domainName);
+        quartzSchedulerDetails.setQuartzTriggerDetails(schedulerTriggerDetails);
         SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
+        // if the triggers could not be retrieved, we mark the scheduler status as ERROR
+        if (schedulerTriggerDetails == null) {
+            schedulerStatus = SchedulerStatus.ERROR;
+        }
         quartzSchedulerDetails.setStatus(schedulerStatus);
-        quartzSchedulerDetails.setQuartzTriggerDetails(getSchedulerTriggerDetails(scheduler, domainName));
         return quartzSchedulerDetails;
     }
 
@@ -117,8 +117,7 @@ public class DomibusQuartzStatusService {
             return triggers;
         } catch (SchedulerException e) {
             LOG.error("Could not get quartz scheduler info for scheduler [{}]" , scheduler, e);
-            // TODO IB 1 do not skip this error
-            return Collections.emptyList();
+            return null;
         }
     }
 
@@ -193,7 +192,6 @@ public class DomibusQuartzStatusService {
             return String.valueOf(scheduler);
         }
     }
-
 
     protected String formatLastFireTime(Date previousFireTime) {
         if (previousFireTime == null) {
