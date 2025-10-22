@@ -17,20 +17,20 @@ public class QuartzInfoDTO extends ServiceInfoDTO {
     /**
      * Quartz scheduler instances and their statuses
      */
-    protected List<QuartzSchedulerDetailsDTO> quartzSchedulersInfo;
+    protected List<QuartzSchedulerDetailsDTO> quartzSchedulers;
 
-    public List<QuartzSchedulerDetailsDTO> getQuartzSchedulersInfo() {
-        return quartzSchedulersInfo;
+    public List<QuartzSchedulerDetailsDTO> getQuartzSchedulers() {
+        return quartzSchedulers;
     }
 
-    public void setQuartzSchedulersInfo(List<QuartzSchedulerDetailsDTO> quartzSchedulersInfo) {
-        this.quartzSchedulersInfo = quartzSchedulersInfo;
+    public void setQuartzSchedulers(List<QuartzSchedulerDetailsDTO> quartzSchedulers) {
+        this.quartzSchedulers = quartzSchedulers;
     }
 
     @Override
     public String toString() {
         return new ToStringBuilder(this)
-                .append("quartzSchedulersInfo", quartzSchedulersInfo)
+                .append("quartzSchedulers", quartzSchedulers)
                 .append("name", name)
                 .append("status", status)
                 .toString();

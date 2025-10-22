@@ -20,7 +20,7 @@ public class QuartzSchedulerDetailsDTO implements Serializable {
     /**
      * Quartz Trigger details for this scheduler
      */
-    protected List<QuartzTriggerDetailsDTO> quartzTriggerInfos;
+    protected List<QuartzTriggerDetailsDTO> quartzTriggers;
 
     public String getDomainName() {
         return domainName;
@@ -46,12 +46,12 @@ public class QuartzSchedulerDetailsDTO implements Serializable {
         this.status = status;
     }
 
-    public List<QuartzTriggerDetailsDTO> getQuartzTriggerInfos() {
-        return quartzTriggerInfos;
+    public List<QuartzTriggerDetailsDTO> getQuartzTriggers() {
+        return quartzTriggers;
     }
 
-    public void setQuartzTriggerInfos(List<QuartzTriggerDetailsDTO> quartzTriggerInfos) {
-        this.quartzTriggerInfos = quartzTriggerInfos;
+    public void setQuartzTriggers(List<QuartzTriggerDetailsDTO> quartzTriggers) {
+        this.quartzTriggers = quartzTriggers;
     }
 
     @Override
@@ -60,7 +60,7 @@ public class QuartzSchedulerDetailsDTO implements Serializable {
                 .append("domainName", domainName)
                 .append("schedulerName", schedulerName)
                 .append("status", status)
-                .append("quartzTriggerInfos", quartzTriggerInfos)
+                .append("quartzTriggers", quartzTriggers)
                 .toString();
     }
 }
