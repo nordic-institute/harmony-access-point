@@ -70,16 +70,25 @@ public class EARKSIPFileService {
         EARKSIP sip = new EARKSIP();
         sip.addCreatorSoftwareAgent(artifactName, displayVersion);
 
-        MetsWrapper mainMETSWrapper = EARKMETSUtils.generateMETS(StringUtils.join(sip.getIds(), " "),
-                displayVersion,
-                sip.getProfile(),
-                true,
-                Optional.ofNullable(sip.getAncestors()),
-                null,
-                sip.getHeader(),
-                sip.getType(),
-                sip.getContentType(),
-                null);
+        MetsWrapper mainMETSWrapper = EARKMETSUtils.generateMETS(
+                StringUtils.join(sip.getIds(), " "),  // id
+                displayVersion,                        // label
+                sip.getProfile(),                     // profile
+                false,                                 // mainMets
+                Optional.ofNullable(sip.getAncestors()), // ancestors
+                sip.getBasePath(),                    // metsPath
+                sip.getHeader(),                      // ipHeader
+                sip.getType(),                        // type
+                sip.getContentType(),                 // contentType
+                sip.getContentInformationType(),      // contentInformationType
+                true,                                 // isMetadata
+                true,                                 // isMetadataOther
+                true,                                 // isSchemas
+                true,                                 // isDocumentation
+                true,                                 // isSubmission
+                true,                                 // isRepresentations
+                true                                  // isRepresentationsData
+        );
         setMetsDocumentID(mainMETSWrapper, batchId);
         return mainMETSWrapper;
     }
