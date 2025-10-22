@@ -124,7 +124,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
         // if the triggers could not be retrieved, we mark the scheduler status as ERROR
         if (schedulerTriggerDetails == null) {
-            schedulerStatus = SchedulerStatus.ERROR; // TODO IB 1 global error when scheduler error
+            schedulerStatus = SchedulerStatus.ERROR;
         }
         quartzSchedulerDetails.setStatus(schedulerStatus);
         return quartzSchedulerDetails;
