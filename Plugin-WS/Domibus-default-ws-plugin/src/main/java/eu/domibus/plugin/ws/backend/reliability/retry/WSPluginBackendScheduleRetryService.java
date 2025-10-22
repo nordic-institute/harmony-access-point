@@ -68,13 +68,13 @@ public class WSPluginBackendScheduleRetryService {
     }
 
     @Transactional
-    public void scheduleWaitingForRetry(BooleanSupplier isSchedulerRunning) {
+    public void scheduleWaitingForRetry(BooleanSupplier shouldStop) {
         try {
             final List<WSBackendMessageLogEntity> messagesNotAlreadyQueued = getMessagesNotAlreadyScheduled();
 
             for (final WSBackendMessageLogEntity backendMessage : messagesNotAlreadyQueued) {
-                if (isSchedulerRunning != null && !isSchedulerRunning.getAsBoolean()) {
-                    LOG.info("Quartz scheduler no longer running; stopping the job.");
+                if (shouldStop != null && !shouldStop.getAsBoolean()) {
+                    LOG.info("scheduleWaitingForRetry needs to stop now.");
                     break;
                 }
                 scheduleBackendMessage(backendMessage);

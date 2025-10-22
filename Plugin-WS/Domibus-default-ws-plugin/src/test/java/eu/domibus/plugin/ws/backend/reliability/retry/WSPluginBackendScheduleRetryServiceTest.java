@@ -117,56 +117,56 @@ public class WSPluginBackendScheduleRetryServiceTest {
         }};
     }
 
-//    @Test
-//    public void sendNotifications(@Injectable WSBackendMessageLogEntity entity1, @Injectable WSBackendMessageLogEntity entity2) throws JMSException {
-//        List<WSBackendMessageLogEntity> entities = Arrays.asList(entity1, entity2);
-//        new Expectations(retryService) {{
-//            retryService.getMessagesNotAlreadyScheduled();
-//            result = entities;
-//            times = 1;
-//
-//            entity1.getMessageId();
-//            result = MESSAGE_ID;
-//
-//            entity1.getEntityId();
-//            result = BACKEND_MESSAGE_ID;
-//
-//            entity1.getType();
-//            result = WSBackendMessageType.SEND_SUCCESS;
-//
-//            entity2.getMessageId();
-//            result = MESSAGE_ID_2;
-//
-//            entity2.getEntityId();
-//            result = BACKEND_MESSAGE_ID2;
-//
-//            entity2.getType();
-//            result = WSBackendMessageType.SEND_FAILURE;
-//
-//            wsPluginSendQueue.getQueueName();
-//            result = "queueName";
-//        }};
-//
-//        retryService.scheduleWaitingForRetry(context);
-//
-//        new FullVerifications() {{
-//
-//            List<JmsMessageDTO> jmsMessageDTO = new ArrayList<>();
-//            jmsExtService.sendMessageToQueue(withCapture(jmsMessageDTO), wsPluginSendQueue);
-//
-//            assertEquals(MESSAGE_ID, jmsMessageDTO.get(0).getProperties().get(MessageConstants.MESSAGE_ID));
-//            assertEquals(BACKEND_MESSAGE_ID, jmsMessageDTO.get(0).getProperties().get(WSSendMessageListener.ID));
-//            assertEquals(WSBackendMessageType.SEND_SUCCESS.name(), jmsMessageDTO.get(0).getProperties().get(WSSendMessageListener.TYPE));
-//
-//            assertEquals(MESSAGE_ID_2, jmsMessageDTO.get(1).getProperties().get(MessageConstants.MESSAGE_ID));
-//            assertEquals(BACKEND_MESSAGE_ID2, jmsMessageDTO.get(1).getProperties().get(WSSendMessageListener.ID));
-//            assertEquals(WSBackendMessageType.SEND_FAILURE.name(), jmsMessageDTO.get(1).getProperties().get(WSSendMessageListener.TYPE));
-//
-//
-//            entity1.setScheduled(true);
-//            entity2.setScheduled(true);
-//        }};
-//    }
+    @Test
+    public void sendNotifications(@Injectable WSBackendMessageLogEntity entity1, @Injectable WSBackendMessageLogEntity entity2) throws JMSException {
+        List<WSBackendMessageLogEntity> entities = Arrays.asList(entity1, entity2);
+        new Expectations(retryService) {{
+            retryService.getMessagesNotAlreadyScheduled();
+            result = entities;
+            times = 1;
+
+            entity1.getMessageId();
+            result = MESSAGE_ID;
+
+            entity1.getEntityId();
+            result = BACKEND_MESSAGE_ID;
+
+            entity1.getType();
+            result = WSBackendMessageType.SEND_SUCCESS;
+
+            entity2.getMessageId();
+            result = MESSAGE_ID_2;
+
+            entity2.getEntityId();
+            result = BACKEND_MESSAGE_ID2;
+
+            entity2.getType();
+            result = WSBackendMessageType.SEND_FAILURE;
+
+            wsPluginSendQueue.getQueueName();
+            result = "queueName";
+        }};
+
+        retryService.scheduleWaitingForRetry(() -> false);
+
+        new FullVerifications() {{
+
+            List<JmsMessageDTO> jmsMessageDTO = new ArrayList<>();
+            jmsExtService.sendMessageToQueue(withCapture(jmsMessageDTO), wsPluginSendQueue);
+
+            assertEquals(MESSAGE_ID, jmsMessageDTO.get(0).getProperties().get(MessageConstants.MESSAGE_ID));
+            assertEquals(BACKEND_MESSAGE_ID, jmsMessageDTO.get(0).getProperties().get(WSSendMessageListener.ID));
+            assertEquals(WSBackendMessageType.SEND_SUCCESS.name(), jmsMessageDTO.get(0).getProperties().get(WSSendMessageListener.TYPE));
+
+            assertEquals(MESSAGE_ID_2, jmsMessageDTO.get(1).getProperties().get(MessageConstants.MESSAGE_ID));
+            assertEquals(BACKEND_MESSAGE_ID2, jmsMessageDTO.get(1).getProperties().get(WSSendMessageListener.ID));
+            assertEquals(WSBackendMessageType.SEND_FAILURE.name(), jmsMessageDTO.get(1).getProperties().get(WSSendMessageListener.TYPE));
+
+
+            entity1.setScheduled(true);
+            entity2.setScheduled(true);
+        }};
+    }
 
     @Test
     public void send(@Injectable WSPluginDispatchRule rule,

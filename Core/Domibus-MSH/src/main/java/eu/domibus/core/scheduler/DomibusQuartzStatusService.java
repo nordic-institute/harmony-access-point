@@ -73,7 +73,7 @@ public class DomibusQuartzStatusService {
         quartzInfo.setQuartzTriggerDetails(schedulerTriggers);
 
         // TODO IB test also in multi-tenant environment
-        // TODO IB ? should I consider that it's an ERROR if schedulers are paused?
+        // TODO IB 1 Add a Paused state when the schedulers are on pause
         boolean anyTriggerError = schedulerTriggers.stream().anyMatch(t -> t.getTriggerStatus() == MonitoringStatus.ERROR);
         if (anyTriggerError || anyNotStartedScheduler) {
             quartzInfo.setStatus(MonitoringStatus.ERROR);

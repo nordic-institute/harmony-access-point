@@ -13,7 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  *
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
-@DisallowConcurrentExecution // Only one FSPurgeSentWorker runs at any time on the same node
+@DisallowConcurrentExecution // Only one FSPurgeSentWorker runs at any time on the cluster
 public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSSendMessagesWorker.class);
 
@@ -28,7 +28,7 @@ public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
         // TODO IB remove this
         long counter = 0;
         while (counter < 10) {
-            if (!DomibusQuartzJobExtBean.isSchedulerRunning(context)) {
+            if (!isSchedulerRunning(context)) {
                 LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
                 break;
             }

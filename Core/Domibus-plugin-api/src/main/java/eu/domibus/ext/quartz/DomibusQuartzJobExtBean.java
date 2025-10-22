@@ -52,7 +52,7 @@ public abstract class DomibusQuartzJobExtBean extends QuartzJobBean {
 
     protected abstract void executeJob(final JobExecutionContext context, final DomainDTO domain) throws JobExecutionException;
 
-    public static boolean isSchedulerRunning(final JobExecutionContext context) {
+    protected boolean isSchedulerRunning(final JobExecutionContext context) {
         try {
             final boolean shutdown = context.getScheduler().isShutdown();
             final boolean standby = context.getScheduler().isInStandbyMode();

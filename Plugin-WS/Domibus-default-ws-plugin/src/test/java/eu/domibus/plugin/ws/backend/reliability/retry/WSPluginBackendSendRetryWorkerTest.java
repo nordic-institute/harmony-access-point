@@ -31,15 +31,15 @@ public class WSPluginBackendSendRetryWorkerTest {
     @Tested
     protected WSPluginBackendSendRetryWorker retryWorker;
 
-//    @Test
-//    public void executeJob(@Injectable WSBackendMessageLogEntity entity1,
-//                           @Injectable WSBackendMessageLogEntity entity2) {
-//
-//        retryWorker.executeJob(null, null);
-//
-//        new FullVerifications() {{
-//            retryService.scheduleWaitingForRetry(context);
-//            times = 1;
-//        }};
-//    }
+    @Test
+    public void executeJob(@Injectable WSBackendMessageLogEntity entity1,
+                           @Injectable WSBackendMessageLogEntity entity2) {
+
+        retryWorker.executeJob(null, null);
+
+        new FullVerifications() {{
+            retryService.scheduleWaitingForRetry(() -> false);
+            times = 1;
+        }};
+    }
 }

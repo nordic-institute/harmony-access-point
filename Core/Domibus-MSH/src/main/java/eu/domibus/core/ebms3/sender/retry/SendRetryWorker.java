@@ -6,6 +6,7 @@ import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.ebms3.sender.MessageSenderService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
+import eu.domibus.ext.quartz.DomibusQuartzJobExtBean;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.quartz.DisallowConcurrentExecution;
@@ -46,15 +47,20 @@ public class SendRetryWorker extends DomibusQuartzJobBean {
         try {
             final List<Long> messagesNotAlreadyQueued = retryService.getMessagesNotAlreadyScheduled();
             final int count = messagesNotAlreadyQueued.size();
-            if (count == 0) {
-                LOG.debug("No messages to retry found.");
-                return;
-            }
+//            if (count == 0) {
+//                LOG.debug("No messages to retry found.");
+//                return;
+//            }
 
             LOG.info("Found [{}] messages to retry", count);
 
             int enqueuedCount = 0;
             for (final Long messageEntityId : messagesNotAlreadyQueued) {
+                if (!isSchedulerRunning(context)) {
+                    LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
+                    break;
+                }
+
                 boolean messageEnqueued = retryService.enqueueMessage(messageEntityId);
                 if (messageEnqueued) {
                     enqueuedCount++;
@@ -62,6 +68,19 @@ public class SendRetryWorker extends DomibusQuartzJobBean {
             }
 
             LOG.info("[{}]/[{}] messages to retry were enqueued", enqueuedCount, count);
+
+            long counter = 0;
+            while(true) {
+                if (!isSchedulerRunning(context)) {
+                    LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
+                    break;
+                }
+                LOG.warn("Simulate very long SendRetryWorker. [{}]", counter);
+                // sleep 30 seconds
+                Thread.sleep(30*1000);
+                counter++;
+            }
+
         } catch (Exception e) {
             LOG.error("Error while enqueueing messages.", e);
         }
