@@ -73,8 +73,6 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         Assertions.assertNotNull(monitoringInfo);
     }
 
-    // TODO IB write tests for the new api
-    // TODO IB all tests should work
     @Test
     public void getDomibusStatusQuartzTriggerTest() throws Exception {
         final String QUARTZ_STATUS_FILTER = "quartzTrigger";

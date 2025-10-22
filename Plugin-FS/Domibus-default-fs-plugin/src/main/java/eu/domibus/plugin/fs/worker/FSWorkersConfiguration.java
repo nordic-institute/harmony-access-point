@@ -36,7 +36,6 @@ public class FSWorkersConfiguration {
         return obj;
     }
 
-    // TODO IB 1 at reinit this is initialised multiple times fsPluginSendMessagesWorkerTrigger
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
     public SimpleTriggerFactoryBean fsPluginSendMessagesWorkerTrigger(FSPluginProperties fsPluginProperties) {
