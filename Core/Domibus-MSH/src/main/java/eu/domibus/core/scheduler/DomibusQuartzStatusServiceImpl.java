@@ -7,6 +7,7 @@ import eu.domibus.api.monitoring.domain.QuartzSchedulerDetails;
 import eu.domibus.api.monitoring.domain.SchedulerStatus;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.quartz.*;
@@ -15,21 +16,21 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 
 /**
- * Service for checking the status of Quartz
+ * Service for getting status information about Quartz schedulers
  *
  * @author Breaz Ionut
  * @since 5.2
  */
-@Service // TODO IB add interface
-public class DomibusQuartzStatusService {
+@Service
+public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusService {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    public DomibusQuartzStatusService(DomibusPropertyProvider domibusPropertyProvider) {
+    public DomibusQuartzStatusServiceImpl(DomibusPropertyProvider domibusPropertyProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
     
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzStatusService.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzStatusServiceImpl.class);
 
     // TODO IB apply this in all the jobs
     public boolean isSchedulerRunning(final JobExecutionContext context) {
@@ -101,7 +102,7 @@ public class DomibusQuartzStatusService {
         SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
         // if the triggers could not be retrieved, we mark the scheduler status as ERROR
         if (schedulerTriggerDetails == null) {
-            schedulerStatus = SchedulerStatus.ERROR;
+            schedulerStatus = SchedulerStatus.ERROR; // TODO IB 1 global error when scheduler error
         }
         quartzSchedulerDetails.setStatus(schedulerStatus);
         return quartzSchedulerDetails;

@@ -1,16 +1,14 @@
 package eu.domibus.core.scheduler;
 
-import eu.domibus.api.monitoring.domain.QuartzInfo;
 import eu.domibus.api.monitoring.domain.QuartzTriggerDetails;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.*;
@@ -36,7 +34,7 @@ public class DomibusQuartzStatusServiceTest {
 
 
     @Tested
-    private DomibusQuartzStatusService domibusQuartzStatusService;
+    private DomibusQuartzStatusServiceImpl domibusQuartzStatusServiceImpl;
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -162,10 +160,10 @@ public class DomibusQuartzStatusServiceTest {
             result = triggerState;
         }};
 
-        domibusQuartzStatusService.getTriggerDetails(scheduler, groupName, domainName);
+        domibusQuartzStatusServiceImpl.getTriggerDetails(scheduler, groupName, domainName);
 
         new Verifications() {{
-            domibusQuartzStatusService.getTriggerMonitoringStatus(triggerState, trigger, domainName);
+            domibusQuartzStatusServiceImpl.getTriggerMonitoringStatus(triggerState, trigger, domainName);
             times = 1;
         }};
     }
