@@ -14,9 +14,4 @@ public interface TlsMshCertificateListener {
      * Called when the TLS MSH truststore has changed.
      */
     void onTlsMshTrustStoreChanged(Domain domain);
-
-    /**
-     * Called when the TLS MSH keystore has changed.
-     */
-    void onTlsMshKeyStoreChanged(Domain domain);
 }
