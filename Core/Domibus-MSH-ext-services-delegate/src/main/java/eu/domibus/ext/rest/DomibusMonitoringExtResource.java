@@ -44,12 +44,13 @@ public class DomibusMonitoringExtResource {
     }
 
     /**
-     * Get Monitoring Details by checking the DB, JMS Broker and Quarter Trigger based on the filters
+     * Get Monitoring Details by checking the DB, JMS Broker and Quartz based on the filters
      *
      * @param filters The filters for which monitoring status are retrieved
      * @return MonitoringInfoDTO with the status of monitoring services specific to the filter
      */
-    @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz Trigger",
+    // TODO IB too much info on a free endpoint?
+    @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz",
             security = @SecurityRequirement(name ="DomibusBasicAuth"))
     @GetMapping(path = "status")
     public MonitoringInfoDTO getMonitoringDetails(@RequestParam(value = "filter", defaultValue = "all") List<String> filters) {

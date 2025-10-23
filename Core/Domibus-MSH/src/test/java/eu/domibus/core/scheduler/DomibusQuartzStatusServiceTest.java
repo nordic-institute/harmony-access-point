@@ -46,7 +46,7 @@ public class DomibusQuartzStatusServiceTest {
     protected Trigger trigger;
 
 
-// TODO IB fix these tests
+// TODO IB FIX ALL TESTS
 //    @Test
 //    public void getQuartzInfoMultiTenantAwareTest() {
 //        final List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();

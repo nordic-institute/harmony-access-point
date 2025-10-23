@@ -124,11 +124,10 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      */
     @Override
     public void reinitializeQuartzSchedulers() {
-        LOG.info("Reinitializing Quartz: shutting down existing schedulers, then initializing again");
 
         QuartzInfo quartzInfo = getQuartzInfo();
-        // TODO IB this should be in DomibusQuartzStatusService
-        // TODO IB what should we do when QuartzInfo is in ERROR?
+        // TODO IB 1 this should be in DomibusQuartzStatusService
+        // TODO IB 1 what should we do when QuartzInfo is in ERROR?
         boolean anyRunningJobs = quartzInfo.getQuartzSchedulerDetails() != null &&
                 quartzInfo.getQuartzSchedulerDetails().stream()
                         .filter(Objects::nonNull)
@@ -139,15 +138,47 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             throw new IllegalStateException("Please wait until all jobs are stopped before shutting down the scheduler.");
         }
 
+        LOG.info("Reinitializing Quartz: shutting down existing schedulers, then initializing again");
         shutdownQuartzSchedulers();
-
         initialize();
         LOG.info("Reinitializing Quartz: completed");
     }
 
+    @Override // TODO IB 1 rename
+    public void reinitializeQuartzSchedulers(Domain domain) {
+        if (domain == null) {
+            LOG.warn("Cannot reinitialize Quartz for null domain");
+            return;
+        }
+        Scheduler scheduler = schedulers.get(domain);
+        if (scheduler == null) {
+            LOG.warn("No Quartz scheduler found for domain [{}]", domain);
+            return;
+        }
+        QuartzInfo quartzInfo = getQuartzInfo(domain);
+        // TODO IB 1 this should be in DomibusQuartzStatusService
+        // TODO IB 1 what should we do when QuartzInfo is in ERROR?
+        boolean anyRunningJobs = quartzInfo.getQuartzSchedulerDetails() != null &&
+                quartzInfo.getQuartzSchedulerDetails().stream()
+                        .filter(Objects::nonNull)
+                        .map(eu.domibus.api.monitoring.domain.QuartzSchedulerDetails::getQuartzTriggerDetails)
+                        .filter(Objects::nonNull)
+                        .anyMatch(list -> !list.isEmpty());
+        if (anyRunningJobs) {
+            throw new IllegalStateException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
+        }
+
+        LOG.info("Reinitializing Quartz for domain [{}]", domain);
+        // remove/shutdown existing scheduler for the domain
+        removeScheduler(domain);
+        // initialize only this domain
+        initQuartzSchedulers(Collections.singletonList(domain));
+        LOG.info("Reinitializing Quartz for domain [{}]: completed", domain);
+    }
+
     @Override
     public void onDomainAdded(final Domain domain) {
-        initQuartzSchedulers(Arrays.asList(domain));
+        initQuartzSchedulers(Collections.singletonList(domain));
     }
 
     @Override
@@ -176,6 +207,27 @@ public class DomibusQuartzStarter implements DomibusScheduler {
                 // TODO IB maybe throw an exception here?
                 LOG.error("Could not put scheduler [{}] in standby.", scheduler, e);
             }
+        }
+    }
+
+    @Override // TODO IB 1 rename
+    public void stopQuartzSchedulers(Domain domain) {
+        // TODO IB test in multi-tenant
+        if (domain == null) {
+            LOG.warn("Cannot stop Quartz for null domain");
+            return;
+        }
+        Scheduler scheduler = schedulers.get(domain);
+        if (scheduler == null) {
+            LOG.warn("No Quartz scheduler found for domain [{}]", domain);
+            return;
+        }
+        try {
+            LOG.info("Putting scheduler [{}] for domain [{}] in standby to allow running jobs to finish", scheduler, domain);
+            scheduler.standby();
+        } catch (SchedulerException e) {
+            // TODO IB 1 throw exception here
+            LOG.error("Could not put scheduler [{}] in standby for domain [{}].", scheduler, domain, e);
         }
     }
 
@@ -237,10 +289,19 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     /**
-     * Get Quartz Details with jobName, domainName,  trigger status and scheduler status.
+     * {@inheritDoc}
      */
     public QuartzInfo getQuartzInfo() {
        return domibusQuartzStatusService.getQuartzInfo(schedulers, generalSchedulers);
+    }
+
+    /**
+     * {@inheritDoc}
+     */ // TODO IB 1 add override on all
+    public QuartzInfo getQuartzInfo(Domain domain) {
+        Scheduler scheduler = domain != null ? schedulers.get(domain) : generalSchedulers.get(0);
+        // TODO IB 1 what if scheduler is null?
+        return domibusQuartzStatusService.getQuartzInfo(scheduler, domain);
     }
 
     /**
@@ -395,7 +456,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     private void initQuartzSchedulers(List<Domain> domains) {
-        LOG.info("Initializing Quartz jobs for all domains");
+        LOG.info("Initializing Quartz jobs for domains");
 
         for (Domain domain : domains) {
             try {
@@ -407,7 +468,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         removeMarkedForDeletionJobs();
 
-        LOG.info("Finished initializing Quartz jobs for all domains");
+        LOG.info("Finished initializing Quartz jobs for domains");
     }
 
     private void pauseJobsForDisabledPlugins(Domain domain) {

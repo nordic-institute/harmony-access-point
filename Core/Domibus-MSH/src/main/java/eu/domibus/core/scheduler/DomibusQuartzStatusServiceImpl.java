@@ -32,7 +32,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
     
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzStatusServiceImpl.class);
 
-    // TODO IB apply this in all the jobs
+    // TODO IB APPLY THIS IN ALL THE JOBS
     public boolean isSchedulerRunning(final JobExecutionContext context) {
         try {
             final boolean shutdown = context.getScheduler().isShutdown();
@@ -58,44 +58,25 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
 
         addSchedulerStatuses(quartzInfo, schedulers, generalSchedulers);
 
-        boolean shouldMarkStatusAsError = false;
-        List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();
-        if (quartzSchedulerDetailsList == null) {
-            shouldMarkStatusAsError = true;
-        } else {
-            for (QuartzSchedulerDetails schedulerDetails : quartzSchedulerDetailsList) {
-                if (schedulerDetails == null) {
-                    shouldMarkStatusAsError = true;
-                } else {
-                    if (schedulerDetails.getStatus() == SchedulerStatus.ERROR) {
-                        shouldMarkStatusAsError = true;
-                        break;
-                    }
-                    List<QuartzTriggerDetails> quartzTriggerDetailsList = schedulerDetails.getQuartzTriggerDetails();
-                    if (quartzTriggerDetailsList == null) {
-                        shouldMarkStatusAsError = true;
-                    } else {
-                        for (QuartzTriggerDetails triggerDetails : quartzTriggerDetailsList) {
-                            if (triggerDetails == null || triggerDetails.getTriggerStatus() == MonitoringStatus.ERROR) {
-                                shouldMarkStatusAsError = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (shouldMarkStatusAsError) {
-                    break;
-                }
-            }
-        }
-
-        if (shouldMarkStatusAsError) {
-            quartzInfo.setStatus(MonitoringStatus.ERROR);
-        } else {
-            quartzInfo.setStatus(MonitoringStatus.NORMAL);
-        }
+        computeStatus(quartzInfo);
 
         LOG.debug("Quartz Scheduler Info [{}]", quartzInfo);
+        return quartzInfo;
+    }
+
+    /** {@inheritDoc} */
+    public QuartzInfo getQuartzInfo(Scheduler scheduler, Domain domain) {
+        String domainName = domain != null ? domain.getName() : null;
+        QuartzInfo quartzInfo = new QuartzInfo();
+        quartzInfo.setName("Quartz");
+
+        List<QuartzSchedulerDetails> schedulerStatuses = new ArrayList<>();
+        schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domainName));
+        quartzInfo.setQuartzSchedulerDetails(schedulerStatuses);
+
+        computeStatus(quartzInfo);
+
+        LOG.debug("Quartz Scheduler Info (single) [{}]", quartzInfo);
         return quartzInfo;
     }
 
@@ -215,6 +196,46 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             return String.valueOf(scheduler);
         }
     }
+
+    protected void computeStatus(QuartzInfo quartzInfo) {
+        boolean shouldMarkStatusAsError = false;
+        List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();
+        if (quartzSchedulerDetailsList == null) {
+            shouldMarkStatusAsError = true;
+        } else {
+            for (QuartzSchedulerDetails schedulerDetails : quartzSchedulerDetailsList) {
+                if (schedulerDetails == null) {
+                    shouldMarkStatusAsError = true;
+                } else {
+                    if (schedulerDetails.getStatus() == SchedulerStatus.ERROR) {
+                        shouldMarkStatusAsError = true;
+                        break;
+                    }
+                    List<QuartzTriggerDetails> quartzTriggerDetailsList = schedulerDetails.getQuartzTriggerDetails();
+                    if (quartzTriggerDetailsList == null) {
+                        shouldMarkStatusAsError = true;
+                    } else {
+                        for (QuartzTriggerDetails triggerDetails : quartzTriggerDetailsList) {
+                            if (triggerDetails == null || triggerDetails.getTriggerStatus() == MonitoringStatus.ERROR) {
+                                shouldMarkStatusAsError = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (shouldMarkStatusAsError) {
+                    break;
+                }
+            }
+        }
+
+        if (shouldMarkStatusAsError) {
+            quartzInfo.setStatus(MonitoringStatus.ERROR);
+        } else {
+            quartzInfo.setStatus(MonitoringStatus.NORMAL);
+        }
+    }
+
 
     protected String formatLastFireTime(Date previousFireTime) {
         if (previousFireTime == null) {

@@ -32,4 +32,13 @@ public interface DomibusQuartzStatusService {
      * @return the computed QuartzInfo
      */
     QuartzInfo getQuartzInfo(Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers);
+
+    /**
+     * Builds a QuartzInfo object containing status and trigger details for a single scheduler.
+     *
+     * @param scheduler the Quartz scheduler instance
+     * @param domain the domain associated to the scheduler (use a Domain with name "general" or null when not applicable)
+     * @return the computed QuartzInfo for the provided scheduler
+     */
+    QuartzInfo getQuartzInfo(Scheduler scheduler, Domain domain);
 }

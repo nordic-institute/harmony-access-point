@@ -28,6 +28,12 @@ public interface DomibusScheduler extends DomainsAware {
     void reinitializeQuartzSchedulers();
 
     /**
+     * Reinitializes the Quartz scheduler for a specific domain.
+     * @param domain the domain whose scheduler should be reinitialized
+     */
+    void reinitializeQuartzSchedulers(Domain domain);
+
+    /**
      * Reschedules an existing job with a new cron expression
      * @param domain the domain of the job to be rescheduled
      * @param jobNameToReschedule the name of the job to be rescheduled
@@ -73,13 +79,27 @@ public interface DomibusScheduler extends DomainsAware {
 
 
     // TODO IB add documentation
+    // TODO IB 1 do I still need the general one?
     void stopQuartzSchedulers();
 
     /**
-     * Get The Quartz Trigger Details
+     * Puts the Quartz scheduler for a specific domain in standby.
+     * @param domain the domain whose scheduler should be stopped (standby)
+     */
+    void stopQuartzSchedulers(Domain domain);
+
+    /**
+     * Get The Quartz Details
      * @return QuartzInfo with all Job Name, Domain Name and trigger State
      */
     QuartzInfo getQuartzInfo() throws Exception;
+
+    /**
+     * Get The Quartz Details for a specific domain
+     * @return QuartzInfo with all Job Name, Domain Name and trigger State
+     */
+    QuartzInfo getQuartzInfo(Domain domain) throws Exception;
+
 
     /**
      * Deletes job by domain, jobName
