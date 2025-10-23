@@ -177,6 +177,7 @@
         <swagger-codegen-maven-plugin.version>3.0.73</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
 
+        <!-- uploaded to Nexus, not available in Maven Central -->
         <commons-ip2.version>2.4.0</commons-ip2.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-configuration2.version>2.12.0</commons-configuration2.version>
