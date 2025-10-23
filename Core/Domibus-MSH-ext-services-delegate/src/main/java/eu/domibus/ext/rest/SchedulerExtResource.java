@@ -58,7 +58,7 @@ public class SchedulerExtResource {
                                                        @RequestParam("domainName") String domainName) {
         LOG.info("External request received on SchedulerExtResource: stop Quartz scheduler for domain [{}]", domainName);
         if (StringUtils.isBlank(domainName)) {
-            return ResponseEntity.badRequest().body("Parameter 'domainName' is mandatory");
+            return ResponseEntity.badRequest().body("Parameter 'domainName' is mandatory"); // TODO IB 1 not sure this is visible to the caller
         }
         Domain domain = domainService.getDomain(domainName);
         if (domain == null) {

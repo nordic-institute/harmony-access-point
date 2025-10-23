@@ -130,14 +130,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             return;
         }
         QuartzInfo quartzInfo = getQuartzInfo(domain);
-        // TODO IB 1 this should be in DomibusQuartzStatusService
         // TODO IB 1 what should we do when QuartzInfo is in ERROR?
-        boolean anyRunningJobs = quartzInfo.getQuartzSchedulerDetails() != null &&
-                quartzInfo.getQuartzSchedulerDetails().stream()
-                        .filter(Objects::nonNull)
-                        .map(eu.domibus.api.monitoring.domain.QuartzSchedulerDetails::getQuartzTriggerDetails)
-                        .filter(Objects::nonNull)
-                        .anyMatch(list -> !list.isEmpty());
+        boolean anyRunningJobs = domibusQuartzStatusService.hasRunningJobs(quartzInfo);
         if (anyRunningJobs) {
             throw new IllegalStateException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
         }

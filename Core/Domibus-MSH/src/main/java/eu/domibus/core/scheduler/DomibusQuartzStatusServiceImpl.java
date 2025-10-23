@@ -85,6 +85,20 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         return quartzInfo;
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public boolean hasRunningJobs(QuartzInfo quartzInfo) {
+        if (quartzInfo == null) {
+            return false;
+        }
+        List<QuartzSchedulerDetails> details = quartzInfo.getQuartzSchedulerDetails();
+        return details != null && details.stream()
+                .filter(Objects::nonNull)
+                .map(QuartzSchedulerDetails::getQuartzTriggerDetails)
+                .filter(Objects::nonNull)
+                .anyMatch(list -> !list.isEmpty());
+    }
+
     protected void addSchedulerStatuses(QuartzInfo quartzInfo, Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {
         List<QuartzSchedulerDetails> schedulerStatuses = new ArrayList<>();
         for (Scheduler scheduler : generalSchedulers) {
