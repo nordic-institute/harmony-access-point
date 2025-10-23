@@ -19,19 +19,13 @@ public interface DomibusScheduler extends DomainsAware {
     void initialize();
 
     // TODO IB check this doc
-    /**
-     * Reinitialize Quartz schedulers: shuts down existing schedulers and starts them again.
-     * When shutting down, implementations are expected to use a graceful shutdown (waitForJobsToComplete = true),
-     * which means that if a job is already executing, the shutdown will wait for it to finish before stopping the scheduler.
-     * Can be used to recover from blocked/error states.
-     */
-    void reinitializeQuartzSchedulers();
 
     /**
      * Reinitializes the Quartz scheduler for a specific domain.
+     * Shuts down existing schedulers and starts them again.
      * @param domain the domain whose scheduler should be reinitialized
      */
-    void reinitializeQuartzSchedulers(Domain domain);
+    void reinitializeQuartzScheduler(Domain domain);
 
     /**
      * Reschedules an existing job with a new cron expression
@@ -77,16 +71,11 @@ public interface DomibusScheduler extends DomainsAware {
      */
     void resumeJobs(Domain domain, String ... jobNamesToResume) throws DomibusSchedulerException;
 
-
-    // TODO IB add documentation
-    // TODO IB 1 do I still need the general one?
-    void stopQuartzSchedulers();
-
     /**
      * Puts the Quartz scheduler for a specific domain in standby.
      * @param domain the domain whose scheduler should be stopped (standby)
      */
-    void stopQuartzSchedulers(Domain domain);
+    void stopQuartzScheduler(Domain domain);
 
     /**
      * Get The Quartz Details

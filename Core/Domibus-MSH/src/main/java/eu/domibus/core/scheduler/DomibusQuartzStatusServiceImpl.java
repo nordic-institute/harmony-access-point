@@ -33,6 +33,8 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzStatusServiceImpl.class);
 
     // TODO IB APPLY THIS IN ALL THE JOBS
+    /** {@inheritDoc} */
+    @Override
     public boolean isSchedulerRunning(final JobExecutionContext context) {
         try {
             final boolean shutdown = context.getScheduler().isShutdown();
@@ -52,6 +54,8 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         }
     }
 
+    /** {@inheritDoc} */
+    @Override
     public QuartzInfo getQuartzInfo(Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {
         QuartzInfo quartzInfo = new QuartzInfo();
         quartzInfo.setName("Quartz");
@@ -65,6 +69,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
     }
 
     /** {@inheritDoc} */
+    @Override
     public QuartzInfo getQuartzInfo(Scheduler scheduler, Domain domain) {
         String domainName = domain != null ? domain.getName() : null;
         QuartzInfo quartzInfo = new QuartzInfo();

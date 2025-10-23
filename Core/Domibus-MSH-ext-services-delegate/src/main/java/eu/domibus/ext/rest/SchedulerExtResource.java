@@ -54,7 +54,7 @@ public class SchedulerExtResource {
     @ApiResponse(responseCode = "403", description = "Admin role needed")
     @ApiResponse(responseCode = "400", description = "Invalid or missing domain name")
     @PostMapping(path = "/stop")
-    public ResponseEntity<String> stopQuartzSchedulers(@Parameter(description = "The domain name", required = true)
+    public ResponseEntity<String> stopQuartzScheduler(@Parameter(description = "The domain name", required = true)
                                                        @RequestParam("domainName") String domainName) {
         LOG.info("External request received on SchedulerExtResource: stop Quartz scheduler for domain [{}]", domainName);
         if (StringUtils.isBlank(domainName)) {
@@ -64,7 +64,7 @@ public class SchedulerExtResource {
         if (domain == null) {
             return ResponseEntity.badRequest().body("Unknown domain: " + domainName);
         }
-        domibusScheduler.stopQuartzSchedulers(domain);
+        domibusScheduler.stopQuartzScheduler(domain);
         return ResponseEntity.ok("Quartz scheduler stopped for domain: " + domainName + ". " +
                 "Use /ext/scheduler/status?domainName=" + domainName + " to check the quartz jobs state.");
     }
@@ -79,7 +79,7 @@ public class SchedulerExtResource {
     @ApiResponse(responseCode = "403", description = "Admin role needed")
     @ApiResponse(responseCode = "400", description = "Invalid domain or scheduler busy")
     @PostMapping(path = "/reinitialize")
-    public ResponseEntity<String> reinitializeQuartzSchedulers(@Parameter(description = "The domain name", required = true)
+    public ResponseEntity<String> reinitializeQuartzScheduler(@Parameter(description = "The domain name", required = true)
                                                                @RequestParam("domainName") String domainName) {
         LOG.info("External request received on SchedulerExtResource: reinitializing Quartz scheduler for domain [{}]", domainName);
         if (StringUtils.isBlank(domainName)) {
@@ -90,7 +90,7 @@ public class SchedulerExtResource {
             return ResponseEntity.badRequest().body("Unknown domain: " + domainName);
         }
         try {
-            domibusScheduler.reinitializeQuartzSchedulers(domain);
+            domibusScheduler.reinitializeQuartzScheduler(domain);
             return ResponseEntity.ok("Quartz scheduler reinitialized for domain: " + domainName);
         } catch (IllegalStateException ex) {
             LOG.error("Cannot reinitialize Quartz scheduler for domain [{}]: {}", domainName, ex.getMessage());
@@ -107,7 +107,7 @@ public class SchedulerExtResource {
     @ApiResponse(responseCode = "403", description = "Admin role needed")
     @ApiResponse(responseCode = "400", description = "Invalid or missing domain name")
     @GetMapping(path = "/status")
-    public ResponseEntity<?> getQuartzStatus(@Parameter(description = "The domain name", required = true)
+    public ResponseEntity<?> getQuartzSchedulerStatus(@Parameter(description = "The domain name", required = true)
                                              @RequestParam("domainName") String domainName) {
         LOG.info("External request received on SchedulerExtResource: get Quartz scheduler status for domain [{}]", domainName);
         if (StringUtils.isBlank(domainName)) {
