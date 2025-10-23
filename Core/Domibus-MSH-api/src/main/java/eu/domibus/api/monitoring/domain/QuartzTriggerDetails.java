@@ -18,10 +18,6 @@ public class QuartzTriggerDetails implements Serializable {
      */
     protected String jobName;
     /**
-     * Quartz Trigger domainName {@link String}
-     */
-    protected String domainName;
-    /**
      * Quartz  trigger status {@link MonitoringStatus}
      */
     protected MonitoringStatus triggerStatus;
@@ -49,23 +45,7 @@ public class QuartzTriggerDetails implements Serializable {
         this.jobName = jobName;
     }
 
-    /**
-     * Get Quartz Scheduler Domain Name
-     *
-     * @return Quartz Scheduler Domain Name {@link String}
-     */
-    public String getDomainName() {
-        return domainName;
-    }
 
-    /**
-     * Set Quartz Scheduler Domain Name
-     *
-     * @param domainName Quartz Scheduler Domain Name {@link String}
-     */
-    public void setDomainName(String domainName) {
-        this.domainName = domainName;
-    }
 
     /**
      * Get Quartz Trigger State
@@ -103,7 +83,6 @@ public class QuartzTriggerDetails implements Serializable {
     public String toString() {
         return new ToStringBuilder(this)
                 .append("jobName", jobName)
-                .append("domainName", domainName)
                 .append("triggerStatus", triggerStatus)
                 .append("lastFireTime", lastFireTime)
                 .toString();
@@ -119,7 +98,6 @@ public class QuartzTriggerDetails implements Serializable {
 
         return new EqualsBuilder()
                 .append(jobName, that.jobName)
-                .append(domainName, that.domainName)
                 .append(triggerStatus, that.triggerStatus)
                 .append(lastFireTime, that.lastFireTime)
                 .isEquals();
@@ -129,7 +107,6 @@ public class QuartzTriggerDetails implements Serializable {
     public int hashCode() {
         return new HashCodeBuilder(17, 37)
                 .append(jobName)
-                .append(domainName)
                 .append(triggerStatus)
                 .append(lastFireTime)
                 .toHashCode();

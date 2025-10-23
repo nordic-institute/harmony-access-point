@@ -17,10 +17,6 @@ public class QuartzTriggerDetailsDTO implements Serializable {
      */
     private String jobName;
     /**
-     * Quartz Trigger domainName {@link String}
-     */
-    private String domainName;
-    /**
      * Quartz  trigger status {@link MonitoringStatus}
      */
     private MonitoringStatus triggerStatus;
@@ -45,24 +41,6 @@ public class QuartzTriggerDetailsDTO implements Serializable {
      */
     public void setJobName(String jobName) {
         this.jobName = jobName;
-    }
-
-    /**
-     * Get Quartz Scheduler Domain Name
-     *
-     * @return Quartz Scheduler Domain Name {@link String}
-     */
-    public String getDomainName() {
-        return domainName;
-    }
-
-    /**
-     * Set Quartz Scheduler Domain Name
-     *
-     * @param domainName Quartz Scheduler Domain Name {@link String}
-     */
-    public void setDomainName(String domainName) {
-        this.domainName = domainName;
     }
 
     /**
@@ -95,7 +73,6 @@ public class QuartzTriggerDetailsDTO implements Serializable {
     public String toString() {
         return new ToStringBuilder(this)
                 .append("jobName", jobName)
-                .append("domainName", domainName)
                 .append("triggerStatus", triggerStatus)
                 .append("lastFireTime", lastFireTime)
                 .toString();

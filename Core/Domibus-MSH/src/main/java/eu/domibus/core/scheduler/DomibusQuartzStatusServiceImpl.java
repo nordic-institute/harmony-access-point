@@ -162,7 +162,6 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             MonitoringStatus monitoringStatus = getTriggerMonitoringStatus(triggerState, trigger, domainName);
             if (monitoringStatus != MonitoringStatus.NORMAL) {
                 QuartzTriggerDetails quartzTriggerDetails = new QuartzTriggerDetails();
-                quartzTriggerDetails.setDomainName(domainName);
                 quartzTriggerDetails.setTriggerStatus(monitoringStatus);
                 quartzTriggerDetails.setJobName(execJobKey.getName());
                 quartzTriggerDetails.setLastFireTime(formatLastFireTime(context.getFireTime()));
@@ -177,15 +176,18 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             LOG.debug("Trigger state is null. Determined the trigger state as ERROR for domain [{}]", domainName);
             return MonitoringStatus.ERROR;
         }
+
         if (triggerState.equals(Trigger.TriggerState.ERROR)) {
             LOG.warn("Trigger [{}] is in ERROR state for domain [{}]", trigger, domainName);
             return MonitoringStatus.ERROR;
         }
 
+        // this means the associated job is executing
         if (triggerState.equals(Trigger.TriggerState.BLOCKED)) {
             LOG.warn("Trigger [{}] is BLOCKED for domain [{}]", trigger, domainName);
             return MonitoringStatus.BLOCKED;
         }
+
         return MonitoringStatus.NORMAL;
     }
 
@@ -216,6 +218,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         }
     }
 
+    // TODO IB 1 look at this and see if reinit is allowed
     protected void computeStatus(QuartzInfo quartzInfo) {
         boolean shouldMarkStatusAsError = false;
         List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();
