@@ -41,8 +41,8 @@ public class SchedulerExtResource {
         this.domainContextProvider = domainContextProvider;
     }
 
-    // TODO IB try to add ROLE_AP_ADMIN
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    // TODO IB test with ROLE_AP_ADMIN
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     @Operation(summary = "Stop Quartz scheduler for a domain", description = "Stops the Quartz scheduler (standby) for the current domain on this node.",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @ApiResponse(responseCode = "403", description = "Admin role needed")
@@ -61,7 +61,7 @@ public class SchedulerExtResource {
         }
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     @Operation(summary = "Reinitialize Quartz scheduler for a domain", description = "Shuts down the Quartz scheduler for the current domain and initializes it again on this node.",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @ApiResponse(responseCode = "403", description = "Admin role needed")
@@ -79,7 +79,7 @@ public class SchedulerExtResource {
         }
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN')")
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     @Operation(summary = "Get Quartz scheduler status for a domain", description = "Returns the Quartz scheduler status and trigger details for the current domain on this node.",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @ApiResponse(responseCode = "403", description = "Admin role needed")

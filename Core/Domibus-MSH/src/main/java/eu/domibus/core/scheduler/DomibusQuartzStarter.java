@@ -131,6 +131,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             throw new IllegalStateException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
         }
 
+        // TODO IB 1 this does not throw exceptions
         LOG.info("Reinitializing Quartz for domain [{}]", domain);
         // remove/shutdown existing scheduler for the domain
         removeScheduler(domain);
@@ -152,7 +153,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     @Override
     public void stopQuartzScheduler(Domain domain) {
-        // TODO IB test in multi-tenant
+        // TODO IB 1 test in multi-tenant
         Scheduler scheduler = schedulers.get(domain);
         if (scheduler == null) {
             throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
