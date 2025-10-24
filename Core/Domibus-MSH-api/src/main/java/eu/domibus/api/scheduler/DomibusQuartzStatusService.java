@@ -37,14 +37,13 @@ public interface DomibusQuartzStatusService {
      * Builds a QuartzInfo object containing status and trigger details for a single scheduler.
      *
      * @param scheduler the Quartz scheduler instance
-     * @param domain the domain associated to the scheduler (use a Domain with name "general" or null when not applicable)
+     * @param domain the domain associated to the scheduler
      * @return the computed QuartzInfo for the provided scheduler
      */
     QuartzInfo getQuartzInfo(Scheduler scheduler, Domain domain);
 
     /**
      * Determines if there are any running triggers present in the provided QuartzInfo.
-     * A non-empty QuartzTriggerDetails list for any scheduler is considered as an indication of running/problematic jobs.
      *
      * @param quartzInfo the QuartzInfo to inspect
      * @return true if any scheduler contains at least one trigger detail; false otherwise

@@ -33,8 +33,9 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
     
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzStatusServiceImpl.class);
 
-    // TODO IB APPLY THIS IN ALL THE JOBS
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean isSchedulerRunning(final JobExecutionContext context) {
         try {
@@ -55,7 +56,9 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         }
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public QuartzInfo getQuartzInfo(Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {
         QuartzInfo quartzInfo = new QuartzInfo();
@@ -69,7 +72,9 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         return quartzInfo;
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public QuartzInfo getQuartzInfo(Scheduler scheduler, Domain domain) {
         QuartzInfo quartzInfo = new QuartzInfo();
@@ -85,13 +90,16 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         return quartzInfo;
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public boolean hasRunningJobs(QuartzInfo quartzInfo) {
         if (quartzInfo == null) {
             return false;
         }
         List<QuartzSchedulerDetails> details = quartzInfo.getQuartzSchedulerDetails();
+        // TODO IB should we count only BLOCKED here?
         return details != null && details.stream()
                 .filter(Objects::nonNull)
                 .map(QuartzSchedulerDetails::getQuartzTriggerDetails)

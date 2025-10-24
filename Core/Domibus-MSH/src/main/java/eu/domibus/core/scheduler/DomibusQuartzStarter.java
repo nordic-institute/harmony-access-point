@@ -92,6 +92,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     protected List<DomibusDomainQuartzJob> jobsToPause = new ArrayList<>();
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void initialize() {
         LOG.info("Initializing Quartz jobs");
@@ -115,9 +118,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         LOG.info("Finished initializing Quartz jobs");
     }
 
-    // TODO IB update the doc. inheritdoc
-
-
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void reinitializeQuartzScheduler(Domain domain) {
         Scheduler scheduler = schedulers.get(domain);
@@ -140,6 +143,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         LOG.info("Reinitializing Quartz for domain [{}]: completed", domain);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void onDomainAdded(final Domain domain) {
         try {
@@ -149,6 +155,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void onDomainRemoved(Domain domain) {
         try {
@@ -159,6 +168,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void stopQuartzScheduler(Domain domain) {
         Scheduler scheduler = schedulers.get(domain);
@@ -285,6 +297,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         resumeJobs(domain, jobNameToResume);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional(noRollbackFor = DomibusSchedulerException.class)
     public void pauseJobs(Domain domain, String... jobNamesToPause) throws DomibusSchedulerException {
@@ -307,6 +322,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional(noRollbackFor = DomibusSchedulerException.class)
     public void resumeJobs(Domain domain, String... jobNamesToResume) throws DomibusSchedulerException {
@@ -329,16 +347,25 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void markJobForDeletionByDomain(Domain domain, String jobNameToDelete) {
         jobsToDelete.add(new DomibusDomainQuartzJob(domain, jobNameToDelete));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void markJobForPausingByDomain(Domain domain, String jobName) {
         jobsToPause.add(new DomibusDomainQuartzJob(domain, jobName));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void triggerMessageResendJob() throws SchedulerException {
         Domain domain = domainContextProvider.getCurrentDomainSafely();
@@ -568,7 +595,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         });
     }
 
-    public JobKey findJob(Scheduler scheduler, String jobNameToFind) throws SchedulerException {
+    protected JobKey findJob(Scheduler scheduler, String jobNameToFind) throws SchedulerException {
         for (String groupName : scheduler.getJobGroupNames()) {
             for (JobKey jobKey : scheduler.getJobKeys(GroupMatcher.jobGroupEquals(groupName))) {
                 final String jobName = jobKey.getName();

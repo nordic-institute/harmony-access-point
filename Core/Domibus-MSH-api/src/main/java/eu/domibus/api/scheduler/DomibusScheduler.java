@@ -14,11 +14,9 @@ import org.quartz.SchedulerException;
 public interface DomibusScheduler extends DomainsAware {
 
     /**
-     * Initialize Quartz schedulers for all domains and general context.
+     * Initialize Quartz schedulers for all domains and general domain
      */
     void initialize();
-
-    // TODO IB check this doc
 
     /**
      * Reinitializes the Quartz scheduler for a specific domain.

@@ -61,8 +61,7 @@ public class DomibusMonitoringExtResource {
         } catch (DomibusMonitoringExtException e) {
             // Will be handled by the @ExceptionHandler
             throw e;
-        } catch (RuntimeException e) {
-            // Wrap any unexpected runtime exceptions so they are handled consistently by the @ExceptionHandler
+        } catch (Exception e) {
             throw new DomibusMonitoringExtException(e);
         }
     }
