@@ -12,8 +12,8 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicIdentifier;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -23,7 +23,6 @@ import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
-import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
@@ -153,12 +152,6 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
 
     public void onTlsMshTrustStoreChanged() {
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH truststore");
-        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
-    }
-
-    public void onTlsMshKeyStoreChanged() {
-        //TODO EDELIVERY-15621
-        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH keystore");
         dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
 

@@ -30,15 +30,6 @@ public class DynamicDiscoveryCertificateListener implements DomibusCertificateLi
     }
 
     @Override
-    public void onTlsMshKeyStoreChanged(Domain domain) {
-        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = getDynamicDiscoveryPModeProvider();
-        if(dynamicDiscoveryPModeProvider == null) {
-            return;
-        }
-        dynamicDiscoveryPModeProvider.onTlsMshKeyStoreChanged();
-    }
-
-    @Override
     public void onDomibusTrustStoreChanged(Domain domain) {
         final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = getDynamicDiscoveryPModeProvider();
         if(dynamicDiscoveryPModeProvider == null) {
