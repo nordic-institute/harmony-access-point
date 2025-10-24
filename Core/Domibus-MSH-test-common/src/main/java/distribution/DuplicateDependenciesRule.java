@@ -8,12 +8,13 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.maven.enforcer.rule.api.AbstractEnforcerRule;
+import org.apache.maven.enforcer.rule.api.EnforcerRule;
 import org.apache.maven.enforcer.rule.api.EnforcerRuleException;
+import org.apache.maven.enforcer.rule.api.EnforcerRuleHelper;
 import org.apache.maven.project.MavenProject;
+import org.codehaus.plexus.component.configurator.expression.ExpressionEvaluationException;
 
-import jakarta.inject.Inject;
-import jakarta.inject.Named;
+import javax.annotation.Nonnull;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,28 +33,32 @@ import java.util.stream.Collectors;
  * <p>
  * The build will fail if the folder /target/.../WEB-INF/lib has a duplicate
  */
-@Named("duplicateDependenciesRule")
-public class DuplicateDependenciesRule extends AbstractEnforcerRule {
+public class DuplicateDependenciesRule implements EnforcerRule {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DuplicateDependenciesRule.class);
     public static final String TOMCAT = "tomcat";
     public static final String WEBLOGIC = "weblogic";
     public static final String WILDFLY = "wildfly";
 
-    @Inject
+//    @Inject
     private MavenProject project;
 
     protected ObjectMapper objectMapper = new ObjectMapper();
 
     private List<String> equivalentDuplicateDependencies;
 
-
     /**
      * Indicates if the dependency checker should cross-check the dependencies with specific dependencies possible values: tomcat,weblogic,wildfly
      */
     private List<String> checkAgainstServerDependencies;
 
-    public void execute() throws EnforcerRuleException {
+    @Override
+    public void execute(@Nonnull EnforcerRuleHelper helper) throws EnforcerRuleException {
+        try {
+            project = (MavenProject) helper.evaluate("${project}");
+        } catch (ExpressionEvaluationException e) {
+            throw new EnforcerRuleException("failing to retrieve project", e);
+        }
         final List<List<String>> configuredEquivalentDependencies = parseEquivalentDependencies(equivalentDuplicateDependencies);
         LOG.info("Configured equivalentDuplicateDependencies: " + configuredEquivalentDependencies);
         LOG.info("Target Folder: " + project.getBuild().getDirectory());
@@ -97,6 +102,16 @@ public class DuplicateDependenciesRule extends AbstractEnforcerRule {
             checkAgainstServer(dependencyFileName, artifactId, artifactsWithCompileScope, configuredEquivalentDependencies);
         }
 
+    }
+
+    @Override
+    public boolean isCacheable() {
+        return false;
+    }
+
+    @Override
+    public boolean isResultValid(@Nonnull EnforcerRule cachedRule) {
+        return false;
     }
 
     private void checkAgainstServer(String dependencyFileName, String artifactId, List<DomibusArtifact> artifactsWithCompileScope, List<List<String>> configuredEquivalentDependencies) {
