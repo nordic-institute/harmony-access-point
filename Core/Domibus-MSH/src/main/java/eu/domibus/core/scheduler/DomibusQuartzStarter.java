@@ -161,7 +161,6 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     @Override
     public void stopQuartzScheduler(Domain domain) {
-        // TODO IB 2 test in multi-tenant
         Scheduler scheduler = schedulers.get(domain);
         if (scheduler == null) {
             throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");

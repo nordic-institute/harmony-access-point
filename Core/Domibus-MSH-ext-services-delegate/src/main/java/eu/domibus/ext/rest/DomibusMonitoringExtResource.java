@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -49,7 +50,7 @@ public class DomibusMonitoringExtResource {
      * @param filters The filters for which monitoring status are retrieved
      * @return MonitoringInfoDTO with the status of monitoring services specific to the filter
      */
-    // TODO IB too much info. Maybe it should be available just for AP_ADMIN
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz",
             security = @SecurityRequirement(name ="DomibusBasicAuth"))
     @GetMapping(path = "status")

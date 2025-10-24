@@ -211,7 +211,6 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         }
     }
 
-    // TODO IB look at this and see if reinit is allowed
     protected void computeStatus(QuartzInfo quartzInfo) {
         boolean shouldMarkStatusAsError = false;
         List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();

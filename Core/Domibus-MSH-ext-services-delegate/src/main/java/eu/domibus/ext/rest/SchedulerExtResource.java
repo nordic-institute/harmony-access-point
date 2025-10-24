@@ -43,7 +43,6 @@ public class SchedulerExtResource {
         this.extExceptionHelper = extExceptionHelper;
     }
 
-    // TODO IB 2 test with ROLE_AP_ADMIN
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     @Operation(summary = "Stop Quartz scheduler for a domain", description = "Stops the Quartz scheduler (standby) for the current domain on this node.",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
@@ -99,6 +98,5 @@ public class SchedulerExtResource {
         return extExceptionHelper.handleExtException(e);
     }
 
-    // TODO IB implement stop / reinit / status for general as Ionut Perpe said
-    // TODO IB 2 try to use a AP_ADMIN user and see it's domain
+    // TODO IB add in change log txt
 }
