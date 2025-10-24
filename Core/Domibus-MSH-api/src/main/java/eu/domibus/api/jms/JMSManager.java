@@ -3,8 +3,8 @@ package eu.domibus.api.jms;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import org.springframework.jms.core.JmsOperations;
 
-import javax.jms.Queue;
-import javax.jms.Topic;
+import jakarta.jms.Queue;
+import jakarta.jms.Topic;
 import java.util.Collection;
 import java.util.List;
 import java.util.SortedMap;

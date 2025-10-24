@@ -9,6 +9,6 @@ import org.springframework.stereotype.Service;
  * @since 5.2
  */
 @Service
-public class DynamicDiscoveryServiceRealInstance extends DynamicDiscoveryServiceOASIS {
+public class OasisDynamicDiscoveryServiceRealInstance extends DynamicDiscoveryServiceOASIS {
 
 }

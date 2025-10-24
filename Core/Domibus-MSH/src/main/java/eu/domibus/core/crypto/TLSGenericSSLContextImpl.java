@@ -6,7 +6,8 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.conn.ssl.DefaultHostnameVerifier;
-import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+//import org.apache.http.conn.ssl.SSLConnectionSocketFactory;
+import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
 import org.springframework.stereotype.Service;
 
 import javax.net.ssl.SSLContext;
@@ -35,14 +36,31 @@ public class TLSGenericSSLContextImpl implements TLSGenericSSLContext {
     }
 
     @Override
-    public SSLConnectionSocketFactory getNewSSLConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException {
+    public org.apache.http.conn.ssl.SSLConnectionSocketFactory getNewSSLConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException {
         String sslProtocol = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL);
         String[] supportedProtocols = getSupportedProtocols();
         return getNewSSLConnectionSocketFactory(sslProtocol, supportedProtocols);
     }
 
     @Override
-    public SSLConnectionSocketFactory getNewSSLConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException {
+    public SSLConnectionSocketFactory getNewSSLHttpClient5ConnectionSocketFactory() throws NoSuchAlgorithmException, KeyManagementException {
+        String sslProtocol = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_GENERIC_SECURE_SOCKET_PROTOCOL);
+        String[] supportedProtocols = getSupportedProtocols();
+        return getNewSSLHttpClient5ConnectionSocketFactory(sslProtocol, supportedProtocols);
+    }
+
+    @Override
+    public org.apache.http.conn.ssl.SSLConnectionSocketFactory getNewSSLConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException {
+        SSLContext sslContext = getNewTLSGenericSSLContext(sslProtocol);
+        return new org.apache.http.conn.ssl.SSLConnectionSocketFactory(
+                sslContext,
+                supportedProtocols,
+                null,
+                new DefaultHostnameVerifier());
+    }
+
+    @Override
+    public SSLConnectionSocketFactory getNewSSLHttpClient5ConnectionSocketFactory(String sslProtocol, String[] supportedProtocols) throws NoSuchAlgorithmException, KeyManagementException {
         SSLContext sslContext = getNewTLSGenericSSLContext(sslProtocol);
         return new SSLConnectionSocketFactory(
                 sslContext,

@@ -1,6 +1,6 @@
 package eu.domibus.api.ebms3.model.mf;
 
-import javax.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.*;
 
 
 /**

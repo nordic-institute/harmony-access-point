@@ -1,6 +1,6 @@
 package eu.domibus.api.model;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * @author idragusa

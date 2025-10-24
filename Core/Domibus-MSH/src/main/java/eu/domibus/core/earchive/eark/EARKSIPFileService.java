@@ -8,6 +8,8 @@ import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.annotation.Nullable;
+import jakarta.xml.bind.JAXBException;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -17,15 +19,14 @@ import org.roda_project.commons_ip2.mets_v1_12.beans.FileType;
 import org.roda_project.commons_ip2.mets_v1_12.beans.MetsType;
 import org.roda_project.commons_ip2.model.IPConstants;
 import org.roda_project.commons_ip2.model.MetsWrapper;
-import org.roda_project.commons_ip2.model.impl.eark.EARKMETSUtils;
+import org.roda_project.commons_ip2.model.impl.eark.EARKMETSCreator;
+import org.roda_project.commons_ip2.model.impl.eark.EARKMETSCreator210;
 import org.roda_project.commons_ip2.model.impl.eark.EARKSIP;
 import org.roda_project.commons_ip2.utils.METSUtils;
 import org.roda_project.commons_ip2.utils.Utils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.Nullable;
-import javax.xml.bind.JAXBException;
 import javax.xml.datatype.DatatypeFactory;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -70,17 +71,29 @@ public class EARKSIPFileService {
         EARKSIP sip = new EARKSIP();
         sip.addCreatorSoftwareAgent(artifactName, displayVersion);
 
-        MetsWrapper mainMETSWrapper = EARKMETSUtils.generateMETS(StringUtils.join(sip.getIds(), " "),
-                displayVersion,
-                sip.getProfile(),
-                true,
-                Optional.ofNullable(sip.getAncestors()),
-                null,
-                sip.getHeader(),
-                sip.getType(),
-                sip.getContentType(),
-                null);
+        EARKMETSCreator eARKMETSCreator = new EARKMETSCreator210();
+        MetsWrapper mainMETSWrapper = eARKMETSCreator.generateMETS(
+                StringUtils.join(sip.getIds(), " "),  // id
+                displayVersion,                        // label
+                sip.getProfile(),                     // profile
+                false,                                 // mainMets
+                Optional.ofNullable(sip.getAncestors()), // ancestors
+                sip.getBasePath(),                    // metsPath
+                sip.getHeader(),                      // ipHeader
+                sip.getType(),                        // type
+                sip.getContentType(),                 // contentType
+                sip.getContentInformationType(),      // contentInformationType
+                true,                                 // isMetadata
+                true,                                 // isMetadataOther
+                true,                                 // isSchemas
+                true,                                 // isDocumentation
+                true,                                 // isSubmission
+                true,                                 // isRepresentations
+                true                                  // isRepresentationsData
+        );
+
         setMetsDocumentID(mainMETSWrapper, batchId);
+
         return mainMETSWrapper;
     }
 

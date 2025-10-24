@@ -11,7 +11,7 @@
   * [GEi overall description](#gei-overall-description)
   * [Build](#build)
     * [Tomcat 9.x](#tomcat-9x)
-    * [Wildfly 26.x](#wildfly-26x)
+    * [Wildfly 36.x](#wildfly-36x)
     * [Weblogic 12.2.1.x](#weblogic-1221x)
     * [Weblogic 12.2.1.x with EU Login Support](#weblogic-1221x-with-eu-login-support)
   * [Install and run](#install-and-run)
@@ -62,7 +62,7 @@ mvn clean install -Ptomcat,default-plugins,database,sample-configuration,UI,dist
 
 [Top](#domibus)
 
-### Wildfly 26.x
+### Wildfly 36.x
 
 In order to build Domibus for Tomcat including all release artifacts use the following profiles:
 
@@ -111,6 +111,10 @@ MAVEN_OPTS="--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/ja
 ## Install and run
 
 How to install and run Domibus can be read in the Quick Start Guide and more advanced documentation is available in the Administration Guide, both available on the [Domibus Release Page](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus).
+
+### Java 21
+Use this additional JVM argument to run Domibus with Java 21:
+--add-opens=java.base/java.net=ALL-UNNAMED
 
 ### H2 Configuration
 

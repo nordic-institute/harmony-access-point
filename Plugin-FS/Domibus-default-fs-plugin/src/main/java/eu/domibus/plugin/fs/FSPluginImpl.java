@@ -34,9 +34,9 @@ import org.apache.tika.mime.MimeTypeException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import javax.activation.DataHandler;
-import javax.validation.constraints.NotNull;
-import javax.xml.bind.JAXBException;
+import jakarta.activation.DataHandler;
+import jakarta.validation.constraints.NotNull;
+import jakarta.xml.bind.JAXBException;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.*;

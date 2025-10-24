@@ -6,15 +6,14 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>wildfly</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
 
     <artifactId>domibus-MSH-wildfly</artifactId>
     <packaging>war</packaging>
-    <name>Domibus MSH WildFly 26</name>
+    <name>Domibus MSH WildFly 37</name>
 
     <properties>
-        <endorsed.dir>${project.build.directory}/endorsed</endorsed.dir>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
@@ -159,26 +158,6 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
-                <executions>
-                    <execution>
-                        <phase>validate</phase>
-                        <goals>
-                            <goal>copy</goal>
-                        </goals>
-                        <configuration>
-                            <outputDirectory>${endorsed.dir}</outputDirectory>
-                            <silent>true</silent>
-                            <artifactItems>
-                                <artifactItem>
-                                    <groupId>javax</groupId>
-                                    <artifactId>javaee-endorsed-api</artifactId>
-                                    <version>6.0</version>
-                                    <type>jar</type>
-                                </artifactItem>
-                            </artifactItems>
-                        </configuration>
-                    </execution>
-                </executions>
             </plugin>
 
             <plugin>
@@ -205,13 +184,13 @@
                         </goals>
                         <configuration>
                             <rules>
-                                <duplicateDependenciesRule>
+                                <distribution.DuplicateDependenciesRule>
                                     <equivalentDuplicateDependencies>
                                         <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
                                         <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
                                         <item>bcprov-jdk15on,bcprov-jdk18on,bcprov-jdk15to18</item>
                                     </equivalentDuplicateDependencies>
-                                </duplicateDependenciesRule>
+                                </distribution.DuplicateDependenciesRule>
                             </rules>
                             <fail>true</fail>
                         </configuration>

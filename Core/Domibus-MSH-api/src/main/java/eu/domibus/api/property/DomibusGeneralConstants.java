@@ -8,4 +8,5 @@ public class DomibusGeneralConstants {
     public static final int PLUGIN_USERNAME_MIN_LENGTH = 4;
     public static final int PLUGIN_USERNAME_MAX_LENGTH = 255;
     public static final String JSON_MAPPER_BEAN = "domibusJsonMapper";
+    public static final char JPA_ESCAPE_CHAR = '\\';
 }

@@ -3,11 +3,9 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
-import eu.europa.ec.dynamicdiscovery.core.extension.impl.peppol.PeppolSMPExtension;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -29,8 +27,6 @@ public class DynamicDiscoveryServicePEPPOL extends AbstractDynamicDiscoveryServi
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServicePEPPOL.class);
 
-    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new PeppolSMPExtension());
-
     @Override
     protected String getPartyIdTypePropertyName() {
         return DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_PARTYID_TYPE;
@@ -47,7 +43,7 @@ public class DynamicDiscoveryServicePEPPOL extends AbstractDynamicDiscoveryServi
     }
 
     @Override
-    protected List<IExtension> getSMPDocumentExtensions() {
-        return DOCUMENT_EXTENSIONS;
+    protected List<IExtension> getSMPExtensions() {
+        return getSMPExtensions(DOMIBUS_DYNAMICDISCOVERY_PEPPOLCLIENT_DOCUMENT_EXTENSIONS);
     }
 }

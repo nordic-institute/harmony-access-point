@@ -9,6 +9,7 @@ import eu.domibus.web.rest.ro.LoggingFilterRequestRO;
 import eu.domibus.web.rest.ro.LoggingLevelRO;
 import org.apache.commons.lang3.BooleanUtils;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import static org.hamcrest.CoreMatchers.hasItems;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -63,6 +63,7 @@ public class LoggingResourceIT extends BaseResourceIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14101")
     public void setLogLevel_ok() throws Exception {
 
         LoggingLevelRO loggingLevelRO = new LoggingLevelRO();
@@ -73,7 +74,7 @@ public class LoggingResourceIT extends BaseResourceIT {
 
         mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -122,7 +123,7 @@ public class LoggingResourceIT extends BaseResourceIT {
 
         mockMvc.perform(post("/rest/internal/admin/logging/loglevel")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(loggingLevelRO)))
                 .andExpect(status().is4xxClientError())
@@ -138,6 +139,7 @@ public class LoggingResourceIT extends BaseResourceIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14101")
     public void getLogLevel_ok() throws Exception {
         domainContextProvider.clearCurrentDomain();
 

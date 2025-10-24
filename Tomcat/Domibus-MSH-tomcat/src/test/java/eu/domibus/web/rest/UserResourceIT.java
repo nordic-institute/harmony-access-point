@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
-import javax.transaction.Transactional;
+import jakarta.transaction.Transactional;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
@@ -19,7 +19,6 @@ import java.util.List;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -50,7 +49,6 @@ class UserResourceIT extends BaseResourceIT {
         // List users
         mockMvc.perform(get("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 // since users are not returned in order we need to match them differently
@@ -70,7 +68,7 @@ class UserResourceIT extends BaseResourceIT {
         mockMvc.perform(put("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .with(csrf())
+                        .with(csrfCookie())
                         .content(usersListJson)
                 )
                 .andExpect(status().is2xxSuccessful());
@@ -79,7 +77,6 @@ class UserResourceIT extends BaseResourceIT {
         // List updated users
         mockMvc.perform(get("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_ADMIN_USERNAME, USER_NEW_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(jsonPath("$", hasSize(4)))
@@ -94,7 +91,6 @@ class UserResourceIT extends BaseResourceIT {
     void testUserRoles_OK() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/user/roles")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -109,7 +105,6 @@ class UserResourceIT extends BaseResourceIT {
         MvcResult result = mockMvc.perform(get("/rest/internal/admin/user/csv")
                         .contentType("text/html; charset=UTF-8")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(header().exists("Content-Disposition"))

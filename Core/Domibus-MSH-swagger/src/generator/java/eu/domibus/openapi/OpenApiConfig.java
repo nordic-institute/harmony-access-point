@@ -157,11 +157,6 @@ public class OpenApiConfig {
     }
 
     @Bean
-    public PayloadExtService beanPayloadExtService() {
-        return Mockito.mock(PayloadExtService.class);
-    }
-
-    @Bean
     public UserMessageValidatorServiceDelegate userMessageValidatorServiceDelegate() {
         return Mockito.mock(UserMessageValidatorServiceDelegate.class);
     }

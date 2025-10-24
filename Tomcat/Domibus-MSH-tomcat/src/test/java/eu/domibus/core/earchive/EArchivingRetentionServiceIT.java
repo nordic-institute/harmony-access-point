@@ -1,6 +1,5 @@
 package eu.domibus.core.earchive;
 
-import com.codahale.metrics.MetricRegistry;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
@@ -25,12 +24,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.io.IOException;
@@ -47,16 +46,12 @@ import static java.util.Collections.singletonList;
  * @author Ion Perpegel
  * @since 5.0
  */
-@Transactional
 public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchivingRetentionServiceIT.class);
 
     @Autowired
     EArchivingDefaultService eArchivingService;
-
-    @Autowired
-    MetricRegistry metricRegistry;
 
     @Autowired
     EArchiveBatchDao eArchiveBatchDao;
@@ -162,24 +157,31 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
                 "/tmp/batch");
         eArchiveBatchDao.create(batch4);
 
-        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml1-" + UUID.randomUUID(), currentDate);
-        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml2-" + UUID.randomUUID(), currentDate);
-        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("uml3-" + UUID.randomUUID(), currentDate);
+        uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("EArchivingRetentionServiceIT-" + UUID.randomUUID(), currentDate);
+        uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("EArchivingRetentionServiceIT-" + UUID.randomUUID(), currentDate);
+        uml3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("EArchivingRetentionServiceIT-" + UUID.randomUUID(), currentDate);
 
         eArchiveBatchUserMessageDao.create(batch4, Arrays.asList(
                 new EArchiveBatchUserMessage(uml1.getEntityId(), uml1.getUserMessage().getMessageId()),
                 new EArchiveBatchUserMessage(uml2.getEntityId(), uml2.getUserMessage().getMessageId()),
                 new EArchiveBatchUserMessage(uml3.getEntityId(), uml3.getUserMessage().getMessageId())));
+
+        Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
+                .thenReturn(backendConnectorMock);
     }
 
     @AfterEach
     public void tearDown() throws IOException {
         FileUtils.deleteDirectory(temp);
+        itTestsService.deleteAllMessages(uml1.getUserMessage().getMessageId(),
+                uml2.getUserMessage().getMessageId(),
+                uml3.getUserMessage().getMessageId());
+
+        eArchiveBatchDao.deleteAll(Arrays.asList(batch1, batch2, batch3, batch4));
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
     }
 
     @Test
-    @Transactional
     public void expireBatches() {
         eArchivingRetentionService.expireBatches();
 
@@ -190,39 +192,47 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
     public void cleanStoredBatches() throws IOException {
-        //setup batch and export messages
-        EArchiveBatchEntity eArchiveBatch = eArchivingService.getEArchiveBatch(batch4.getEntityId(), true);
-        String batchId = eArchiveBatch.getBatchId();
-        Files.createDirectory(Paths.get(temp.getAbsolutePath(), batchId));
-        eArchiveListener.onMessageExportBatch(eArchiveBatch, eArchiveBatch.geteArchiveBatchUserMessages());
-        // need to set the status manually now
-        eArchiveBatchDao.setStatus(eArchiveBatch, EArchiveBatchStatus.ARCHIVED, null, null);
+        executeInTransaction(() -> {
+            //setup batch and export messages
+            EArchiveBatchEntity eArchiveBatch = eArchivingService.getEArchiveBatch(batch4.getEntityId(), true);
+            String batchId = eArchiveBatch.getBatchId();
+            try {
+                Files.createDirectory(Paths.get(temp.getAbsolutePath(), batchId));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            eArchiveListener.onMessageExportBatch(eArchiveBatch, eArchiveBatch.geteArchiveBatchUserMessages());
+            // need to set the status manually now
+            eArchiveBatchDao.setStatus(eArchiveBatch, EArchiveBatchStatus.ARCHIVED, null, null);
+            // check exported successfully
+            try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), batch4.getBatchId())) {
+                final FileObject[] children = batchDirectory.getChildren();
+                Assertions.assertEquals(2, children.length);
+                Assertions.assertNotNull(batchDirectory.getChild("METS.xml"));
+            } catch (Exception e) {
+                LOG.error("Error reading eark structure for batch [{}]", batch4.getBatchId(), e);
+            }
 
-        // check exported successfully
-        try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), eArchiveBatch.getBatchId())) {
-            final FileObject[] children = batchDirectory.getChildren();
-            Assertions.assertEquals(2, children.length);
-            Assertions.assertNotNull(batchDirectory.getChild("METS.xml"));
-        } catch (Exception e) {
-            LOG.error("Error reading eark structure for batch [{}]", eArchiveBatch.getBatchId(), e);
-        }
+            domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "false");
 
-        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "false");
+            eArchivingRetentionService.cleanStoredBatches();
+        });
 
-        eArchivingRetentionService.cleanStoredBatches();
 
         EArchiveBatchFilter filter = new EArchiveBatchFilter(emptyList(), null, null, null, null, null, null, null, null, true);
         List<EArchiveBatchRequestDTO> batchRequestsCount = eArchivingService.getBatchRequestList(filter);
+        for (EArchiveBatchRequestDTO eArchiveBatchRequestDTO : batchRequestsCount) {
+            LOG.info("eArchiveBatchRequestDTO [{}]", eArchiveBatchRequestDTO);
+        }
         // Only one deleted
         Assertions.assertEquals(1, batchRequestsCount.size());
 
         // check nothing left
-        try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), eArchiveBatch.getBatchId())) {
+        try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), batch4.getBatchId())) {
             Assertions.assertEquals(FileType.IMAGINARY, batchDirectory.getType());
         } catch (Exception e) {
-            LOG.error("Error reading eark structure for batch [{}]", eArchiveBatch.getBatchId(), e);
+            LOG.error("Error reading eark structure for batch [{}]", batch4.getBatchId(), e);
         }
     }
 }

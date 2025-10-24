@@ -37,7 +37,7 @@ import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import javax.xml.ws.Endpoint;
+import jakarta.xml.ws.Endpoint;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
@@ -245,8 +245,8 @@ public class DomibusApplicationContextListener {
 
     private void checkSaajSettings() {
         if (LOG.isInfoEnabled()) {
-            String saajMetaFactory = System.getProperty("javax.xml.soap.SAAJMetaFactory");
-            LOG.info("System property javax.xml.soap.SAAJMetaFactory=[{}]", saajMetaFactory);
+            String saajMetaFactory = System.getProperty("jakarta.xml.soap.SAAJMetaFactory");
+            LOG.info("System property jakarta.xml.soap.SAAJMetaFactory=[{}]", saajMetaFactory);
         }
     }
 

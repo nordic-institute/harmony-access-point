@@ -2,7 +2,7 @@ package eu.domibus.api.ebms3.model.mf;
 
 import org.w3c.dom.Element;
 
-import javax.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.*;
 import javax.xml.namespace.QName;
 import java.math.BigInteger;
 import java.util.ArrayList;

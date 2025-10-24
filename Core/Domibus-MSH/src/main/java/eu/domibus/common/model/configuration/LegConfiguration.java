@@ -3,15 +3,14 @@ package eu.domibus.common.model.configuration;
 import eu.domibus.api.model.AbstractBaseEntity;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.*;
 
 /**
  * @author Christian Koch, Stefan Mueller
  */
 @XmlAccessorType(XmlAccessType.FIELD)
-@XmlType(name = "", propOrder = "partyMpc")
 @Entity
 @Table(name = "TB_PM_LEG")
 @NamedQueries({
@@ -29,10 +28,6 @@ import java.util.*;
                 query = "select l from LegConfiguration l where l.name=:NAME")})
 
 public class LegConfiguration extends AbstractBaseEntity {
-
-
-    @Transient
-    protected final List<PartyMpc> partyMpc = new ArrayList<>(); //NOSONAR
 
     @XmlTransient
     @ElementCollection(fetch = FetchType.EAGER, targetClass = Mpc.class)
@@ -321,24 +316,7 @@ public class LegConfiguration extends AbstractBaseEntity {
                 break;
             }
         }
-        for (final PartyMpc pmpc : this.partyMpc) {
-            Party key = null;
-            Mpc value = null;
-            for (final Mpc m : configuration.getMpcs()) {
-                if (m.getName().equalsIgnoreCase(pmpc.getMpc())) {
-                    value = m;
-                    break;
-                }
 
-            }
-            for (final Party p : configuration.getBusinessProcesses().getParties()) {
-                if (p.getName().equalsIgnoreCase(pmpc.getParty())) {
-                    key = p;
-                    break;
-                }
-            }
-            this.partyMpcMap.put(key, value);
-        }
     }
 
     public Action getAction() {

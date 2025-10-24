@@ -28,7 +28,7 @@ import java.util.*;
  */
 public class ErrorLogDaoIT extends AbstractTomcatTestIT {
 
-    private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDaoIT.class);
     public static final long USER_MESSAGE_ENTITY_ID = 19700101L;
 
     @Autowired
@@ -45,7 +45,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     MessageRetriever messageRetriever;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(2, 1000);
         logEntries = new ArrayList<>();
         logEntries.add(createErrorLog(MSHRole.SENDING, "messageId_123", ErrorCode.EBMS_0003, "error test 4", new Date()));
@@ -79,13 +79,34 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void test_deleteErrorLogsWithoutMessageIdOlderThan() {
+    void test_deleteErrorLogsWithoutMessageIdOlderThan() {
+        // Verify the entity to be deleted is present in DB
+        Map<String, Object> verifyFilters = new HashMap<>();
+        verifyFilters.put("errorDetail", "error test 3");
+        List<ErrorLogEntry> beforeDelete = errorLogDao.findPaged(0, 10, "timestamp", false, verifyFilters);
+        Assertions.assertEquals(1, beforeDelete.size(), "Expected to find ErrorLogEntry with errorDetail 'error test 3' before deletion");
+
+        // This is the entity that will be deleted by the method call below
+        ErrorLogEntry entryToDelete = logEntries.stream()
+                .filter(e -> "error test 3".equals(e.getErrorDetail()))
+                .findFirst()
+                .orElse(null);
+
         int result = errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(3, 1000);
         Assertions.assertEquals(1, result);
+
+        // Verify the deleted entity no longer exists: search by its unique errorDetail
+        List<ErrorLogEntry> afterDelete = errorLogDao.findPaged(0, 10, "timestamp", false, verifyFilters);
+        Assertions.assertTrue(afterDelete.isEmpty(), "Expected no ErrorLogEntry with errorDetail 'error test 3' after deletion");
+
+        //Remove the deleted entity from the list so tearDown() doesn't fail
+        if (entryToDelete != null) {
+            logEntries.remove(entryToDelete);
+        }
     }
 
     @Test
-    public void test_findPaged() {
+    void test_findPaged() {
         Map<String, Object> filters = new HashMap<>();
         filters.put("mshRole", MSHRole.RECEIVING);
 
@@ -100,7 +121,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void getErrorsForMessage() throws MessageNotFoundException {
+    void getErrorsForMessage() throws MessageNotFoundException {
         final List<? extends ErrorResult> errorsForMessage = messageRetriever.getErrorsForMessage(USER_MESSAGE_ENTITY_ID);
         for (ErrorResult errorResult : errorsForMessage) {
             LOG.info(errorResult.toString());

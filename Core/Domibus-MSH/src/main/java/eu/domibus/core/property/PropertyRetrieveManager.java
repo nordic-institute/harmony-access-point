@@ -14,8 +14,6 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.stereotype.Service;
 
-import java.nio.charset.StandardCharsets;
-
 /**
  * Responsible for retrieving the values for the internal properties
  *
@@ -54,6 +52,7 @@ public class PropertyRetrieveManager {
 
     /**
      * Get Property without cache
+     *
      * @param domain
      * @param propertyName
      * @return
@@ -100,13 +99,14 @@ public class PropertyRetrieveManager {
 
     /**
      * Retrieves the property value from the Vault if the property is a secret and the Vault is active. Otherwise it retrieves the property value from the environment.
+     *
      * @param propertyKey The propertyName value is the property name including the domain as prefix eg for a property named domibus.property1 and domain domain1 the property key will be domain1.domibus.property1
-     * @param domain The current domain
-     * @param prop The property metadata
+     * @param domain      The current domain
+     * @param prop        The property metadata
      * @return the property value
      */
     protected String getPropertyValue(String propertyKey, Domain domain, DomibusPropertyMetadata prop) {
-        boolean isVaultActive = BooleanUtils.toBoolean(getGlobalOrDomainPropertyFromEnvironment(DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_ACTIVE));
+        boolean isVaultActive = BooleanUtils.toBoolean(getGlobalOrDomainPropertyFromEnvironment(DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_ACTIVE, domain));
         if (!isVaultActive) {
             LOG.trace("Vault is not active, thus retrieving the property value from the environment.");
             return getPropertyValueFromEnvironment(propertyKey);
@@ -125,11 +125,15 @@ public class PropertyRetrieveManager {
         if (shouldRetrievePropertyFromVault) {
             LOG.trace("Property [{}] is a secret and should be retrieved from the Vault.", propertyKey);
             VaultProperty vaultProperty = vaultProvider.getSecret(propertyKey);
+
             String secretValue = null;
-            if (vaultProperty != null && vaultProperty.getValue() != null) {
+            if(vaultProperty != null) {
                 LOG.trace("Retrieved secret value for property [{}].", propertyKey);
-                secretValue = new String(vaultProperty.getValue(), StandardCharsets.UTF_8);
+                secretValue = (String) vaultProperty.getValue();
+            } else {
+                LOG.warn("Property [{}] was not found in the Vault.", propertyKey);
             }
+
             return secretValue;
         }
 
@@ -140,7 +144,7 @@ public class PropertyRetrieveManager {
     /**
      * Retrieves the value the property directly from the environment in order to avoid circular dependency
      *
-     * @param propertyName the property name
+     * @param propertyName  the property name
      * @param currentDomain the current domain
      * @return the value of the property
      */
@@ -198,7 +202,8 @@ public class PropertyRetrieveManager {
 
     /**
      * Retrieves the value of the property from the environment
-     * @param prop the property metadata
+     *
+     * @param prop   the property metadata
      * @param domain the current domain. Used to retrieve the Vault provider for the domain
      * @return the property value
      */

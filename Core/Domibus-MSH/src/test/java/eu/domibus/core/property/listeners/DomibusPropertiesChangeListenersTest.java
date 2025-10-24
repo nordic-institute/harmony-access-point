@@ -1,6 +1,7 @@
 package eu.domibus.core.property.listeners;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
@@ -11,6 +12,7 @@ import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.scheduler.DomibusScheduler;
+import eu.domibus.core.crypto.TLSMshTruststorePropertyChangeListener;
 import eu.domibus.core.email.EmailDefaultService;
 import eu.domibus.core.alerts.configuration.account.AccountDisabledModuleConfiguration;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
@@ -171,6 +173,12 @@ public class DomibusPropertiesChangeListenersTest {
     @Injectable
     DomibusPayloadManagerSpiProviderImpl domibusPayloadManagerSpiProvider;
 
+    @Injectable
+    TLSMshCertificateManager tlsMshCertificateManager;
+
+    @Tested
+    TLSMshTruststorePropertyChangeListener tlsMshTruststorePropertyChangeListener;
+
     @Test
     public void testPropertyChangeListeners() {
         blacklistChangeListener = new BlacklistChangeListener();
@@ -193,6 +201,7 @@ public class DomibusPropertiesChangeListenersTest {
                 alertActiveChangeListener,
                 alertCommonConfigurationChangeListener,
                 alertMailChangeListener,
+                tlsMshTruststorePropertyChangeListener,
         };
 
 
@@ -228,6 +237,9 @@ public class DomibusPropertiesChangeListenersTest {
             loggingFeature.setLimit(anyInt);
             loggingSender.setPrintMetadata(anyBoolean);
             loggingSender.setPrintPayload(anyBoolean);
+
+            tlsMshCertificateManager.resetTLSTruststore();
+            times = 10;
         }};
     }
 

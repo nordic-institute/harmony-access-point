@@ -24,8 +24,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
-import javax.jms.Message;
-import javax.jms.MessageListener;
+import jakarta.jms.Message;
+import jakarta.jms.MessageListener;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Date;
@@ -111,10 +111,10 @@ public class EArchiveNotificationListener implements MessageListener {
 
             try {
                 if (batchStatus == EArchiveBatchStatus.FAILED) {
-                    getEArchivingClientApi().putStaleNotification(notification, eArchiveBatch.getBatchId());
+                    getEArchivingClientApi().putStaleNotification(eArchiveBatch.getBatchId(), notification);
                 }
                 if (batchStatus == EArchiveBatchStatus.EXPORTED) {
-                    getEArchivingClientApi().putExportNotification(notification, eArchiveBatch.getBatchId());
+                    getEArchivingClientApi().putExportNotification(eArchiveBatch.getBatchId(), notification);
                 }
             } catch (HttpServerErrorException | HttpClientErrorException ex) {
                 LOG.warn("Notifying the eArchive client at [{}] failed: the remote server returned an error [{}]", domibusPropertyProvider.getProperty(DOMIBUS_EARCHIVE_NOTIFICATION_URL), ex.getStatusCode());

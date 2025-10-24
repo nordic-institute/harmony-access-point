@@ -2,7 +2,7 @@ package eu.domibus.core.spi.validation;
 
 import eu.domibus.ext.domain.UserMessageDTO;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 import java.io.InputStream;
 
 /**

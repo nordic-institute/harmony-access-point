@@ -6,7 +6,7 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>tomcat</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
 
     <artifactId>domibus-MSH-tomcat-distribution</artifactId>
@@ -14,7 +14,6 @@
     <name>Domibus MSH Tomcat Distribution</name>
 
     <properties>
-        <endorsed.dir>${project.build.directory}/endorsed</endorsed.dir>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyy-MM-dd HH:mm</maven.build.timestamp.format>
@@ -92,13 +91,13 @@
                         </goals>
                         <configuration>
                             <rules>
-                                <duplicateDependenciesRule>
+                                <distribution.DuplicateDependenciesRule>
                                     <equivalentDuplicateDependencies>
                                         <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
                                         <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
                                         <item>bcprov-jdk15on,bcprov-jdk18on,bcprov-jdk15to18</item>
                                     </equivalentDuplicateDependencies>
-                                </duplicateDependenciesRule>
+                                </distribution.DuplicateDependenciesRule>
                             </rules>
                             <fail>true</fail>
                         </configuration>

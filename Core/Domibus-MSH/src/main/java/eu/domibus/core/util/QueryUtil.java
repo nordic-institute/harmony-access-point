@@ -2,7 +2,7 @@ package eu.domibus.core.util;
 
 import org.springframework.stereotype.Service;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 
 /**
  * @author François Gautier

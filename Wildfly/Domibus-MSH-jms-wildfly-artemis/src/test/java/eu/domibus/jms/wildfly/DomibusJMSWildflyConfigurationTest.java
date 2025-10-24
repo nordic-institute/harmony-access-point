@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.jmx.access.MBeanProxyFactoryBean;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.Session;
 import javax.management.MBeanServer;
 import javax.management.MalformedObjectNameException;
 import java.lang.management.ManagementFactory;

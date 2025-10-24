@@ -1,6 +1,5 @@
 package eu.domibus.core.message.pull;
 
-import com.mchange.v2.lang.StringUtils;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -80,7 +79,7 @@ public class MpcServiceImpl implements MpcService {
     }
 
     @Override
-    public Party createNewParty(String mpcAttribute) {
+    public Party createPartyFromMpc(String mpcAttribute) {
         if (mpcAttribute == null) {
             return null;
         }

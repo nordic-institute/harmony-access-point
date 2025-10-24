@@ -4,7 +4,7 @@ import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.core.dao.BasicDao;
 import org.springframework.stereotype.Repository;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 import java.time.LocalDateTime;
 import java.util.List;
 

@@ -18,7 +18,7 @@ import org.apache.commons.vfs2.VFS;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

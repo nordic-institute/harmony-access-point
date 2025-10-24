@@ -4,8 +4,8 @@ import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ehcache.IgnoreSizeOfWrapper;
 import org.apache.neethi.Policy;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.Dispatch;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Dispatch;
 
 /**
  * @author Cosmin Baciu

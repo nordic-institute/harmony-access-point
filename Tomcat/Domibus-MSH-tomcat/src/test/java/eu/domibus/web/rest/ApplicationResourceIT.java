@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,7 +27,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getAppInfo() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/info")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -43,7 +41,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getPasswordPolicy() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/passwordPolicy")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -58,7 +55,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getPluginPasswordPolicy() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/pluginPasswordPolicy")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -73,7 +69,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getTitle() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/public/application/title")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -86,7 +81,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getSupportTeam() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/public/application/supportteam")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -100,7 +94,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getMultitenancy() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/user/application/multitenancy")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
@@ -113,7 +106,6 @@ class ApplicationResourceIT extends BaseResourceIT {
     void getExtAuthProviderEnabled() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/public/application/extauthproviderenabled")
                         .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
-                        .with(csrf())
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();

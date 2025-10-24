@@ -8,7 +8,7 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>plugin-jms</artifactId>
-        <version>5.2-SNAPSHOT</version>
+        <version>5.2-JEE10-SNAPSHOT</version>
     </parent>
 
     <artifactId>domibus-default-jms-plugin</artifactId>
@@ -23,8 +23,8 @@
 
     <dependencies>
         <dependency>
-            <groupId>javax.jws</groupId>
-            <artifactId>jsr181-api</artifactId>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -75,11 +75,6 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>javax</groupId>
-            <artifactId>javaee-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
             <groupId>commons-io</groupId>
             <artifactId>commons-io</artifactId>
             <scope>provided</scope>
@@ -90,8 +85,8 @@
             <scope>provided</scope>
         </dependency>
         <dependency>
-            <groupId>javax.activation</groupId>
-            <artifactId>activation</artifactId>
+            <groupId>jakarta.activation</groupId>
+            <artifactId>jakarta.activation-api</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -133,11 +128,20 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
+<!--        <dependency>-->
+<!--            <groupId>org.glassfish</groupId>-->
+<!--            <artifactId>jakarta.el</artifactId>-->
+<!--            <scope>test</scope>-->
+<!--        </dependency>-->
         <dependency>
-            <groupId>org.glassfish</groupId>
-            <artifactId>javax.el</artifactId>
-            <scope>test</scope>
+            <groupId>jakarta.el</groupId>
+            <artifactId>jakarta.el-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.glassfish.expressly</groupId>
+            <artifactId>expressly</artifactId>
+        </dependency>
+
         <!--        End TEST        -->
 
     </dependencies>
@@ -255,7 +259,7 @@
                                 </goals>
                                 <configuration>
                                     <rules>
-                                        <duplicateDependenciesRule>
+                                        <distribution.DuplicateDependenciesRule>
                                             <equivalentDuplicateDependencies>
                                                 <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
                                                 <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
@@ -265,7 +269,7 @@
                                             <checkAgainstServerDependencies>
                                                 <item>tomcat</item>
                                             </checkAgainstServerDependencies>
-                                        </duplicateDependenciesRule>
+                                        </distribution.DuplicateDependenciesRule>
                                     </rules>
                                     <fail>true</fail>
                                 </configuration>
@@ -277,6 +281,9 @@
         </profile>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <build>
                 <plugins>
                     <plugin>
@@ -311,7 +318,7 @@
                                 </goals>
                                 <configuration>
                                     <rules>
-                                        <duplicateDependenciesRule>
+                                        <distribution.DuplicateDependenciesRule>
                                             <equivalentDuplicateDependencies>
                                                 <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
                                                 <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
@@ -321,7 +328,7 @@
                                             <checkAgainstServerDependencies>
                                                 <item>weblogic</item>
                                             </checkAgainstServerDependencies>
-                                        </duplicateDependenciesRule>
+                                        </distribution.DuplicateDependenciesRule>
                                     </rules>
                                     <fail>true</fail>
                                 </configuration>
@@ -367,7 +374,7 @@
                                 </goals>
                                 <configuration>
                                     <rules>
-                                        <duplicateDependenciesRule>
+                                        <distribution.DuplicateDependenciesRule>
                                             <equivalentDuplicateDependencies>
                                                 <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
                                                 <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
@@ -377,7 +384,7 @@
                                             <checkAgainstServerDependencies>
                                                 <item>wildfly</item>
                                             </checkAgainstServerDependencies>
-                                        </duplicateDependenciesRule>
+                                        </distribution.DuplicateDependenciesRule>
                                     </rules>
                                     <fail>true</fail>
                                 </configuration>
