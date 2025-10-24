@@ -99,12 +99,14 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             return false;
         }
         List<QuartzSchedulerDetails> details = quartzInfo.getQuartzSchedulerDetails();
-        // TODO IB should we count only BLOCKED here?
-        return details != null && details.stream()
+        // count only BLOCKED/EXECUTING triggers as running
+        return details.stream()
                 .filter(Objects::nonNull)
                 .map(QuartzSchedulerDetails::getQuartzTriggerDetails)
                 .filter(Objects::nonNull)
-                .anyMatch(list -> !list.isEmpty());
+                .flatMap((java.util.List<QuartzTriggerDetails> list) -> list.stream())
+                .filter(Objects::nonNull)
+                .anyMatch(td -> td.getTriggerStatus() == MonitoringStatus.BLOCKED);
     }
 
     protected void addSchedulerStatuses(QuartzInfo quartzInfo, Map<Domain, Scheduler> schedulers, List<Scheduler> generalSchedulers) {

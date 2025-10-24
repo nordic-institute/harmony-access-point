@@ -4,6 +4,7 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.monitoring.DomibusMonitoringService;
 import eu.domibus.api.monitoring.domain.*;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.user.UserService;
 import eu.domibus.core.user.ui.UserManagementServiceImpl;
@@ -38,6 +39,9 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
     @Autowired
     private DomainContextProvider domainContextProvider;
 
+    @Autowired
+    private DomibusConfigurationService domibusConfigurationService;
+
     //Lazy loading of DomibusScheduler and DomainService to avoid the circular dependency and the jobs that are not created in the database
     @Lazy
     @Autowired
@@ -60,14 +64,14 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
                     break;
                 case QUARTZ_STATUS_FILTER:
                 case QUARTZ_STATUS_FILTER_SIMPLE:
-                    services.add(domibusQuartzScheduler.getQuartzInfo(domainContextProvider.getCurrentDomain()));
+                    services.add(getQuartzInfo());
                     break;
                 default:
                     dataBaseInfo = getDataBaseDetails();
                     services.add(dataBaseInfo);
                     jmsBrokerInfo = getJMSBrokerDetails();
                     services.add(jmsBrokerInfo);
-                    services.add(domibusQuartzScheduler.getQuartzInfo(domainContextProvider.getCurrentDomain()));
+                    services.add(getQuartzInfo());
                     break;
             }
         }
@@ -105,5 +109,14 @@ public class DomibusMonitoringDefaultService implements DomibusMonitoringService
             LOG.error("Error trying Access JMS Broker", ex);
         }
         return jmsBrokerInfo;
+    }
+
+    protected QuartzInfo getQuartzInfo() {
+        // if multi-tenancy mode return only current domain; otherwise return for all domains
+        if (domibusConfigurationService.isMultiTenantAware()) {
+            return domibusQuartzScheduler.getQuartzInfo(domainContextProvider.getCurrentDomain());
+        } else {
+            return domibusQuartzScheduler.getQuartzInfo();
+        }
     }
 }

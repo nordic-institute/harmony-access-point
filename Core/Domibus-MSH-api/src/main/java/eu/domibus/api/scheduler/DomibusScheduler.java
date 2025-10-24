@@ -79,7 +79,7 @@ public interface DomibusScheduler extends DomainsAware {
      * Get The Quartz Details
      * @return QuartzInfo with all Job Name, Domain Name and trigger State
      */
-    QuartzInfo getQuartzInfo() throws Exception;
+    QuartzInfo getQuartzInfo();
 
     /**
      * Get The Quartz Details for a specific domain

@@ -4,6 +4,7 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.monitoring.domain.*;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.user.UserService;
+import eu.domibus.api.property.DomibusConfigurationService;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -31,6 +32,9 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
 
     @Injectable
     DomibusScheduler domibusQuartzScheduler;
+
+    @Injectable
+    DomibusConfigurationService domibusConfigurationService;
 
     private static final String DB_STATUS_FILTER = "db";
 
@@ -89,7 +93,9 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         List<String> filter = new ArrayList<>();
         filter.add(QUARTZ_STATUS_FILTER);
         new Expectations() {{
-         domibusQuartzScheduler.getQuartzInfo();
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+            domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
@@ -118,6 +124,8 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
             times =1;
             jmsManager.getDestinationSize("pull");
             result = 5;
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
             domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
@@ -151,26 +159,27 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         Assertions.assertNotNull(jmsBrokerInfo);
     }
 
-    // TODO IB fix this
-//    @Test
-//    public void getQuartzDetailsTest() throws Exception {
-//        QuartzInfo quartzInfo = new QuartzInfo();
-//        List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
-//        QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
-//        quartzInfo.setName("Quartz Trigger");
-//        triggerInfoList.add(triggerInfo);
-//        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
-//        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
-//        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
-//        schedulers.add(schedulerDetails);
-//        quartzInfo.setQuartzSchedulerDetails(schedulers);
-//        new Expectations() {{
-//            domibusQuartzScheduler.getQuartzInfo();
-//            result = quartzInfo;
-//        }};
-//
-//        QuartzInfo quartzInfoResult = domibusMonitoringDefaultService.getQuartzInfo();
-//
-//        Assertions.assertNotNull(quartzInfoResult);
-//    }
+    @Test
+    public void getQuartzDetailsTest() throws Exception {
+        QuartzInfo quartzInfo = new QuartzInfo();
+        List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
+        QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
+        quartzInfo.setName("Quartz Trigger");
+        triggerInfoList.add(triggerInfo);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
+        new Expectations() {{
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+            domibusQuartzScheduler.getQuartzInfo();
+            result = quartzInfo;
+        }};
+
+        QuartzInfo quartzInfoResult = domibusMonitoringDefaultService.getQuartzInfo();
+
+        Assertions.assertNotNull(quartzInfoResult);
+    }
 }
