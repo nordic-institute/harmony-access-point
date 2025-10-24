@@ -139,7 +139,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             }
             return triggers;
         } catch (SchedulerException e) {
-            // TODO IB 1 throw exception
+            // TODO IB 1 throw exception ?
             LOG.error("Could not get quartz scheduler info for scheduler [{}]" , scheduler, e);
             return null;
         }
@@ -219,7 +219,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         }
     }
 
-    // TODO IB 1 look at this and see if reinit is allowed
+    // TODO IB look at this and see if reinit is allowed
     protected void computeStatus(QuartzInfo quartzInfo) {
         boolean shouldMarkStatusAsError = false;
         List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();

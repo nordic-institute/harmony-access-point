@@ -49,7 +49,8 @@ public class DomibusMonitoringExtResource {
      * @param filters The filters for which monitoring status are retrieved
      * @return MonitoringInfoDTO with the status of monitoring services specific to the filter
      */
-    // TODO IB too much info on a free endpoint?
+    // TODO IB too much info. Maybe it should be available just for AP_ADMIN
+    // TODO IB 1 see about error handling here too
     @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz",
             security = @SecurityRequirement(name ="DomibusBasicAuth"))
     @GetMapping(path = "status")

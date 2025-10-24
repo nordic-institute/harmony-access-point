@@ -125,10 +125,10 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
         }
         QuartzInfo quartzInfo = getQuartzInfo(domain);
-        // TODO IB 1 what should we do when QuartzInfo is in ERROR?
+        // TODO IB 2 what should we do when QuartzInfo is in ERROR?
         boolean anyRunningJobs = domibusQuartzStatusService.hasRunningJobs(quartzInfo);
         if (anyRunningJobs) {
-            throw new IllegalStateException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
+            throw new DomibusSchedulerException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
         }
 
         // TODO IB 1 this does not throw exceptions
@@ -153,7 +153,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     @Override
     public void stopQuartzScheduler(Domain domain) {
-        // TODO IB 1 test in multi-tenant
+        // TODO IB 2 test in multi-tenant
         Scheduler scheduler = schedulers.get(domain);
         if (scheduler == null) {
             throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
