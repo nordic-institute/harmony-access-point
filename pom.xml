@@ -177,7 +177,8 @@
         <swagger-codegen-maven-plugin.version>3.0.73</swagger-codegen-maven-plugin.version>
         <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
 
-        <commons-ip2.version>2.0.0-alpha2</commons-ip2.version>
+        <!-- uploaded to Nexus, not available in Maven Central -->
+        <commons-ip2.version>2.4.0</commons-ip2.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-configuration2.version>2.12.0</commons-configuration2.version>
         <httpmime.version>4.5.14</httpmime.version>
@@ -258,8 +259,8 @@
             </snapshots>
         </repository>
         <repository>
-            <id>SmartBearDependencyRepository</id>
-            <url>https://www.soapui.org/repository/maven2</url>
+            <id>cefdigital-third-party</id>
+            <url>https://ec.europa.eu/digital-building-blocks/artifact/content/repositories/eDelivery-third-party/</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -268,9 +269,8 @@
             </snapshots>
         </repository>
         <repository>
-            <id>KEEPS-Artifacts</id>
-            <name>KEEP Artifacts-releases</name>
-            <url>https://artifactory.keep.pt/artifactory/keep</url>
+            <id>SmartBearDependencyRepository</id>
+            <url>https://www.soapui.org/repository/maven2</url>
             <releases>
                 <enabled>true</enabled>
             </releases>
@@ -1158,21 +1158,10 @@
             </dependency>
             <!-- End Miscellaneous -->
 
-            <!-- commons-ip2 -->
             <dependency>
                 <groupId>org.roda-project</groupId>
                 <artifactId>commons-ip2</artifactId>
                 <version>${commons-ip2.version}</version>
-                <exclusions>
-                    <exclusion>
-                        <groupId>log4j</groupId>
-                        <artifactId>log4j</artifactId>
-                    </exclusion>
-                    <exclusion>
-                        <groupId>dom4j</groupId>
-                        <artifactId>dom4j</artifactId>
-                    </exclusion>
-                </exclusions>
             </dependency>
             <dependency>
                 <groupId>org.apache.commons</groupId>
