@@ -17,6 +17,4 @@ public enum SchedulerStatusDTO implements Serializable {
     SHUT_DOWN,
     /** Scheduler was not started yet */
     NOT_STARTED,
-    /** Could not determine due to error */
-    ERROR
 }

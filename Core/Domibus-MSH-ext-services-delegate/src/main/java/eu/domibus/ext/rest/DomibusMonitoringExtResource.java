@@ -50,13 +50,20 @@ public class DomibusMonitoringExtResource {
      * @return MonitoringInfoDTO with the status of monitoring services specific to the filter
      */
     // TODO IB too much info. Maybe it should be available just for AP_ADMIN
-    // TODO IB 1 see about error handling here too
     @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz",
             security = @SecurityRequirement(name ="DomibusBasicAuth"))
     @GetMapping(path = "status")
     public MonitoringInfoDTO getMonitoringDetails(@RequestParam(value = "filter", defaultValue = "all") List<String> filters) {
         LOG.debug("Getting Domibus status for the filters [{}]", filters);
-        return domibusMonitoringExtService.getMonitoringDetails(filters);
+        try {
+            return domibusMonitoringExtService.getMonitoringDetails(filters);
+        } catch (DomibusMonitoringExtException e) {
+            // Will be handled by the @ExceptionHandler
+            throw e;
+        } catch (RuntimeException e) {
+            // Wrap any unexpected runtime exceptions so they are handled consistently by the @ExceptionHandler
+            throw new DomibusMonitoringExtException(e);
+        }
     }
 }
 

@@ -15,6 +15,4 @@ public enum SchedulerStatus {
     SHUT_DOWN,
     /** Scheduler was not started yet */
     NOT_STARTED,
-    /** Could not determine status due to error */
-    ERROR
 }

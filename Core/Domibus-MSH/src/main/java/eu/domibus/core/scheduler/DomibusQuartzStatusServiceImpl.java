@@ -8,6 +8,7 @@ import eu.domibus.api.monitoring.domain.SchedulerStatus;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.scheduler.DomibusQuartzStatusService;
+import eu.domibus.api.scheduler.DomibusSchedulerException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.quartz.*;
@@ -71,12 +72,11 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
     /** {@inheritDoc} */
     @Override
     public QuartzInfo getQuartzInfo(Scheduler scheduler, Domain domain) {
-        String domainName = domain != null ? domain.getName() : null;
         QuartzInfo quartzInfo = new QuartzInfo();
         quartzInfo.setName("Quartz");
 
         List<QuartzSchedulerDetails> schedulerStatuses = new ArrayList<>();
-        schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domainName));
+        schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domain.getName()));
         quartzInfo.setQuartzSchedulerDetails(schedulerStatuses);
 
         computeStatus(quartzInfo);
@@ -121,12 +121,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         quartzSchedulerDetails.setSchedulerName(getSchedulerNameSafe(scheduler));
         List<QuartzTriggerDetails> schedulerTriggerDetails = getSchedulerTriggerDetails(scheduler, domainName);
         quartzSchedulerDetails.setQuartzTriggerDetails(schedulerTriggerDetails);
-        SchedulerStatus schedulerStatus = getSchedulerStatus(scheduler);
-        // if the triggers could not be retrieved, we mark the scheduler status as ERROR
-        if (schedulerTriggerDetails == null) {
-            schedulerStatus = SchedulerStatus.ERROR;
-        }
-        quartzSchedulerDetails.setStatus(schedulerStatus);
+        quartzSchedulerDetails.setStatus(getSchedulerStatus(scheduler));
         return quartzSchedulerDetails;
     }
 
@@ -139,9 +134,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             }
             return triggers;
         } catch (SchedulerException e) {
-            // TODO IB 1 throw exception ?
-            LOG.error("Could not get quartz scheduler info for scheduler [{}]" , scheduler, e);
-            return null;
+            throw new DomibusSchedulerException("Could not get quartz triggers info for scheduler [" + getSchedulerNameSafe(scheduler) + "]", e);
         }
     }
 
@@ -205,8 +198,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             }
             return SchedulerStatus.NOT_STARTED;
         } catch (SchedulerException e) {
-            LOG.error("Could not determine scheduler status for [{}]", scheduler, e);
-            return SchedulerStatus.ERROR;
+            throw new DomibusSchedulerException("Could not get Quartz scheduler status for scheduler [" + getSchedulerNameSafe(scheduler) + "]", e);
         }
     }
 
@@ -224,10 +216,6 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         boolean shouldMarkStatusAsError = false;
         List<QuartzSchedulerDetails> quartzSchedulerDetailsList = quartzInfo.getQuartzSchedulerDetails();
         for (QuartzSchedulerDetails schedulerDetails : quartzSchedulerDetailsList) {
-            if (schedulerDetails.getStatus() == SchedulerStatus.ERROR) {
-                shouldMarkStatusAsError = true;
-                break;
-            }
             List<QuartzTriggerDetails> quartzTriggerDetailsList = schedulerDetails.getQuartzTriggerDetails();
             for (QuartzTriggerDetails triggerDetails : quartzTriggerDetailsList) {
                 if (triggerDetails == null || triggerDetails.getTriggerStatus() == MonitoringStatus.ERROR) {

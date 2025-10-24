@@ -125,29 +125,37 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
         }
         QuartzInfo quartzInfo = getQuartzInfo(domain);
-        // TODO IB 2 what should we do when QuartzInfo is in ERROR?
         boolean anyRunningJobs = domibusQuartzStatusService.hasRunningJobs(quartzInfo);
         if (anyRunningJobs) {
             throw new DomibusSchedulerException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
         }
 
-        // TODO IB 1 this does not throw exceptions
         LOG.info("Reinitializing Quartz for domain [{}]", domain);
-        // remove/shutdown existing scheduler for the domain
         removeScheduler(domain);
-        // initialize only this domain
-        initQuartzSchedulers(Collections.singletonList(domain));
+
+        boolean initialized = initQuartzSchedulers(Collections.singletonList(domain));
+        if (!initialized) {
+            throw new DomibusSchedulerException("Could not initialize the Quartz Scheduler for domain [" + domain + "]");
+        }
         LOG.info("Reinitializing Quartz for domain [{}]: completed", domain);
     }
 
     @Override
     public void onDomainAdded(final Domain domain) {
-        initQuartzSchedulers(Collections.singletonList(domain));
+        try {
+            initQuartzSchedulers(Collections.singletonList(domain));
+        } catch (Exception e) {
+            LOG.error("Error while initializing Quartz Scheduler for domain [{}]", domain, e);
+        }
     }
 
     @Override
     public void onDomainRemoved(Domain domain) {
-        removeScheduler(domain);
+        try {
+            removeScheduler(domain);
+        } catch (Exception e) {
+            LOG.error("Error while removing Quartz Scheduler for domain [{}]", domain, e);
+        }
     }
 
 
@@ -394,13 +402,15 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         initQuartzSchedulers(domains);
     }
 
-    private void initQuartzSchedulers(List<Domain> domains) {
+    private boolean initQuartzSchedulers(List<Domain> domains) {
         LOG.info("Initializing Quartz jobs for domains");
 
+        boolean initialized = true;
         for (Domain domain : domains) {
             try {
                 checkJobsAndStartScheduler(domain);
             } catch (SchedulerException e) {
+                initialized = false;
                 LOG.error("Could not initialize the Quartz Scheduler for domain [{}]", domain, e);
             }
         }
@@ -408,6 +418,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         removeMarkedForDeletionJobs();
 
         LOG.info("Finished initializing Quartz jobs for domains");
+        return initialized;
     }
 
     private void pauseJobsForDisabledPlugins(Domain domain) {
@@ -424,8 +435,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     private void removeScheduler(Domain domain) {
         if (!schedulers.containsKey(domain)) {
-            LOG.info("Quartz Scheduler for domain [{}] not found; exiting.", domain);
-            return;
+            throw new DomibusSchedulerException("Quartz Scheduler for domain [" + domain + "] not found");
         }
 
         Scheduler scheduler = schedulers.get(domain);
@@ -433,7 +443,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             doForAllSchedulerJobs(scheduler, (schedulerParam, jobkeyParam) -> deleteSchedulerJob(schedulerParam, jobkeyParam, null));
             scheduler.shutdown(true);
         } catch (SchedulerException e) {
-            LOG.error("Error while shutting down Quartz Scheduler for domain [{}]", domain, e);
+            throw new DomibusSchedulerException("Error while shutting down Quartz Scheduler for domain [" + domain + "]", e);
         }
         schedulers.remove(domain);
     }
