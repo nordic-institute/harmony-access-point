@@ -278,17 +278,6 @@
                 <enabled>false</enabled>
             </snapshots>
         </repository>
-        <repository>
-            <id>KEEPS-Artifacts</id>
-            <name>KEEP Artifacts-releases</name>
-            <url>https://artifactory.keep.pt/artifactory/keep</url>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-        </repository>
     </repositories>
 
     <dependencyManagement>
