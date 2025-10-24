@@ -120,14 +120,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     @Override
     public void reinitializeQuartzScheduler(Domain domain) {
-        if (domain == null) {
-            LOG.warn("Cannot reinitialize Quartz for null domain");
-            return;
-        }
         Scheduler scheduler = schedulers.get(domain);
         if (scheduler == null) {
-            LOG.warn("No Quartz scheduler found for domain [{}]", domain);
-            return;
+            throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
         }
         QuartzInfo quartzInfo = getQuartzInfo(domain);
         // TODO IB 1 what should we do when QuartzInfo is in ERROR?
@@ -158,21 +153,15 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     @Override
     public void stopQuartzScheduler(Domain domain) {
         // TODO IB test in multi-tenant
-        if (domain == null) {
-            LOG.warn("Cannot stop Quartz for null domain");
-            return;
-        }
         Scheduler scheduler = schedulers.get(domain);
         if (scheduler == null) {
-            LOG.warn("No Quartz scheduler found for domain [{}]", domain);
-            return;
+            throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
         }
         try {
             LOG.info("Putting scheduler [{}] for domain [{}] in standby to allow running jobs to finish", scheduler, domain);
             scheduler.standby();
         } catch (SchedulerException e) {
-            // TODO IB 1 throw exception here
-            LOG.error("Could not put scheduler [{}] in standby for domain [{}].", scheduler, domain, e);
+            throw new DomibusSchedulerException("Could not put scheduler in standby for domain: " + domain, e);
         }
     }
 
@@ -246,8 +235,10 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      */
     @Override
     public QuartzInfo getQuartzInfo(Domain domain) {
-        Scheduler scheduler = domain != null ? schedulers.get(domain) : generalSchedulers.get(0);
-        // TODO IB 1 what if scheduler is null?
+        Scheduler scheduler = schedulers.get(domain);
+        if (scheduler == null) {
+            throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
+        }
         return domibusQuartzStatusService.getQuartzInfo(scheduler, domain);
     }
 
