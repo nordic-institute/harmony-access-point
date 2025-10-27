@@ -2,6 +2,7 @@ package eu.domibus.core.monitoring;
 
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.monitoring.domain.*;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.user.UserService;
 import eu.domibus.api.property.DomibusConfigurationService;
@@ -35,6 +36,9 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
 
     @Injectable
     DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     private static final String DB_STATUS_FILTER = "db";
 
