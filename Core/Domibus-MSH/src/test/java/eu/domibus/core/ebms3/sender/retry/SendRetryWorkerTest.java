@@ -67,6 +67,9 @@ public class SendRetryWorkerTest {
 
             configurationDAO.configurationExists();
             result = true;
+
+            domibusQuartzStatusService.isSchedulerRunning(context);
+            result = true;
         }};
 
         sendRetryWorker.executeJob(context, domain);

@@ -69,17 +69,17 @@ public class SendRetryWorker extends DomibusQuartzJobBean {
 
             LOG.info("[{}]/[{}] messages to retry were enqueued", enqueuedCount, count);
 
-            long counter = 0;
-            while(true) {
-                if (!isSchedulerRunning(context)) {
-                    LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
-                    break;
-                }
-                LOG.warn("Simulate very long SendRetryWorker. [{}]", counter);
-                // sleep 30 seconds
-                Thread.sleep(30*1000);
-                counter++;
-            }
+//            long counter = 0;
+//            while(true) {
+//                if (!isSchedulerRunning(context)) {
+//                    LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
+//                    break;
+//                }
+//                LOG.warn("Simulate very long SendRetryWorker. [{}]", counter);
+//                // sleep 30 seconds
+//                Thread.sleep(30*1000);
+//                counter++;
+//            }
 
         } catch (Exception e) {
             LOG.error("Error while enqueueing messages.", e);
