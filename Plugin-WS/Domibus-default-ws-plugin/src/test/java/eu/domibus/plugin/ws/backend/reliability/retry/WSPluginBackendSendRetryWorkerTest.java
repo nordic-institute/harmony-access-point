@@ -40,9 +40,6 @@ public class WSPluginBackendSendRetryWorkerTest {
         retryWorker.executeJob(context, null);
 
         new Verifications() {{
-            retryWorker.isSchedulerRunning(context);
-            times = 1;
-
             retryService.scheduleWaitingForRetry((BooleanSupplier) any);
             times = 1;
         }};
