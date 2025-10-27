@@ -1,6 +1,6 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.datasource.AutoCloseDataSource;
+import eu.domibus.api.datasource.AutoCloseFileDataSource;
 import eu.domibus.api.encryption.DecryptDataSource;
 import eu.domibus.api.message.compression.DecompressionDataSource;
 import eu.domibus.api.model.*;
@@ -34,7 +34,6 @@ import javax.activation.DataHandler;
 import javax.activation.DataSource;
 import javax.crypto.Cipher;
 import javax.mail.util.ByteArrayDataSource;
-import java.io.InputStream;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -301,10 +300,7 @@ public class PartInfoServiceImpl implements PartInfoService {
         String fileName = partInfo.getFileName();
         LOG.debug("Loading payload [{}] using payload SPI manager [{}]", fileName, payloadManagerSPI);
 
-        //this stream will be closed by the AutoCloseDataSource
-        InputStream inputStream = domibusPayloadManagerSpi.readPayload(currentDomain.getCode(), fileName);
-
-        DataSource dataSource = new AutoCloseDataSource(partInfo.getFileName(), partInfo.getMime(), inputStream);
+        DataSource dataSource = new AutoCloseFileDataSource(currentDomain.getCode(), partInfo.getFileName(), partInfo.getMime(), domibusPayloadManagerSpi::readPayload);
         createPayloadDataHandler(partInfo, dataSource);
     }
 
