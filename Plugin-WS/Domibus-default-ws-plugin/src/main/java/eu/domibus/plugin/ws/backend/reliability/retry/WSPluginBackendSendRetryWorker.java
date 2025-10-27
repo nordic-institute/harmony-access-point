@@ -27,25 +27,5 @@ public class WSPluginBackendSendRetryWorker extends DomibusQuartzJobExtBean {
     @Override
     protected void executeJob(final JobExecutionContext context, DomainDTO domain) {
         retryService.scheduleWaitingForRetry(() -> isSchedulerRunning(context));
-
-        // TODO IB remove this
-        long counter = 0;
-        while (counter < 10) {
-            if (!isSchedulerRunning(context)) {
-                LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
-                break;
-            }
-
-            LOG.warn("Simulate very long WSPluginBackendSendRetryWorker. [{}]", counter);
-            try {
-                // sleep 30 seconds
-                Thread.sleep(30 * 1000);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                LOG.warn("WSPluginBackendSendRetryWorker interrupted; exiting loop");
-                break;
-            }
-            counter++;
-        }
     }
 }

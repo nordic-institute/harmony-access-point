@@ -25,24 +25,5 @@ public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
 
         sendMessagesService.sendMessages();
 
-        // TODO IB remove this
-        long counter = 0;
-        while (counter < 10) {
-            if (!isSchedulerRunning(context)) {
-                LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
-                break;
-            }
-
-            LOG.warn("Simulate very long FSSendMessagesWorker. [{}]", counter);
-            try {
-                // sleep 30 seconds
-                Thread.sleep(30 * 1000);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                LOG.warn("FSSendMessagesWorker interrupted; exiting loop");
-                break;
-            }
-            counter++;
-        }
     }
 }
