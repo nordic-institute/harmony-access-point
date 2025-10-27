@@ -3,6 +3,7 @@ package eu.domibus.core.message.splitandjoin;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -43,6 +44,9 @@ public class SplitAndJoinExpirationWorkerTest {
 
     @Injectable
     PModeProvider pModeProvider;
+
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Injectable JobExecutionContext context, @Injectable Domain domain) {

@@ -191,7 +191,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         // General Schedulers
         for (Scheduler scheduler : generalSchedulers) {
-            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (interrupt any running jobs)", scheduler);
+            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (signal any running jobs to stop)", scheduler);
             try {
                 scheduler.shutdown(true);
             } catch (SchedulerException e) {
@@ -203,7 +203,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
             final Domain domain = domainSchedulerEntry.getKey();
             final Scheduler scheduler = domainSchedulerEntry.getValue();
-            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (interrupt any running jobs)", domain, scheduler);
+            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (signal any running jobs to stop)", domain, scheduler);
             try {
                 scheduler.shutdown(true);
             } catch (SchedulerException e) {
