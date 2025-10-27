@@ -2,8 +2,6 @@ package eu.domibus.plugin.fs.worker;
 
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.quartz.DomibusQuartzJobExtBean;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
  */
 @DisallowConcurrentExecution // Only one FSPurgeSentWorker runs at any time on the cluster
 public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSSendMessagesWorker.class);
 
     @Autowired
     protected FSSendMessagesService sendMessagesService;
@@ -24,6 +21,5 @@ public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
     protected void executeJob(JobExecutionContext context, DomainDTO domain) {
 
         sendMessagesService.sendMessages();
-
     }
 }

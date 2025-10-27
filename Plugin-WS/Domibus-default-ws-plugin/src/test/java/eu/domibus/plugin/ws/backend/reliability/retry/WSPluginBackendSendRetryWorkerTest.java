@@ -2,7 +2,6 @@ package eu.domibus.plugin.ws.backend.reliability.retry;
 
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomainExtService;
-import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginMessageSender;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
