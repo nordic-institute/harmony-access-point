@@ -8,6 +8,9 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.quartz.JobExecutionContext;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author François Gautier
@@ -32,13 +35,15 @@ public class WSPluginBackendSendRetryWorkerTest {
     protected WSPluginBackendSendRetryWorker retryWorker;
 
     @Test
-    public void executeJob(@Injectable WSBackendMessageLogEntity entity1,
-                           @Injectable WSBackendMessageLogEntity entity2) {
+    public void executeJob(@Injectable JobExecutionContext context) {
 
-        retryWorker.executeJob(null, null);
+        retryWorker.executeJob(context, null);
 
-        new FullVerifications() {{
-            retryService.scheduleWaitingForRetry(() -> false);
+        new Verifications() {{
+            retryWorker.isSchedulerRunning(context);
+            times = 1;
+
+            retryService.scheduleWaitingForRetry((BooleanSupplier) any);
             times = 1;
         }};
     }
