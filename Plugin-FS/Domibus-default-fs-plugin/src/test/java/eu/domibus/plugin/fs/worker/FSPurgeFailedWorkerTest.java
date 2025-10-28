@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
@@ -33,7 +35,7 @@ public class FSPurgeFailedWorkerTest {
         purgeFailedWorker.executeJob(context, null);
 
         new VerificationsInOrder(){{
-            purgeFailedService.purgeMessages(() -> false);
+            purgeFailedService.purgeMessages((BooleanSupplier)any);
         }};
     }
 
