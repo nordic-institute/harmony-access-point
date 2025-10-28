@@ -2,6 +2,7 @@ package eu.domibus.core.user.multitenancy;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.functions.AuthenticatedProcedure;
@@ -37,6 +38,9 @@ public class ActivateSuspendedSuperUsersJobTest {
 
     @Injectable
     private DomainContextProvider domainContextProvider;
+
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Injectable
     protected AuthUtils authUtils;

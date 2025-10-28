@@ -2,6 +2,7 @@ package eu.domibus.core.alerts.job.multitenancy;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.alerts.service.AlertService;
 import mockit.Injectable;
@@ -33,6 +34,9 @@ public class AlertRetrySuperJobTest {
 
     @Injectable
     private DomainContextProvider domainContextProvider;
+
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Injectable JobExecutionContext context) {
