@@ -33,7 +33,7 @@ public class FSPurgeReceivedWorkerTest {
         purgeReceivedWorker.executeJob(context, null);
 
         new VerificationsInOrder(){{
-            purgeReceivedService.purgeMessages();
+            purgeReceivedService.purgeMessages(() -> false);
         }};
     }
 

@@ -33,7 +33,7 @@ public class FSSendMessagesWorkerTest {
         sendMessagesWorker.executeJob(context, null);
 
         new VerificationsInOrder(){{
-            sendMessagesService.sendMessages();
+            sendMessagesService.sendMessages(() -> false);
         }};
     }
 

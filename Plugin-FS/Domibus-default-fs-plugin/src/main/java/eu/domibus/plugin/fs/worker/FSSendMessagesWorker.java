@@ -20,6 +20,6 @@ public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
     @Override
     protected void executeJob(JobExecutionContext context, DomainDTO domain) {
 
-        sendMessagesService.sendMessages();
+        sendMessagesService.sendMessages(() -> isSchedulerRunning(context));
     }
 }

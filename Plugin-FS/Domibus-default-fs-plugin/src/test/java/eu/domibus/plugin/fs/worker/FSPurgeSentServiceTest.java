@@ -96,7 +96,7 @@ public void tearDown() throws FileSystemException {
             result = true;
         }};
 
-        instance.purgeMessages();
+        instance.purgeMessages(() -> false);
 
         new VerificationsInOrder() {{
             fsFilesManager.deleteFile(oldFile);
@@ -114,7 +114,7 @@ public void tearDown() throws FileSystemException {
             result = new FSSetUpException("Test-forced exception");
         }};
 
-        instance.purgeMessages();
+        instance.purgeMessages(() -> false);
 
         new Verifications() {{
             fsFilesManager.deleteFile(withAny(oldFile));

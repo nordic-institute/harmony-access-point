@@ -19,7 +19,7 @@ public class FSPurgeFailedWorker extends DomibusQuartzJobExtBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, DomainDTO domain) {
-        purgeFailedService.purgeMessages();
+        purgeFailedService.purgeMessages(() -> isSchedulerRunning(context));
     }
 
 }
