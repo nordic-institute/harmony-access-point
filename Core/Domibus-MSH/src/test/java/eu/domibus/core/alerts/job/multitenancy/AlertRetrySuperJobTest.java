@@ -4,9 +4,9 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.alerts.service.AlertService;
-import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
+import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -39,7 +39,7 @@ public class AlertRetrySuperJobTest {
 
         alertRetrySuperJob.executeJob(context);
 
-        new FullVerifications() {{
+        new Verifications() {{
             alertService.retrieveAndResendFailedAlerts();
         }};
 
