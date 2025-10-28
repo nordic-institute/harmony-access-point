@@ -123,18 +123,17 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      */
     @Override
     public void reinitializeQuartzScheduler(Domain domain) {
-        Scheduler scheduler = schedulers.get(domain);
-        if (scheduler == null) {
-            throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
-        }
-        QuartzInfo quartzInfo = getQuartzInfo(domain);
-        boolean anyRunningJobs = domibusQuartzStatusService.hasRunningJobs(quartzInfo);
-        if (anyRunningJobs) {
-            throw new DomibusSchedulerException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
-        }
-
         LOG.info("Reinitializing Quartz for domain [{}]", domain);
-        removeScheduler(domain);
+
+        if (schedulers.containsKey(domain)) {
+            QuartzInfo quartzInfo = getQuartzInfo(domain);
+            boolean anyRunningJobs = domibusQuartzStatusService.hasRunningJobs(quartzInfo);
+            if (anyRunningJobs) {
+                throw new DomibusSchedulerException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
+            }
+
+            removeScheduler(domain);
+        }
 
         boolean initialized = initQuartzSchedulers(Collections.singletonList(domain));
         if (!initialized) {
