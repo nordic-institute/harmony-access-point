@@ -32,7 +32,6 @@ public interface MessageExchangeService {
 
     /**
      * Load pmode and find pull process in order to initialize pull request(s) for the given mpc. Return the number of pull requests initiated.
-     * If shouldStop returns true stop initiating pull requests.
      *
      * @param mpc the mpc of the exchange
      * @param shouldStop if returns true stop initiating pull requests.

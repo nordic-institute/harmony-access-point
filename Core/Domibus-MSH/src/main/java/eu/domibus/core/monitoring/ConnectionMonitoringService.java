@@ -15,7 +15,8 @@ public interface ConnectionMonitoringService {
 
     /**
      * Sends test messages to all monitored parties.
-     * If shouldStop returns true, stop looping through messages
+     *
+     * @param shouldStop if returns true, stop looping through messages
      */
     void sendTestMessages(BooleanSupplier shouldStop);
 

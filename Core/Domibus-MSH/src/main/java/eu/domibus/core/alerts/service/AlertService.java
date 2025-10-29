@@ -48,7 +48,8 @@ public interface AlertService {
 
     /**
      * Call by the alert job. Try to resend failed alerts.
-     * If shouldStop returns true stop looping through alerts
+     *
+     * @param shouldStop if returns true, stop looping through alerts
      */
     void retrieveAndResendFailedAlerts(BooleanSupplier shouldStop);
 
