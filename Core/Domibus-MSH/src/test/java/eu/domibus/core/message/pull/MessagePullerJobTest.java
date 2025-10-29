@@ -18,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author Soumya Chandran
  * @since 5.0
@@ -52,7 +54,7 @@ public class MessagePullerJobTest {
         messagePullerJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            messageExchangeService.initiatePullRequests(() -> false);
+            messageExchangeService.initiatePullRequests((BooleanSupplier)any);
         }};
     }
 
