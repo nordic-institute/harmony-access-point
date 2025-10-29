@@ -25,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Ion Perpegel
@@ -107,7 +108,7 @@ public class UserAlertsServiceImplTest {
             result = EventType.PASSWORD_EXPIRED;
         }};
 
-        userAlertsService.triggerExpiredEvents(false);
+        userAlertsService.triggerExpiredEvents(false, () -> false);
 
         new VerificationsInOrder() {{
             eventService.enqueuePasswordExpirationEvent(EventType.PASSWORD_EXPIRED, (User) any, maxPasswordAge);
@@ -159,7 +160,7 @@ public class UserAlertsServiceImplTest {
             result = users;
         }};
 
-        userAlertsService.triggerImminentExpirationEvents(false);
+        userAlertsService.triggerImminentExpirationEvents(false, () -> false);
 
         new VerificationsInOrder() {{
             eventService.enqueuePasswordExpirationEvent(EventType.PASSWORD_IMMINENT_EXPIRATION, (UserEntityBase) any, maxPasswordAge);
@@ -183,7 +184,7 @@ public class UserAlertsServiceImplTest {
             result = false;
         }};
 
-        userAlertsService.triggerImminentExpirationEvents(false);
+        userAlertsService.triggerImminentExpirationEvents(false, () -> false);
 
         new FullVerifications() {
         };
@@ -192,13 +193,13 @@ public class UserAlertsServiceImplTest {
     @Test
     public void testSendPasswordAlerts() {
         new Expectations(userAlertsService) {{
-            userAlertsService.triggerExpiredEvents(true);
-            userAlertsService.triggerExpiredEvents(false);
-            userAlertsService.triggerImminentExpirationEvents(true);
-            userAlertsService.triggerImminentExpirationEvents(false);
+            userAlertsService.triggerExpiredEvents(true, (BooleanSupplier) any);
+            userAlertsService.triggerExpiredEvents(false, (BooleanSupplier) any);
+            userAlertsService.triggerImminentExpirationEvents(true, (BooleanSupplier) any);
+            userAlertsService.triggerImminentExpirationEvents(false, (BooleanSupplier) any);
         }};
 
-        userAlertsService.triggerPasswordExpirationEvents();
+        userAlertsService.triggerPasswordExpirationEvents(() -> false);
 
         new FullVerifications() {
         };
@@ -207,13 +208,13 @@ public class UserAlertsServiceImplTest {
     @Test
     public void testSendPasswordAlerts_exception() {
         new Expectations(userAlertsService) {{
-            userAlertsService.triggerExpiredEvents(true);
+            userAlertsService.triggerExpiredEvents(true, (BooleanSupplier) any);
             result = new Exception("Mock error");
-            userAlertsService.triggerImminentExpirationEvents(true);
+            userAlertsService.triggerImminentExpirationEvents(true, (BooleanSupplier) any);
             result = new Exception("Mock error");
         }};
 
-        userAlertsService.triggerPasswordExpirationEvents();
+        userAlertsService.triggerPasswordExpirationEvents(() -> false);
 
         new FullVerifications() {
         };
@@ -236,7 +237,7 @@ public class UserAlertsServiceImplTest {
             result = 0;
         }};
 
-        userAlertsService.triggerExpiredEvents(false);
+        userAlertsService.triggerExpiredEvents(false, () -> false);
 
         new VerificationsInOrder() {{
             userAlertsService.getUserDao();

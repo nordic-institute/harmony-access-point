@@ -146,10 +146,10 @@ public class PluginUserServiceImplTest {
 
     @Test()
     public void triggerPasswordAlertsTest() {
-        pluginUserService.triggerPasswordAlerts();
+        pluginUserService.triggerPasswordAlerts(() -> false);
 
         new Verifications() {{
-            userAlertsService.triggerPasswordExpirationEvents();
+            userAlertsService.triggerPasswordExpirationEvents((BooleanSupplier)any);
             times = 1;
         }};
     }

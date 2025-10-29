@@ -71,7 +71,7 @@ public interface UserService {
      */
     Integer getDaysTillExpiration(String username);
 
-    public void triggerPasswordAlerts();
+    public void triggerPasswordAlerts(BooleanSupplier shouldStop);
 
     void changePassword(String username, String currentPassword, String newPassword);
 

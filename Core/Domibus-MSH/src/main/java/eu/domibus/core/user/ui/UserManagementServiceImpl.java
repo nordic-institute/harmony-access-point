@@ -175,8 +175,8 @@ public class UserManagementServiceImpl implements UserService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void triggerPasswordAlerts() {
-        userAlertsService.triggerPasswordExpirationEvents();
+    public void triggerPasswordAlerts(BooleanSupplier shouldStop) {
+        userAlertsService.triggerPasswordExpirationEvents(shouldStop);
     }
 
     @Override

@@ -351,10 +351,10 @@ public class UserManagementServiceImplTest {
 
     @Test
     public void triggerPasswordAlerts() {
-        userManagementService.triggerPasswordAlerts();
+        userManagementService.triggerPasswordAlerts(() -> false);
 
         new FullVerifications() {{
-            consoleUserAlertsService.triggerPasswordExpirationEvents();
+            consoleUserAlertsService.triggerPasswordExpirationEvents((BooleanSupplier)any);
             times = 1;
         }};
     }
