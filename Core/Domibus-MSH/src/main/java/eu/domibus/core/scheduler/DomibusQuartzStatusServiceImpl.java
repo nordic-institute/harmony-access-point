@@ -250,6 +250,6 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             return "never";
         }
         long diffMillis = System.currentTimeMillis() - previousFireTime.getTime();
-        return DurationFormatUtils.formatDurationWords(diffMillis, true, true);
+        return DurationFormatUtils.formatDurationWords(diffMillis, true, true) + " ago";
     }
 }
