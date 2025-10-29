@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.internal.util.StringUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
@@ -101,13 +102,15 @@ class UserAlertsServiceImplIT extends AbstractTomcatTestIT {
     @Test
     void triggerPasswordExpirationEvents2() {
         userAlertsService.triggerPasswordExpirationEvents();
-        List<Alert> alertsImmExp = getAlerts(AlertType.PLUGIN_PASSWORD_IMMINENT_EXPIRATION);
-        List<Alert> alertsExp = getAlerts(AlertType.PLUGIN_PASSWORD_EXPIRED);
-        //2 users created + admin and user (default)
-        Assertions.assertEquals(4, alertsImmExp.size());
-        Assertions.assertEquals(2, alertsExp.size());
+        checkAndClean(AlertType.PLUGIN_PASSWORD_IMMINENT_EXPIRATION, 4);
+        checkAndClean(AlertType.PLUGIN_PASSWORD_EXPIRED, 2);
+    }
+
+    private void checkAndClean(AlertType pluginPasswordImminentExpiration, int expected) {
+        List<Alert> alertsImmExp = getAlerts(pluginPasswordImminentExpiration);
+        LOG.info(StringUtil.join(alertsImmExp));
+        Assertions.assertEquals(expected, alertsImmExp.size());
         alertDao.deleteAll(alertsImmExp);
-        alertDao.deleteAll(alertsExp);
     }
 
     private List<Alert> getAlerts(AlertType pluginPasswordImminentExpiration) {

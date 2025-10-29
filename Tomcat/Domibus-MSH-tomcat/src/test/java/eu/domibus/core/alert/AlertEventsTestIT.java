@@ -7,6 +7,7 @@ import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.MessageDaoTestUtil;
+import eu.domibus.core.alerts.dao.AlertDao;
 import eu.domibus.core.alerts.listener.AlertListener;
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.model.common.EventType;
@@ -52,6 +53,8 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
 
     private List<Alert> dispatchedAlerts = new ArrayList<>();
     private Object savedAlertDispatcherService;
+    @Autowired
+    private AlertDao alertDao;
 
     @BeforeEach
     void setUp() throws XmlProcessingException, IOException {
@@ -70,6 +73,13 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
     @AfterEach
     void tearDown() {
         ReflectionTestUtils.setField(listener, "alertDispatcherService", savedAlertDispatcherService);
+
+        for (Alert dispatchedAlert : dispatchedAlerts) {
+            eu.domibus.core.alerts.model.persist.Alert byReference = alertDao.findByReference(dispatchedAlert.getEntityId());
+            if(byReference != null) {
+                alertDao.delete(byReference);
+            }
+        }
     }
 
     @Test
