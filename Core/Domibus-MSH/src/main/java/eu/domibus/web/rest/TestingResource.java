@@ -86,6 +86,6 @@ public class TestingResource {
     @RequestMapping(value = "pullrequest", method = RequestMethod.POST)
     public Integer newPullRequest() {
         LOG.info("Initiating pull (on demand)");
-        return messageExchangeService.initiatePullRequests();
+        return messageExchangeService.initiatePullRequests(() -> false);
     }
 }

@@ -26,7 +26,7 @@ public class EArchivingCleanupJob extends DomibusQuartzJobBean {
         LOG.debug("Expire batches");
         eArchivingRetentionService.expireBatches();
         LOG.debug("Start cleaning stored eArchive batches");
-        eArchivingRetentionService.cleanStoredBatches();
+        eArchivingRetentionService.cleanStoredBatches(() -> !isSchedulerRunning(context));
     }
 
 }

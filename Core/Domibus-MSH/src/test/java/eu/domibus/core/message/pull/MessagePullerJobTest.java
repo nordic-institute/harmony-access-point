@@ -52,7 +52,7 @@ public class MessagePullerJobTest {
         messagePullerJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            messageExchangeService.initiatePullRequests();
+            messageExchangeService.initiatePullRequests(() -> false);
         }};
     }
 

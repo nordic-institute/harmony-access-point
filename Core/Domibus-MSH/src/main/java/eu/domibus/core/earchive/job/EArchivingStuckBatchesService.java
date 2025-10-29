@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_ACTIVE;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_STUCK_IGNORE_RECENT_MINUTES;
@@ -41,7 +42,7 @@ public class EArchivingStuckBatchesService {
         this.dateUtil = dateUtil;
     }
 
-    public void reExportStuckBatches() {
+    public void reExportStuckBatches(BooleanSupplier shouldStop) {
         final String eArchiveActive = domibusPropertyProvider.getProperty(DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isNotTrue(BooleanUtils.toBooleanObject(eArchiveActive))) {
             LOG.debug("eArchiving is not enabled");
@@ -62,8 +63,13 @@ public class EArchivingStuckBatchesService {
 
         List<EArchiveBatchRequestDTO> stuckBatches = eArchivingDefaultService.getBatchRequestList(filter);
 
-        stuckBatches.stream()
-                .map(EArchiveBatchRequestDTO::getBatchId)
-                .forEach(eArchivingDefaultService::reExportBatch);
+        for (EArchiveBatchRequestDTO stuckBatch : stuckBatches) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("reExportStuckBatches needs to stop now.");
+                break;
+            }
+
+            eArchivingDefaultService.reExportBatch(stuckBatch.getBatchId());
+        }
     }
 }

@@ -19,6 +19,7 @@ public class ErrorLogCleanerJob extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
+        // Does not use a loop. No shouldStop needed
         errorLogService.deleteErrorLogWithoutMessageIds();
     }
 }
