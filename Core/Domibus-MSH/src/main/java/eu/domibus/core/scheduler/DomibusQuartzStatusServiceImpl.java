@@ -120,8 +120,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         for (Map.Entry<Domain, Scheduler> entry : schedulers.entrySet()) {
             Domain domain = entry.getKey();
             Scheduler scheduler = entry.getValue();
-            String domainName = domain != null ? domain.getName() : null;
-            schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domainName));
+            schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domain.getName()));
         }
         quartzInfo.setQuartzSchedulerDetails(schedulerStatuses);
     }
