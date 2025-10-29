@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static com.codahale.metrics.MetricRegistry.name;
@@ -54,23 +55,23 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
     }
 
     @Override
-    public void sendTestMessages() {
+    public void sendTestMessages(BooleanSupplier shouldStop) {
         if (!isMonitoringEnabled()) {
             LOG.debug("Connection monitoring for others is not enabled; exiting;");
             return;
         }
 
-        sendTestMessagesTo(this::getAllMonitoredPartiesButMyself);
+        sendTestMessagesTo(this::getAllMonitoredPartiesButMyself, shouldStop);
     }
 
     @Override
-    public void sendTestMessageToMyself() {
+    public void sendTestMessageToMyself(BooleanSupplier shouldStop) {
         if (!isSelfMonitoringEnabled()) {
             LOG.info("Self Connection monitoring is not enabled; exiting;");
             return;
         }
 
-        sendTestMessagesTo(this::getMyself);
+        sendTestMessagesTo(this::getMyself, shouldStop);
     }
 
     @Override
@@ -140,7 +141,7 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
         return monitoringEnabled;
     }
 
-    private void sendTestMessagesTo(BiFunction<List<String>, List<String>, List<String>> getMonitoredPartiesFn) {
+    private void sendTestMessagesTo(BiFunction<List<String>, List<String>, List<String>> getMonitoredPartiesFn, BooleanSupplier shouldStop) {
         List<String> testableParties = partyService.findPushToPartyNamesForTest();
         if (CollectionUtils.isEmpty(testableParties)) {
             LOG.debug("There are no available parties to test");
@@ -160,6 +161,10 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
         }
 
         for (String partyPair : monitoredParties) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("sendTestMessagesTo needs to stop now.");
+                break;
+            }
             String senderParty = connectionMonitoringHelper.getSourceParty(partyPair);
             String receiverParty = connectionMonitoringHelper.getDestinationParty(partyPair);
             try {

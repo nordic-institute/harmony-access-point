@@ -4,6 +4,7 @@ import eu.domibus.web.rest.ro.ConnectionMonitorRO;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 
 /**
@@ -14,8 +15,9 @@ public interface ConnectionMonitoringService {
 
     /**
      * Sends test messages to all monitored parties.
+     * If shouldStop returns true, stop looping through messages
      */
-    void sendTestMessages();
+    void sendTestMessages(BooleanSupplier shouldStop);
 
     /**
      * Retrieves the last known connection status for the given parties.
@@ -26,7 +28,7 @@ public interface ConnectionMonitoringService {
      */
     Map<String, ConnectionMonitorRO> getConnectionStatus(String senderPartyId, List<String> partyIds);
 
-    void sendTestMessageToMyself();
+    void sendTestMessageToMyself(BooleanSupplier shouldStop);
 
     void deleteReceivedTestMessageHistory();
 }
