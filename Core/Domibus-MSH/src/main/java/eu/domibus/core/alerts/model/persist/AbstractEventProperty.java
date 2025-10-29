@@ -42,6 +42,7 @@ public abstract class AbstractEventProperty<T> extends AbstractBaseEntity {
     /** This duplicates the value of event.type in order to optimize the query that is finding properties by event type and property value
      */
     @Column(name = "EVENT_TYPE")
+    @Enumerated(EnumType.STRING)
     private EventType eventType;
 
     public String getKey() {
