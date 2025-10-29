@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED;
@@ -120,10 +121,10 @@ public class UserManagementServiceImplTest {
 
     @Test
     public void undoUserSuspension() {
-        userManagementService.reactivateSuspendedUsers();
+        userManagementService.reactivateSuspendedUsers(() -> false);
 
         new Verifications() {{
-            userPasswordManager.reactivateSuspendedUsers();
+            userPasswordManager.reactivateSuspendedUsers((BooleanSupplier)any);
             times = 1;
         }};
     }

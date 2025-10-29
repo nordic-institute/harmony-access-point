@@ -14,7 +14,7 @@ import org.springframework.scheduling.quartz.QuartzJobBean;
 /**
  * @author Cosmin Baciu
  * @since 4.0
- */ // TODO IB test in all implementations
+ */
 public abstract class DomibusQuartzJobExtBean extends QuartzJobBean {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusQuartzJobExtBean.class);
