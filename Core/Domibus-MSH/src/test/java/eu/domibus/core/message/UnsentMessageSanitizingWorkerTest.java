@@ -8,6 +8,7 @@ import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DateUtil;
@@ -70,6 +71,9 @@ public class UnsentMessageSanitizingWorkerTest {
 
     @Tested
     private UnsentMessageSanitizingWorker unsentMessageSanitizingWorker;
+
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void testSanitize() {

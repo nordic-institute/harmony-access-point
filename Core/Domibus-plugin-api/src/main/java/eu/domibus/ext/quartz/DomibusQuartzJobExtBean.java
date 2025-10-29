@@ -31,11 +31,13 @@ public abstract class DomibusQuartzJobExtBean extends QuartzJobBean {
             LOG.clearCustomKeys();
             final DomainDTO currentDomain = getDomain(context);
             domainContextExtService.setCurrentDomain(currentDomain);
+            LOG.debug("Start executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass());
             executeJob(context, currentDomain);
         } catch (Exception e) {
             LOG.error("Error exception while executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass(), e);
             throw new JobExecutionException(e);
         } finally {
+            LOG.debug("Done executing job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getJobClass());
             domainContextExtService.clearCurrentDomain();
             LOG.clearCustomKeys();
         }
@@ -52,4 +54,22 @@ public abstract class DomibusQuartzJobExtBean extends QuartzJobBean {
 
     protected abstract void executeJob(final JobExecutionContext context, final DomainDTO domain) throws JobExecutionException;
 
+    public boolean isSchedulerRunning(final JobExecutionContext context) {
+        try {
+            final boolean shutdown = context.getScheduler().isShutdown();
+            final boolean standby = context.getScheduler().isInStandbyMode();
+            final boolean started = context.getScheduler().isStarted();
+            if (shutdown || standby || !started) {
+                LOG.info("Quartz scheduler no longer running (shutdown=[{}], standby=[{}], started=[{}]) for job [{}]:[{}]",
+                        shutdown, standby, started,
+                        context.getJobDetail().getKey().getName(),
+                        context.getJobDetail().getJobClass());
+                return false;
+            }
+            return true;
+        } catch (SchedulerException e) {
+            LOG.error("Could not determine scheduler status.", e);
+            return false;
+        }
+    }
 }

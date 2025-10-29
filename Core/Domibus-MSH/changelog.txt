@@ -1,4 +1,8 @@
 Domibus 5.2
+- Added endpoint for stopping the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/stop
+- Added endpoint for reinitializing the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/reinitialize
+- Added endpoint for checking the status of the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/status
+- Removed domibus.quartz.trigger.blocked.duration since we have long running quartz jobs and it's normal that triggers are shown as blocked. It means the job is executing.
 - Replace the WeblogicCluster.properties and WeblogicSingleServer.properties with WeblogicCluster.yaml and WeblogicSingleServer.yaml. These new scripts shall be run with Weblogic Deploy tooling.
 - Easier installation with H2 database by default
 - New Admin Guide page listing all local cache entries (except sensitive values as defined by new properties) with the possibility to evict all or individual entries or the technical cache

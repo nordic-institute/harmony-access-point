@@ -1,8 +1,6 @@
 package eu.domibus.core.scheduler;
 
-import eu.domibus.api.monitoring.domain.MonitoringStatus;
 import eu.domibus.api.monitoring.domain.QuartzInfo;
-import eu.domibus.api.monitoring.domain.QuartzTriggerDetails;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
@@ -10,6 +8,7 @@ import eu.domibus.api.multitenancy.lock.DBClusterSynchronizedRunnable;
 import eu.domibus.api.multitenancy.lock.DbClusterSynchronizedRunnableFactory;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.api.scheduler.DomibusSchedulerException;
 import eu.domibus.core.plugin.BackendConnectorProvider;
@@ -17,7 +16,6 @@ import eu.domibus.ext.domain.CronJobInfoDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.EnableAware;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
@@ -82,6 +80,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     @Autowired
     BackendConnectorProvider backendConnectorProvider;
 
+    @Autowired
+    DomibusQuartzStatusService domibusQuartzStatusService;
+
 
     protected Map<Domain, Scheduler> schedulers = new HashMap<>();
 
@@ -91,6 +92,10 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     protected List<DomibusDomainQuartzJob> jobsToPause = new ArrayList<>();
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public void initialize() {
         LOG.info("Initializing Quartz jobs");
 
@@ -113,14 +118,70 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         LOG.info("Finished initializing Quartz jobs");
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
-    public void onDomainAdded(final Domain domain) {
-        initQuartzSchedulers(Arrays.asList(domain));
+    public void reinitializeQuartzScheduler(Domain domain) {
+        LOG.info("Reinitializing Quartz for domain [{}]", domain);
+
+        if (schedulers.containsKey(domain)) {
+            QuartzInfo quartzInfo = getQuartzInfo(domain);
+            boolean anyRunningJobs = domibusQuartzStatusService.hasRunningJobs(quartzInfo);
+            if (anyRunningJobs) {
+                throw new DomibusSchedulerException("Please wait until all jobs are stopped before shutting down the scheduler for domain: " + domain.getCode());
+            }
+
+            removeScheduler(domain);
+        }
+
+        boolean initialized = initQuartzSchedulers(Collections.singletonList(domain));
+        if (!initialized) {
+            throw new DomibusSchedulerException("Could not initialize the Quartz Scheduler for domain [" + domain + "]");
+        }
+        LOG.info("Reinitializing Quartz for domain [{}]: completed", domain);
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void onDomainAdded(final Domain domain) {
+        try {
+            initQuartzSchedulers(Collections.singletonList(domain));
+        } catch (Exception e) {
+            LOG.error("Error while initializing Quartz Scheduler for domain [{}]", domain, e);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void onDomainRemoved(Domain domain) {
-        removeScheduler(domain);
+        try {
+            removeScheduler(domain);
+        } catch (Exception e) {
+            LOG.error("Error while removing Quartz Scheduler for domain [{}]", domain, e);
+        }
+    }
+
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void stopQuartzScheduler(Domain domain) {
+        Scheduler scheduler = schedulers.get(domain);
+        if (scheduler == null) {
+            throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
+        }
+        try {
+            LOG.info("Putting scheduler [{}] for domain [{}] in standby to allow running jobs to finish", scheduler, domain);
+            scheduler.standby();
+        } catch (SchedulerException e) {
+            throw new DomibusSchedulerException("Could not put scheduler in standby for domain: " + domain, e);
+        }
     }
 
     @PreDestroy
@@ -129,7 +190,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         // General Schedulers
         for (Scheduler scheduler : generalSchedulers) {
-            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}]", scheduler);
+            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (signal any running jobs to stop)", scheduler);
             try {
                 scheduler.shutdown(true);
             } catch (SchedulerException e) {
@@ -141,13 +202,16 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
             final Domain domain = domainSchedulerEntry.getKey();
             final Scheduler scheduler = domainSchedulerEntry.getValue();
-            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}]", domain, scheduler);
+            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (signal any running jobs to stop)", domain, scheduler);
             try {
                 scheduler.shutdown(true);
             } catch (SchedulerException e) {
                 LOG.error("Error while shutting down Quartz Scheduler for domain [{}]", domain, e);
             }
         }
+
+        schedulers.clear();
+        generalSchedulers.clear();
     }
 
     /**
@@ -156,7 +220,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
      * @param domain the domain
      * @throws SchedulerException Quartz scheduler exception
      */
-    public void checkJobsAndStartScheduler(Domain domain) throws SchedulerException {
+    protected void checkJobsAndStartScheduler(Domain domain) throws SchedulerException {
         domainContextProvider.setCurrentDomain(domain);
 
         LOG.debug("Starting quartz scheduler for domain [{}]", domain);
@@ -178,23 +242,23 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     /**
-     * Get Quartz Trigger Details with jobName, domainName and trigger status.
-     *
-     * @throws SchedulerException Quartz scheduler exception
+     * {@inheritDoc}
      */
-    public QuartzInfo getTriggerInfo() throws Exception {
-        List<QuartzTriggerDetails> schedulerTriggers = getSchedulersInfo(schedulers);
-        if (domibusPropertyProvider.isMultiTenantAware()) {
-            List<QuartzTriggerDetails> generalSchedulerTriggers = getGeneralSchedulersInfo(generalSchedulers);
-            schedulerTriggers.addAll(generalSchedulerTriggers);
+    @Override
+    public QuartzInfo getQuartzInfo() {
+       return domibusQuartzStatusService.getQuartzInfo(schedulers, generalSchedulers);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public QuartzInfo getQuartzInfo(Domain domain) {
+        Scheduler scheduler = schedulers.get(domain);
+        if (scheduler == null) {
+            throw new DomibusSchedulerException("No Quartz scheduler found for domain [" + domain + "]");
         }
-        MonitoringStatus state = (schedulerTriggers.size() > 0) ? MonitoringStatus.ERROR : MonitoringStatus.NORMAL;
-        QuartzInfo quartzInfo = new QuartzInfo();
-        quartzInfo.setStatus(state);
-        quartzInfo.setName("Quartz Trigger");
-        quartzInfo.setQuartzTriggerDetails(schedulerTriggers);
-        LOG.debug(" Quartz Scheduler trigger Info [{}]", quartzInfo);
-        return quartzInfo;
+        return domibusQuartzStatusService.getQuartzInfo(scheduler, domain);
     }
 
     /**
@@ -232,6 +296,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         resumeJobs(domain, jobNameToResume);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional(noRollbackFor = DomibusSchedulerException.class)
     public void pauseJobs(Domain domain, String... jobNamesToPause) throws DomibusSchedulerException {
@@ -254,6 +321,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     @Transactional(noRollbackFor = DomibusSchedulerException.class)
     public void resumeJobs(Domain domain, String... jobNamesToResume) throws DomibusSchedulerException {
@@ -276,16 +346,25 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void markJobForDeletionByDomain(Domain domain, String jobNameToDelete) {
         jobsToDelete.add(new DomibusDomainQuartzJob(domain, jobNameToDelete));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void markJobForPausingByDomain(Domain domain, String jobName) {
         jobsToPause.add(new DomibusDomainQuartzJob(domain, jobName));
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void triggerMessageResendJob() throws SchedulerException {
         Domain domain = domainContextProvider.getCurrentDomainSafely();
@@ -348,20 +427,23 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         initQuartzSchedulers(domains);
     }
 
-    private void initQuartzSchedulers(List<Domain> domains) {
-        LOG.info("Initializing Quartz jobs for all domains");
+    private boolean initQuartzSchedulers(List<Domain> domains) {
+        LOG.info("Initializing Quartz jobs for domains");
 
+        boolean initialized = true;
         for (Domain domain : domains) {
             try {
                 checkJobsAndStartScheduler(domain);
             } catch (SchedulerException e) {
+                initialized = false;
                 LOG.error("Could not initialize the Quartz Scheduler for domain [{}]", domain, e);
             }
         }
 
         removeMarkedForDeletionJobs();
 
-        LOG.info("Finished initializing Quartz jobs for all domains");
+        LOG.info("Finished initializing Quartz jobs for domains");
+        return initialized;
     }
 
     private void pauseJobsForDisabledPlugins(Domain domain) {
@@ -378,8 +460,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
     private void removeScheduler(Domain domain) {
         if (!schedulers.containsKey(domain)) {
-            LOG.info("Quartz Scheduler for domain [{}] not found; exiting.", domain);
-            return;
+            throw new DomibusSchedulerException("Quartz Scheduler for domain [" + domain + "] not found");
         }
 
         Scheduler scheduler = schedulers.get(domain);
@@ -387,7 +468,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
             doForAllSchedulerJobs(scheduler, (schedulerParam, jobkeyParam) -> deleteSchedulerJob(schedulerParam, jobkeyParam, null));
             scheduler.shutdown(true);
         } catch (SchedulerException e) {
-            LOG.error("Error while shutting down Quartz Scheduler for domain [{}]", domain, e);
+            throw new DomibusSchedulerException("Error while shutting down Quartz Scheduler for domain [" + domain + "]", e);
         }
         schedulers.remove(domain);
     }
@@ -408,101 +489,6 @@ public class DomibusQuartzStarter implements DomibusScheduler {
                 .filter(job -> (domain == null && job.getDomain() == null) || (domain != null && domain.equals(job.getDomain())))
                 .map(job -> job.getQuartzJob()).toArray(String[]::new);
         pauseJobs(domain, jobNamesToPause);
-    }
-
-    /**
-     * Get General Schedulers Info and trigger details
-     *
-     * @throws SchedulerException Quartz scheduler exception
-     */
-    protected List<QuartzTriggerDetails> getGeneralSchedulersInfo(List<Scheduler> generalSchedulers) throws SchedulerException {
-        List<QuartzTriggerDetails> triggers = new ArrayList<>();
-        for (Scheduler scheduler : generalSchedulers) {
-            for (String groupName : scheduler.getJobGroupNames()) {
-                List<QuartzTriggerDetails> triggerInfoList = getTriggerDetails(scheduler, groupName, null);
-                triggers.addAll(triggerInfoList);
-            }
-        }
-        return triggers;
-    }
-
-    /**
-     * Get Quartz Schedulers Info for all the domains, for both single and  multi tenant scenario
-     *
-     * @throws SchedulerException Quartz scheduler exception
-     */
-    protected List<QuartzTriggerDetails> getSchedulersInfo(Map<Domain, Scheduler> schedulers) throws SchedulerException {
-        List<QuartzTriggerDetails> triggers = new ArrayList<>();
-        for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
-            final Domain domain = domainSchedulerEntry.getKey();
-            String domainName = domain.getName();
-            Scheduler quartzScheduler = domainSchedulerEntry.getValue();
-            LOG.debug("Quartz Scheduler  [{}] for domain [{}]", quartzScheduler, domain);
-            for (String groupName : quartzScheduler.getJobGroupNames()) {
-                List<QuartzTriggerDetails> triggerInfoList = getTriggerDetails(quartzScheduler, groupName, domainName);
-                triggers.addAll(triggerInfoList);
-            }
-
-        }
-
-        return triggers;
-    }
-
-    /**
-     * Get Quartz Trigger Details with Job Name and Trigger State, for both single and  multi tenant scenario
-     *
-     * @throws SchedulerException Quartz scheduler exception
-     */
-    protected List<QuartzTriggerDetails> getTriggerDetails(Scheduler quartzScheduler, String groupName, String domainName) throws SchedulerException {
-        List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
-        for (JobKey jobKey : quartzScheduler.getJobKeys(GroupMatcher.jobGroupEquals(groupName))) {
-            String jobName = jobKey.getName();
-            List<Trigger> triggers = (List<Trigger>) quartzScheduler.getTriggersOfJob(jobKey);
-            if (CollectionUtils.isNotEmpty(triggers)) {
-                getTriggersInErrorOrBlockedState(quartzScheduler, domainName, triggerInfoList, jobName, triggers);
-            }
-        }
-        return triggerInfoList;
-    }
-
-    protected void getTriggersInErrorOrBlockedState(Scheduler quartzScheduler, String domainName, List<QuartzTriggerDetails> triggerInfoList, String jobName, List<Trigger> triggers) throws SchedulerException {
-        for (Trigger trigger : triggers) {
-            Trigger.TriggerState triggerState = quartzScheduler.getTriggerState(trigger.getKey());
-            if (isTriggerInErrorOrBlockedState(triggerState, trigger, domainName)) {
-                MonitoringStatus state = triggerState.equals(Trigger.TriggerState.ERROR) ? MonitoringStatus.ERROR : MonitoringStatus.BLOCKED;
-                QuartzTriggerDetails quartzTriggerDetails = new QuartzTriggerDetails();
-                quartzTriggerDetails.setDomainName(domainName);
-                quartzTriggerDetails.setTriggerStatus(state);
-                quartzTriggerDetails.setJobName(jobName);
-                LOG.debug("Quartz job [{}] is in [{}] state for domain [{}].", jobName, state, domainName);
-                triggerInfoList.add(quartzTriggerDetails);
-            }
-        }
-    }
-
-    protected boolean isTriggerInErrorOrBlockedState(Trigger.TriggerState triggerState, Trigger trigger, String domainName) {
-        if (triggerState == null) {
-            LOG.debug("Trigger state is null. Determined the trigger state as ERROR for domain [{}]", domainName);
-            return true;
-        }
-        if (triggerState.equals(Trigger.TriggerState.ERROR)) {
-            LOG.warn("Trigger [{}] is in ERROR state for domain [{}]", trigger, domainName);
-            return true;
-        }
-        //checking triggers in error status or blocked for the duration of more than 10 minutes
-        Date now = new Date();
-        Date previousFireTime = trigger.getPreviousFireTime();
-        if (previousFireTime == null) {
-            LOG.debug("Previous fire time is null: could not determine if trigger [{}] is BLOCKED for domain [{}]. Considering the trigger as not BLOCKED", trigger, domainName);
-            return false;
-
-        }
-
-        if (triggerState.equals(Trigger.TriggerState.BLOCKED) && (now.getTime() - previousFireTime.getTime() > domibusPropertyProvider.getLongProperty(DOMIBUS_QUARTZ_TRIGGER_BLOCKED_DURATION))) {
-            LOG.warn("Trigger [{}] is BLOCKED for domain [{}]", trigger, domainName);
-            return true;
-        }
-        return false;
     }
 
     /**
@@ -608,7 +594,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         });
     }
 
-    public JobKey findJob(Scheduler scheduler, String jobNameToFind) throws SchedulerException {
+    protected JobKey findJob(Scheduler scheduler, String jobNameToFind) throws SchedulerException {
         for (String groupName : scheduler.getJobGroupNames()) {
             for (JobKey jobKey : scheduler.getJobKeys(GroupMatcher.jobGroupEquals(groupName))) {
                 final String jobName = jobKey.getName();

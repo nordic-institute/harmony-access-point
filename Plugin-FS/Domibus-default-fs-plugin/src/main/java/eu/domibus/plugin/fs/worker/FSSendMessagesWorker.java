@@ -11,7 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  *
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
-@DisallowConcurrentExecution // Only one FSPurgeSentWorker runs at any time on the same node
+@DisallowConcurrentExecution // Only one FSPurgeSentWorker runs at any time on the cluster
 public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
 
     @Autowired
@@ -19,7 +19,7 @@ public class FSSendMessagesWorker extends DomibusQuartzJobExtBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, DomainDTO domain) {
+
         sendMessagesService.sendMessages();
     }
-
 }
