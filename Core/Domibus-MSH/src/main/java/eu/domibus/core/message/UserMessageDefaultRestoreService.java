@@ -28,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_FAILED;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_SUCCESS;
@@ -271,7 +272,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     }
 
     @Override
-    public void findAndRestoreFailedMessages() {
+    public void findAndRestoreFailedMessages(BooleanSupplier shouldStop) {
         List<String> messageIds = findAllMessagesToRestore();
         if (CollectionUtils.isEmpty(messageIds)) {
             return;
@@ -279,7 +280,13 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
         LOG.info("Found [{}] failed messages to restore", messageIds.size());
         int failedCount = 0;
+        int restoredCount = 0;
         for (String messageId : messageIds) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("findAndRestoreFailedMessages needs to stop now.");
+                break;
+            }
+
             LOG.debug("Found message to restore. Starting the restoring process of message with messageId [{}]", messageId);
             try {
                 new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
@@ -290,11 +297,13 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
                         userMessageRestoreDao.delete(messageId);
                     }
                 });
+                restoredCount++;
             } catch (Exception e) {
                 LOG.error("Failed to restore message [" + messageId + "]", e);
                 failedCount++;
             }
         }
-        LOG.info("Restoring process of failed messages completed. [{}]/[{}] messages could not be restored", failedCount, messageIds.size());
+        LOG.info("Restoring process of failed messages completed. [{}]/[{}] messages were restored. [{}]/[{}] messages could not be restored",
+                restoredCount, messageIds.size(), failedCount, messageIds.size());
     }
 }
