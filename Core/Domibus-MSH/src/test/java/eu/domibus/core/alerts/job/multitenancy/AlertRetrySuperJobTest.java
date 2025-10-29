@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author Soumya Chandran
  * @since 4.2
@@ -44,7 +46,7 @@ public class AlertRetrySuperJobTest {
         alertRetrySuperJob.executeJob(context);
 
         new Verifications() {{
-            alertService.retrieveAndResendFailedAlerts();
+            alertService.retrieveAndResendFailedAlerts((BooleanSupplier)any);
         }};
 
     }

@@ -404,7 +404,7 @@ public class AlertServiceImplTest {
             result = secondConvertedAlert;
         }};
 
-        alertService.retrieveAndResendFailedAlerts();
+        alertService.retrieveAndResendFailedAlerts(() -> false);
 
         new Verifications() {{
             jmsManager.convertAndSendToQueue(withAny(new Alert()), alertMessageQueue, ALERT_SELECTOR);
