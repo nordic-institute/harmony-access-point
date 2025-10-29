@@ -11,6 +11,7 @@ import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.scheduler.DomibusSchedulerException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.time.DurationFormatUtils;
 import org.quartz.*;
 import org.springframework.stereotype.Service;
 
@@ -119,8 +120,7 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
         for (Map.Entry<Domain, Scheduler> entry : schedulers.entrySet()) {
             Domain domain = entry.getKey();
             Scheduler scheduler = entry.getValue();
-            String domainName = domain != null ? domain.getName() : null;
-            schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domainName));
+            schedulerStatuses.add(getQuartzSchedulerDetails(scheduler, domain.getName()));
         }
         quartzInfo.setQuartzSchedulerDetails(schedulerStatuses);
     }
@@ -249,37 +249,6 @@ public class DomibusQuartzStatusServiceImpl implements DomibusQuartzStatusServic
             return "never";
         }
         long diffMillis = System.currentTimeMillis() - previousFireTime.getTime();
-        if (diffMillis < 0) {
-            diffMillis = 0;
-        }
-        long totalSeconds = diffMillis / 1000;
-        long seconds = totalSeconds % 60;
-        long totalMinutes = totalSeconds / 60;
-        long minutes = totalMinutes % 60;
-        long totalHours = totalMinutes / 60;
-        long hours = totalHours % 24;
-        long days = totalHours / 24;
-
-        StringBuilder sb = new StringBuilder();
-        if (days > 0) {
-            sb.append(days).append(days == 1 ? " day" : " days");
-            if (hours > 0) {
-                sb.append(" and ").append(hours).append(hours == 1 ? " hour" : " hours");
-            }
-        } else if (hours > 0) {
-            sb.append(hours).append(hours == 1 ? " hour" : " hours");
-            if (minutes > 0) {
-                sb.append(" and ").append(minutes).append(minutes == 1 ? " minute" : " minutes");
-            }
-        } else if (minutes > 0) {
-            sb.append(minutes).append(minutes == 1 ? " minute" : " minutes");
-            if (seconds > 0) {
-                sb.append(" and ").append(seconds).append(seconds == 1 ? " second" : " seconds");
-            }
-        } else {
-            sb.append(seconds).append(seconds == 1 ? " second" : " seconds");
-        }
-        sb.append(" ago");
-        return sb.toString();
+        return DurationFormatUtils.formatDurationWords(diffMillis, true, true) + " ago";
     }
 }
