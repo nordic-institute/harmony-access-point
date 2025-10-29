@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Breaz Ionut
@@ -53,7 +54,7 @@ public class DiagnosticsServiceImpl implements DiagnosticsService {
     @Autowired
     private DomibusConfigurationService domibusConfigurationService;
 
-    public void logDiagnosticInfo() {
+    public void logDiagnosticInfo(BooleanSupplier shouldStop) {
         List<String> diagnosticsList = domibusPropertyProvider.getCommaSeparatedPropertyValues(DomibusPropertyMetadataManagerSPI.DOMIBUS_DIAGNOSTICS_LIST);
         String domainName = domainContextProvider.getCurrentDomainSafely().getCode();
 
@@ -69,6 +70,11 @@ public class DiagnosticsServiceImpl implements DiagnosticsService {
             LOG.info(versionInfo.toString());
         }
 
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("logDiagnosticInfo needs to stop now.");
+            return;
+        }
+
         if (diagnosticsList.contains(JMS_QUEUES_INFO)) {
             if (domibusConfigurationService.isMultiTenantAware()) {
                 LOG.info("Diagnostics for JMS queues are not supported in multi-tenant mode, skipping diagnostics for domain [{}]", domainName);
@@ -78,9 +84,19 @@ public class DiagnosticsServiceImpl implements DiagnosticsService {
             }
         }
 
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("logDiagnosticInfo needs to stop now.");
+            return;
+        }
+
         if (diagnosticsList.contains(ALERTS_COUNTS)) {
             AlertsCounts alertsCounts = getAlertsCounts();
             LOG.info(alertsCounts.toString());
+        }
+
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("logDiagnosticInfo needs to stop now.");
+            return;
         }
 
         if (diagnosticsList.contains(MESSAGES_BY_STATUS_COUNTS)) {

@@ -79,7 +79,7 @@ public class DiagnosticsServiceImplTest {
         }};
 
         // Execute
-        diagnosticsService.logDiagnosticInfo();
+        diagnosticsService.logDiagnosticInfo(() -> false);
 
         // Verify
         new Verifications() {{
@@ -108,7 +108,7 @@ public class DiagnosticsServiceImplTest {
         }};
 
         // Execute
-        diagnosticsService.logDiagnosticInfo();
+        diagnosticsService.logDiagnosticInfo(() -> false);
 
         // Verify
         new Verifications() {{
@@ -155,7 +155,7 @@ public class DiagnosticsServiceImplTest {
         }};
 
         // Execute
-        diagnosticsService.logDiagnosticInfo();
+        diagnosticsService.logDiagnosticInfo(() -> false);
 
         // Verify
         new Verifications() {{
@@ -183,7 +183,7 @@ public class DiagnosticsServiceImplTest {
         }};
 
         // Execute
-        diagnosticsService.logDiagnosticInfo();
+        diagnosticsService.logDiagnosticInfo(() -> false);
 
         // Verify
         new Verifications() {{
@@ -212,7 +212,7 @@ public class DiagnosticsServiceImplTest {
         }};
 
         // Execute
-        diagnosticsService.logDiagnosticInfo();
+        diagnosticsService.logDiagnosticInfo(() -> false);
 
         // Verify
         new Verifications() {{

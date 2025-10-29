@@ -1,5 +1,7 @@
 package eu.domibus.api.diagnostics;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * Interface for DiagnosticsService
  *
@@ -11,7 +13,7 @@ public interface DiagnosticsService {
     /**
      * Logs diagnostic information
      */
-    void logDiagnosticInfo();
+    void logDiagnosticInfo(BooleanSupplier shouldStop);
 
     /**
      * Get version information
