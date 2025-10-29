@@ -107,6 +107,6 @@ public class PluginUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT 
     }
 
     private AuthenticationEntity initTestUser(String userName) {
-        return itTestsService.createPluginUser(AuthRole.ROLE_USER, userName, "Password-0");
+        return itTestsService.createPluginUser(AuthRole.ROLE_USER, userName + "PluginUserSecurityPolicyManagerTestIT", "Password-0");
     }
 }
