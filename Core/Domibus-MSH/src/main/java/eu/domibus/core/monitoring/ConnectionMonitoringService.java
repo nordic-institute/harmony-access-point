@@ -30,5 +30,5 @@ public interface ConnectionMonitoringService {
 
     void sendTestMessageToMyself(BooleanSupplier shouldStop);
 
-    void deleteReceivedTestMessageHistory();
+    void deleteReceivedTestMessageHistory(BooleanSupplier shouldStop);
 }

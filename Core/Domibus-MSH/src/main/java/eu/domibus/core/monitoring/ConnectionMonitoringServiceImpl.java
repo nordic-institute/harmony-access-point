@@ -75,7 +75,7 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
     }
 
     @Override
-    public void deleteReceivedTestMessageHistory() {
+    public void deleteReceivedTestMessageHistory(BooleanSupplier shouldStop) {
         if (!isDeleteHistoryEnabled()) {
             LOG.debug("Delete received test message history is not enabled; exiting.");
             return;
@@ -97,6 +97,10 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
         }
 
         for (String party : deleteHistoryParties) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("deleteReceivedTestMessageHistory needs to stop now.");
+                break;
+            }
             testService.deleteReceivedMessageHistoryFromParty(connectionMonitoringHelper.getDestinationParty(party));
         }
     }
