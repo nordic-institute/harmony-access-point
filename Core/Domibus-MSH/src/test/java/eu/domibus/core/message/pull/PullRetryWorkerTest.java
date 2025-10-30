@@ -17,6 +17,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author Soumya Chandran
  * @since 5.0
@@ -51,9 +53,9 @@ public class PullRetryWorkerTest {
         pullRetryWorker.executeJob(context, domain);
 
         new FullVerifications() {{
-            retryService.bulkExpirePullMessages();
-            retryService.resetWaitingForReceiptPullMessages();
-            retryService.bulkDeletePullMessages();
+            retryService.bulkExpirePullMessages((BooleanSupplier)any);
+            retryService.resetWaitingForReceiptPullMessages((BooleanSupplier)any);
+            retryService.bulkDeletePullMessages((BooleanSupplier)any);
         }};
     }
 

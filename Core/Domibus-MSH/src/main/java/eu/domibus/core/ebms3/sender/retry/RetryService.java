@@ -1,6 +1,7 @@
 package eu.domibus.core.ebms3.sender.retry;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Cosmin Baciu
@@ -12,9 +13,9 @@ public interface RetryService {
 
     List<Long> getMessagesNotAlreadyScheduled();
 
-    void resetWaitingForReceiptPullMessages();
+    void resetWaitingForReceiptPullMessages(BooleanSupplier shouldStop);
 
-    void bulkExpirePullMessages();
+    void bulkExpirePullMessages(BooleanSupplier shouldStop);
 
-    void bulkDeletePullMessages();
+    void bulkDeletePullMessages(BooleanSupplier shouldStop);
 }
