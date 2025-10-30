@@ -4,14 +4,14 @@ import eu.domibus.api.model.MpcEntity;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.dao.BasicDao;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.TypedQuery;
-
+import java.util.List;
 /**
  * @author Cosmin Baciu
  * @since 5.0
@@ -46,6 +46,11 @@ public class MpcDao extends BasicDao<MpcEntity> {
         final TypedQuery<MpcEntity> query = this.em.createNamedQuery("Mpc.findByValue", MpcEntity.class);
         query.setParameter("MPC", mpc);
         query.setParameter("DOMAIN", domainProvider.getCurrentDomain().getCode());
-        return DataAccessUtils.singleResult(query.getResultList());
+        List<MpcEntity> mpcs = query.getResultList();
+        if(CollectionUtils.isEmpty(mpcs)) {
+            return null;
+        }
+        return mpcs.getFirst();
     }
+
 }
