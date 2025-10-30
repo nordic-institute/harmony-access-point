@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author Cosmin Baciu
  * @since 4.1
@@ -61,7 +63,7 @@ public class SplitAndJoinExpirationWorkerTest {
         splitAndJoinExpirationWorker.executeJob(context, domain);
 
         new Verifications() {{
-            splitAndJoinService.handleExpiredGroups();
+            splitAndJoinService.handleExpiredGroups((BooleanSupplier)any);
         }};
     }
 

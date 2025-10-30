@@ -8,6 +8,7 @@ import eu.domibus.core.message.MessageExchangeConfiguration;
 
 import javax.xml.soap.SOAPMessage;
 import java.io.File;
+import java.util.function.BooleanSupplier;
 
 /**
  * Class responsible for handling operations related to SplitAndJoin like: rejoin the source message based on message fragments, etc
@@ -97,8 +98,9 @@ public interface SplitAndJoinService {
 
     /**
      * Mark the sent/received SplitAndJoin messages as expired based on the joinInterval configuration
+     * @param shouldStop if returns true, stop marking expired groups
      */
-    void handleExpiredGroups();
+    void handleExpiredGroups(BooleanSupplier shouldStop);
 
     void incrementSentFragments(String groupId);
 
