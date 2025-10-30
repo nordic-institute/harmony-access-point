@@ -18,10 +18,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import javax.xml.parsers.ParserConfigurationException;
-import jakarta.xml.soap.SOAPException;
 import java.io.IOException;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static java.lang.Integer.MAX_VALUE;
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.*;
 public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
 
     public static final String MPC_URI = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC";
+    public static final String MPC_URI_CASE_INSENSITIVE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMpc";
     private final String msgId = UUID.randomUUID() + "@domibus.eu";
 
     @Autowired
@@ -73,6 +75,19 @@ public class MessageRetentionDefaultServiceIT extends DeleteMessageAbstractIT {
         messageDaoTestUtil.makeMessageFieldOlder(msgId, "received", 10);
         //when
         service.deleteExpiredNotDownloadedMessages(MPC_URI, 100, false);
+        //then
+        assertNull(userMessageLogDao.findByMessageId(msgId));
+    }
+
+    @Test
+    public void deleteExpiredNotDownloaded_deletesAll_MPC_URI_CASE_INSENSITIVE() throws Exception {
+        //given
+        uploadPmodeWithCustomMpc(true, 0, 2, MAX_VALUE, MAX_VALUE, MAX_VALUE, MAX_VALUE);
+
+        receiveMessageToDelete(msgId);
+        messageDaoTestUtil.makeMessageFieldOlder(msgId, "received", 10);
+        //when
+        service.deleteExpiredNotDownloadedMessages(MPC_URI_CASE_INSENSITIVE, 100, false);
         //then
         assertNull(userMessageLogDao.findByMessageId(msgId));
     }
