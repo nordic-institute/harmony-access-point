@@ -111,7 +111,7 @@ public class UnsentMessageSanitizingWorkerTest {
             result = new UserMessageException("TEST");
         }};
 
-        unsentMessageSanitizingWorker.sanitize();
+        unsentMessageSanitizingWorker.sanitize(() -> false);
 
         new FullVerifications() {{
             userMessageService.sendEnqueuedOrWaitingMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", anyLong);
@@ -129,7 +129,7 @@ public class UnsentMessageSanitizingWorkerTest {
             result = new DomibusDateTimeException("");
         }};
 
-        unsentMessageSanitizingWorker.sanitize();
+        unsentMessageSanitizingWorker.sanitize(() -> false);
 
         new FullVerifications() {{
             tsidUtil.createMaxEntityId(anyInt);

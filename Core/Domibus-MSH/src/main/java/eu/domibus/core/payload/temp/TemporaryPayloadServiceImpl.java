@@ -17,6 +17,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -34,7 +35,7 @@ public class TemporaryPayloadServiceImpl implements TemporaryPayloadService {
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
-    public void cleanTemporaryPayloads(Domain domain) {
+    public void cleanTemporaryPayloads(Domain domain, BooleanSupplier shouldStop) {
         final List<File> temporaryLocations = getTemporaryLocations();
         if (CollectionUtils.isEmpty(temporaryLocations)) {
             LOG.debug("Nothing to clean:no temporary locations defined for domain [{}]", domain);
@@ -44,6 +45,10 @@ public class TemporaryPayloadServiceImpl implements TemporaryPayloadService {
         LOG.debug("Cleaning temporaryLocations [{}]", temporaryLocations);
 
         for (File temporaryLocation : temporaryLocations) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("cleanTemporaryPayloads needs to stop now.");
+                break;
+            }
             cleanTemporaryPayloads(temporaryLocation);
         }
         LOG.debug("Finished cleaning temporaryLocations [{}]", temporaryLocations);
