@@ -7,23 +7,24 @@ import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.common.MessageDaoTestUtil;
+import eu.domibus.core.alerts.dao.AlertDao;
+import eu.domibus.core.alerts.listener.AlertListener;
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.AbstractPropertyValue;
 import eu.domibus.core.alerts.model.service.Alert;
 import eu.domibus.core.alerts.model.service.Event;
 import eu.domibus.core.alerts.model.service.EventProperties;
-import eu.domibus.core.alerts.service.AlertDispatcherService;
+import eu.domibus.core.alerts.service.AlertDispatcherServiceImpl;
 import eu.domibus.core.alerts.service.EventServiceImpl;
 import eu.domibus.core.user.ui.UserDao;
 import eu.domibus.messaging.XmlProcessingException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -32,8 +33,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author Ion Perpegel
- * @since 5.0
+ * @author François Gautier
+ * @since 5.2
  */
 @SuppressWarnings("rawtypes")
 class AlertEventsTestIT extends AbstractTomcatTestIT {
@@ -42,28 +43,43 @@ class AlertEventsTestIT extends AbstractTomcatTestIT {
     private EventServiceImpl eventService;
 
     @Autowired
+    private AlertListener listener;
+
+    @Autowired
     UserDao userDao;
 
     @Autowired
     MessageDaoTestUtil messageDaoTestUtil;
 
-    static List<Alert> dispatchedAlerts = new ArrayList<>();
-
-    @Configuration
-    static class ContextConfiguration {
-
-        @Primary
-        @Bean
-        public AlertDispatcherService alertDispatcherService() {
-            return alert -> dispatchedAlerts.add(alert);
-        }
-
-    }
+    private List<Alert> dispatchedAlerts = new ArrayList<>();
+    private Object savedAlertDispatcherService;
+    @Autowired
+    private AlertDao alertDao;
 
     @BeforeEach
-    public void setUp() throws XmlProcessingException, IOException {
+    void setUp() throws XmlProcessingException, IOException {
         dispatchedAlerts.clear();
         uploadPMode(SERVICE_PORT);
+
+        savedAlertDispatcherService = ReflectionTestUtils.getField(listener, "alertDispatcherService");
+        ReflectionTestUtils.setField(listener, "alertDispatcherService", new AlertDispatcherServiceImpl() {
+            @Override
+            public void dispatch(Alert alert) {
+                dispatchedAlerts.add(alert);
+            }
+        });
+    }
+
+    @AfterEach
+    void tearDown() {
+        ReflectionTestUtils.setField(listener, "alertDispatcherService", savedAlertDispatcherService);
+
+        for (Alert dispatchedAlert : dispatchedAlerts) {
+            eu.domibus.core.alerts.model.persist.Alert byReference = alertDao.findByReference(dispatchedAlert.getEntityId());
+            if(byReference != null) {
+                alertDao.delete(byReference);
+            }
+        }
     }
 
     @Test
