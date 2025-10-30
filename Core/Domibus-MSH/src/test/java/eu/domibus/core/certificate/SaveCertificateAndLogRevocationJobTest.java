@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 
 import java.security.KeyStore;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Soumya Chandran
@@ -59,8 +60,8 @@ public class SaveCertificateAndLogRevocationJobTest {
         saveCertificateAndLogRevocationJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
-            certificateService.sendCertificateAlerts();
+            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, (BooleanSupplier)any);
+            certificateService.sendCertificateAlerts((BooleanSupplier)any);
         }};
     }
 

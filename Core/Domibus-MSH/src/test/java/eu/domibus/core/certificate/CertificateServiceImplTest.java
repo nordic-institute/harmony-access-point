@@ -47,6 +47,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.logging.DomibusMessageCode.SEC_CERTIFICATE_SOON_REVOKED;
 import static eu.domibus.logging.DomibusMessageCode.SEC_DOMIBUS_CERTIFICATE_REVOKED;
@@ -363,12 +364,12 @@ public class CertificateServiceImplTest {
     @Test
     public void saveCertificateAndLogRevocation(@Injectable KeyStore keyStore, @Injectable KeyStore trustStore) {
 
-        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, () -> false);
 
         new Verifications() {{
-            certificateService.saveCertificateData(trustStore, keyStore);
+            certificateService.saveCertificateData(trustStore, keyStore, (BooleanSupplier)any);
             times = 1;
-            certificateService.logCertificateRevocationWarning();
+            certificateService.logCertificateRevocationWarning((BooleanSupplier)any);
             times = 1;
         }};
     }
@@ -382,7 +383,7 @@ public class CertificateServiceImplTest {
             certificateService.groupAllKeystoreCertificates(trustStore, keyStore);
             result = certificates;
         }};
-        certificateService.saveCertificateData(trustStore, keyStore);
+        certificateService.saveCertificateData(trustStore, keyStore, () -> false);
         new Verifications() {{
             certificateDao.saveOrUpdate(withInstanceOf(Certificate.class));
             times = 2;
@@ -412,7 +413,7 @@ public class CertificateServiceImplTest {
             certificateDao.getUnNotifiedRevoked();
             result = unNotifiedRevokedCertificates;
         }};
-        certificateService.logCertificateRevocationWarning();
+        certificateService.logCertificateRevocationWarning(() -> false);
 
         new Verifications() {{
             LOG.securityWarn(SEC_CERTIFICATE_SOON_REVOKED, CertificateType.PRIVATE, soonRevokedAlias, now);
@@ -547,7 +548,7 @@ public class CertificateServiceImplTest {
             result = notAfter;
 
         }};
-        certificateService.sendCertificateImminentExpirationAlerts();
+        certificateService.sendCertificateImminentExpirationAlerts(() -> false);
         new VerificationsInOrder() {{
             certificateDao.findImminentExpirationToNotifyAsAlert(with(greaterThan(notificationDate)), today, with(greaterThan(maxDate)));
             times = 1;
@@ -593,7 +594,7 @@ public class CertificateServiceImplTest {
             result = notAfter;
 
         }};
-        certificateService.sendCertificateExpiredAlerts();
+        certificateService.sendCertificateExpiredAlerts(() -> false);
         new VerificationsInOrder() {{
             certificateDao.findExpiredToNotifyAsAlert(with(greaterThan(notificationDate)), with(greaterThan(endNotification)));
             times = 1;
@@ -621,7 +622,7 @@ public class CertificateServiceImplTest {
             repetitiveAlertConfiguration.isActive();
             result = false;
         }};
-        certificateService.sendCertificateExpiredAlerts();
+        certificateService.sendCertificateExpiredAlerts(() -> false);
         new VerificationsInOrder() {{
         }};
     }
@@ -632,7 +633,7 @@ public class CertificateServiceImplTest {
             imminentExpirationCertificateModuleConfiguration.isActive();
             result = false;
         }};
-        certificateService.sendCertificateImminentExpirationAlerts();
+        certificateService.sendCertificateImminentExpirationAlerts(() -> false);
         new VerificationsInOrder() {{
         }};
     }

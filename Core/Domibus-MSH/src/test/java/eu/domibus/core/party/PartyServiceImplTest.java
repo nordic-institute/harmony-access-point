@@ -1217,7 +1217,7 @@ public class PartyServiceImplTest {
 
             final KeyStore trustStore = multiDomainCertificateProvider.getTrustStore(domainProvider.getCurrentDomain());
             final KeyStore keyStore = multiDomainCertificateProvider.getKeyStore(domainProvider.getCurrentDomain());
-            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, () -> false);
 
             Assertions.assertTrue(aliases.size() == 1
                             && "party_blue".equals(aliases.get(0)),
