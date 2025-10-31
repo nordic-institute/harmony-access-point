@@ -16,7 +16,7 @@ export class PluginUserService {
   public static passwordPattern = '^(?=.*[A-Z])(?=.*[ !#$%&\'()*+,-./:;<=>?@\\[^_`{|}~\\\]"])(?=.*[0-9])(?=.*[a-z]).{8,32}$';
   public static originalUserRequiredMessage = 'Original user field is required!';
 
-  public static certificateIdPattern = 'CN=[a-zA-Z0-9_]+,O=[a-zA-Z0-9_]+,C=[a-zA-Z]{2}:[a-zA-Z0-9]+';
+  public static certificateIdPattern = 'CN=[a-zA-Z0-9_ .]+, *O=[a-zA-Z0-9_ .]+, *C=[a-zA-Z]{2}:[a-zA-Z0-9]+'; // eg "CN=Marshall T. Rose, O=Dover Beach Consulting, C=US:12345"
   public static certificateIdMessage = 'You should follow the rule CN=[name],O=[name],C=[country code]:[id]';
 
   public static CSV_URL = 'rest/plugin/csv';
