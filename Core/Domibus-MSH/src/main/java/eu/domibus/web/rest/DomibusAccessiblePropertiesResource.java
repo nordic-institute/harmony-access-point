@@ -41,7 +41,8 @@ public class DomibusAccessiblePropertiesResource extends BaseResource {
             DOMIBUS_UI_CSV_MAX_ROWS,
             DOMIBUS_UI_MESSAGE_LOGS_DEFAULT_INTERVAL,
             DOMIBUS_UI_MESSAGE_LOGS_LANDING_PAGE,
-            DOMIBUS_UI_MESSAGE_LOGS_SEARCH_ADVANCED_ENABLED
+            DOMIBUS_UI_MESSAGE_LOGS_SEARCH_ADVANCED_ENABLED,
+            DOMIBUS_PLUGIN_USERS_CERTIFICATE_PATTERN
     );
 
     private final DomibusPropertyResourceHelper domibusPropertyResourceHelper;
