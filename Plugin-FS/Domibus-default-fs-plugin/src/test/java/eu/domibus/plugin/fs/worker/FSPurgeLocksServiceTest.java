@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.IOException;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.plugin.fs.FSFileNameHelper.LOCK_SUFFIX;
 
@@ -74,16 +75,17 @@ public void tearDown() throws FileSystemException {
     @Test
     public void testPurge() {
         String domain = "DOMAIN1";
+        BooleanSupplier shouldStop = () -> false;
 
         new Expectations( instance) {{
             fsMultiTenancyService.getFSPluginDomain();
             result = domain;
         }};
 
-        instance.purge();
+        instance.purge(shouldStop);
 
         new Verifications() {{
-            instance.purgeForDomain("DOMAIN1");
+            instance.purgeForDomain("DOMAIN1", shouldStop);
         }};
     }
 
@@ -91,6 +93,7 @@ public void tearDown() throws FileSystemException {
     public void testPurgeForDomain_OldAndOrphan() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
         new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
@@ -118,7 +121,7 @@ public void tearDown() throws FileSystemException {
             result = false;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(lockFile1);
@@ -129,6 +132,7 @@ public void tearDown() throws FileSystemException {
     public void testPurgeForDomain_OldAndNotOrphan() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
         new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
@@ -156,7 +160,7 @@ public void tearDown() throws FileSystemException {
             result = true;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(lockFile1);
@@ -168,6 +172,7 @@ public void tearDown() throws FileSystemException {
     public void testPurgeForDomain_NotOld() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
         new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
@@ -189,7 +194,7 @@ public void tearDown() throws FileSystemException {
             result = false;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(lockFile1);
@@ -205,6 +210,7 @@ public void tearDown() throws FileSystemException {
     public void testPurgeForDomain_NotLock() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
         new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
@@ -223,7 +229,7 @@ public void tearDown() throws FileSystemException {
             result = false;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.isFileOlderThan(lockFile1, expiredLimit);
@@ -239,6 +245,8 @@ public void tearDown() throws FileSystemException {
 
     @Test
     public void testPurgeForDOmain_Domain1_BadConfiguration() throws FileSystemException, FSSetUpException {
+        BooleanSupplier shouldStop = () -> false;
+
         new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired("DOMAIN1");
             result = 100;
@@ -246,7 +254,7 @@ public void tearDown() throws FileSystemException {
             result = new FSSetUpException("Test-forced exception");
         }};
 
-        instance.purgeForDomain("DOMAIN1");
+        instance.purgeForDomain("DOMAIN1", shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(withAny(lockFile1));

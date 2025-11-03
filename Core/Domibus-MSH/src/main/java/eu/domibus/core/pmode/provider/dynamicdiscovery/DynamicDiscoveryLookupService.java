@@ -21,6 +21,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -126,18 +127,28 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
      * Cleans the dynamically discovered entries which were not discovered more recently than the specified number of hours
      * It deletes the DCC entries from the truststore/PMode/database
      */
-    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(int retentionInHours) {
+    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(int retentionInHours, BooleanSupplier shouldStop) {
         Date dateLimit = DateUtils.addHours(new Date(), retentionInHours * -1);
 
-        deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
+        deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit, shouldStop);
     }
 
-    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(Date dateLimit) {
+    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(Date dateLimit, BooleanSupplier shouldStop) {
         //clean expired DDC certificates from the truststore
         deleteFromTruststoreExpiredDdcCertificates(dateLimit);
 
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("Delete DDC lookup entries not discovered in the last period needs to stop now.");
+            return;
+        }
+
         //clean expired DDC parties from the PMode
         deleteFromPmodeExpiredDdcParties(dateLimit);
+
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("Delete DDC lookup entries not discovered in the last period needs to stop now.");
+            return;
+        }
 
         //clean expired DDC final recipients from the database and from the cache
         deleteExpiredDdcFinalRecipients(dateLimit);

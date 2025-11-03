@@ -54,7 +54,7 @@ public class ConnectionMonitoringServiceImplTest {
         String selfParty = "self";
         String partyId2 = "partyId2";
 
-        connectionMonitoringService.sendTestMessages();
+        connectionMonitoringService.sendTestMessages(() -> false);
 
         new Verifications() {{
             testService.submitTest(selfParty, partyId2);
@@ -75,7 +75,7 @@ public class ConnectionMonitoringServiceImplTest {
             result = Arrays.asList(selfParty, partyId2);
         }};
 
-        connectionMonitoringService.sendTestMessages();
+        connectionMonitoringService.sendTestMessages(() -> false);
 
         new Verifications() {{
             testService.submitTest(selfParty, partyId2);

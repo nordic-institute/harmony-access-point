@@ -38,9 +38,9 @@ public class SaveCertificateAndLogRevocationJob extends DomibusQuartzJobBean {
         try {
             final KeyStore trustStore = multiDomainCertificateProvider.getTrustStore(domain);
             final KeyStore keyStore = multiDomainCertificateProvider.getKeyStore(domain);
-            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, () -> !isSchedulerRunning(context));
 
-            certificateService.sendCertificateAlerts();
+            certificateService.sendCertificateAlerts(() -> !isSchedulerRunning(context));
         } catch (eu.domibus.api.security.CertificateException ex) {
             LOG.debug("A problem occurred while loading keystore", ex);
             LOG.warn("A problem occurred while loading keystore: [{}]", ex.getMessage());

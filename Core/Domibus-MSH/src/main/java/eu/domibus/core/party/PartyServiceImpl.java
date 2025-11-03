@@ -596,7 +596,7 @@ public class PartyServiceImpl implements PartyService {
         Domain currentDomain = domainProvider.getCurrentDomain();
         final KeyStore trustStore = multiDomainCertificateProvider.getTrustStore(currentDomain);
         final KeyStore keyStore = multiDomainCertificateProvider.getKeyStore(currentDomain);
-        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, () -> false);
     }
 
     /**

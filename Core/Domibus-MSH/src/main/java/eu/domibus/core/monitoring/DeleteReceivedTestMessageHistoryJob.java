@@ -26,7 +26,7 @@ public class DeleteReceivedTestMessageHistoryJob extends DomibusQuartzJobBean {
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("DeleteReceivedTestMessageHistoryJob started on [{}] domain", domain);
-        connectionMonitoringService.deleteReceivedTestMessageHistory();
+        connectionMonitoringService.deleteReceivedTestMessageHistory(() -> !isSchedulerRunning(context));
         LOG.debug("DeleteTestMessageHistoryJob ended on [{}] domain", domain);
     }
 }

@@ -19,6 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author François Gautier
  * @since 5.0
@@ -56,7 +58,7 @@ public class ActivateSuspendedPluginUsersJobTest {
         activateSuspendedPluginUsersJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            pluginUserService.reactivateSuspendedUsers();
+            pluginUserService.reactivateSuspendedUsers((BooleanSupplier)any);
         }};
     }
 

@@ -74,7 +74,7 @@ public class WSPluginBackendScheduleRetryService {
 
             for (final WSBackendMessageLogEntity backendMessage : messagesNotAlreadyQueued) {
                 if (shouldStop != null && shouldStop.getAsBoolean()) {
-                    LOG.info("scheduleWaitingForRetry needs to stop now.");
+                    LOG.info("Schedule waiting for retry needs to stop now.");
                     break;
                 }
                 scheduleBackendMessage(backendMessage);

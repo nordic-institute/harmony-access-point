@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
 import static eu.domibus.plugin.fs.worker.FSSendMessagesService.METADATA_FILE_NAME;
@@ -132,14 +133,15 @@ public class FSSendMessagesServiceTest {
             fsDomainService.getFSPluginDomain();
             result = domain0;
         }};
+        BooleanSupplier shouldStop = () -> false;
 
         //tested method
-        instance.sendMessages();
+        instance.sendMessages(shouldStop);
 
         new FullVerifications(instance) {{
             fsAuthenticationService.authenticateForDomain(anyString);
 
-            instance.sendMessages(domain0);
+            instance.sendMessages(domain0, shouldStop);
             times = 1;
         }};
     }
@@ -162,7 +164,7 @@ public class FSSendMessagesServiceTest {
         }};
 
         //tested method
-        instance.sendMessages(domain);
+        instance.sendMessages(() -> false);
 
         new VerificationsInOrder() {{
             fsAuthenticationService.authenticateForDomain(domain);
@@ -191,7 +193,7 @@ public class FSSendMessagesServiceTest {
         }};
 
         //tested method
-        instance.sendMessages(domainDefault);
+        instance.sendMessages(domainDefault, () -> false);
 
         new VerificationsInOrder() {{
             fsAuthenticationService.authenticateForDomain(anyString);
@@ -219,7 +221,7 @@ public class FSSendMessagesServiceTest {
             result = true;
         }};
 
-        instance.sendMessages(domain1);
+        instance.sendMessages(domain1, () -> false);
 
         new Verifications() {{
             fsAuthenticationService.authenticateForDomain(anyString);
@@ -238,7 +240,7 @@ public class FSSendMessagesServiceTest {
             result = new FSSetUpException("Test-forced exception");
         }};
 
-        instance.sendMessages(domain1);
+        instance.sendMessages(domain1, () -> false);
 
         new Verifications() {{
             fsAuthenticationService.authenticateForDomain(anyString);

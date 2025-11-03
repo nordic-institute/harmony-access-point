@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Ion Perpegel
@@ -145,20 +146,20 @@ public class PluginUserServiceImplTest {
 
     @Test()
     public void triggerPasswordAlertsTest() {
-        pluginUserService.triggerPasswordAlerts();
+        pluginUserService.triggerPasswordAlerts(() -> false);
 
         new Verifications() {{
-            userAlertsService.triggerPasswordExpirationEvents();
+            userAlertsService.triggerPasswordExpirationEvents((BooleanSupplier)any);
             times = 1;
         }};
     }
 
     @Test()
     public void reactivateSuspendedUsersTest() {
-        pluginUserService.reactivateSuspendedUsers();
+        pluginUserService.reactivateSuspendedUsers(() -> false);
 
         new Verifications() {{
-            userSecurityPolicyManager.reactivateSuspendedUsers();
+            userSecurityPolicyManager.reactivateSuspendedUsers((BooleanSupplier)any);
             times = 1;
         }};
     }
