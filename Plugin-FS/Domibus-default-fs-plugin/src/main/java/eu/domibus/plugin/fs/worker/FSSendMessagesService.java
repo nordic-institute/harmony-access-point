@@ -127,7 +127,7 @@ public class FSSendMessagesService {
             LOG.debug("Processable files [{}]", processableFiles);
 
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("sendMessages needs to stop now.");
+                LOG.info("Send messages needs to stop now.");
             } else {
                 //we send the thread context manually since it will be lost in threads created by parallel stream
                 Map<String, String> context = LOG.getCopyOfContextMap();

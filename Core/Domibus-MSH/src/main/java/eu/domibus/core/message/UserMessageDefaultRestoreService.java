@@ -283,7 +283,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         int restoredCount = 0;
         for (String messageId : messageIds) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("findAndRestoreFailedMessages needs to stop now.");
+                LOG.info("Find and restore failed messages needs to stop now.");
                 break;
             }
 

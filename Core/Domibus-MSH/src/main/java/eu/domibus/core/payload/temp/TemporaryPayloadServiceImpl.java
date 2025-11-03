@@ -46,7 +46,7 @@ public class TemporaryPayloadServiceImpl implements TemporaryPayloadService {
 
         for (File temporaryLocation : temporaryLocations) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("cleanTemporaryPayloads needs to stop now.");
+                LOG.info("Clean temporary payloads needs to stop now.");
                 break;
             }
             cleanTemporaryPayloads(temporaryLocation);

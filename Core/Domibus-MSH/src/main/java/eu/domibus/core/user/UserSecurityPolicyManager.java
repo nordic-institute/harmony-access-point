@@ -300,7 +300,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         List<U> users = getUserDao().getSuspendedUsers(currentTimeMinusSuspensionInterval);
         for (UserEntityBase user : users) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("reactivateSuspendedUsers needs to stop now.");
+                LOG.info("Reactivate suspended users needs to stop now.");
                 break;
             }
             LOG.debug("Suspended user [{}] of type [{}] is going to be reactivated.", user.getUserName(), user.getType().getName());

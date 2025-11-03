@@ -138,7 +138,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         deleteFromTruststoreExpiredDdcCertificates(dateLimit);
 
         if (shouldStop != null && shouldStop.getAsBoolean()) {
-            LOG.info("deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod needs to stop now.");
+            LOG.info("Delete DDC lookup entries not discovered in the last period needs to stop now.");
             return;
         }
 
@@ -146,7 +146,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         deleteFromPmodeExpiredDdcParties(dateLimit);
 
         if (shouldStop != null && shouldStop.getAsBoolean()) {
-            LOG.info("deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod needs to stop now.");
+            LOG.info("Delete DDC lookup entries not discovered in the last period needs to stop now.");
             return;
         }
 

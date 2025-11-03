@@ -305,7 +305,7 @@ public class AlertServiceImpl implements AlertService {
         final List<Alert> retryAlerts = alertDao.findRetryAlerts();
         for (Alert alert : retryAlerts) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("retrieveAndResendFailedAlerts needs to stop now.");
+                LOG.info("Retrieve and resend failed alerts needs to stop now.");
                 break;
             }
             convertAndEnqueue(alert);

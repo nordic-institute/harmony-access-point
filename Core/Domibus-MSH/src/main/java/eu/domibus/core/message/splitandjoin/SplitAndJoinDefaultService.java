@@ -466,7 +466,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         LOG.debug("Found send expired groups [{}]", sendExpiredGroups);
         for (MessageGroupEntity messageGroupEntity : sendExpiredGroups) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("handleExpiredSendGroups needs to stop now.");
+                LOG.info("Handle expired send groups needs to stop now.");
                 break;
             }
             setSendGroupAsExpired(messageGroupEntity);
@@ -500,7 +500,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         LOG.debug("Found received expired groups [{}]", receivedExpiredGroups);
         for (MessageGroupEntity receivedExpiredGroup : receivedExpiredGroups) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("handleExpiredReceivedGroups needs to stop now.");
+                LOG.info("Handle expired received groups needs to stop now.");
                 break;
             }
             setReceivedGroupAsExpired(receivedExpiredGroup);

@@ -53,7 +53,7 @@ public abstract class FSAbstractPurgeService {
 
             for (FileObject processableFile : contentFiles) {
                 if (shouldStop != null && shouldStop.getAsBoolean()) {
-                    LOG.info("purgeMessages needs to stop now.");
+                    LOG.info("Purge messages needs to stop now.");
                     break;
                 }
 

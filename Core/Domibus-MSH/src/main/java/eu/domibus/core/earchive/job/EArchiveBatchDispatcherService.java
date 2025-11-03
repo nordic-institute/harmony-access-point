@@ -87,7 +87,7 @@ public class EArchiveBatchDispatcherService {
         int numberOfBatchesCreated = 0;
         for (int i = 0; i < maxNumberOfBatchesToCreate; i++) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("startBatch needs to stop now.");
+                LOG.info("Start batch needs to stop now.");
                 break;
             }
 

@@ -143,7 +143,7 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
 
         for (UserMessageLogDto unsentMessageDto : unsentMessageDtos) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("sanitize needs to stop now.");
+                LOG.info("Sanitize needs to stop now.");
                 break;
             }
 

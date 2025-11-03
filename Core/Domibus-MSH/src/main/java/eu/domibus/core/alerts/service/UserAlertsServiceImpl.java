@@ -150,7 +150,7 @@ public abstract class UserAlertsServiceImpl implements UserAlertsService {
 
         for (UserEntityBase user : eligibleUsers) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("triggerExpirationEvents needs to stop now.");
+                LOG.info("Trigger expiration events needs to stop now.");
                 break;
             }
 

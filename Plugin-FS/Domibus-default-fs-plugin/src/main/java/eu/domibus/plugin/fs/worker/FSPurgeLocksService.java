@@ -68,7 +68,7 @@ public class FSPurgeLocksService {
 
             for (FileObject lockFile : lockFiles) {
                 if (shouldStop != null && shouldStop.getAsBoolean()) {
-                    LOG.info("purgeForDomain needs to stop now.");
+                    LOG.info("Purge for domain needs to stop now.");
                     break;
                 }
                 String dataFileName = fsFileNameHelper.stripLockSuffix(targetFolder.getName().getRelativeName(lockFile.getName()));

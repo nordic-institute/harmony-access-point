@@ -52,7 +52,7 @@ public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
         dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit, shouldStop);
 
         if (shouldStop.getAsBoolean()) {
-            LOG.info("DynamicDiscoveryPartiesCleanupJob needs to stop now.");
+            LOG.info("Parties cleanup job needs to stop now.");
             return;
         }
 

@@ -747,7 +747,7 @@ public class CertificateServiceImpl implements CertificateService {
         certificateDao.removeUnusedCertificates(certificates);
         for (eu.domibus.core.certificate.Certificate certificate : certificates) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("saveCertificateData needs to stop now.");
+                LOG.info("Save certificate data needs to stop now.");
                 break;
             }
             certificateDao.saveOrUpdate(certificate);
@@ -763,7 +763,7 @@ public class CertificateServiceImpl implements CertificateService {
         List<eu.domibus.core.certificate.Certificate> unNotifiedSoonRevoked = certificateDao.getUnNotifiedSoonRevoked();
         for (eu.domibus.core.certificate.Certificate certificate : unNotifiedSoonRevoked) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("logCertificateRevocationWarning needs to stop now.");
+                LOG.info("Log certificate revocation warning needs to stop now.");
                 break;
             }
             LOG.securityWarn(SEC_CERTIFICATE_SOON_REVOKED, certificate.getCertificateType(), certificate.getAlias(), certificate.getNotAfter());
@@ -773,7 +773,7 @@ public class CertificateServiceImpl implements CertificateService {
         List<eu.domibus.core.certificate.Certificate> unNotifiedRevoked = certificateDao.getUnNotifiedRevoked();
         for (eu.domibus.core.certificate.Certificate certificate : unNotifiedRevoked) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("logCertificateRevocationWarning needs to stop now.");
+                LOG.info("Log certificate revocation warning needs to stop now.");
                 break;
             }
             LOG.securityError(SEC_DOMIBUS_CERTIFICATE_REVOKED, certificate.getCertificateType(), certificate.getAlias(), certificate.getNotAfter());
@@ -872,7 +872,7 @@ public class CertificateServiceImpl implements CertificateService {
         LOG.debug("Searching for expired certificate with notification date smaller than:[{}] and expiration date > current date - offset[{}]->[{}]", notificationDate, revokedDuration, endNotification);
         for (Certificate certificate : certificateDao.findExpiredToNotifyAsAlert(notificationDate, endNotification)) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("sendCertificateExpiredAlerts needs to stop now.");
+                LOG.info("Send certificate expired alerts needs to stop now.");
                 break;
             }
             certificate.setAlertExpiredNotificationDate(Date.from(ZonedDateTime.now(ZoneOffset.UTC).withHour(0).withMinute(0).withSecond(0).withNano(0).toInstant()));
@@ -918,7 +918,7 @@ public class CertificateServiceImpl implements CertificateService {
                 notificationDate, imminentExpirationDelay, maxDate);
         for (eu.domibus.core.certificate.Certificate certificate : certificateDao.findImminentExpirationToNotifyAsAlert(notificationDate, today, maxDate)) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("sendCertificateImminentExpirationAlerts needs to stop now.");
+                LOG.info("Send certificate imminent expiration alerts needs to stop now.");
                 break;
             }
             certificate.setAlertImminentNotificationDate(today);

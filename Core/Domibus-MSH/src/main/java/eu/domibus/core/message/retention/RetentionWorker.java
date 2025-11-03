@@ -48,7 +48,7 @@ public class RetentionWorker extends DomibusQuartzJobBean {
         LOG.debug("Deletion strategy is [{}]", deletionStrategy);
         for (MessageRetentionService messageRetentionService : messageRetentionServices) {
             if (!isSchedulerRunning(context)) {
-                LOG.info("RetentionWorker.executeJob() needs to stop now.");
+                LOG.info("Retention worker needs to stop now.");
                 break;
             }
 

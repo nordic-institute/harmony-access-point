@@ -98,7 +98,7 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
 
         for (String party : deleteHistoryParties) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("deleteReceivedTestMessageHistory needs to stop now.");
+                LOG.info("Delete received test message history needs to stop now.");
                 break;
             }
             testService.deleteReceivedMessageHistoryFromParty(connectionMonitoringHelper.getDestinationParty(party));
@@ -166,7 +166,7 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
 
         for (String partyPair : monitoredParties) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("sendTestMessagesTo needs to stop now.");
+                LOG.info("Send test messages needs to stop now.");
                 break;
             }
             String senderParty = connectionMonitoringHelper.getSourceParty(partyPair);

@@ -65,7 +65,7 @@ public class EArchivingStuckBatchesService {
 
         for (EArchiveBatchRequestDTO stuckBatch : stuckBatches) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("reExportStuckBatches needs to stop now.");
+                LOG.info("Re-export stuck batches needs to stop now.");
                 break;
             }
 

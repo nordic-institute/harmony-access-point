@@ -88,7 +88,7 @@ public class EArchivingRetentionService {
 
         for (EArchiveBatchEntity batch : batches) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("cleanStoredBatches needs to stop now.");
+                LOG.info("Clean stored batches needs to stop now.");
                 break;
             }
 

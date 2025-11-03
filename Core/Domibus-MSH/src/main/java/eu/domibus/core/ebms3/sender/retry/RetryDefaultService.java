@@ -186,7 +186,7 @@ public class RetryDefaultService implements RetryService {
         LOG.info("Resetting [{}] messages in waiting for receipt state (older than [{}] minutes)", messagesToReset.size(), receiptTimeoutInMinutes);
         for (MessagingLock messagingLock : messagesToReset) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("resetWaitingForReceiptPullMessages needs to stop now.");
+                LOG.info("Reset waiting for receipt pull messages needs to stop now.");
                 break;
             }
 
@@ -205,7 +205,7 @@ public class RetryDefaultService implements RetryService {
         LOG.trace("Delete expired pull message");
         for (MessagingLock staledMessage : expiredMessages) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("bulkExpirePullMessages needs to stop now.");
+                LOG.info("Bulk expire pull messages needs to stop now.");
                 break;
             }
 
@@ -223,7 +223,7 @@ public class RetryDefaultService implements RetryService {
         LOG.trace("Delete unnecessary locks");
         for (MessagingLock deletedLock : deletedLocks) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("bulkDeletePullMessages needs to stop now.");
+                LOG.info("Bulk delete pull messages needs to stop now.");
                 break;
             }
 
