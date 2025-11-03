@@ -2,6 +2,8 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -14,6 +16,9 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.retry.RecoveryCallback;
+import org.springframework.retry.support.RetryTemplate;
 import org.springframework.stereotype.Service;
 
 import java.security.cert.X509Certificate;
@@ -22,6 +27,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+
+import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryConfig.DYNAMIC_DISCOVERY_RETRY_TEMPLATE;
+import static java.lang.String.format;
 
 /**
  * @author Cosmin Baciu
@@ -43,11 +51,16 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     protected DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper;
     protected PModeProvider pModeProvider;
     protected SignalService signalService;
+    protected RetryTemplate dynamicDiscoveryRetryTemplate;
 
-    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService,
-                                         MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider,
-                                         DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider,
-                                         SignalService signalService) {
+    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao,
+                                         CertificateService certificateService,
+                                         MultiDomainCryptoService multiDomainCryptoService,
+                                         DomainContextProvider domainProvider,
+                                         DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper,
+                                         PModeProvider pModeProvider,
+                                         SignalService signalService,
+                                         @Qualifier(DYNAMIC_DISCOVERY_RETRY_TEMPLATE) RetryTemplate dynamicDiscoveryRetryTemplate) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
         this.certificateService = certificateService;
         this.multiDomainCryptoService = multiDomainCryptoService;
@@ -55,6 +68,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         this.dynamicDiscoveryLookupHelper = dynamicDiscoveryLookupHelper;
         this.pModeProvider = pModeProvider;
         this.signalService = signalService;
+        this.dynamicDiscoveryRetryTemplate = dynamicDiscoveryRetryTemplate;
     }
 
     @Override
@@ -84,7 +98,27 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
                                             String certificateCn,
                                             X509Certificate x509Certificate,
                                             DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
-        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate, dynamicDiscoveryValueSource);
+        dynamicDiscoveryRetryTemplate.execute(
+                context -> {
+                    dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate, dynamicDiscoveryValueSource);
+                    return null;
+                },
+                (RecoveryCallback<String>) context -> {
+                    //DataIntegrityViolationException is expected here (defined in
+                    Throwable lastThrowable = context.getLastThrowable();
+                    //in a cluster environment, a DDC lookup entity can be created/updated in parallel and a unique constraint is raised but the retry will solve the issue
+                    String message = format("Could not create or update DDC lookup entity with finalRecipientValue [%s], " +
+                                    "partyName [%s], " +
+                                    "dynamicDiscoveryValueSource [%s]. " +
+                                    "It could be that another node updated the same entity in parallel. " +
+                                    "Retried [%s] times.",
+                            finalRecipientValue,
+                            partyName,
+                            dynamicDiscoveryValueSource,
+                            context.getRetryCount());
+                    throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, message, lastThrowable);
+                }
+        );
         //update the final recipient URL cache
         finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
 

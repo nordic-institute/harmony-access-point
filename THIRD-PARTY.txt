@@ -1,5 +1,5 @@
 
-Lists of 232 third-party dependencies.
+Lists of 233 third-party dependencies.
      (Apache-2.0) ActiveMQ :: Broker (org.apache.activemq:activemq-broker:6.1.7 - http://activemq.apache.org/activemq-broker)
      (Apache-2.0) ActiveMQ :: Client (org.apache.activemq:activemq-client:6.1.7 - http://activemq.apache.org/activemq-client)
      (Apache-2.0) ActiveMQ :: Generic JMS Pool (org.apache.activemq:activemq-jms-pool:6.1.7 - http://activemq.apache.org/activemq-jms-pool)
@@ -214,6 +214,7 @@ Lists of 232 third-party dependencies.
      (Apache-2.0) Spring JMS (org.springframework:spring-jms:6.2.11 - https://github.com/spring-projects/spring-framework)
      (Apache-2.0) Spring Messaging (org.springframework:spring-messaging:6.2.11 - https://github.com/spring-projects/spring-framework)
      (Apache-2.0) Spring Object/Relational Mapping (org.springframework:spring-orm:6.2.11 - https://github.com/spring-projects/spring-framework)
+     (Apache-2.0) Spring Retry (org.springframework.retry:spring-retry:2.0.12 - https://github.com/spring-projects/spring-retry)
      (Apache-2.0) Spring Transaction (org.springframework:spring-tx:6.2.11 - https://github.com/spring-projects/spring-framework)
      (Apache-2.0) Spring Web (org.springframework:spring-web:6.2.11 - https://github.com/spring-projects/spring-framework)
      (Apache-2.0) Spring Web MVC (org.springframework:spring-webmvc:6.2.11 - https://github.com/spring-projects/spring-framework)
