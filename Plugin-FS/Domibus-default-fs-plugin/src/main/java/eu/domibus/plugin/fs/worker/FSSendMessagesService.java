@@ -131,7 +131,13 @@ public class FSSendMessagesService {
             } else {
                 //we send the thread context manually since it will be lost in threads created by parallel stream
                 Map<String, String> context = LOG.getCopyOfContextMap();
-                processableFiles.parallelStream().forEach(file -> enqueueProcessableFileWithContext(file, context));
+                processableFiles.parallelStream().forEach(file -> {
+                    if (shouldStop != null && shouldStop.getAsBoolean()) {
+                        LOG.trace("Skipping file [{}] because send messages needs to stop now.", file);
+                    } else {
+                        enqueueProcessableFileWithContext(file, context);
+                    }
+                });
             }
 
         } catch (FileSystemException ex) {
