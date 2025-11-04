@@ -6,9 +6,9 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullContext;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Thomas Dussart
@@ -23,18 +23,20 @@ public interface MessageExchangeService {
      */
     MessageStatusEntity getMessageStatusForProcessingType(ProcessingType processingType);
 
-
     /**
      * Load pmode and find pull process in order to initialize pull request(s). Return the number of pull requests initiated.
+     *
+     * @param shouldStop if returns true stop initiating pull requests.
      */
-    int initiatePullRequests();
+    int initiatePullRequests(BooleanSupplier shouldStop);
 
     /**
      * Load pmode and find pull process in order to initialize pull request(s) for the given mpc. Return the number of pull requests initiated.
      *
      * @param mpc the mpc of the exchange
+     * @param shouldStop if returns true stop initiating pull requests.
      */
-    int initiatePullRequests(final String mpc);
+    int initiatePullRequests(final String mpc, BooleanSupplier shouldStop);
 
     /**
      * Check if a message exist for the association mpc/responder. If it does it returns the first one that arrived.

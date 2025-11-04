@@ -871,7 +871,7 @@ public class UserSecurityPolicyManagerTest {
             result = users;
         }};
 
-        securityPolicyManager.reactivateSuspendedUsers();
+        securityPolicyManager.reactivateSuspendedUsers(() -> false);
 
         assertTrue(user1.isActive());
         assertEquals(0, (long) user1.getAttemptCount());
@@ -896,7 +896,7 @@ public class UserSecurityPolicyManagerTest {
             result = UserEntityBase.Type.CONSOLE;
         }};
 
-        securityPolicyManager.reactivateSuspendedUsers();
+        securityPolicyManager.reactivateSuspendedUsers(() -> false);
 
         assertTrue(user1.isActive());
         assertEquals(3, (long) user1.getAttemptCount());

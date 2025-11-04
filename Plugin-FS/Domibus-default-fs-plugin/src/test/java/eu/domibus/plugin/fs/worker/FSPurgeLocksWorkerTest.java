@@ -8,7 +8,10 @@ import mockit.VerificationsInOrder;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.internal.matchers.Any;
 import org.quartz.JobExecutionContext;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Ion Perpegel
@@ -34,7 +37,7 @@ public class FSPurgeLocksWorkerTest {
         fsPurgeLocksWorker.executeJob(context, null);
 
         new VerificationsInOrder() {{
-            fsPurgeLocksService.purge();
+            fsPurgeLocksService.purge((BooleanSupplier)any);
         }};
     }
 

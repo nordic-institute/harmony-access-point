@@ -2,15 +2,13 @@ package eu.domibus.core.user.multitenancy;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.functions.AuthenticatedProcedure;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.user.UserService;
-import mockit.FullVerifications;
-import mockit.Injectable;
-import mockit.Mocked;
-import mockit.Tested;
+import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,6 +40,9 @@ public class ActivateSuspendedSuperUsersJobTest {
     private DomainContextProvider domainContextProvider;
 
     @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
+
+    @Injectable
     protected AuthUtils authUtils;
 
     @Test
@@ -49,7 +50,7 @@ public class ActivateSuspendedSuperUsersJobTest {
 
         activateSuspendedSuperUsersJob.executeJob(context);
 
-        new FullVerifications() {{
+        new Verifications() {{
             AuthenticatedProcedure function;
             AuthRole authRole;
             boolean forceSecurityContext;

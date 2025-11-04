@@ -189,6 +189,9 @@
             <column name="DTYPE" type="VARCHAR(31)"/>
             <column name="STRING_VALUE" type="VARCHAR(255)"/>
             <column name="DATE_VALUE" type="TIMESTAMP"/>
+            <column name="EVENT_TYPE" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>

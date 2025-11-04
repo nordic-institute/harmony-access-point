@@ -55,6 +55,11 @@ public class SendRetryWorker extends DomibusQuartzJobBean {
 
             int enqueuedCount = 0;
             for (final Long messageEntityId : messagesNotAlreadyQueued) {
+                if (!isSchedulerRunning(context)) {
+                    LOG.info("Quartz scheduler no longer running for job [{}]:[{}]", context.getJobDetail().getKey().getName(), context.getJobDetail().getKey().getGroup());
+                    break;
+                }
+
                 boolean messageEnqueued = retryService.enqueueMessage(messageEntityId);
                 if (messageEnqueued) {
                     enqueuedCount++;
@@ -62,6 +67,7 @@ public class SendRetryWorker extends DomibusQuartzJobBean {
             }
 
             LOG.info("[{}]/[{}] messages to retry were enqueued", enqueuedCount, count);
+
         } catch (Exception e) {
             LOG.error("Error while enqueueing messages.", e);
         }

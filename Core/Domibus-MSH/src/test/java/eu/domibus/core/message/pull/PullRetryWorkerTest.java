@@ -3,6 +3,7 @@ package eu.domibus.core.message.pull;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.ebms3.sender.retry.RetryService;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Soumya Chandran
@@ -41,6 +44,8 @@ public class PullRetryWorkerTest {
     @Injectable
     private DatabaseUtil databaseUtil;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Mocked JobExecutionContext context, @Mocked Domain domain) throws JobExecutionException {
@@ -48,9 +53,9 @@ public class PullRetryWorkerTest {
         pullRetryWorker.executeJob(context, domain);
 
         new FullVerifications() {{
-            retryService.bulkExpirePullMessages();
-            retryService.resetWaitingForReceiptPullMessages();
-            retryService.bulkDeletePullMessages();
+            retryService.bulkExpirePullMessages((BooleanSupplier)any);
+            retryService.resetWaitingForReceiptPullMessages((BooleanSupplier)any);
+            retryService.bulkDeletePullMessages((BooleanSupplier)any);
         }};
     }
 

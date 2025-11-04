@@ -8,6 +8,7 @@ import eu.domibus.core.alerts.model.service.MailModel;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Thomas Dussart
@@ -47,8 +48,10 @@ public interface AlertService {
 
     /**
      * Call by the alert job. Try to resend failed alerts.
+     *
+     * @param shouldStop if returns true, stop looping through alerts
      */
-    void retrieveAndResendFailedAlerts();
+    void retrieveAndResendFailedAlerts(BooleanSupplier shouldStop);
 
     /**
      * Filter alerts based on criteria.

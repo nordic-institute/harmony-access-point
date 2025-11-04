@@ -71,8 +71,7 @@ public class EARKSIPFileService {
         EARKSIP sip = new EARKSIP();
         sip.addCreatorSoftwareAgent(artifactName, displayVersion);
 
-        EARKMETSCreator eARKMETSCreator = new EARKMETSCreator210();
-        MetsWrapper mainMETSWrapper = eARKMETSCreator.generateMETS(
+        MetsWrapper mainMETSWrapper = new EARKMETSUtils.generateMETS(
                 StringUtils.join(sip.getIds(), " "),  // id
                 displayVersion,                        // label
                 sip.getProfile(),                     // profile
@@ -91,9 +90,7 @@ public class EARKSIPFileService {
                 true,                                 // isRepresentations
                 true                                  // isRepresentationsData
         );
-
         setMetsDocumentID(mainMETSWrapper, batchId);
-
         return mainMETSWrapper;
     }
 

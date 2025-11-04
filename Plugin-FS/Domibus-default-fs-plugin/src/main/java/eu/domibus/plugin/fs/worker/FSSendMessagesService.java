@@ -33,6 +33,7 @@ import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -88,29 +89,29 @@ public class FSSendMessagesService {
      * will be processed to be sent
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void sendMessages() {
+    public void sendMessages(BooleanSupplier shouldStop) {
         final String domain = fsDomainService.getFSPluginDomain();
 
         LOG.debug("Sending file system messages...");
 
-        sendMessagesSafely(domain);
+        sendMessagesSafely(domain, shouldStop);
 
         clearObservedFiles(domain);
     }
 
     @MDCKey(value = DomibusLogger.MDC_DOMAIN, cleanOnStart = true)
-    protected void sendMessagesSafely(String domain) {
+    protected void sendMessagesSafely(String domain, BooleanSupplier shouldStop) {
         if (StringUtils.isNotEmpty(domain)) {
             LOG.putMDC(DomibusLogger.MDC_DOMAIN, domain);
         }
         try {
-            sendMessages(domain);
+            sendMessages(domain, shouldStop);
         } catch (AuthenticationExtException ex) {
             LOG.error("Authentication error for domain [{}]", domain, ex);
         }
     }
 
-    protected void sendMessages(final String domain) {
+    protected void sendMessages(final String domain, BooleanSupplier shouldStop) {
         LOG.debug("Sending messages for domain [{}]", domain);
 
         fsAuthenticationService.authenticateForDomain(domain);
@@ -122,12 +123,22 @@ public class FSSendMessagesService {
             contentFiles = fsFilesManager.findAllDescendantFiles(outgoingFolder);
             LOG.trace("Found descendant files [{}] for output folder [{}]", contentFiles, outgoingFolder.getName().getPath());
 
-            List<FileObject> processableFiles = filterProcessableFiles(outgoingFolder, contentFiles, domain);
+            List<FileObject> processableFiles = filterProcessableFiles(outgoingFolder, contentFiles, domain, shouldStop);
             LOG.debug("Processable files [{}]", processableFiles);
 
-            //we send the thread context manually since it will be lost in threads created by parallel stream
-            Map<String, String> context = LOG.getCopyOfContextMap();
-            processableFiles.parallelStream().forEach(file -> enqueueProcessableFileWithContext(file, context));
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Send messages needs to stop now.");
+            } else {
+                //we send the thread context manually since it will be lost in threads created by parallel stream
+                Map<String, String> context = LOG.getCopyOfContextMap();
+                processableFiles.parallelStream().forEach(file -> {
+                    if (shouldStop != null && shouldStop.getAsBoolean()) {
+                        LOG.trace("Skipping file [{}] because send messages needs to stop now.", file);
+                    } else {
+                        enqueueProcessableFileWithContext(file, context);
+                    }
+                });
+            }
 
         } catch (FileSystemException ex) {
             LOG.error("Error sending messages", ex);
@@ -175,7 +186,7 @@ public class FSSendMessagesService {
         }
     }
 
-    protected List<FileObject> filterProcessableFiles(FileObject rootFolder, FileObject[] files, String domain) {
+    protected List<FileObject> filterProcessableFiles(FileObject rootFolder, FileObject[] files, String domain, BooleanSupplier shouldStop) {
         List<FileObject> filteredFiles = new LinkedList<>();
 
         List<String> lockedFileNames = Arrays.stream(files)

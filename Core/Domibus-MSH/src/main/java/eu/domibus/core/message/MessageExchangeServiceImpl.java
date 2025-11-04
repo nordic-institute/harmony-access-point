@@ -39,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -124,8 +125,8 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
     @Transactional
     @Timer(clazz = MessageExchangeServiceImpl.class, value = "initiatePullRequest")
     @Counter(clazz = MessageExchangeServiceImpl.class, value = "initiatePullRequest")
-    public int initiatePullRequests() {
-        return initiatePullRequests(null);
+    public int initiatePullRequests(BooleanSupplier shouldStop) {
+        return initiatePullRequests(null, shouldStop);
     }
 
     public void initiatePullRequest(String legName, String responder) {
@@ -164,7 +165,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
      * {@inheritDoc}
      */
     @Override
-    public int initiatePullRequests(final String mpc) {
+    public int initiatePullRequests(final String mpc, BooleanSupplier shouldStop) {
         if (!pModeProvider.isConfigurationLoaded()) {
             LOG.debug("A configuration problem occurred while initiating the pull request. Probably no configuration is loaded.");
             return 0; // 0 pull requests initiated

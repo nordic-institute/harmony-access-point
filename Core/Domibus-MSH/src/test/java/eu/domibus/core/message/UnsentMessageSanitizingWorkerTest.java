@@ -8,6 +8,7 @@ import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DateUtil;
@@ -71,6 +72,9 @@ public class UnsentMessageSanitizingWorkerTest {
     @Tested
     private UnsentMessageSanitizingWorker unsentMessageSanitizingWorker;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Test
     public void testSanitize() {
         final ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
@@ -107,7 +111,7 @@ public class UnsentMessageSanitizingWorkerTest {
             result = new UserMessageException("TEST");
         }};
 
-        unsentMessageSanitizingWorker.sanitize();
+        unsentMessageSanitizingWorker.sanitize(() -> false);
 
         new FullVerifications() {{
             userMessageService.sendEnqueuedOrWaitingMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", anyLong);
@@ -125,7 +129,7 @@ public class UnsentMessageSanitizingWorkerTest {
             result = new DomibusDateTimeException("");
         }};
 
-        unsentMessageSanitizingWorker.sanitize();
+        unsentMessageSanitizingWorker.sanitize(() -> false);
 
         new FullVerifications() {{
             tsidUtil.createMaxEntityId(anyInt);

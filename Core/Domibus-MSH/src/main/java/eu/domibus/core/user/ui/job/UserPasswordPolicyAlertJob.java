@@ -35,7 +35,7 @@ public class UserPasswordPolicyAlertJob extends DomibusQuartzJobBean {
 
         LOG.debug("Executing job 'check password expiration' for users at " + LocalDateTime.now(ZoneOffset.UTC));
 
-        userService.triggerPasswordAlerts();
+        userService.triggerPasswordAlerts(() -> !isSchedulerRunning(context));
     }
 
 }

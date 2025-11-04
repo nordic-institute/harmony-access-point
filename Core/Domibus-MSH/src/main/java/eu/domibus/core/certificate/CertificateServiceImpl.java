@@ -59,6 +59,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_CERTIFICATE_REVOCATION_OFFSET;
@@ -201,16 +202,16 @@ public class CertificateServiceImpl implements CertificateService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void saveCertificateAndLogRevocation(final KeyStore trustStore, final KeyStore keyStore) {
-        saveCertificateData(trustStore, keyStore);
-        logCertificateRevocationWarning();
+    public void saveCertificateAndLogRevocation(final KeyStore trustStore, final KeyStore keyStore, BooleanSupplier shouldStop) {
+        saveCertificateData(trustStore, keyStore, shouldStop);
+        logCertificateRevocationWarning(shouldStop);
     }
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void sendCertificateAlerts() {
-        sendCertificateImminentExpirationAlerts();
-        sendCertificateExpiredAlerts();
+    public void sendCertificateAlerts(BooleanSupplier shouldStop) {
+        sendCertificateImminentExpirationAlerts(shouldStop);
+        sendCertificateExpiredAlerts(shouldStop);
     }
 
     @Override
@@ -739,11 +740,16 @@ public class CertificateServiceImpl implements CertificateService {
      *
      * @param trustStore the trust store
      * @param keyStore   the key store
+     * @param shouldStop if returns true, stop saving certificate data
      */
-    protected void saveCertificateData(KeyStore trustStore, KeyStore keyStore) {
+    protected void saveCertificateData(KeyStore trustStore, KeyStore keyStore, BooleanSupplier shouldStop) {
         List<eu.domibus.core.certificate.Certificate> certificates = groupAllKeystoreCertificates(trustStore, keyStore);
         certificateDao.removeUnusedCertificates(certificates);
         for (eu.domibus.core.certificate.Certificate certificate : certificates) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Save certificate data needs to stop now.");
+                break;
+            }
             certificateDao.saveOrUpdate(certificate);
         }
     }
@@ -751,16 +757,25 @@ public class CertificateServiceImpl implements CertificateService {
     /**
      * Load expired and soon expired certificates, add a warning of error log, and save a flag saying the system already
      * notified it for the day.
+     * @param shouldStop if returns true, stop the loop
      */
-    protected void logCertificateRevocationWarning() {
+    protected void logCertificateRevocationWarning(BooleanSupplier shouldStop) {
         List<eu.domibus.core.certificate.Certificate> unNotifiedSoonRevoked = certificateDao.getUnNotifiedSoonRevoked();
         for (eu.domibus.core.certificate.Certificate certificate : unNotifiedSoonRevoked) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Log certificate revocation warning needs to stop now.");
+                break;
+            }
             LOG.securityWarn(SEC_CERTIFICATE_SOON_REVOKED, certificate.getCertificateType(), certificate.getAlias(), certificate.getNotAfter());
             certificateDao.updateRevocation(certificate);
         }
 
         List<eu.domibus.core.certificate.Certificate> unNotifiedRevoked = certificateDao.getUnNotifiedRevoked();
         for (eu.domibus.core.certificate.Certificate certificate : unNotifiedRevoked) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Log certificate revocation warning needs to stop now.");
+                break;
+            }
             LOG.securityError(SEC_DOMIBUS_CERTIFICATE_REVOKED, certificate.getCertificateType(), certificate.getAlias(), certificate.getNotAfter());
             certificateDao.updateRevocation(certificate);
         }
@@ -841,7 +856,7 @@ public class CertificateServiceImpl implements CertificateService {
         return Collections.unmodifiableList(certificates);
     }
 
-    protected void sendCertificateExpiredAlerts() {
+    protected void sendCertificateExpiredAlerts(BooleanSupplier shouldStop) {
         RepetitiveAlertConfiguration configuration = (RepetitiveAlertConfiguration) alertConfigurationService.getConfiguration(AlertType.CERT_EXPIRED);
         final boolean activeModule = configuration.isActive();
         LOG.debug("Certificate expired alert module activated:[{}]", activeModule);
@@ -855,12 +870,16 @@ public class CertificateServiceImpl implements CertificateService {
         Date notificationDate = Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(revokedFrequency).toInstant());
 
         LOG.debug("Searching for expired certificate with notification date smaller than:[{}] and expiration date > current date - offset[{}]->[{}]", notificationDate, revokedDuration, endNotification);
-        certificateDao.findExpiredToNotifyAsAlert(notificationDate, endNotification).forEach(certificate -> {
+        for (Certificate certificate : certificateDao.findExpiredToNotifyAsAlert(notificationDate, endNotification)) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Send certificate expired alerts needs to stop now.");
+                break;
+            }
             certificate.setAlertExpiredNotificationDate(Date.from(ZonedDateTime.now(ZoneOffset.UTC).withHour(0).withMinute(0).withSecond(0).withNano(0).toInstant()));
             certificateDao.saveOrUpdate(certificate);
             final String alias = certificate.getAlias();
             eventService.enqueueCertificateExpiredEvent(alias, certificate.getNotAfter());
-        });
+        }
     }
 
     protected boolean checkValidity(X509Certificate cert) {
@@ -876,9 +895,11 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     /**
-     * Send alerts for certificate imminent expiration. It does not take into account certificates which were dynamically discovered. The dynamically discovered certificates are updated periodically from SMP and it doesn't make sense to send alerts for them
+     * Send alerts for certificate imminent expiration. It does not take into account certificates which were dynamically discovered.
+     * The dynamically discovered certificates are updated periodically from SMP and it doesn't make sense to send alerts for them
+     * @param shouldStop if returns true, stop the loop
      */
-    protected void sendCertificateImminentExpirationAlerts() {
+    protected void sendCertificateImminentExpirationAlerts(BooleanSupplier shouldStop) {
         RepetitiveAlertConfiguration configuration = (RepetitiveAlertConfiguration) alertConfigurationService.getConfiguration(AlertType.CERT_IMMINENT_EXPIRATION);
         final Boolean activeModule = configuration.isActive();
         LOG.debug("Certificate Imminent expiration alert module activated:[{}]", activeModule);
@@ -895,13 +916,16 @@ public class CertificateServiceImpl implements CertificateService {
 
         LOG.debug("Searching for certificate about to expire with notification date smaller than:[{}] and expiration date between current date and current date + offset[{}]->[{}]. Dynamically discovered certificates are not taken into account",
                 notificationDate, imminentExpirationDelay, maxDate);
-        certificateDao.findImminentExpirationToNotifyAsAlert(notificationDate, today, maxDate).forEach(certificate -> {
+        for (eu.domibus.core.certificate.Certificate certificate : certificateDao.findImminentExpirationToNotifyAsAlert(notificationDate, today, maxDate)) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Send certificate imminent expiration alerts needs to stop now.");
+                break;
+            }
             certificate.setAlertImminentNotificationDate(today);
             certificateDao.saveOrUpdate(certificate);
-
             final String alias = certificate.getAlias();
             eventService.enqueueImminentCertificateExpirationEvent(alias, certificate.getNotAfter());
-        });
+        }
     }
 
     protected X509Certificate[] getCertificateChain(KeyStore trustStore, String alias) throws KeyStoreException {

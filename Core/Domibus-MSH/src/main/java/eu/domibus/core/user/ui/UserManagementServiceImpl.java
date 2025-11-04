@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -139,8 +140,8 @@ public class UserManagementServiceImpl implements UserService {
      */
     @Override
     @Transactional
-    public void reactivateSuspendedUsers() {
-        userSecurityPolicyManager.reactivateSuspendedUsers();
+    public void reactivateSuspendedUsers(BooleanSupplier shouldStop) {
+        userSecurityPolicyManager.reactivateSuspendedUsers(shouldStop);
     }
 
     /**
@@ -174,8 +175,8 @@ public class UserManagementServiceImpl implements UserService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void triggerPasswordAlerts() {
-        userAlertsService.triggerPasswordExpirationEvents();
+    public void triggerPasswordAlerts(BooleanSupplier shouldStop) {
+        userAlertsService.triggerPasswordExpirationEvents(shouldStop);
     }
 
     @Override

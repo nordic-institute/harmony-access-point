@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno
@@ -20,10 +21,10 @@ public class FSPurgeReceivedService extends FSAbstractPurgeService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSPurgeReceivedService.class);
     
     @Override
-    public void purgeMessages() {
+    public void purgeMessages(BooleanSupplier shouldStop) {
         LOG.debug("Purging received file system messages...");
 
-        super.purgeMessages();
+        super.purgeMessages(shouldStop);
     }
 
     @Override

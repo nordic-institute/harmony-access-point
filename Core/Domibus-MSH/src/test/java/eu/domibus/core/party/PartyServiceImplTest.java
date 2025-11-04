@@ -36,6 +36,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
@@ -1217,7 +1218,7 @@ public class PartyServiceImplTest {
 
             final KeyStore trustStore = multiDomainCertificateProvider.getTrustStore(domainProvider.getCurrentDomain());
             final KeyStore keyStore = multiDomainCertificateProvider.getKeyStore(domainProvider.getCurrentDomain());
-            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, (BooleanSupplier)any);
 
             Assertions.assertTrue(aliases.size() == 1
                             && "party_blue".equals(aliases.get(0)),

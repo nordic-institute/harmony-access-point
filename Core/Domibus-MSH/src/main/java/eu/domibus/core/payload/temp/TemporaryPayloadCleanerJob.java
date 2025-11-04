@@ -22,6 +22,6 @@ public class TemporaryPayloadCleanerJob extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) {
-        temporaryPayloadService.cleanTemporaryPayloads(domain);
+        temporaryPayloadService.cleanTemporaryPayloads(domain, () -> !isSchedulerRunning(context));
     }
 }

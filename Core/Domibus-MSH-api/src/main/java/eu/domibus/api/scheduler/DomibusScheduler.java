@@ -14,6 +14,18 @@ import org.quartz.SchedulerException;
 public interface DomibusScheduler extends DomainsAware {
 
     /**
+     * Initialize Quartz schedulers for all domains and general domain
+     */
+    void initialize();
+
+    /**
+     * Reinitializes the Quartz scheduler for a specific domain.
+     * Shuts down existing schedulers and starts them again.
+     * @param domain the domain whose scheduler should be reinitialized
+     */
+    void reinitializeQuartzScheduler(Domain domain);
+
+    /**
      * Reschedules an existing job with a new cron expression
      * @param domain the domain of the job to be rescheduled
      * @param jobNameToReschedule the name of the job to be rescheduled
@@ -57,13 +69,24 @@ public interface DomibusScheduler extends DomainsAware {
      */
     void resumeJobs(Domain domain, String ... jobNamesToResume) throws DomibusSchedulerException;
 
+    /**
+     * Puts the Quartz scheduler for a specific domain in standby.
+     * @param domain the domain whose scheduler should be stopped (standby)
+     */
+    void stopQuartzScheduler(Domain domain);
 
     /**
-     * Get The Quartz Trigger Details
+     * Get The Quartz Details
      * @return QuartzInfo with all Job Name, Domain Name and trigger State
-     * @throws Exception
      */
-    QuartzInfo getTriggerInfo() throws Exception;
+    QuartzInfo getQuartzInfo();
+
+    /**
+     * Get The Quartz Details for a specific domain
+     * @return QuartzInfo with all Job Name, Domain Name and trigger State
+     */
+    QuartzInfo getQuartzInfo(Domain domain);
+
 
     /**
      * Deletes job by domain, jobName

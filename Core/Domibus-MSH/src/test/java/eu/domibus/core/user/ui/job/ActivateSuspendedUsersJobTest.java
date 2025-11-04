@@ -3,6 +3,7 @@ package eu.domibus.core.user.ui.job;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
@@ -15,6 +16,8 @@ import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author François Gautier
@@ -41,13 +44,16 @@ public class ActivateSuspendedUsersJobTest {
     @Injectable
     protected AuthUtils authUtils;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Test
     public void executeJob(@Mocked JobExecutionContext context, @Mocked Domain domain) {
 
         activateSuspendedUsersJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            userManagementService.reactivateSuspendedUsers();
+            userManagementService.reactivateSuspendedUsers((BooleanSupplier)any);
         }};
     }
 

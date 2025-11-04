@@ -18,6 +18,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 import static com.codahale.metrics.MetricRegistry.name;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -61,7 +62,7 @@ public class EArchivingRetentionService {
 
     @Timer(clazz = EArchivingRetentionService.class, value = "earchive_cleanStoredBatches")
     @Counter(clazz = EArchivingRetentionService.class, value = "earchive_cleanStoredBatches")
-    public void cleanStoredBatches() {
+    public void cleanStoredBatches(BooleanSupplier shouldStop) {
         final Boolean eArchiveActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_ACTIVE);
         if (!eArchiveActive) {
             LOG.debug("eArchiving is not enabled for current domain, so no storage cleaning.");
@@ -85,7 +86,14 @@ public class EArchivingRetentionService {
         }
         LOG.debug("[{}] batches eligible for deletion found", batches.size());
 
-        batches.forEach((batch) -> deleteBatch(batch, deleteFromDB));
+        for (EArchiveBatchEntity batch : batches) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Clean stored batches needs to stop now.");
+                break;
+            }
+
+            deleteBatch(batch, deleteFromDB);
+        }
     }
 
     public void deleteBatch(EArchiveBatchEntity batch) {

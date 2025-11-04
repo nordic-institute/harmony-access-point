@@ -35,10 +35,10 @@ public class RetentionWorker extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) {
-        authUtils.runWithSecurityContext(this::executeJob, "retention_user", "retention_password");
+        authUtils.runWithSecurityContext(() -> executeJob(context), "retention_user", "retention_password");
     }
 
-    protected void executeJob() {
+    protected void executeJob(JobExecutionContext context) {
         if (!configurationDAO.configurationExists()) {
             LOG.debug("Missing pMode configuration.");
             return;
@@ -46,8 +46,15 @@ public class RetentionWorker extends DomibusQuartzJobBean {
 
         String deletionStrategy = domibusPropertyProvider.getProperty(DOMIBUS_RETENTION_WORKER_DELETION_STRATEGY);
         LOG.debug("Deletion strategy is [{}]", deletionStrategy);
-        messageRetentionServices.stream()
-                .filter(messageRetentionService -> messageRetentionService.handlesDeletionStrategy(deletionStrategy))
-                .forEach(MessageRetentionService::deleteExpiredMessages);
+        for (MessageRetentionService messageRetentionService : messageRetentionServices) {
+            if (!isSchedulerRunning(context)) {
+                LOG.info("Retention worker needs to stop now.");
+                break;
+            }
+
+            if (messageRetentionService.handlesDeletionStrategy(deletionStrategy)) {
+                messageRetentionService.deleteExpiredMessages();
+            }
+        }
     }
 }
