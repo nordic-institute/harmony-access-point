@@ -6,6 +6,7 @@ import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.logging.DomibusLogger;
@@ -79,6 +80,10 @@ public class RetentionWorkerIT extends AbstractTomcatTestIT {
         ReflectionTestUtils.setField(retentionWorker, "domibusPropertyProvider", domibusPropertyProvider);
         ReflectionTestUtils.setField(retentionWorker, "messageRetentionServices", messageRetentionServices);
         ReflectionTestUtils.setField(retentionWorker, "configurationDAO", configurationDAO);
+        // Mock quartz status service to avoid NPE in isSchedulerRunning during manual invocation
+        DomibusQuartzStatusService domibusQuartzStatusService = Mockito.mock(DomibusQuartzStatusService.class);
+        Mockito.when(domibusQuartzStatusService.isSchedulerRunning(ArgumentMatchers.any())).thenReturn(true);
+        ReflectionTestUtils.setField(retentionWorker, "domibusQuartzStatusService", domibusQuartzStatusService);
 
         uploadPMode(null, "dataset/pmode/PModeTemplate_retention.xml", null);
 
