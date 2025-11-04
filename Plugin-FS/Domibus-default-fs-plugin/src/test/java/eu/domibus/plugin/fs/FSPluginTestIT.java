@@ -13,12 +13,19 @@ import eu.domibus.ext.delegate.services.jms.JMSExtServiceDelegate;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
+import eu.domibus.messaging.MessagingProcessingException;
 import eu.domibus.messaging.XmlProcessingException;
+import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.fs.queue.FSSendMessageListener;
 import eu.domibus.plugin.fs.worker.FSProcessFileService;
 import eu.domibus.plugin.fs.worker.FSSendMessagesService;
+import eu.domibus.plugin.handler.MessageSubmitResult;
+import eu.domibus.plugin.handler.MessageSubmitter;
 import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.SoapAttachmentTest;
+import jakarta.jms.Queue;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.soap.SOAPException;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -26,13 +33,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.xml.sax.SAXException;
 
-import jakarta.jms.Queue;
-import jakarta.xml.bind.JAXBException;
 import javax.xml.parsers.ParserConfigurationException;
-import jakarta.xml.soap.SOAPException;
 import javax.xml.stream.XMLStreamException;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -50,7 +55,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FSPluginTestIT extends AbstractFSPluginTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSPluginTestIT.class);
-
 
     @Autowired
     FSPluginImpl fsPlugin;
@@ -73,6 +77,8 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
     File domainDefaultFSPluginLocation;
     private Domain currentDomain;
     private AuthenticationEntity pluginUser;
+    @Autowired
+    private FSPluginImpl fSPluginImpl;
 
     @BeforeEach
     @Override
@@ -171,6 +177,72 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         assertTrue(fileInSentFolder.exists());
     }
 
+    @Test
+    void submitMessage_Error() throws IOException {
+
+        Object savedMessageSubmitter = ReflectionTestUtils.getField(fSPluginImpl, "messageSubmitter");
+        ReflectionTestUtils.setField(fSPluginImpl, "messageSubmitter", getMessageSubmitterThrowDataIntegrityViolationException());
+        //make sure there are no message leftovers from other tests; we have only the dummy UserMessage with entityId 19700101
+        assertEquals(1, userMessageDao.findAll().size());
+
+        //create the plugin user used to authenticate for the default plugin
+        pluginUser = itTestsService.createPluginUser(AuthRole.ROLE_ADMIN, "defaultUser", ".2yHNdJshvLevRGLMijsWM");
+
+        //create the OUT folder
+        final File outFolder = new File(domainDefaultFSPluginLocation, "OUT");
+        FileUtils.forceMkdir(outFolder);
+
+        //we write the metadata.xml file to the OUT folder
+        final byte[] metadataFileBytes = IOUtils.toByteArray(this.getClass().getClassLoader().getResource("eu/domibus/plugin/fs/FSXMLHelper_testParseXML_metadata.xml"));
+        FileUtils.writeByteArrayToFile(new File(outFolder, "metadata.xml"), metadataFileBytes);
+
+        //create a file in the OUT folder so that it can be sent
+        final String fileToBeSubmitted = "file1.txt";
+        final File file = new File(outFolder, fileToBeSubmitted);
+        file.setLastModified(DateUtils.addMinutes(new Date(), -1 * 10).getTime());
+        FileUtils.writeByteArrayToFile(file, "hello".getBytes(StandardCharsets.UTF_8));
+
+        //disable the timestamp verification
+        domibusPropertyProvider.setProperty(currentDomain, SEND_DELAY, "0");
+
+        //modify the JMS manager to process the file directly
+        Object savedJmsManager = null;
+        try {
+            savedJmsManager = modifyJmsManagerToSubmitUserMessage();
+            fsSendMessagesService.sendMessages();
+        } finally {
+            //we put back the original JMS manager
+            itTestsService.setJmsManager(savedJmsManager);
+        }
+
+        //we put back the domain on the context; sendMessagesSafely cleans the domain
+        domainContextProvider.setCurrentDomain(currentDomain);
+
+        final List<UserMessage> allMessages = userMessageDao.findAll();
+        assertEquals(1, allMessages.size());//dummy UserMessage + our submitted message
+
+        assertEquals(1, outFolder.listFiles().length);
+
+        final File failedFolder = new File(domainDefaultFSPluginLocation, "FAILED");
+        assertEquals(2, failedFolder.listFiles().length);
+
+        ReflectionTestUtils.setField(fSPluginImpl, "messageSubmitter", savedMessageSubmitter);
+    }
+
+    private MessageSubmitter getMessageSubmitterThrowDataIntegrityViolationException() {
+        return new MessageSubmitter() {
+            @Override
+            public String submit(Submission messageData, String submitterName) throws MessagingProcessingException {
+                throw new DataIntegrityViolationException("TEST");
+            }
+
+            @Override
+            public MessageSubmitResult submitMessage(Submission messageData, String submitterName) throws MessagingProcessingException {
+                throw new DataIntegrityViolationException("TEST");
+            }
+        };
+    }
+
     public Object modifyJmsManagerToSubmitUserMessage() {
         //we save the JMS manager to restore it later
         Object savedJmsManager = ReflectionTestUtils.getField(jmsExtServiceDelegate, "jmsManager");
@@ -234,9 +306,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         final eu.domibus.plugin.fs.ebms3.UserMessage userMessage = fsProcessFileService.parseMetadata(new ByteArrayInputStream(metadataBytes));
         assertEquals(messageId, userMessage.getMessageInfo().getMessageId());
         assertEquals("TC1Leg1", userMessage.getCollaborationInfo().getAction());
-
     }
-
 
     @Test
     void receiveMessageSanitizeFileName() throws SOAPException, IOException, ParserConfigurationException, SAXException, XMLStreamException, JAXBException {
