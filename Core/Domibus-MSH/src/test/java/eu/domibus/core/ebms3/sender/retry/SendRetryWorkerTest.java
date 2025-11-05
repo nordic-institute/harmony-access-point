@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.sender.retry;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -52,6 +53,8 @@ public class SendRetryWorkerTest {
     @Injectable
     ConfigurationDAO configurationDAO;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Injectable JobExecutionContext context, @Injectable Domain domain) throws Exception {
@@ -63,6 +66,9 @@ public class SendRetryWorkerTest {
             retryService.enqueueMessage(anyLong);
 
             configurationDAO.configurationExists();
+            result = true;
+
+            domibusQuartzStatusService.isSchedulerRunning(context);
             result = true;
         }};
 

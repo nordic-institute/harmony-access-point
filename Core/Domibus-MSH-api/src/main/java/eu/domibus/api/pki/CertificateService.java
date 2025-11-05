@@ -11,6 +11,7 @@ import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Cosmin Baciu
@@ -37,13 +38,17 @@ public interface CertificateService {
      *
      * @param trustStore trustStore entries
      * @param keyStore   keyStore entries
+     * @param shouldStop if returns true, stop saving certificates and return
+     *
      */
-    void saveCertificateAndLogRevocation(final KeyStore trustStore, final KeyStore keyStore);
+    void saveCertificateAndLogRevocation(final KeyStore trustStore, final KeyStore keyStore, BooleanSupplier shouldStop);
 
     /**
      * Check if alerts need to be send for expired or soon expired certificate. Send if true.
+     *
+     * @param shouldStop if returns true, stop sending alerts and return
      */
-    void sendCertificateAlerts();
+    void sendCertificateAlerts(BooleanSupplier shouldStop);
 
     /**
      * Returns the certificate deserialized from a base64 string

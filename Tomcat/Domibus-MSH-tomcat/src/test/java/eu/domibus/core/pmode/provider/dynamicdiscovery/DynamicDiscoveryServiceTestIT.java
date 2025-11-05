@@ -232,7 +232,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //we create a date in the future so that the call below deletes all entries
         Date dateLimit = DateUtils.addHours(new Date(), 1);
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit, () -> false);
 
         //we expect that the cleanup did not delete the Access Point party from the Pmode
         assertPartyIsConfiguredInPmode(expectedGatewayParty);
@@ -728,7 +728,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(5);
 
         //we set the retention to 3h and start clean up
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3, () -> false);
 
         //start assertions
 
@@ -1522,7 +1522,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         assertNotNull(dynamicParty2);
 
         //we set the retention to 3h and start clean up
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3, () -> false);
 
         //we verify that de party2 was deleted from the db
         dynamicParty2 = dynamicPartyDao.findDynamicParty(partyName2);

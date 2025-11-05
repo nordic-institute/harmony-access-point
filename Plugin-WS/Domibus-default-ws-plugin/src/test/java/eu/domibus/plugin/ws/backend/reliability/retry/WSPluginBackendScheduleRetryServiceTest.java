@@ -147,7 +147,7 @@ public class WSPluginBackendScheduleRetryServiceTest {
             result = "queueName";
         }};
 
-        retryService.scheduleWaitingForRetry();
+        retryService.scheduleWaitingForRetry(() -> false);
 
         new FullVerifications() {{
 

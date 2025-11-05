@@ -337,7 +337,7 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
         // trigger update certificate table
         final KeyStore trustStore = getTrustStore(domain);
         final KeyStore keyStore = getKeyStore(domain);
-        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, () -> false);
     }
 
 }

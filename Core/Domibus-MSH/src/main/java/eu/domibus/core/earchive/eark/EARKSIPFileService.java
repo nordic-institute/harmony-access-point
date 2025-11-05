@@ -91,9 +91,7 @@ public class EARKSIPFileService {
                 true,                                 // isRepresentations
                 true                                  // isRepresentationsData
         );
-
         setMetsDocumentID(mainMETSWrapper, batchId);
-
         return mainMETSWrapper;
     }
 

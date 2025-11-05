@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -285,7 +286,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     }
 
     @Transactional
-    public void reactivateSuspendedUsers() {
+    public void reactivateSuspendedUsers(BooleanSupplier shouldStop) {
         int suspensionInterval = getSuspensionInterval();
 
         //user will not be reactivated.
@@ -298,6 +299,10 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
         List<U> users = getUserDao().getSuspendedUsers(currentTimeMinusSuspensionInterval);
         for (UserEntityBase user : users) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Reactivate suspended users needs to stop now.");
+                break;
+            }
             LOG.debug("Suspended user [{}] of type [{}] is going to be reactivated.", user.getUserName(), user.getType().getName());
 
             user.setSuspensionDate(null);

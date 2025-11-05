@@ -36,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.jms.Queue;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_RETRY_MAX_ATTEMPTS;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_RETRY_TIME;
@@ -300,9 +301,15 @@ public class AlertServiceImpl implements AlertService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void retrieveAndResendFailedAlerts() {
+    public void retrieveAndResendFailedAlerts(BooleanSupplier shouldStop) {
         final List<Alert> retryAlerts = alertDao.findRetryAlerts();
-        retryAlerts.forEach(this::convertAndEnqueue);
+        for (Alert alert : retryAlerts) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Retrieve and resend failed alerts needs to stop now.");
+                break;
+            }
+            convertAndEnqueue(alert);
+        }
     }
 
     /**

@@ -166,12 +166,12 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
 
         Assertions.assertEquals(0L, pullRequestDao.countPendingPullRequest().longValue());
 
-        messageExchangeService.initiatePullRequests("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull");
+        messageExchangeService.initiatePullRequests("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull", () -> false);
         Integer pullRequestNumberForMpc = pullFrequencyHelper.getPullRequestNumberForMpc("pullMpc");
         Assertions.assertEquals(2, pullRequestNumberForMpc.intValue());
         Assertions.assertEquals(0L, pullRequestDao.countPendingPullRequest().longValue());
 
-        messageExchangeService.initiatePullRequests("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull");
+        messageExchangeService.initiatePullRequests("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull", () -> false);
         pullRequestNumberForMpc = pullFrequencyHelper.getPullRequestNumberForMpc("pullMpc");
         Assertions.assertEquals(1, pullRequestNumberForMpc.intValue());
 //        Assert.assertEquals(0L, pullRequestDao.countPendingPullRequest().longValue());

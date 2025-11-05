@@ -26,6 +26,7 @@ import jakarta.jms.Queue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
@@ -57,7 +58,7 @@ public class EArchiveBatchDispatcherService {
 
     @Timer(clazz = EArchiveBatchDispatcherService.class, value = "earchive_createBatch")
     @Counter(clazz = EArchiveBatchDispatcherService.class, value = "earchive_createBatch")
-    public void startBatch(Domain domain, EArchiveRequestType eArchiveRequestType) {
+    public void startBatch(Domain domain, EArchiveRequestType eArchiveRequestType, BooleanSupplier shouldStop) {
         final String eArchiveActive = domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isNotTrue(BooleanUtils.toBooleanObject(eArchiveActive))) {
             LOG.debug("eArchiving is not enabled");
@@ -85,6 +86,11 @@ public class EArchiveBatchDispatcherService {
 
         int numberOfBatchesCreated = 0;
         for (int i = 0; i < maxNumberOfBatchesToCreate; i++) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Start batch needs to stop now.");
+                break;
+            }
+
             try {
                 LOG.info("Preparing batch #[{}] for domain [{}] and type [{}]", i, domain, eArchiveRequestType);
                 EArchiveBatchEntity batchAndEnqueue = createBatchAndEnqueue(newLastEntityIdProcessed, batchMaxSize, batchPayloadMaxSize, maxEntityIdToArchived, domain, eArchiveRequestType);

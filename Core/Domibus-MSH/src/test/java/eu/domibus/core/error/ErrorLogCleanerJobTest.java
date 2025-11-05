@@ -3,6 +3,7 @@ package eu.domibus.core.error;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import mockit.FullVerifications;
@@ -37,6 +38,9 @@ public class ErrorLogCleanerJobTest {
 
     @Injectable
     private AuthUtils authUtils;
+
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Injectable JobExecutionContext context, @Injectable Domain domain) throws  Exception {

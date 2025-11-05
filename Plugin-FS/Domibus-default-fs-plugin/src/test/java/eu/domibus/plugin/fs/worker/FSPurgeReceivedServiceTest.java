@@ -113,7 +113,7 @@ public class FSPurgeReceivedServiceTest {
             result = true;
         }};
 
-        instance.purgeMessages();
+        instance.purgeMessages(() -> false);
 
         new VerificationsInOrder() {{
             fsFilesManager.deleteFile(oldFile);
@@ -131,7 +131,7 @@ public class FSPurgeReceivedServiceTest {
             result = new FSSetUpException("Test-forced exception");
         }};
 
-        instance.purgeMessages();
+        instance.purgeMessages(() -> false);
 
         new Verifications() {{
             fsFilesManager.deleteFile(withAny(oldFile));

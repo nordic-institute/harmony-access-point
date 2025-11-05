@@ -66,6 +66,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -447,12 +448,12 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
 
     @Transactional(propagation = Propagation.REQUIRED)
     @Override
-    public void handleExpiredGroups() {
-        handleExpiredReceivedGroups();
-        handleExpiredSendGroups();
+    public void handleExpiredGroups(BooleanSupplier shouldStop) {
+        handleExpiredReceivedGroups(shouldStop);
+        handleExpiredSendGroups(shouldStop);
     }
 
-    protected void handleExpiredSendGroups() {
+    protected void handleExpiredSendGroups(BooleanSupplier shouldStop) {
         LOG.trace("Handling expired send groups");
 
         final List<MessageGroupEntity> sendNonExpiredOrRejected = messageGroupDao.findOngoingSendNonExpiredOrRejected();
@@ -463,7 +464,13 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             return;
         }
         LOG.debug("Found send expired groups [{}]", sendExpiredGroups);
-        sendExpiredGroups.forEach(this::setSendGroupAsExpired);
+        for (MessageGroupEntity messageGroupEntity : sendExpiredGroups) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Handle expired send groups needs to stop now.");
+                break;
+            }
+            setSendGroupAsExpired(messageGroupEntity);
+        }
 
         LOG.trace("Finished handling expired send groups");
     }
@@ -480,7 +487,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
     }
 
 
-    protected void handleExpiredReceivedGroups() {
+    protected void handleExpiredReceivedGroups(BooleanSupplier shouldStop) {
         LOG.trace("Handling expired received groups");
 
         final List<MessageGroupEntity> receivedNonExpiredOrRejected = messageGroupDao.findOngoingReceivedNonExpiredOrRejected();
@@ -491,7 +498,13 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
             return;
         }
         LOG.debug("Found received expired groups [{}]", receivedExpiredGroups);
-        receivedExpiredGroups.forEach(this::setReceivedGroupAsExpired);
+        for (MessageGroupEntity receivedExpiredGroup : receivedExpiredGroups) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Handle expired received groups needs to stop now.");
+                break;
+            }
+            setReceivedGroupAsExpired(receivedExpiredGroup);
+        }
 
         LOG.trace("Finished handling expired received groups");
     }

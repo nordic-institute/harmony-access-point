@@ -28,6 +28,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusGeneralConstants.*;
 
@@ -93,14 +94,14 @@ public class PluginUserServiceImpl implements PluginUserService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void triggerPasswordAlerts() {
-        userAlertsService.triggerPasswordExpirationEvents();
+    public void triggerPasswordAlerts(BooleanSupplier shouldStop) {
+        userAlertsService.triggerPasswordExpirationEvents(shouldStop);
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
     @Override
-    public void reactivateSuspendedUsers() {
-        userSecurityPolicyManager.reactivateSuspendedUsers();
+    public void reactivateSuspendedUsers(BooleanSupplier shouldStop) {
+        userSecurityPolicyManager.reactivateSuspendedUsers(shouldStop);
     }
 
     /**

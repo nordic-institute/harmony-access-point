@@ -3,6 +3,7 @@ package eu.domibus.api.usermessage;
 import org.quartz.SchedulerException;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Soumya
@@ -38,8 +39,10 @@ public interface UserMessageRestoreService {
 
     /**
      * Find all failed messages and do the restore operation
+     *
+     * @param shouldStop if returns true, stop restoring messages
      */
-    void findAndRestoreFailedMessages();
+    void findAndRestoreFailedMessages(BooleanSupplier shouldStop);
 
     /**
      * @return the list of messages to restore from the database

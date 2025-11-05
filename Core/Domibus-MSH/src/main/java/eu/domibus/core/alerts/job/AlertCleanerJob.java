@@ -26,6 +26,7 @@ public class AlertCleanerJob extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) {
+        // Does not use a loop. No shouldStop needed
         alertService.cleanAlerts();
         eventService.cleanEvents();
     }

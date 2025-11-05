@@ -22,11 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_MAX_MESSAGE_COUNT;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_TIMEOUT_DELAY;
@@ -176,7 +175,7 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void resetWaitingForReceiptPullMessages() {
+    public void resetWaitingForReceiptPullMessages(BooleanSupplier shouldStop) {
         final int receiptTimeoutInMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PULL_RECEIPT_TIMEOUT);
         final Date olderThan = dateUtil.getDateMinutesAgo(receiptTimeoutInMinutes);
         final List<MessagingLock> messagesToReset = messagingLockDao.findWaitingForReceipt(olderThan);
@@ -186,6 +185,11 @@ public class RetryDefaultService implements RetryService {
         }
         LOG.info("Resetting [{}] messages in waiting for receipt state (older than [{}] minutes)", messagesToReset.size(), receiptTimeoutInMinutes);
         for (MessagingLock messagingLock : messagesToReset) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Reset waiting for receipt pull messages needs to stop now.");
+                break;
+            }
+
             pullMessageService.resetMessageInWaitingForReceiptState(messagingLock.getMessageId());
         }
     }
@@ -196,10 +200,15 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void bulkExpirePullMessages() {
+    public void bulkExpirePullMessages(BooleanSupplier shouldStop) {
         final List<MessagingLock> expiredMessages = messagingLockDao.findStaledMessages();
         LOG.trace("Delete expired pull message");
         for (MessagingLock staledMessage : expiredMessages) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Bulk expire pull messages needs to stop now.");
+                break;
+            }
+
             pullMessageService.expireMessage(staledMessage.getMessageId(), MSHRole.SENDING);
         }
     }
@@ -209,10 +218,15 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void bulkDeletePullMessages() {
+    public void bulkDeletePullMessages(BooleanSupplier shouldStop) {
         final List<MessagingLock> deletedLocks = messagingLockDao.findDeletedMessages();
         LOG.trace("Delete unnecessary locks");
         for (MessagingLock deletedLock : deletedLocks) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Bulk delete pull messages needs to stop now.");
+                break;
+            }
+
             pullMessageService.deleteInNewTransaction(deletedLock.getMessageId());
         }
     }

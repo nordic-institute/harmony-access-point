@@ -88,7 +88,7 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
             messagingLockDao.save(lock);
         });
 
-        retryService.bulkExpirePullMessages();
+        retryService.bulkExpirePullMessages(() -> false);
 
         MessagingLock lock = messagingLockDao.getLock(messageOneId);
         assertNull(lock);
@@ -108,7 +108,7 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
             messagingLockDao.save(lock);
         });
 
-        retryService.bulkExpirePullMessages();
+        retryService.bulkExpirePullMessages(() -> false);
 
         MessagingLock lock = messagingLockDao.getLock(messageOneId);
         assertNull(lock);
@@ -137,7 +137,7 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
             query.executeUpdate();
         });
 
-        retryService.resetWaitingForReceiptPullMessages();
+        retryService.resetWaitingForReceiptPullMessages(() -> false);
 
         MessagingLock lock = messagingLockDao.getLock(messageOneId);
         assertEquals(MessageState.DEL, lock.getMessageState());
@@ -156,7 +156,7 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
             messagingLockDao.save(lock);
         });
 
-        retryService.bulkDeletePullMessages();
+        retryService.bulkDeletePullMessages(() -> false);
 
         MessagingLock lock = messagingLockDao.getLock(messageOneId);
         assertNull(lock);

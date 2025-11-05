@@ -528,7 +528,7 @@ public class SplitAndJoinDefaultServiceTest {
             splitAndJoinDefaultService.setReceivedGroupAsExpired(group1);
         }};
 
-        splitAndJoinDefaultService.handleExpiredReceivedGroups();
+        splitAndJoinDefaultService.handleExpiredReceivedGroups(() -> false);
 
         new Verifications() {{
             splitAndJoinDefaultService.setReceivedGroupAsExpired(group1);
@@ -555,7 +555,7 @@ public class SplitAndJoinDefaultServiceTest {
             splitAndJoinDefaultService.setSendGroupAsExpired(group1);
         }};
 
-        splitAndJoinDefaultService.handleExpiredSendGroups();
+        splitAndJoinDefaultService.handleExpiredSendGroups(() -> false);
 
         new Verifications() {{
             splitAndJoinDefaultService.setSendGroupAsExpired(group1);

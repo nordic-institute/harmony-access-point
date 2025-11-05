@@ -3,6 +3,7 @@ package eu.domibus.core.scheduler;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -37,6 +38,9 @@ public abstract class DomibusQuartzJobBean extends QuartzJobBean {
     @Autowired
     protected AuthUtils authUtils;
 
+    @Autowired
+    protected DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Override
     protected void executeInternal(JobExecutionContext context) throws JobExecutionException {
         try {
@@ -69,6 +73,10 @@ public abstract class DomibusQuartzJobBean extends QuartzJobBean {
         } catch (SchedulerException e) {
             throw new JobExecutionException("Could not get Quartz Scheduler", e);
         }
+    }
+
+    protected boolean isSchedulerRunning(final JobExecutionContext context) {
+        return domibusQuartzStatusService.isSchedulerRunning(context);
     }
 
     protected abstract void executeJob(final JobExecutionContext context, final Domain domain) throws JobExecutionException;

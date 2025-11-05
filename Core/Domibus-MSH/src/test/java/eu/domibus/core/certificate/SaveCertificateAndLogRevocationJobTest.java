@@ -4,6 +4,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.CertificateService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 
 import java.security.KeyStore;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Soumya Chandran
@@ -43,6 +45,9 @@ public class SaveCertificateAndLogRevocationJobTest {
     @Injectable
     private MultiDomainCryptoServiceImpl multiDomainCertificateProvider;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Test
     public void executeJob(@Mocked JobExecutionContext context, @Mocked Domain domain, @Mocked KeyStore trustStore, @Mocked KeyStore keyStore) {
 
@@ -55,8 +60,8 @@ public class SaveCertificateAndLogRevocationJobTest {
         saveCertificateAndLogRevocationJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
-            certificateService.sendCertificateAlerts();
+            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, (BooleanSupplier)any);
+            certificateService.sendCertificateAlerts((BooleanSupplier)any);
         }};
     }
 

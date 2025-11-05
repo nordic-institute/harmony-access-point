@@ -33,7 +33,7 @@ public class SuperUserPasswordPolicyAlertJob extends GeneralQuartzJobBean {
 
         LOG.debug("Executing job 'check password expiration' for super-users at " + LocalDateTime.now(ZoneOffset.UTC));
 
-        userService.triggerPasswordAlerts();
+        userService.triggerPasswordAlerts(() -> !isSchedulerRunning(context));
     }
 
 }

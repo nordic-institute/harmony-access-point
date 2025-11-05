@@ -205,7 +205,7 @@ public class MessageExchangeServiceImplTest {
         when(pullRequestDao.countPendingPullRequest()).thenReturn(20l);
 
         ArgumentCaptor<JmsMessage> mapArgumentCaptor = ArgumentCaptor.forClass(JmsMessage.class);
-        messageExchangeService.initiatePullRequests();
+        messageExchangeService.initiatePullRequests(() -> false);
         verify(pModeProvider, times(1)).getGatewayParty();
         verify(jmsManager, times(25)).sendMapMessageToQueue(mapArgumentCaptor.capture(), any(Queue.class));
         String pModeKeyResult = "party1" + PModeConstants.PMODEKEY_SEPARATOR +
@@ -231,7 +231,7 @@ public class MessageExchangeServiceImplTest {
     @Test
     public void testInitiatePullRequestWithoutConfiguration() throws Exception {
         when(pModeProvider.isConfigurationLoaded()).thenReturn(false);
-        messageExchangeService.initiatePullRequests();
+        messageExchangeService.initiatePullRequests(() -> false);
         verify(pModeProvider, times(0)).findPullProcessesByInitiator(any(Party.class));
     }
 
@@ -246,7 +246,7 @@ public class MessageExchangeServiceImplTest {
 
         List<Process> processes = Lists.newArrayList(process);
         lenient().when(pModeProvider.findPullProcessesByInitiator(correctParty)).thenReturn(processes);
-        messageExchangeService.initiatePullRequests();
+        messageExchangeService.initiatePullRequests(() -> false);
         verify(jmsManager, times(0)).sendMessageToQueue(any(JmsMessage.class), any(Queue.class));
     }
 

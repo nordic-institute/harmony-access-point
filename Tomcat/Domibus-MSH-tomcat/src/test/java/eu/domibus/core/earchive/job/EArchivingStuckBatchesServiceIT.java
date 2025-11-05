@@ -116,7 +116,7 @@ public class EArchivingStuckBatchesServiceIT extends AbstractTomcatTestIT {
         });
 
         try {
-            eArchivingStuckBatchesService.reExportStuckBatches();
+            eArchivingStuckBatchesService.reExportStuckBatches(() -> false);
 
             executeInTransaction(() -> {
                 EArchiveBatchEntity queued1 = eArchiveBatchDao.findByReference(eArchiveBatchQueued.getEntityId());

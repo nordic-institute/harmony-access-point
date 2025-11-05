@@ -21,6 +21,7 @@ public class AlertCleanerSuperJob extends GeneralQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context) {
+        // Does not use a loop. Should not take long. No shouldStop needed
         alertService.cleanAlerts();
         eventService.cleanEvents();
     }

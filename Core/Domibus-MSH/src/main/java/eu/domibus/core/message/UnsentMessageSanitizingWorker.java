@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static java.util.concurrent.TimeUnit.MINUTES;
@@ -70,10 +71,11 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("UnsentMessageSanitizingWorker to be executed");
-        authUtils.runWithSecurityContext(this::sanitize, "unsent_user", "unsent_password");
+        BooleanSupplier shouldStop = () -> !isSchedulerRunning(context);
+        authUtils.runWithSecurityContext(() -> sanitize(shouldStop), "unsent_user", "unsent_password");
     }
 
-    protected void sanitize() {
+    protected void sanitize(BooleanSupplier shouldStop) {
         int ignoreMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES);
         LOG.debug("Checking for unsent messages that have been stuck for more than [{}] minutes", ignoreMinutes);
 
@@ -140,6 +142,11 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
         LOG.trace("Unsent messages {}", unsentMessageDtos);
 
         for (UserMessageLogDto unsentMessageDto : unsentMessageDtos) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Sanitize needs to stop now.");
+                break;
+            }
+
             try {
                 userMessageService.sendEnqueuedOrWaitingMessage(unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId());
             } catch (UserMessageException e) {

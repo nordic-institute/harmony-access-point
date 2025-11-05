@@ -13,6 +13,7 @@ import org.quartz.JobExecutionException;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.Date;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_HOURS;
 
@@ -47,7 +48,13 @@ public class DynamicDiscoveryPartiesCleanupJob extends DomibusQuartzJobBean {
         LOG.debug("Executing DynamicDiscoveryPartiesCleanupJob with retention in hours [{}]", numberOfHours);
         Date dateLimit = DateUtils.addMinutes(new Date(), (int) (numberOfHours * 60 * -1));
 
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
+        BooleanSupplier shouldStop = () -> !isSchedulerRunning(context);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit, shouldStop);
+
+        if (shouldStop.getAsBoolean()) {
+            LOG.info("Parties cleanup job needs to stop now.");
+            return;
+        }
 
         //deletes the dynamic parties added on the receiving side/c3
         partyService.removeDynamicPartiesOlderThan(dateLimit);
