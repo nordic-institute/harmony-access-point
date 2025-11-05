@@ -209,7 +209,7 @@ class FSPluginTestIT extends AbstractFSPluginTestIT {
         Object savedJmsManager = null;
         try {
             savedJmsManager = modifyJmsManagerToSubmitUserMessage();
-            fsSendMessagesService.sendMessages();
+            fsSendMessagesService.sendMessages(() -> false);
         } finally {
             //we put back the original JMS manager
             itTestsService.setJmsManager(savedJmsManager);
