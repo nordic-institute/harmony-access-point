@@ -223,23 +223,26 @@ public class MessagingLockDaoImpl implements MessagingLockDao {
     }
 
     @Override
-    public List<MessagingLock> findStaledMessages() {
+    public List<MessagingLock> findStaledMessages(int maxCount) {
         TypedQuery<MessagingLock> query = entityManager.createNamedQuery("MessagingLock.findStalledMessages", MessagingLock.class);
         query.setParameter(CURRENT_TIMESTAMP, dateUtil.getUtcDate());
+        query.setMaxResults(maxCount);
         return query.getResultList();
     }
 
     @Override
-    public List<MessagingLock> findDeletedMessages() {
+    public List<MessagingLock> findDeletedMessages(int maxCount) {
         TypedQuery<MessagingLock> query = entityManager.createNamedQuery("MessagingLock.findDeletedMessages", MessagingLock.class);
+        query.setMaxResults(maxCount);
         return query.getResultList();
     }
 
     @Override
-    public List<MessagingLock> findWaitingForReceipt(Date olderThan) {
+    public List<MessagingLock> findWaitingForReceipt(Date olderThan, int maxCount) {
         final TypedQuery<MessagingLock> namedQuery = entityManager.createNamedQuery("MessagingLock.findWaitingForReceipt", MessagingLock.class);
         namedQuery.setParameter(CURRENT_TIMESTAMP, dateUtil.getUtcDate());
         namedQuery.setParameter(OLDER_THAN, olderThan);
+        namedQuery.setMaxResults(maxCount);
         return namedQuery.getResultList();
     }
 

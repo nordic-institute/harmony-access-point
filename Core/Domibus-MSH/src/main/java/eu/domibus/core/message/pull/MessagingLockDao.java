@@ -22,10 +22,10 @@ public interface MessagingLockDao {
 
     MessagingLock findMessagingLockForMessageId(String messageId);
 
-    List<MessagingLock> findStaledMessages();
+    List<MessagingLock> findStaledMessages(int maxCount);
 
-    List<MessagingLock> findDeletedMessages();
+    List<MessagingLock> findDeletedMessages(int maxCount);
 
-    List<MessagingLock> findWaitingForReceipt(Date olderThan);
+    List<MessagingLock> findWaitingForReceipt(Date olderThan, int maxCount);
 
 }

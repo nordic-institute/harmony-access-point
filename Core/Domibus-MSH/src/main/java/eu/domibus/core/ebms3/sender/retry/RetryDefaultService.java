@@ -27,9 +27,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_MAX_MESSAGE_COUNT;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_RETRY_TIMEOUT_DELAY;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_RECEIPT_TIMEOUT;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.logging.DomibusLogger.*;
 import static eu.domibus.logging.DomibusLogger.MDC_CONVERSATION_ID;
 
@@ -176,9 +174,10 @@ public class RetryDefaultService implements RetryService {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void resetWaitingForReceiptPullMessages(BooleanSupplier shouldStop) {
+        int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_WAITING_RECEIPT_MAX_COUNT);
         final int receiptTimeoutInMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PULL_RECEIPT_TIMEOUT);
         final Date olderThan = dateUtil.getDateMinutesAgo(receiptTimeoutInMinutes);
-        final List<MessagingLock> messagesToReset = messagingLockDao.findWaitingForReceipt(olderThan);
+        final List<MessagingLock> messagesToReset = messagingLockDao.findWaitingForReceipt(olderThan, maxCount);
         if (messagesToReset.isEmpty()) {
             LOG.trace("No messages to reset in waiting for receipt state (older than [{}] minutes)", receiptTimeoutInMinutes);
             return;
@@ -196,12 +195,14 @@ public class RetryDefaultService implements RetryService {
 
 
     /**
-     * Method call by job to expire messages that could not be delivered in the configured time range.
+     * Method called by job to expire messages that could not be delivered in the configured time range.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void bulkExpirePullMessages(BooleanSupplier shouldStop) {
-        final List<MessagingLock> expiredMessages = messagingLockDao.findStaledMessages();
+        int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STALED_MAX_COUNT);
+
+        final List<MessagingLock> expiredMessages = messagingLockDao.findStaledMessages(maxCount);
         LOG.trace("Delete expired pull message");
         for (MessagingLock staledMessage : expiredMessages) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
@@ -214,12 +215,14 @@ public class RetryDefaultService implements RetryService {
     }
 
     /**
-     * Method call by job to delete messages marked as failed.
+     * Method called by job to delete messages marked as failed.
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void bulkDeletePullMessages(BooleanSupplier shouldStop) {
-        final List<MessagingLock> deletedLocks = messagingLockDao.findDeletedMessages();
+        int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_FAILED_MAX_COUNT);
+
+        final List<MessagingLock> deletedLocks = messagingLockDao.findDeletedMessages(maxCount);
         LOG.trace("Delete unnecessary locks");
         for (MessagingLock deletedLock : deletedLocks) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
