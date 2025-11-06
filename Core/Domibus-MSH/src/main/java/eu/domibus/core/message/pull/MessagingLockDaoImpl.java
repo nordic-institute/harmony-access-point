@@ -226,14 +226,24 @@ public class MessagingLockDaoImpl implements MessagingLockDao {
     public List<MessagingLock> findStaledMessages(int maxCount) {
         TypedQuery<MessagingLock> query = entityManager.createNamedQuery("MessagingLock.findStalledMessages", MessagingLock.class);
         query.setParameter(CURRENT_TIMESTAMP, dateUtil.getUtcDate());
-        query.setMaxResults(maxCount);
+        if (maxCount > 0) {
+            LOG.debug("Setting max count [{}] for staled messages query", maxCount);
+            query.setMaxResults(maxCount);
+        } else {
+            LOG.debug("Max count is 0, no max results set for staled messages query");
+        }
         return query.getResultList();
     }
 
     @Override
     public List<MessagingLock> findDeletedMessages(int maxCount) {
         TypedQuery<MessagingLock> query = entityManager.createNamedQuery("MessagingLock.findDeletedMessages", MessagingLock.class);
-        query.setMaxResults(maxCount);
+        if (maxCount > 0) {
+            LOG.debug("Setting max count [{}] for deleted messages query", maxCount);
+            query.setMaxResults(maxCount);
+        } else {
+            LOG.debug("Max count is 0, no max results set for deleted messages query");
+        }
         return query.getResultList();
     }
 
@@ -242,7 +252,12 @@ public class MessagingLockDaoImpl implements MessagingLockDao {
         final TypedQuery<MessagingLock> namedQuery = entityManager.createNamedQuery("MessagingLock.findWaitingForReceipt", MessagingLock.class);
         namedQuery.setParameter(CURRENT_TIMESTAMP, dateUtil.getUtcDate());
         namedQuery.setParameter(OLDER_THAN, olderThan);
-        namedQuery.setMaxResults(maxCount);
+        if (maxCount > 0) {
+            LOG.debug("Setting max count [{}] for waiting for receipt messages query", maxCount);
+            namedQuery.setMaxResults(maxCount);
+        } else {
+            LOG.debug("Max count is 0, no max results set for waiting for receipt messages query");
+        }
         return namedQuery.getResultList();
     }
 
