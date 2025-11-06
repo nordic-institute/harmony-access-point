@@ -12,6 +12,8 @@ import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
 import eu.domibus.core.message.pull.MessagingLockDao;
 import eu.domibus.core.message.pull.PullMessageService;
+import eu.domibus.core.metrics.Counter;
+import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -173,6 +175,8 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Timer(clazz = RetryDefaultService.class, value = "pull_messages_reset")
+    @Counter(clazz = RetryDefaultService.class, value = "pull_messages_reset")
     public void resetWaitingForReceiptPullMessages(BooleanSupplier shouldStop) {
         int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_WAITING_RECEIPT_MAX_COUNT);
         final int receiptTimeoutInMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_PULL_RECEIPT_TIMEOUT);
@@ -199,6 +203,8 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Timer(clazz = RetryDefaultService.class, value = "pull_messages_expire")
+    @Counter(clazz = RetryDefaultService.class, value = "pull_messages_expire")
     public void bulkExpirePullMessages(BooleanSupplier shouldStop) {
         int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STALED_MAX_COUNT);
 
@@ -219,6 +225,8 @@ public class RetryDefaultService implements RetryService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Timer(clazz = RetryDefaultService.class, value = "pull_messages_delete")
+    @Counter(clazz = RetryDefaultService.class, value = "pull_messages_delete")
     public void bulkDeletePullMessages(BooleanSupplier shouldStop) {
         int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_FAILED_MAX_COUNT);
 
