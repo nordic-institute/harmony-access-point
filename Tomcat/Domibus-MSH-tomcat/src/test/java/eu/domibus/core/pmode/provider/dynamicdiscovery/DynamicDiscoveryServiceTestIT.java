@@ -493,6 +493,26 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         doDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain("domibus-dyn-disc-party");
     }
 
+    @Test
+    void noPartyTo() throws Exception {
+        initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
+
+        //clean up
+        cleanBeforeLookup();
+
+        final UserMessage userMessage = buildUserMessage(null);
+        userMessage.getPartyInfo().setTo(null);
+
+        domainContextProvider.setCurrentDomain(DOMAIN);
+        final DynamicDiscoveryPModeProvider dynamicDiscoveryPModeProvider = (DynamicDiscoveryPModeProvider) multiDomainPModeProvider.getCurrentPModeProvider();
+
+        //do the lookup based on final recipient
+        EbMS3Exception ebMS3Exception = assertThrows(EbMS3Exception.class, () -> dynamicDiscoveryPModeProvider.lookupAndUpdateConfigurationForToPartyId(getFinalRecipientCacheKey(null), userMessage, DynamicDiscoveryValueSource.PARTY_TO));
+
+        assertEquals("Dynamic discovery process found and lookup source is set to [PARTY_TO] but PartyTo is missing.", ebMS3Exception.getMessage());
+
+    }
+
     private void doDynamicDiscoveryBasedOnPartyToInSMPTriggeredOnce_clearPmode_secondTimeDynamicDiscoveryIsTriggeredAgain(String partyName) throws IOException, EbMS3Exception {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 

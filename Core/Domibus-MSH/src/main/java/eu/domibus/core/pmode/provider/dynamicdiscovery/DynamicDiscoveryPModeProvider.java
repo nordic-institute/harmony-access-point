@@ -369,7 +369,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             //MSHRole.SENDING
             PartyId partyId = userMessageServiceHelper.getPartyTo(userMessage);
             // if party to is not set, we try to extract it from the mpc value
-            if(partyId == null) {
+            if (partyId == null) {
                 if (mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
                     LOG.debug("'To Party' not set in the UserMessage, trying to extract it from the MPC value [{}]", userMessage.getMpcValue());
                     String mpcToPartyId = mpcService.extractInitiator(userMessage.getMpcValue());
@@ -1154,7 +1154,7 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         if (StringUtils.isBlank(dynamicDiscoveryIdentifierValue)) {
             String errorMessage = "Dynamic discovery processes found for message but finalRecipient information is missing in messageProperties.";
             if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
-                errorMessage = "Dynamic discovery processes found for message but PartyTo type is missing.";
+                errorMessage = "Dynamic discovery process found and lookup source is set to [PARTY_TO] but PartyTo is missing.";
             }
 
             throw EbMS3ExceptionBuilder.getInstance()
@@ -1206,7 +1206,12 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
             return finalRecipientType;
         }
         if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
-            final String toPartyType = userMessageServiceHelper.getPartyTo(userMessage).getType();
+            PartyId partyTo = userMessageServiceHelper.getPartyTo(userMessage);
+            if (partyTo == null) {
+                LOG.warn("Could not find PartyTo in UserMessage");
+                return null;
+            }
+            final String toPartyType = partyTo.getType();
             LOG.debug("Dynamic discovery identifier type for PARTY_TO: [{}]", toPartyType);
             return toPartyType;
         }
