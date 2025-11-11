@@ -866,6 +866,30 @@ public class CertificateServiceImplTest {
     }
 
     @Test
+    public void overwritesTrustedCertificateWhenAddingExistingCertificateIntoTheTrustStoreAndItIsIdentical(@Injectable X509Certificate certificate,
+                                                                                                           @Injectable KeyStore trustStore) throws KeyStoreException {
+        final String alias = "alias";
+
+        new Expectations() {{
+            trustStore.containsAlias(alias);
+            result = true;
+        }};
+
+        // When
+        boolean result = certificateService.doAddCertificate(trustStore, certificate, alias, true);
+
+        // Then
+        Assert.assertTrue("Should have returned true when adding an existing certificate to the trust store with the intention of overwriting it", result);
+        new Verifications() {{
+            certificateHelper.containsAndIdentical((KeyStore)any, anyString, (X509Certificate) any);
+            times = 0;
+
+            trustStore.deleteEntry(alias);
+            trustStore.setCertificateEntry(alias, certificate);
+        }};
+    }
+
+    @Test
     public void insertsTrustedCertificateWhenAddingNonExistingCertificateIntoTheTrustStore(@Injectable X509Certificate certificate,
                                                                                            @Injectable KeyStore trustStore) throws KeyStoreException {
         final String alias = "alias";
