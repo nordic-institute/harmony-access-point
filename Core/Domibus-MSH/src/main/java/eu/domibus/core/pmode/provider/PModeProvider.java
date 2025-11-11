@@ -249,7 +249,7 @@ public abstract class PModeProvider {
     }
 
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+    protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
         final String agreementName;
         final String service;
         final String action;
@@ -513,7 +513,7 @@ public abstract class PModeProvider {
         LegConfiguration legConfiguration = null;
         final String messageId = userMessage.getMessageId();
         try {
-            pModeKey = findUserMessageExchangeContext(userMessage, role).getPmodeKey();
+            pModeKey = findUserMessageExchangeContextStatically(userMessage, role).getPmodeKey();
         } catch (EbMS3Exception e) {
             LOG.debug("PMode key not found for message: [{}]", messageId, e);
             return null;
@@ -527,6 +527,11 @@ public abstract class PModeProvider {
             LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
         }
         return legConfiguration;
+    }
+
+    // we call the protected method variant from this class, which does not do any dynamic discovery
+    private MessageExchangeConfiguration findUserMessageExchangeContextStatically(UserMessage userMessage, MSHRole role) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, role, false, null, false);
     }
 
     public abstract boolean isMpcExistant(String mpc);
