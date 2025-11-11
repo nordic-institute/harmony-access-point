@@ -408,11 +408,14 @@ public abstract class PModeProvider {
         return getBusinessProcessRole(receiverRole);
     }
 
+    // this method calls the chain of overloaded methods until one of them (the one with 4 parameters) is override in the DynamicDiscoveryPmodeProvider class
+    // so the dynamic discovery process is stared
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
         return findUserMessageExchangeContext(userMessage, mshRole, false);
     }
 
+    // this method calls the overloaded method which is also override in the DynamicDiscoveryPmodeProvider class, so the dynamic discovery process is stared
     @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
     public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
         return findUserMessageExchangeContext(userMessage, mshRole, isPull, null);
