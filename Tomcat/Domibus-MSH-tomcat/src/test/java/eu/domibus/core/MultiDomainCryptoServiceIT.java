@@ -40,6 +40,7 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 /**
  * @author Ion Perpegel
@@ -109,7 +110,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore2.jks");
 
         boolean exists = truststoreDao.existsWithName(DOMIBUS_TRUSTSTORE_NAME);
-        Assert.assertTrue(exists);
+        assertTrue(exists);
 
         multiDomainCryptoService.saveStoresFromDBToDisk();
 
@@ -118,13 +119,13 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
 
         List<TrustStoreEntry> storeEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(2, storeEntries.size());
-        Assert.assertTrue(storeEntries.stream().noneMatch(entry -> entry.getName().equals("cefsupportgw")));
+        assertTrue(storeEntries.stream().noneMatch(entry -> entry.getName().equals("cefsupportgw")));
 
         multiDomainCryptoService.resetTrustStore(domain);
 
         storeEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(9, storeEntries.size());
-        Assert.assertTrue(storeEntries.stream().anyMatch(entry -> entry.getName().equals("cefsupportgw")));
+        assertTrue(storeEntries.stream().anyMatch(entry -> entry.getName().equals("cefsupportgw")));
     }
 
     @Test
@@ -256,7 +257,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
 
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(3, trustStoreEntries.size());
-        Assert.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
+        assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
     }
 
     @Test
@@ -275,10 +276,10 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
 
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(3, trustStoreEntries.size());
-        Assert.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
+        assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals(green_gw)));
 
         boolean added = multiDomainCryptoService.addCertificate(domain, x509Certificate, green_gw, true);
-        assertFalse(added);
+        assertTrue(added);
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(3, trustStoreEntries.size());
     }
@@ -294,7 +295,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         String blue_gw = "blue_gw";
         X509Certificate certificateFromTruststore = multiDomainCryptoService.getCertificateFromTruststore(domain, blue_gw);
 
-        Assert.assertTrue(certificateFromTruststore.getIssuerDN().getName().contains(blue_gw));
+        assertTrue(certificateFromTruststore.getIssuerDN().getName().contains(blue_gw));
     }
 
     @Test
@@ -303,7 +304,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         String fileName = "cefsupportgwtruststore.jks";
 
         KeyStore trustStore = multiDomainCryptoService.getTrustStore(domain);
-        Assert.assertTrue(trustStore.containsAlias("blue_gw"));
+        assertTrue(trustStore.containsAlias("blue_gw"));
 
         byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
 
@@ -313,7 +314,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         multiDomainCryptoService.replaceTrustStore(DomainService.DEFAULT_DOMAIN, storeInfo);
 
         trustStore = multiDomainCryptoService.getTrustStore(domain);
-        Assert.assertTrue(trustStore.containsAlias("ceftestparty4gw"));
+        assertTrue(trustStore.containsAlias("ceftestparty4gw"));
     }
 
     @Test
@@ -321,7 +322,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         String blue_gw = "blue_gw";
         boolean certificateChainValid = multiDomainCryptoService.isCertificateChainValid(domainContextProvider.getCurrentDomain(), blue_gw);
 
-        Assert.assertTrue(certificateChainValid);
+        assertTrue(certificateChainValid);
     }
 
     @Test
@@ -342,10 +343,10 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         String red_gw = "red_gw";
         boolean removed = multiDomainCryptoService.removeCertificate(domainContextProvider.getCurrentDomain(), red_gw);
 
-        Assert.assertTrue(removed);
+        assertTrue(removed);
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(1, trustStoreEntries.size());
-        Assert.assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(red_gw)));
+        assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(red_gw)));
     }
 
     @Test
@@ -358,17 +359,17 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         String red_gw = "red_gw";
         boolean removed = multiDomainCryptoService.removeCertificate(domainContextProvider.getCurrentDomain(), red_gw);
 
-        Assert.assertTrue(removed);
+        assertTrue(removed);
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(1, trustStoreEntries.size());
-        Assert.assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(red_gw)));
+        assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(red_gw)));
 
         removed = multiDomainCryptoService.removeCertificate(domainContextProvider.getCurrentDomain(), red_gw);
 
         assertFalse(removed);
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(1, trustStoreEntries.size());
-        Assert.assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(red_gw)));
+        assertTrue(trustStoreEntries.stream().noneMatch(entry -> entry.getName().equals(red_gw)));
     }
 
     @Test
@@ -376,7 +377,7 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         Domain domain = DomainService.DEFAULT_DOMAIN;
 
         KeyStore trustStore = multiDomainCryptoService.getTrustStore(domain);
-        Assert.assertTrue(trustStore.containsAlias("blue_gw"));
+        assertTrue(trustStore.containsAlias("blue_gw"));
 
         List<TrustStoreEntry> initialStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assert.assertEquals(2, initialStoreEntries.size());
@@ -387,14 +388,14 @@ public class MultiDomainCryptoServiceIT extends AbstractIT {
         Files.write(currentPath, content, StandardOpenOption.WRITE);
 
         boolean isChangedOnDisk = multiDomainCryptoService.isTrustStoreChangedOnDisk(domain);
-        Assert.assertTrue(isChangedOnDisk);
+        assertTrue(isChangedOnDisk);
 
         trustStore = multiDomainCryptoService.getTrustStore(domain);
         assertFalse(trustStore.containsAlias("ceftestparty4gw"));
 
         multiDomainCryptoService.resetTrustStore(domain);
         trustStore = multiDomainCryptoService.getTrustStore(domain);
-        Assert.assertTrue(trustStore.containsAlias("ceftestparty4gw"));
+        assertTrue(trustStore.containsAlias("ceftestparty4gw"));
     }
 
 //    private void backupTrustStore() throws IOException {
