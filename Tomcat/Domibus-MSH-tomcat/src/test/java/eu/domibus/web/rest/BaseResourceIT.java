@@ -8,10 +8,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.setup.SharedHttpSessionConfigurer.sharedHttpSession;
 
 /**
  * @author Ion Perpegel
@@ -25,7 +30,7 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
     protected MockMvc mockMvc;
 
     @Autowired
-    ResourceTestingHelper resourceTestingHelper;
+    WebApplicationContext context;
 
     @Override
     protected void setAuth() {
@@ -33,12 +38,18 @@ public class BaseResourceIT extends AbstractTomcatTestIT {
     }
 
     protected void setUp() {
-        mockMvc = resourceTestingHelper.getMockMvc();
+        setUp(DomibusHttpSessionStrategy.SINGLE_SESSION);
     }
 
     protected void setUp(DomibusHttpSessionStrategy domibusHttpSessionStrategy) {
-        resourceTestingHelper.setUp(domibusHttpSessionStrategy);
-        mockMvc = resourceTestingHelper.getMockMvc();
+        final DefaultMockMvcBuilder defaultMockMvcBuilder = MockMvcBuilders.webAppContextSetup(context);
+        if (DomibusHttpSessionStrategy.SHARED_SESSION == domibusHttpSessionStrategy) {
+            LOG.info("Using HTTP shared session");
+            defaultMockMvcBuilder.apply(sharedHttpSession());
+        }
+        this.mockMvc = defaultMockMvcBuilder
+                .apply(springSecurity())
+                .build();
     }
 
     protected MvcResult loginWithAdmin() throws Exception {
