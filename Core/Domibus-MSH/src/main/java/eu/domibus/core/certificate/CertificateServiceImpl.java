@@ -695,7 +695,7 @@ public class CertificateServiceImpl implements CertificateService {
             LOG.info("The store already contains alias [{}] and the overwrite is false so no adding.", alias);
             return false;
         }
-        if (certificateHelper.containsAndIdentical(keystore, alias, certificate)) {
+        if (!overwrite && certificateHelper.containsAndIdentical(keystore, alias, certificate)) {
             LOG.info("The store already contains alias [{}] and it is identical so no adding.", alias);
             return false;
         }
