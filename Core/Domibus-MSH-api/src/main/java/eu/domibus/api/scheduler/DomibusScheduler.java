@@ -76,6 +76,11 @@ public interface DomibusScheduler extends DomainsAware {
     void stopQuartzScheduler(Domain domain);
 
     /**
+     * Puts all the Quartz schedulers on standby.
+     */
+    void stopAllQuartzSchedulers();
+
+    /**
      * Get The Quartz Details
      * @return QuartzInfo with all Job Name, Domain Name and trigger State
      */
