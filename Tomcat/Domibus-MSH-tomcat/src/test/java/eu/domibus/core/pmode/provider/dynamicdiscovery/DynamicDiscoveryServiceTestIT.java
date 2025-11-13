@@ -1,5 +1,6 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.Command;
@@ -29,6 +30,7 @@ import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.dictionary.NotificationStatusDao;
 import eu.domibus.core.party.DynamicPartyDao;
+import eu.domibus.core.party.PartyResponseRo;
 import eu.domibus.core.pmode.multitenancy.MultiDomainPModeProvider;
 import eu.domibus.core.pmode.provider.PModeProviderFactoryImpl;
 import eu.domibus.core.util.DateUtilImpl;
@@ -36,6 +38,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.PKIUtil;
+import eu.domibus.web.rest.ResourceTestingHelper;
 import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
 import eu.europa.ec.dynamicdiscovery.core.locator.IMetadataLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
@@ -54,6 +57,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MvcResult;
 
 import javax.jms.Topic;
 import java.io.IOException;
@@ -71,6 +75,9 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryServicePEPPOLConfigurationMockup.*;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * @author Cosmin Baciu
@@ -155,6 +162,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     @Autowired
     protected DomibusLocalCacheService domibusLocalCacheService;
 
+    @Autowired
+    ResourceTestingHelper resourceTestingHelper;
 
 //    @Mock
 //    private ConsoleAppender<ILoggingEvent> mockAppender;
@@ -213,7 +222,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //we create a date in the future so that the call below deletes all entries
         Date dateLimit = DateUtils.addHours(new Date(), 1);
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit, () -> false);
 
         //we expect that the cleanup did not delete the Access Point party from the Pmode
         assertPartyIsConfiguredInPmode(expectedGatewayParty);
@@ -422,7 +431,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -437,7 +446,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //it should take the responder party details from the cache; to verify if dynamic discovery lookup in SMP is triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is not changed,
         //it means that the SMP lookup was not performed; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was not triggered again
         dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
@@ -462,7 +471,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -481,7 +490,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //it should not trigger a dynamic discovery because the receiver party is not missing from the Pmode this time as it was persistet in the db the first time it was found;
         // to verify if dynamic discovery lookup in SMP is not triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was triggered again
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
@@ -565,7 +574,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void dynamicDiscoveryInSMPTriggeredOnce_clearTruststore_secondTimeDynamicDiscoveryIsTriggeredAgain() throws EbMS3Exception, XmlProcessingException, IOException {
+    public void dynamicDiscoveryInSMPTriggeredOnce_clearTruststore_secondTimeDynamicDiscoveryIsTriggeredAgain() throws Exception {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
 
         //clean up
@@ -576,7 +585,13 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(finalRecipient1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+
+        List<PartyResponseRo> partyResponseRoList = getPartyList();
+        Assertions.assertEquals(2, partyResponseRoList.size());
+        PartyResponseRo party1 = partyResponseRoList.stream().filter(party -> party.getName().equals("party1")).findFirst().orElse(null);
+        Assertions.assertNotNull(party1);
+        Assertions.assertNotNull(party1.getModificationTime());
 
         final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
         assertNotNull(dynamicDiscoveryLookupEntity);
@@ -594,11 +609,29 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         //it should trigger a dynamic discovery because the receiver party public certificate is missing from the truststore; to verify if dynamic discovery lookup in SMP is triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //verify that the dynamic discovery was triggered again
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
         assertNotEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+    }
+
+    private List<PartyResponseRo> getPartyList() throws Exception {
+        MvcResult result = resourceTestingHelper.getMockMvc().perform(get("/rest/internal/admin/party/list")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .param("orderBy", "name")
+                        .param("asc", "true")
+                        .param("page", "0")
+                        .param("pageSize", "10")
+
+                )
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+
+        String content = result.getResponse().getContentAsString();
+        List<PartyResponseRo> partyResponseRoList = objectMapper.readValue(content, new TypeReference<List<PartyResponseRo>>() {
+        });
+        return partyResponseRoList;
     }
 
     @Test
@@ -611,7 +644,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //we simulate the following scenario
         //- message is submitted on server 1 and the dynamic discovery is triggered at submission time: Pmode and truststore are updated normally
@@ -648,7 +681,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
             toParty.setToPartyId(fromPartyId);
 
             //no dynamic discovery should be triggered and no check of the public certificate is done; exception is not raised
-            final MessageExchangeConfiguration exchangeConfig = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+            final MessageExchangeConfiguration exchangeConfig = multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
             assertNotNull(exchangeConfig);
 
         } finally {
@@ -667,7 +700,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //it throws an exception because the discovered certificate is expired
         Assertions.assertThrows(AuthenticationException.class, () -> {
-            multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+            multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         });
 
     }
@@ -729,7 +762,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(5);
 
         //we set the retention to 3h and start clean up
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3, () -> false);
 
         //start assertions
 
@@ -1195,7 +1228,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //we clean the Pmode memory
         //if it hadn't been persisted, the party would have been lost
@@ -1226,7 +1259,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         //check dynamic party is added in db
         dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
@@ -1266,7 +1299,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         List<DynamicParty> all = dynamicPartyDao.findAll();
         Assertions.assertEquals(2, all.size());
@@ -1348,7 +1381,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         assertNotNull(dynamicParty2);
 
         //we set the retention to 3h and start clean up
-        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3);
+        dynamicDiscoveryLookupService.deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(3, () -> false);
 
         //we verify that de party2 was deleted from the db
         dynamicParty2 = dynamicPartyDao.findDynamicParty(partyName2);
@@ -1414,7 +1447,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final UserMessage userMessage = buildUserMessage(FINAL_RECIPIENT1);
         //it triggers dynamic discovery lookup in SMP  because toParty is empty
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
-        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH,null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
+        assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
         String partyName = "party1";
         List<DynamicParty> all = dynamicPartyDao.findAll();

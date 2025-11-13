@@ -989,7 +989,9 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         newConfigurationParty.setSecurityProfile(securityProfile);
 
         newConfigurationParty.setDynamic(true);
-        newConfigurationParty.setCreationTime(new Date());
+        Date creationTime = new Date();
+        newConfigurationParty.setCreationTime(creationTime);
+        newConfigurationParty.setModificationTime(creationTime);
 
         return newConfigurationParty;
     }
