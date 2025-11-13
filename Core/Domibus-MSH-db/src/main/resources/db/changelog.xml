@@ -106,7 +106,7 @@
             <column name="SEND_ATTEMPTS_MAX" type="INT" remarks="Number of attempts maximal"/>
             <column name="NEXT_ATTEMPT" type="DATETIME" remarks="DateTime for the next attempt"/>
 
-            <column name="SCHEDULED" type="BOOLEAN" remarks="true if the message is already scheduled to be sent" />
+            <column name="SCHEDULED" type="BOOLEAN" remarks="true if the backend message is already scheduled to be sent"/>
         </createTable>
     </changeSet>
     <!-- End WS Plugin specific tables -->
