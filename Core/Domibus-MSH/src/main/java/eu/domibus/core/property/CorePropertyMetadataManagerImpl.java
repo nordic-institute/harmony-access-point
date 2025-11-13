@@ -537,6 +537,10 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             new DomibusPropertyMetadata(DOMIBUS_PARTY_ID_TYPE_VALIDATION_MESSAGE, Type.STRING, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES, Type.BOOLEAN, true, Usage.DOMAIN, false),
 
+            new DomibusPropertyMetadata(DOMIBUS_MESSAGES_STALED_MAX_COUNT, Type.POSITIVE_INTEGER, Usage.DOMAIN, true),
+            new DomibusPropertyMetadata(DOMIBUS_MESSAGES_FAILED_MAX_COUNT, Type.POSITIVE_INTEGER, Usage.DOMAIN, true),
+            new DomibusPropertyMetadata(DOMIBUS_MESSAGES_WAITING_RECEIPT_MAX_COUNT, Type.POSITIVE_INTEGER, Usage.DOMAIN, true),
+
     }).collect(Collectors.toMap(x -> x.getName(), x -> x));
 
     /**

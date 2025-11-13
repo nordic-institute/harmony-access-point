@@ -6,6 +6,7 @@ import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.pmode.PModeArchiveInfo;
@@ -492,16 +493,16 @@ public abstract class PModeProvider {
             final String baseMpc;
             try {
                 baseMpc = mpcService.extractBaseMpc(mpcValue);
-            } catch (Exception pmEx) {
-                LOG.debug("Could not extract base mpc from [{}]", mpcValue, pmEx);
+            } catch (DomibusCoreException ce) {
+                LOG.debug("Could not extract base mpc from [{}]", mpcValue, ce);
                 throw e;
             }
 
             try {
                 return findMpc(baseMpc);
-            } catch (Exception pmEx) {
+            } catch (PModeMismatchException pmEx) {
                 LOG.warn("Could not find mpc based on the mpc value [{}] with base mpc [{}]", mpcValue, baseMpc, pmEx);
-                throw e;
+                throw pmEx;
             }
         }
     }
@@ -766,9 +767,24 @@ public abstract class PModeProvider {
     }
 
     private String getMpcName(UserMessage userMessage) {
-        String mpcName = isBlank(userMessage.getMpcValue()) ? null : findMpcName(userMessage.getMpcValue());
-        LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", userMessage.getMpcValue(), mpcName);
-        return mpcName;
+        String mpcValue = userMessage.getMpcValue();
+        if (isBlank(mpcValue)) {
+            LOG.debug("UserMessage MPC value is blank");
+            return null;
+        }
+        try {
+            String mpcName = findMpcName(mpcValue);
+            LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", mpcValue, mpcName);
+            return mpcName;
+        } catch (PModeMismatchException pmEx) {
+            LOG.debug("Could not find the mpc name for the UserMessage mpc value [{}]", mpcValue);
+            // TODO: get rid of this property EDELIVERY-15814: Always verify the user message mpc against pMode
+            if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED)) {
+                LOG.debug("Mpc validation disabled");
+                return null;
+            }
+            throw pmEx;
+        }
     }
 
     private Optional<LegConfiguration> findMatchingLeg(MSHRole mshRole, SecurityProfile securityProfile, String senderParty, String receiverParty, String agreementName,
@@ -785,7 +801,7 @@ public abstract class PModeProvider {
                             .collect(Collectors.joining(",")));
         }
         if (matchingLegs.isEmpty()) {
-            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,"Matching leg configurations are empty");
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Matching leg configurations are empty");
         }
         return getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
     }
@@ -813,7 +829,7 @@ public abstract class PModeProvider {
                     matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
 
             String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
-            if(matchingErrors.shouldTriggerDynamicDiscovery()) {
+            if (matchingErrors.shouldTriggerDynamicDiscovery()) {
                 throw EbMS3ExceptionBuilder.getInstance()
                         // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
@@ -992,16 +1008,21 @@ public abstract class PModeProvider {
             return false; //not a match - the leg doesn't match the action from the message
         }
 
-        boolean mpcValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED);
-        if (!mpcValidationEnabled) {
-            LOG.trace("Mpc validation disabled");
-        } else {
-            if (isBlank(mpcName) && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED)) {
-                LOG.debug("Empty mpc matched for Leg:[{}] due to property [{}] being set to true", legConfiguration.getName(), DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
-            } else if (!equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
-                matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
-                return false; //not a match - the leg doesn't match the mpc from the message
-            }
+        //mpc check
+        // TODO: get rid of this property EDELIVERY-15814: Always verify the user message mpc against pMode
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED)) {
+            LOG.debug("Mpc validation disabled");
+            return true;
+        }
+        if (isBlank(mpcName)
+                // TODO: maybe get rid of this property too EDELIVERY-15814: Always verify the user message mpc against pMode
+                && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED)) {
+            LOG.debug("Empty mpc matched for Leg:[{}] due to property [{}] being set to true", legConfiguration.getName(), DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
+            return true;
+        }
+        if (!equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
+            return false; //not a match - the leg doesn't match the mpc from the message
         }
 
         return true;
