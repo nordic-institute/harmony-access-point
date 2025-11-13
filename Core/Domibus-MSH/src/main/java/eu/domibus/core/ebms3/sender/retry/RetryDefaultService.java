@@ -107,7 +107,7 @@ public class RetryDefaultService implements RetryService {
             LOG.debug("Message [{}] not scheduled for retry, current status is [{}]", userMessage.getMessageId(), userMessageLog.getMessageStatus());
             return false;
         }
-        if (BooleanUtils.isTrue(userMessageLog.getScheduled())) {
+        if (userMessageLog.getScheduled() != null) {
             LOG.warn("Message [{}] with entity id [{}] is already scheduled, it will not be enqueued again.", userMessage.getMessageId(), messageEntityId);
             return false;
         }
