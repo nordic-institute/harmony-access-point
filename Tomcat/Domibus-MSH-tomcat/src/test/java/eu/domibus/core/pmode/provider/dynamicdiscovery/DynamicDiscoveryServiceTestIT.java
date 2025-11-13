@@ -41,7 +41,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.test.common.PKIUtil;
-import eu.domibus.web.rest.DomibusHttpSessionStrategy;
 import eu.domibus.web.rest.ResourceTestingHelper;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
 import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis10.OasisSMP10Extension;
@@ -73,11 +72,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.context.WebApplicationContext;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -94,10 +89,9 @@ import static eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoverySe
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.setup.SharedHttpSessionConfigurer.sharedHttpSession;
+
 
 /**
  * @author Cosmin Baciu
@@ -615,7 +609,8 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
 
         List<PartyResponseRo> partyResponseRoList = getPartyList();
         Assertions.assertEquals(2, partyResponseRoList.size());
-        PartyResponseRo party1  = partyResponseRoList.stream().filter(party -> party.getName().equals("party1")).findFirst().orElse(null);
+
+        PartyResponseRo party1 = partyResponseRoList.stream().filter(party -> party.getName().equals("party1")).findFirst().orElse(null);
         Assertions.assertNotNull(party1);
         Assertions.assertNotNull(party1.getModificationTime());
 
@@ -655,7 +650,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
                 .andReturn();
 
         String content = result.getResponse().getContentAsString();
-        List<PartyResponseRo> partyResponseRoList = objectMapper.readValue(content, new TypeReference<List<PartyResponseRo>>(){});
+        List<PartyResponseRo> partyResponseRoList = objectMapper.readValue(content, new TypeReference<List<PartyResponseRo>>() {});
         return partyResponseRoList;
     }
 
