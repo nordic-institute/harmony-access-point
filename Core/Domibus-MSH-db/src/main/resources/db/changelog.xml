@@ -106,7 +106,7 @@
             <column name="SEND_ATTEMPTS_MAX" type="INT" remarks="Number of attempts maximal"/>
             <column name="NEXT_ATTEMPT" type="DATETIME" remarks="DateTime for the next attempt"/>
 
-            <column name="SCHEDULED" type="TIMESTAMP" remarks="the moment when the message was scheduled to be sent" />
+            <column name="SCHEDULED" type="BOOLEAN" remarks="true if the message is already scheduled to be sent" />
         </createTable>
     </changeSet>
     <!-- End WS Plugin specific tables -->
@@ -641,7 +641,7 @@
             <column name="FK_TIMEZONE_OFFSET" type="BIGINT"/>
             <column name="SEND_ATTEMPTS" type="INT"/>
             <column name="SEND_ATTEMPTS_MAX" type="INT"/>
-            <column name="SCHEDULED" type="BOOLEAN" remarks="true if the message is already scheduled to be sent" />
+            <column name="SCHEDULED" type="TIMESTAMP" remarks="the moment when the message was scheduled to be sent" />
             <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
                 <constraints nullable="false"/>
             </column>
