@@ -223,23 +223,41 @@ public class MessagingLockDaoImpl implements MessagingLockDao {
     }
 
     @Override
-    public List<MessagingLock> findStaledMessages() {
+    public List<MessagingLock> findStaledMessages(int maxCount) {
         TypedQuery<MessagingLock> query = entityManager.createNamedQuery("MessagingLock.findStalledMessages", MessagingLock.class);
         query.setParameter(CURRENT_TIMESTAMP, dateUtil.getUtcDate());
+        if (maxCount > 0) {
+            LOG.debug("Setting max count [{}] for staled messages query", maxCount);
+            query.setMaxResults(maxCount);
+        } else {
+            LOG.debug("Max count is 0, no max results set for staled messages query");
+        }
         return query.getResultList();
     }
 
     @Override
-    public List<MessagingLock> findDeletedMessages() {
+    public List<MessagingLock> findDeletedMessages(int maxCount) {
         TypedQuery<MessagingLock> query = entityManager.createNamedQuery("MessagingLock.findDeletedMessages", MessagingLock.class);
+        if (maxCount > 0) {
+            LOG.debug("Setting max count [{}] for deleted messages query", maxCount);
+            query.setMaxResults(maxCount);
+        } else {
+            LOG.debug("Max count is 0, no max results set for deleted messages query");
+        }
         return query.getResultList();
     }
 
     @Override
-    public List<MessagingLock> findWaitingForReceipt(Date olderThan) {
+    public List<MessagingLock> findWaitingForReceipt(Date olderThan, int maxCount) {
         final TypedQuery<MessagingLock> namedQuery = entityManager.createNamedQuery("MessagingLock.findWaitingForReceipt", MessagingLock.class);
         namedQuery.setParameter(CURRENT_TIMESTAMP, dateUtil.getUtcDate());
         namedQuery.setParameter(OLDER_THAN, olderThan);
+        if (maxCount > 0) {
+            LOG.debug("Setting max count [{}] for waiting for receipt messages query", maxCount);
+            namedQuery.setMaxResults(maxCount);
+        } else {
+            LOG.debug("Max count is 0, no max results set for waiting for receipt messages query");
+        }
         return namedQuery.getResultList();
     }
 

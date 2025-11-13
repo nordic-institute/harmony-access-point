@@ -1,4 +1,7 @@
 Domibus 5.2
+- Added property domibus.messages.waiting.receipt.maxCount to limit the number of messages waiting for receipt that can be processed in a single run. If set to 0, no limit is applied.
+- Added property domibus.messages.failed.maxCount to limit the number of failed messages that can be processed in a single run. If set to 0, no limit is applied.
+- Added property domibus.messages.staled.maxCount to limit the number of staled messages that can be processed in a single run. If set to 0, no limit is applied.
 - Support mTLS and JWT when communicating with SMP
 - Added endpoint for stopping the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/stop
 - Added endpoint for reinitializing the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/reinitialize

@@ -184,17 +184,22 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @PreDestroy
-    public void shutdownQuartzSchedulers() {
-        LOG.debug("Shutting down Quartz Schedulers");
+    @Override
+    public void stopAllQuartzSchedulers() {
+        LOG.debug("Putting all Quartz Schedulers in standby. This will signal all running jobs to stop their loops.");
 
         // General Schedulers
         for (Scheduler scheduler : generalSchedulers) {
-            LOG.info("Shutting down Quartz Scheduler for general -> scheduler [{}] (signal any running jobs to stop)", scheduler);
+            LOG.info("Putting Quartz Scheduler for general -> scheduler [{}] in standby.", scheduler);
+
             try {
-                scheduler.shutdown(true);
+                scheduler.standby();
             } catch (SchedulerException e) {
-                LOG.error("Error while shutting down Quartz Scheduler for general schema", e);
+                LOG.error("Error while putting the general Quartz Scheduler in standby", e);
             }
         }
 
@@ -202,11 +207,11 @@ public class DomibusQuartzStarter implements DomibusScheduler {
         for (Map.Entry<Domain, Scheduler> domainSchedulerEntry : schedulers.entrySet()) {
             final Domain domain = domainSchedulerEntry.getKey();
             final Scheduler scheduler = domainSchedulerEntry.getValue();
-            LOG.info("Shutting down Quartz Scheduler for domain [{}] -> scheduler [{}] (signal any running jobs to stop)", domain, scheduler);
+            LOG.info("Putting Quartz Scheduler for domain [{}] -> scheduler [{}] in standby.", domain, scheduler);
             try {
-                scheduler.shutdown(true);
+                scheduler.standby();
             } catch (SchedulerException e) {
-                LOG.error("Error while shutting down Quartz Scheduler for domain [{}]", domain, e);
+                LOG.error("Error while putting Quartz Scheduler for domain [{}] in standby", domain, e);
             }
         }
 
