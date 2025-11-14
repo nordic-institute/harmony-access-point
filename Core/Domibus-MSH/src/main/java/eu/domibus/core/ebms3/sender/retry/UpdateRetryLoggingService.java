@@ -167,7 +167,7 @@ public class UpdateRetryLoggingService {
         LOG.debug("Updating sendAttempts to [{}]", userMessageLog.getSendAttempts());
         userMessageLog.setNextAttempt(getScheduledStartDate(userMessageLog)); // this is needed for the first computation of "next attempt" if receiver is down
 
-        userMessageLog.setScheduled(false);
+        userMessageLog.setScheduled(null);
         LOG.debug("Scheduled flag for message [{}] has been reset to false", userMessage);
 
         userMessageLogDao.update(userMessageLog);

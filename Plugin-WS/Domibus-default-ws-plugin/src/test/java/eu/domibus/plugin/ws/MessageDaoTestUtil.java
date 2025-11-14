@@ -112,7 +112,7 @@ public class MessageDaoTestUtil {
                 userMessageLog.setNextAttempt(new DateUtilImpl().fromString("2019-01-01T12:00:00Z"));
                 userMessageLog.setSendAttempts(1);
                 userMessageLog.setSendAttemptsMax(5);
-                userMessageLog.setScheduled(false);
+                userMessageLog.setScheduled(null);
                 break;
         }
         userMessageLog.setExported(archivedAndExported);
