@@ -322,7 +322,7 @@ public class UserMessageDefaultService implements UserMessageService {
         }
 
         LOG.debug("Updating UserMessageLog for message id [{}]", messageId);
-        userMessageLog.setScheduled(true);
+        userMessageLog.setScheduled(new Date());
         userMessageLogService.update(userMessageLog);
     }
 
