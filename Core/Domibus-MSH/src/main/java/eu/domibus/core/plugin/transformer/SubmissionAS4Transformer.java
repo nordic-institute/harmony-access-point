@@ -2,6 +2,7 @@ package eu.domibus.core.plugin.transformer;
 
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.usermessage.MessageTransformer;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.dictionary.*;
 import eu.domibus.logging.DomibusLogger;
@@ -18,7 +19,7 @@ import java.util.*;
  * @author Christian Koch, Stefan Mueller
  */
 @org.springframework.stereotype.Service
-public class SubmissionAS4Transformer {
+public class SubmissionAS4Transformer implements MessageTransformer<Submission> {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SubmissionAS4Transformer.class);
 
@@ -251,4 +252,10 @@ public class SubmissionAS4Transformer {
     private String generateConversationId() {
         return this.messageIdGenerator.generateMessageId();
     }
+
+    @Override
+    public UserMessage transformFrom(Submission submission) {
+        return transformFromSubmission(submission);
+    }
+
 }
