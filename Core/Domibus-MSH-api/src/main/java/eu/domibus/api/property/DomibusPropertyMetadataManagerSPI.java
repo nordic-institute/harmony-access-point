@@ -588,4 +588,9 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES = "domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles";
 
+    String DOMIBUS_MESSAGES_STALED_MAX_COUNT = "domibus.messages.staled.maxCount";
+
+    String DOMIBUS_MESSAGES_FAILED_MAX_COUNT = "domibus.messages.failed.maxCount";
+
+    String DOMIBUS_MESSAGES_WAITING_RECEIPT_MAX_COUNT = "domibus.messages.waiting.receipt.maxCount";
 }
