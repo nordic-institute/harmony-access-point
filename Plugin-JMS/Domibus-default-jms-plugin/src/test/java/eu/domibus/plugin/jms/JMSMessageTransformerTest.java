@@ -3,6 +3,7 @@ package eu.domibus.plugin.jms;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.FileUtilExtService;
+import eu.domibus.ext.services.PModeExtService;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
@@ -81,8 +82,12 @@ public class JMSMessageTransformerTest {
     @Injectable
     protected FileUtilExtService fileUtilExtService;
 
+    @Injectable
+    PModeExtService pModeExtService;
+
     @Tested
     JMSMessageTransformer testObj = new JMSMessageTransformer();
+
     @Mocked
     private MapMessage messageIn;
 
