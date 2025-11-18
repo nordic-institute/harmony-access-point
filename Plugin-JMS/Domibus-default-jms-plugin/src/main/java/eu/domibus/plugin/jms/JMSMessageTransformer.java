@@ -32,6 +32,7 @@ import java.text.MessageFormat;
 import java.util.*;
 import java.util.regex.Pattern;
 
+import static eu.domibus.ext.services.PModeExtService.MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES;
 import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_NAME;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 import static java.util.stream.Collectors.toList;
@@ -319,7 +320,7 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
 
     private boolean isProcessingTypeConflictIssue(Exception e) {
         return e instanceof PModeExtException
-                && e.getCause().getMessage().contains("Multiple Processes with different processing types");
+                && e.getCause().getMessage().contains(MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES);
     }
 
     private Submission createSubmission(MapMessage messageIn) {

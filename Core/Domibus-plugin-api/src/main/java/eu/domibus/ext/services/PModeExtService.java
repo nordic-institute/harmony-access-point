@@ -21,6 +21,8 @@ import java.util.List;
  */
 public interface PModeExtService {
 
+    public static final String MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES = "Multiple Processes with different processing types.";
+
     /**
      * Get PMode file as {@code byte[]}
      *
