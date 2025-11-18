@@ -457,7 +457,7 @@ public class JMSManagerWeblogicTest {
 
     @Test
     public void testSendMessage(final @Injectable InternalJmsMessage internalJmsMessage,
-                                final @Mocked javax.jms.Destination jmsDestination) throws Exception {
+                                final @Mocked jakarta.jms.Destination jmsDestination) throws Exception {
 
         final String destinationQueue = "destinationQueue";
 
@@ -468,7 +468,7 @@ public class JMSManagerWeblogicTest {
 
             new MockUp<InitialContext>() {
                 @Mock
-                javax.jms.Destination doLookup(String jndi) {
+                jakarta.jms.Destination doLookup(String jndi) {
                     return jmsDestination;
                 }
             };

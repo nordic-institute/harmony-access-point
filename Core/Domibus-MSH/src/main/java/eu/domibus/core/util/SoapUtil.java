@@ -8,6 +8,8 @@ import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.activation.DataHandler;
+import jakarta.xml.soap.*;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
@@ -19,11 +21,9 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 
-import javax.activation.DataHandler;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.*;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
@@ -191,8 +191,12 @@ public class SoapUtil {
     }
 
     public SoapMessage getSimpleSoapMessage() {
+        return getSimpleSoapMessage(new ExchangeImpl());
+    }
+
+    public SoapMessage getSimpleSoapMessage(ExchangeImpl e) {
         SoapMessage t = new SoapMessage(new MessageImpl());
-        t.setExchange(new ExchangeImpl());
+        t.setExchange(e);
         return t;
     }
 }

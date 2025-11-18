@@ -3,8 +3,8 @@ package eu.domibus.common.model.configuration;
 import eu.domibus.api.model.AbstractBaseEntity;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.*;
 
 /**

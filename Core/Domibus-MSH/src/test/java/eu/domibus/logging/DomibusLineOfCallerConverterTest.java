@@ -102,7 +102,9 @@ public class DomibusLineOfCallerConverterTest {
 
     private int logTextAndReturnLineNumber() {
         int currentLine;
-        LOG.info("Expecting line number {}", currentLine = new Throwable().getStackTrace()[0].getLineNumber());   //do not split this line
+        // do not split this line because in this test we check that
+        // the line number from Throwable is equal with the line number of the LOG.info
+        LOG.info("Expecting line number {}", currentLine = new Throwable().getStackTrace()[0].getLineNumber());
         return currentLine;
     }
 

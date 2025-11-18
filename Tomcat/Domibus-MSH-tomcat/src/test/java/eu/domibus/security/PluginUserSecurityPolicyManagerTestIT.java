@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 /**
  * @author Ion Perpegel
@@ -107,6 +107,6 @@ public class PluginUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT 
     }
 
     private AuthenticationEntity initTestUser(String userName) {
-        return itTestsService.createPluginUser(AuthRole.ROLE_USER, userName, "Password-0");
+        return itTestsService.createPluginUser(AuthRole.ROLE_USER, userName + "PluginUserSecurityPolicyManagerTestIT", "Password-0");
     }
 }

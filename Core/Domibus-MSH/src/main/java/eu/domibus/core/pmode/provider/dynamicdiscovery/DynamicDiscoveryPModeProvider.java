@@ -12,8 +12,8 @@ import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SecurityProfileException;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.parties.DynamicIdentifier;
 import eu.domibus.common.model.parties.DynamicParty;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -23,13 +23,13 @@ import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.dictionary.PartyIdDictionaryService;
-import eu.domibus.core.message.dictionary.PartyRoleDictionaryService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.party.DynamicPartyDao;
 import eu.domibus.core.pmode.provider.CachingPModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.PModeMismatchException;
+import jakarta.persistence.PersistenceException;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -41,7 +41,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.naming.InvalidNameException;
-import javax.persistence.PersistenceException;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -71,8 +70,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
  */
 
 public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
-
-    private static final String DYNAMIC_DISCOVERY_CLIENT_SPECIFICATION = DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION;
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryPModeProvider.class);
 
@@ -140,11 +137,27 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         LOG.debug("Initialising the dynamic discovery configuration.");
         dynamicResponderProcesses = findDynamicResponderProcesses();
         dynamicInitiatorProcesses = findDynamicSenderProcesses();
-        if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(domibusPropertyProvider.getProperty(DYNAMIC_DISCOVERY_CLIENT_SPECIFICATION))) {
+        if (DynamicDiscoveryClientSpecification.PEPPOL.getName().equalsIgnoreCase(domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION))) {
             dynamicDiscoveryService = dynamicDiscoveryServicePEPPOL;
         } else { // OASIS client is used by default
             dynamicDiscoveryService = dynamicDiscoveryServiceOASIS;
         }
+    }
+
+    @Override
+    public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of property [{}]", propertyName);
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+    }
+
+    public void onTlsMshTrustStoreChanged() {
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH truststore");
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+    }
+
+    public void onDomibusTrustStoreChanged() {
+        LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the truststore");
+        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
     }
 
     public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(ProcessingType processingType, final MSHRole mshRole) {
@@ -1256,6 +1269,10 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
         } else { // MSHRole.SENDING
             return process.isDynamicResponder() || process.getResponderParties().contains(this.doGetConfiguration().getParty());
         }
+    }
+
+    public DynamicDiscoveryService getDynamicDiscoveryService() {
+        return dynamicDiscoveryService;
     }
 
 

@@ -1,6 +1,6 @@
 package eu.domibus.api.model;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 @NamedQueries({
         @NamedQuery(name = "SignalMessageRaw.findByUserMessageId", query = "SELECT new eu.domibus.api.model.RawEnvelopeDto(l.entityId,l.rawXML,l.compressed) " +

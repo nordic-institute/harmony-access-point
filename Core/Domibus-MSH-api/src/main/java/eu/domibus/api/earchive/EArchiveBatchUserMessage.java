@@ -5,7 +5,7 @@ import eu.domibus.api.model.DomibusBaseEntity;
 import eu.domibus.api.model.MessageStatus;
 import org.hibernate.annotations.GenericGenerator;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * @author François Gautier

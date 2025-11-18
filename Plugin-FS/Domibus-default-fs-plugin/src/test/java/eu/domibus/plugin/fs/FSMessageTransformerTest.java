@@ -5,22 +5,14 @@ import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.fs.ebms3.*;
 import eu.domibus.plugin.fs.exception.FSPluginException;
-import mockit.Expectations;
-import mockit.Injectable;
-import mockit.Tested;
-import mockit.Verifications;
-import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.*;
+import org.mockito.*;
+import static org.mockito.Mockito.*;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
-import javax.xml.bind.JAXBException;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
+import jakarta.xml.bind.JAXBException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -29,17 +21,18 @@ import java.util.*;
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@ExtendWith(JMockitExtension.class)
 public class FSMessageTransformerTest {
 
-    @Injectable
+    @Mock
     protected FileUtilExtService fileUtilExtService;
 
-    @Injectable
+    @Mock
     protected FSMimeTypeHelper fsMimeTypeHelper;
 
-    @Tested
+    @InjectMocks
     FSMessageTransformer fsMessageTransformer;
+    
+    private AutoCloseable closeable;
 
     private static final String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender";
     private static final String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
@@ -71,10 +64,12 @@ public class FSMessageTransformerTest {
 
     @BeforeEach
     public void setUp() throws Exception {
+        closeable = MockitoAnnotations.openMocks(this);
     }
 
     @AfterEach
-public void tearDown() throws Exception {
+    public void tearDown() throws Exception {
+        closeable.close();
     }
 
     @Test
@@ -176,11 +171,9 @@ public void tearDown() throws Exception {
     @Test
     public void testTransformToFromToSubmission_NormalFlow() throws Exception {
         FSMessage fsMessage = buildMessage("testTransformToSubmissionNormalFlow_WithPayloadInfo_metadata.xml");
-        // Transform FSMessage to Submission
-        new Expectations(fsMessageTransformer) {{
-           fileUtilExtService.sanitizeFileName(anyString);
-           result = "content.xml";
-        }};
+        
+        // Mock the fileUtilExtService behavior
+        when(fileUtilExtService.sanitizeFileName(anyString())).thenReturn("content.xml");
 
         // perform the transformation to - from and back to submission
         Submission submission0 = fsMessageTransformer.transformToSubmission(fsMessage);
@@ -285,28 +278,29 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void getPartyInfoFromSubmissionTest(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
+    public void getPartyInfoFromSubmissionTest() {
+        // Create mocks
+        Submission submission = mock(Submission.class);
+        Submission.Party fromParty = mock(Submission.Party.class);
 
+        // Set up the mocks
         Set<Submission.Party> parties = new HashSet<>();
         parties.add(fromParty);
-        new Expectations(fsMessageTransformer) {{
-            submission.getFromParties();
-            result = parties;
-            submission.getFromRole();
-            result = INITIATOR_ROLE;
-        }};
+        when(submission.getFromParties()).thenReturn(parties);
+        when(submission.getFromRole()).thenReturn(INITIATOR_ROLE);
+        
+        // Create a spy on fsMessageTransformer to verify method calls
+        FSMessageTransformer spyTransformer = spy(fsMessageTransformer);
+
         try {
-            fsMessageTransformer.getPartyInfoFromSubmission(submission);
+            spyTransformer.getPartyInfoFromSubmission(submission);
             Assertions.fail();
         } catch (FSPluginException ex) {
             Assertions.assertEquals("Mandatory field From PartyId is not provided.", ex.getMessage());
         }
 
-        new Verifications() {{
-            fsMessageTransformer.validateFromParty(fromParty, INITIATOR_ROLE);
-            times = 1;
-        }};
-
+        // Verify that validateFromParty was called
+        verify(spyTransformer, times(1)).validateFromParty(fromParty, INITIATOR_ROLE);
     }
 
     @Test
@@ -320,12 +314,13 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void validateFromPartyEmptyPartyId(@Injectable Submission submission, @Injectable Submission.Party fromParty) {
-
-        new Expectations() {{
-            fromParty.getPartyId();
-            result = " ";
-        }};
+    public void validateFromPartyEmptyPartyId() {
+        // Create mock
+        Submission.Party fromParty = mock(Submission.Party.class);
+        
+        // Set up the mock
+        when(fromParty.getPartyId()).thenReturn(" ");
+        
         try {
             fsMessageTransformer.validateFromParty(fromParty, null);
             Assertions.fail();
@@ -336,7 +331,6 @@ public void tearDown() throws Exception {
 
     @Test
     public void validateFromEmptyRole() {
-
         try {
             fsMessageTransformer.validateFromRole(" ");
             Assertions.fail();
@@ -346,17 +340,19 @@ public void tearDown() throws Exception {
     }
 
     @Test
-    public void validateFromValidPartyWithRole(@Injectable Submission.Party fromParty) {
-
-        new Expectations(fsMessageTransformer) {{
-            fromParty.getPartyId();
-            result = "domibus-blue";
-        }};
-        fsMessageTransformer.validateFromParty(fromParty, INITIATOR_ROLE);
-
-        new Verifications() {{
-            fsMessageTransformer.validateFromRole(INITIATOR_ROLE);
-            times = 1;
-        }};
+    public void validateFromValidPartyWithRole() {
+        // Create mock
+        Submission.Party fromParty = mock(Submission.Party.class);
+        
+        // Set up the mock
+        when(fromParty.getPartyId()).thenReturn("domibus-blue");
+        
+        // Create a spy on fsMessageTransformer to verify method calls
+        FSMessageTransformer spyTransformer = spy(fsMessageTransformer);
+        
+        spyTransformer.validateFromParty(fromParty, INITIATOR_ROLE);
+        
+        // Verify that validateFromRole was called
+        verify(spyTransformer, times(1)).validateFromRole(INITIATOR_ROLE);
     }
 }

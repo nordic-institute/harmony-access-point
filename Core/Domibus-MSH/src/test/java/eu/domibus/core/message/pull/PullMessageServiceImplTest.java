@@ -4,7 +4,6 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.*;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
 import eu.domibus.core.error.ErrorLogService;
@@ -17,6 +16,7 @@ import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
+import jakarta.jms.Queue;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Qualifier;
-import javax.jms.Queue;
+
 import java.sql.Timestamp;
 import java.util.Date;
 
@@ -50,7 +50,7 @@ public class PullMessageServiceImplTest {
 
     @Injectable
     protected MessageIdGenerator messageIdGenerator;
-    
+
     @Injectable
     private BackendNotificationService backendNotificationService;
 
@@ -195,7 +195,7 @@ public class PullMessageServiceImplTest {
     @SuppressWarnings("DataFlowIssue")
     @Test
     public void addPullMessageLock(@Injectable final UserMessage userMessage,
-                                   @Injectable final UserMessageLog messageLog) throws EbMS3Exception {
+                                   @Injectable final UserMessageLog messageLog) {
         final String partyId = "partyId";
         final String messageId = "messageId";
         final String mpc = "mpc";

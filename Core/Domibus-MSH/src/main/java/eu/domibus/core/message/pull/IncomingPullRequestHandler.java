@@ -36,13 +36,13 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.WebServiceException;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.WebServiceException;
 import java.sql.Timestamp;
 import java.util.List;
 
@@ -209,17 +209,20 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             attemptError = e.getMessage();
             attemptStatus = MessageAttemptStatus.ERROR;
             reliabilityChecker.handleEbms3Exception(e, userMessage);
-            try {
-                soapMessage = messageBuilder.buildSOAPFaultMessage(e.getFaultInfoError());
-            } catch (EbMS3Exception e1) {
-                throw new WebServiceException(e1);
-            }
+            soapMessage = getSOAPFaultMessage(e);
         } catch (Throwable e) { // NOSONAR: This was done on purpose.
             throwable = e;
             LOG.error("Error occurred when handling pull request for message with ID [{}]", messageId, e);
             attemptError = e.getMessage();
             attemptStatus = MessageAttemptStatus.ERROR;
-            throw e;
+
+            soapMessage = getSOAPFaultMessage(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                    .message("Error occurred when handling pull request")
+                    .refToMessageId(messageId)
+                    .cause(e)
+                    .mshRole(MSHRole.SENDING)
+                    .build());
         } finally {
             LOG.debug("Before updatePullMessageAfterRequest message id[{}] checkResult[{}]", messageId, checkResult);
             pullMessageService.updatePullMessageAfterRequest(userMessage, messageId, leg, checkResult);
@@ -244,6 +247,14 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             }
         }
         return soapMessage;
+    }
+
+    private SOAPMessage getSOAPFaultMessage(EbMS3Exception build) {
+        try {
+            return messageBuilder.buildSOAPFaultMessage(build.getFaultInfoError());
+        } catch (EbMS3Exception e1) {
+            throw new WebServiceException(e1);
+        }
     }
 
     protected void verifySecurityPolicy(String messageId, PullContext pullContext, LegConfiguration leg) throws EbMS3Exception {

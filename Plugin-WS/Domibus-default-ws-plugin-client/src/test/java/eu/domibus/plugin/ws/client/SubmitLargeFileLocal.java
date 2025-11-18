@@ -6,12 +6,12 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ws.generated.WebServicePluginInterface;
 import eu.domibus.plugin.ws.generated.body.*;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
+import jakarta.activation.DataHandler;
+import jakarta.activation.FileDataSource;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.ws.Holder;
 
-import javax.activation.DataHandler;
-import javax.activation.FileDataSource;
-import javax.xml.bind.JAXBElement;
 import javax.xml.namespace.QName;
-import javax.xml.ws.Holder;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Properties;
@@ -74,14 +74,7 @@ public class SubmitLargeFileLocal {
 
 
     public static void initialize() {
-        DataHandler.setDataContentHandlerFactory(stream -> {
-            try {
-                return new XmlDataContentHandler();
-            } catch (ClassNotFoundException e) {
-                System.out.println("Could not initialize DataContentHandler due to exception: " + e);
-                return null;
-            }
-        });
+        DataHandler.setDataContentHandlerFactory(stream -> new XmlDataContentHandler());
     }
 
 

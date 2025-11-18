@@ -33,9 +33,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
+import jakarta.jms.Queue;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -122,7 +122,7 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
             ReflectionTestUtils.setField(eArchiveBatchDispatcherService, "jmsManager", jmsManager);
 
 
-            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.CONTINUOUS);
+            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.CONTINUOUS, () -> false);
             Assertions.assertTrue(jmsManagerTriggered);
 
             jmsManagerTriggered = false;
@@ -130,7 +130,7 @@ public class EArchiveBatchDispatcherServiceIT extends AbstractTomcatTestIT {
             UserMessageLog byMessageId = userMessageLogDao.findByMessageId(messageId1, MSHRole.RECEIVING);
             byMessageId.setExported(null);
             //All UserMessageLog are now available for archiving again
-            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER);
+            eArchiveBatchDispatcherService.startBatch(domain, EArchiveRequestType.SANITIZER, () -> false);
             //Only 1 new batch created because START_DATE of continuous forbid the sanitizer to pick up the last message
             List<EArchiveBatchEntity> batchesByStatus = userMessageDao.findByStatusExcludingDeleted(Arrays.asList(EArchiveBatchStatus.values()), 10000);
             for (EArchiveBatchEntity byStatus : batchesByStatus) {

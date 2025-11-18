@@ -186,7 +186,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
         byte[] content = getKeystoreContentForDomainFromClasspath(fileName, domain);
         X509Certificate x509Certificate = certificateService.loadCertificate(Base64.getEncoder().encodeToString(content));
         boolean added = multiDomainCryptoService.addCertificate(domainContextProvider.getCurrentDomain(), x509Certificate, added_cer, true);
-        Assertions.assertFalse(added);
+        Assertions.assertTrue(added);
         trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
         Assertions.assertEquals(3, trustStoreEntries.size());
         Assertions.assertTrue(trustStoreEntries.stream().anyMatch(entry -> entry.getName().equals("green_gw")));

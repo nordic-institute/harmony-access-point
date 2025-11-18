@@ -5,17 +5,17 @@ import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Disabled;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.util.MimeTypeUtils;
 
-import javax.transaction.Transactional;
+import jakarta.transaction.Transactional;
 import java.io.InputStream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -47,7 +47,7 @@ class PModeResourceIT extends BaseResourceIT {
             mockMvc.perform(multipart("/rest/internal/admin/pmode")
                             .file(multiPartFile)
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf())
+                            .with(csrfCookie())
                             .param("description", "testPmode")
                     )
                     .andExpect(status().is2xxSuccessful())
@@ -56,7 +56,6 @@ class PModeResourceIT extends BaseResourceIT {
             // Get current
             MvcResult getCurrentResult = mockMvc.perform(get("/rest/internal/admin/pmode/current")
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf())
                     )
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();
@@ -69,7 +68,6 @@ class PModeResourceIT extends BaseResourceIT {
             // Download
             MvcResult downloadResult = mockMvc.perform(get("/rest/internal/admin/pmode/" + pmodeResponseRO.getId())
                             .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                            .with(csrf())
                     )
                     .andExpect(status().is2xxSuccessful())
                     .andReturn();

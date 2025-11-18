@@ -2,7 +2,7 @@ package eu.domibus.api.ebms3.adapter;
 
 import org.apache.commons.lang3.StringUtils;
 
-import javax.xml.bind.annotation.adapters.CollapsedStringAdapter;
+import jakarta.xml.bind.annotation.adapters.CollapsedStringAdapter;
 
 /**
  * This adapter removes leading and trailing whitespaces, then truncates any

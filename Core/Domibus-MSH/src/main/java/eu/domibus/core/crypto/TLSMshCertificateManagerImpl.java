@@ -273,4 +273,10 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             throw new ConfigurationException("Error getting the KeyManager", e);
         }
     }
+
+    @Override
+    public KeyStore getKeyStore() {
+        LOG.debug("Getting TLS KeyStore");
+        return certificateService.getStore(tlsMshKeystorePersistenceInfo);
+    }
 }

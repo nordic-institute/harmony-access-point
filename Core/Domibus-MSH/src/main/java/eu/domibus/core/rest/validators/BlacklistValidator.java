@@ -2,7 +2,7 @@ package eu.domibus.core.rest.validators;
 
 import eu.domibus.api.validators.CustomWhiteListed;
 
-import javax.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidator;
 import java.lang.annotation.Annotation;
 
 /**

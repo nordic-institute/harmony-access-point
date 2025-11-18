@@ -4,8 +4,8 @@ import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;

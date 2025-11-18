@@ -34,9 +34,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.w3c.dom.Document;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
-import javax.persistence.PersistenceContext;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
+import jakarta.persistence.PersistenceContext;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.OutputKeys;
@@ -77,7 +77,7 @@ public abstract class AbstractWSPluginTestIT extends AbstractIT {
     private ITTestsServiceWS itTestsServiceWS;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
-    protected javax.persistence.EntityManager em;
+    protected jakarta.persistence.EntityManager em;
 
     @Autowired
     protected WebServicePluginInterface webServicePluginInterface;

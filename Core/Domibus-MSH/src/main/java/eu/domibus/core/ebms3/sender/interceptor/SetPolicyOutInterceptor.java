@@ -24,7 +24,7 @@ import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.Map;
 
 /**
@@ -80,10 +80,11 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
         LOG.debug("Setting the security profile configuration [{}] on message", securityProfileConfiguration);
 
-        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, exchangeConfig);
+        String receiverPartyName = extractReceiverPartyName(exchangeConfig);
+        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, receiverPartyName);
     }
 
-    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, MessageExchangeConfiguration exchangeConfig) {
+    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, String receiverPartyName) {
         final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
         LOG.debug("Using the outgoing security configuration map [{}]", securityConfigurationAsMap);
         for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
@@ -96,8 +97,6 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
         if (securityProfileConfiguration.isEncryptionEnabled()) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
-
-            String receiverPartyName = extractReceiverPartyName(exchangeConfig);
 
             String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);
 
@@ -117,6 +116,19 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
             LOG.info("Receiver party was not found, will use party name [{}] extracted from pModeKey.", receiverPartyName);
         }
         return receiverPartyName;
+    }
+
+    protected String extractSenderPartyName(MessageExchangeConfiguration exchangeConfig) {
+        String senderPartyName = exchangeConfig == null ? null : exchangeConfig.getSenderParty();
+
+        final Party receiverPartyByPartyName = pModeProvider.getPartyByName(senderPartyName);
+        if (receiverPartyByPartyName != null) {
+            senderPartyName = receiverPartyByPartyName.getName();
+            LOG.debug("Sender party name found in pMode: [{}]", senderPartyName);
+        } else {
+            LOG.info("Sender party was not found, will use party name [{}] extracted from pModeKey.", senderPartyName);
+        }
+        return senderPartyName;
     }
 
     public static class LogAfterPolicyCheckInterceptor extends AbstractSoapInterceptor {

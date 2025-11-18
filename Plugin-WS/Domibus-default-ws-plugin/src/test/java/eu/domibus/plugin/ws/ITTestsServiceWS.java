@@ -8,7 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.PersistenceContext;
+import jakarta.persistence.PersistenceContext;
 import java.util.List;
 
 @Service
@@ -21,7 +21,7 @@ public class ITTestsServiceWS {
     private WSBackendMessageLogDao wsBackendMessageLogDao;
 
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
-    protected javax.persistence.EntityManager em;
+    protected jakarta.persistence.EntityManager em;
 
     @Transactional
     protected void deleteAllWsPluginMessages() {

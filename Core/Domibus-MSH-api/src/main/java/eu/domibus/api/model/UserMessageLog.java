@@ -2,7 +2,7 @@ package eu.domibus.api.model;
 
 import eu.domibus.api.scheduler.Reprogrammable;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.Date;
 
 /**

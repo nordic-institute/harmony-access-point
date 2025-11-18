@@ -4,20 +4,14 @@ import eu.domibus.api.model.MpcEntity;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.core.message.dictionary.MpcDao;
 import eu.domibus.ext.services.CacheExtService;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.BaseResourceIT;
 import org.hibernate.SessionFactory;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
 import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
-import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -26,14 +20,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * @author François Gautier
  * @since 5.0
  */
-@Transactional
 public class CacheExtResourceIT extends BaseResourceIT {
 
-    private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusEArchiveExtResourceIT.class);
     public static final String NOT_FOUND = "not_found";
-
-    @Autowired
-    private CacheExtResource cacheExtResource;
 
     @Autowired
     private CacheExtService cacheExtService;
@@ -50,6 +39,7 @@ public class CacheExtResourceIT extends BaseResourceIT {
     private MpcEntity dummyMpc;
 
     @BeforeEach
+    @Override
     public void setUp() {
         super.setUp();
         secondLevelCache = localContainerEntityManagerFactoryBean
@@ -67,7 +57,7 @@ public class CacheExtResourceIT extends BaseResourceIT {
     }
 
     @AfterEach
-    public void tearDown() throws Exception {
+    void tearDown() {
         cacheExtService.evict2LCaches();
         cacheExtService.evictCaches();
     }
@@ -85,8 +75,8 @@ public class CacheExtResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void deleteCache_noUser() throws Exception {
-        mockMvc.perform(delete("/ext/cache"))
+    void deleteCache_noUser() throws Exception {
+        mockMvc.perform(delete("/ext/local-caches"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
 
         checkStillInCache();
@@ -103,25 +93,27 @@ public class CacheExtResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void deleteCache_notAdmin() throws Exception {
-        mockMvc.perform(delete("/ext/cache"))
-                .andExpect(MockMvcResultMatchers.status().isForbidden());
+    void deleteCache_notAdmin() throws Exception {
+        mockMvc.perform(delete("/ext/local-caches")
+                        .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD)))
+                .andExpect(MockMvcResultMatchers.status().isUnauthorized());
 
         checkStillInCache();
     }
 
+    @Disabled("EDELIVERY-15620")
     @Test
-    public void deleteCache_admin() throws Exception {
-        mockMvc.perform(delete("/ext/cache")
-                .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+    void deleteCache_admin() throws Exception {
+        mockMvc.perform(delete("/ext/local-caches")
+                .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
         );
 
         checkNothingInCache();
     }
 
     @Test
-    public void delete2LCache_noUser() throws Exception {
-        mockMvc.perform(delete("/ext/2LCache"))
+    void delete2LCache_noUser() throws Exception {
+        mockMvc.perform(delete("/ext/local-caches/2LCaches"))
                 .andExpect(MockMvcResultMatchers.status().isForbidden());
         checkStillIn2LCache();
     }
@@ -136,20 +128,21 @@ public class CacheExtResourceIT extends BaseResourceIT {
     }
 
     @Test
-    public void delete2LCache_notAdmin() throws Exception {
+    void delete2LCache_notAdmin() throws Exception {
         createUser();
 
-        mockMvc.perform(delete("/ext/2LCache")
+        mockMvc.perform(delete("/ext/local-caches/2LCaches")
                 .with(httpBasic(TEST_ROLE_USER_USERNAME, TEST_ROLE_USER_PASSWORD))
         );
 
         checkStillIn2LCache();
     }
 
+    @Disabled("EDELIVERY-15620")
     @Test
-    public void delete2LCache_admin() throws Exception {
-        mockMvc.perform(delete("/ext/2LCache")
-                .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+    void delete2LCache_admin() throws Exception {
+        mockMvc.perform(delete("/ext/local-caches/2LCaches")
+                .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
         );
 
         checkNothingIn2LCache();

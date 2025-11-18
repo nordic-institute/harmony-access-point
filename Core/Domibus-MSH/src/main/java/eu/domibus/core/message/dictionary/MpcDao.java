@@ -3,15 +3,16 @@ package eu.domibus.core.message.dictionary;
 import eu.domibus.api.model.MpcEntity;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.dao.BasicDao;
-import org.apache.commons.lang3.StringUtils;
+import jakarta.persistence.TypedQuery;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.TypedQuery;
 import java.util.List;
+
 /**
  * @author Cosmin Baciu
  * @since 5.0

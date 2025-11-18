@@ -1,7 +1,7 @@
 
 package eu.domibus.api.ebms3.model;
 
-import javax.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.*;
 
 /**
  * This element occurs zero or more times. It refers to schema(s) that define the instance document

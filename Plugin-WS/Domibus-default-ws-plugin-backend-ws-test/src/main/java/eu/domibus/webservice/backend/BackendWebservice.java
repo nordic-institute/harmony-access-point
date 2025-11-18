@@ -6,9 +6,9 @@ import org.apache.commons.vfs2.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.activation.DataHandler;
-import javax.xml.ws.BindingType;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.activation.DataHandler;
+import jakarta.xml.ws.BindingType;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.io.File;
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -20,7 +20,7 @@ import java.util.List;
  * @author François Gautier
  * @since 5.0
  */
-@javax.jws.WebService(
+@jakarta.jws.WebService(
         serviceName = "BackendService",
         portName = "BACKEND_PORT",
         targetNamespace = "eu.domibus",

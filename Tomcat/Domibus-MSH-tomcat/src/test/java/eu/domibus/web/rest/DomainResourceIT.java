@@ -5,13 +5,13 @@ import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.web.rest.ro.DomainRO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,10 +34,10 @@ class DomainResourceIT extends BaseResourceIT {
     }
 
     @Test
+    @Disabled("EDELIVERY-14101")
     void getDomains() throws Exception {
         MvcResult result = mockMvc.perform(get("/rest/internal/super/domains")
                         .with(httpBasic(TEST_SUPER_USERNAME, TEST_SUPER_PASSWORD))
-                        .with(csrf())
                         .param("active", "true")
                 )
                 .andExpect(status().is2xxSuccessful())

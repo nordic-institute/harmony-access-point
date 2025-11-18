@@ -14,8 +14,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import org.springframework.stereotype.Service;
 
-import javax.activation.DataHandler;
-import javax.xml.soap.SOAPMessage;
+import jakarta.activation.DataHandler;
+import jakarta.xml.soap.SOAPMessage;
 import java.util.HashSet;
 import java.util.List;
 

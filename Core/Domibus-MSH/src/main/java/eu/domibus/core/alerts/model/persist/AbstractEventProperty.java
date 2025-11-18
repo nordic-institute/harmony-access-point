@@ -3,8 +3,8 @@ package eu.domibus.core.alerts.model.persist;
 import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.core.alerts.model.common.EventType;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
 /**
  * @author Thomas Dussart

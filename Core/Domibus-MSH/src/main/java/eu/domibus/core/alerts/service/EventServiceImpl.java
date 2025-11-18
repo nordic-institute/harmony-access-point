@@ -6,7 +6,6 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.user.UserEntityBase;
-import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
 import eu.domibus.core.alerts.configuration.common.DomibusAlertException;
@@ -28,11 +27,11 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.jms.Queue;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Queue;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Arrays;
@@ -317,8 +316,10 @@ public class EventServiceImpl implements EventService {
                 event.addDateKeyValue(prop, (Date) propValue);
             } else if (propValue instanceof Boolean) {
                 event.addStringKeyValue(prop, Boolean.toString((Boolean) propValue));
+            } else if (propValue instanceof LocalDate) {
+                event.addStringKeyValue(prop, ((LocalDate) propValue).toString());
             } else {
-                LOG.info("Unexpected parameter [{}] value [{}] for event [{}]; stringify-ing it.", prop, propValue, event);
+                LOG.warn("Unexpected parameter [{}] value [{}] of type [{}] for event [{}]; stringify-ing it.", prop, propValue, propValue.getClass(), event);
                 event.addStringKeyValue(prop, propValue.toString());
             }
         }

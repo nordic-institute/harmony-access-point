@@ -1,14 +1,18 @@
 package eu.domibus.core.ebms3.receiver.policy;
 
+import eu.domibus.api.model.MessageType;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.core.ebms3.sender.interceptor.SetPolicyOutInterceptor;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.api.model.MessageType;
+import eu.domibus.core.ebms3.sender.interceptor.SetPolicyOutInterceptor;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.message.Exchange;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -20,6 +24,11 @@ import org.springframework.stereotype.Service;
 @Service
 public class SetPolicyOutInterceptorServer extends SetPolicyOutInterceptor {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetPolicyOutInterceptorServer.class);
+
+    @Autowired
+    SecurityProfileHelper securityProfileHelper;
+
     @Override
     public void handleMessage(final SoapMessage message) throws Fault {
         final Exchange exchange = message.getExchange();
@@ -30,9 +39,19 @@ public class SetPolicyOutInterceptorServer extends SetPolicyOutInterceptor {
             SecurityProfileConfiguration originalSecurityProfileConfiguration = (SecurityProfileConfiguration) exchange.get(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
             //we make a copy of the configuration because we modify the encryption property and to avoid modifying the original configuration.
             final SecurityProfileConfiguration securityProfileConfiguration = originalSecurityProfileConfiguration.copy();
-            securityProfileConfiguration.encryptionEnabled(false);//Signal messages are not encrypted.
+
+            final boolean encryptionEnabledForSignalWithNonRepudiation = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+            //Soap Body payload is activated only if Soap Body encryption is active eg domibus.security.profile.rsa.out.encryption.parts={}cid:Attachments;{Content}{http://www.w3.org/2003/05/soap-envelope}Body
+            securityProfileConfiguration.encryptionEnabled(encryptionEnabledForSignalWithNonRepudiation);
             final String pModeKey = (String) exchange.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-            setSecurityPropertiesOnMessage(message, securityProfileConfiguration, MessageExchangeConfiguration.fromPmodeKey(pModeKey));
+
+            final MessageExchangeConfiguration messageExchangeConfiguration = MessageExchangeConfiguration.fromPmodeKey(pModeKey);
+
+            //we get the sender's party name used normally to encrypt the Soap Body in case Soap Body encryption is active
+            final String senderPartyName = extractSenderPartyName(messageExchangeConfiguration);
+            setSecurityPropertiesOnMessage(message, securityProfileConfiguration, senderPartyName);
         }
     }
+
+
 }
