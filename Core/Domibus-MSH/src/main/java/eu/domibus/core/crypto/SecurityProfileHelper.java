@@ -8,6 +8,7 @@ import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.ebms3.receiver.SimpleKeystorePasswordCallback;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.wss4j.common.ConfigurationConstants;
 import org.apache.wss4j.dom.handler.WSHandlerConstants;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,20 @@ public class SecurityProfileHelper {
         this.domainContextProvider = domainContextProvider;
     }
 
+    public boolean isSoapBodyEncryptionEnabled(SecurityProfileConfiguration securityProfileConfiguration) {
+        //normally there is no Soap Body payload for signal messages so encryption is disabled by default
+        boolean bodyEncryptionActive = false;
+        final String encryptionOutEncryptionParts = securityProfileConfiguration.getEncryptionOutEncryptionParts();
+
+        //Soap Body encryption is active only if the encryption parts contains the Body element
+        if (StringUtils.contains(encryptionOutEncryptionParts, "{http://www.w3.org/2003/05/soap-envelope}Body")) {
+            bodyEncryptionActive = true;
+            LOG.debug("Encryption enabled for Soap Body");
+        }
+
+        return bodyEncryptionActive;
+    }
+
     public boolean areSecurityProfilesDisabled(Domain domain) {
         return !domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_PROFILES_ACTIVE);
     }
@@ -62,12 +77,12 @@ public class SecurityProfileHelper {
         return DOMIBUS_SECURITY_PROFILE + "." + securityProfileCode;
     }
 
-    public Map<String, Object> getIncomingSecurityConfigurationAsMap(SecurityProfileConfiguration securityProfileConfiguration, boolean attachmentsPresent) {
+    public Map<String, Object> getIncomingSecurityConfigurationAsMap(SecurityProfileConfiguration securityProfileConfiguration, boolean attachmentsOrSoapBodyPresent) {
         Map<String, Object> result = new HashMap<>();
 
         final boolean signatureEnabled = securityProfileConfiguration.isSignatureEnabled();
         final boolean encryptionEnabled = securityProfileConfiguration.isEncryptionEnabled();
-        final boolean useEncryption = attachmentsPresent && encryptionEnabled;
+        final boolean useEncryption = attachmentsOrSoapBodyPresent && encryptionEnabled;
 
         result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, useEncryption));
 
