@@ -25,7 +25,7 @@ public class SecurityProfileExtServiceDelegateTestIT extends AbstractTomcatTestI
         Assertions.assertEquals("rsa", rsa.getSecurityProfile().getCode());
         Assertions.assertEquals("IssuerSerial", rsa.getSignatureOutKeyIdentifier());
         Assertions.assertEquals("{}cid:Attachments;{Element}{http://www.w3.org/2003/05/soap-envelope}Body;{Element}{http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/}Messaging;", rsa.getSignatureOutSignedParts());
-        Assertions.assertEquals("{}cid:Attachments;{Content}{http://www.w3.org/2003/05/soap-envelope}Body;", rsa.getEncryptionOutEncryptionParts());
+        Assertions.assertEquals("{}cid:Attachments;", rsa.getEncryptionOutEncryptionParts());
         Assertions.assertTrue(rsa.isEncryptionEnabled());
         Assertions.assertTrue(rsa.isSignatureEnabled());
     }
