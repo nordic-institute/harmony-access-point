@@ -30,6 +30,7 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.text.MessageFormat;
 import java.util.*;
+import java.util.regex.Pattern;
 
 import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_NAME;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
@@ -60,6 +61,8 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
 
     @Autowired
     PModeExtService pModeExtService;
+
+    private final Map<String, Pattern> mpcPatternCache = new HashMap<>();
 
     /**
      * Transforms {@link eu.domibus.plugin.Submission} to {@link jakarta.jms.MapMessage}
@@ -292,12 +295,15 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
     @Override
     public Submission transformToSubmission(final MapMessage messageIn) {
         Submission submission = createSubmission(messageIn);
+        // check processing type exist in the message map itself
         if (submission.getProcessingType() == null) {
             try {
+                // firstly ask domibus to try to determine the processing type uniquely
                 ProcessingType processingType = pModeExtService.findProcessingType(submission);
                 submission.setProcessingType(processingType);
             } catch (Exception e) {
-                if (isProcessingTypeIssue(e)) {
+                // in case of more than one process selected and different processing types, try to get a default one
+                if (isProcessingTypeConflictIssue(e)) {
                     ProcessingType defaultProcessingType = getDefaultProcessingType(messageIn);
                     if (defaultProcessingType == null) {
                         throw new DefaultJmsPluginException("Processing type could not be determined from PMode or default property", e);
@@ -311,7 +317,7 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         return submission;
     }
 
-    private static boolean isProcessingTypeIssue(Exception e) {
+    private boolean isProcessingTypeConflictIssue(Exception e) {
         return e instanceof PModeExtException
                 && e.getCause().getMessage().contains("Multiple Processes with different processing types");
     }
@@ -382,15 +388,14 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
             return null;
         }
 
-        String messageMpc = StringUtils.defaultIfEmpty(messageIn.getStringProperty(MPC), "");
-
+        String messageMpc = StringUtils.defaultIfEmpty(messageIn.getStringProperty(MPC), StringUtils.EMPTY);
         for (String ruleName : ruleNames) {
             String mpcPattern = getProperty(SUBMISSION_PROCESSING_TYPE_RULES + "." + ruleName + ".mpcPattern");
             if (StringUtils.isBlank(mpcPattern)) {
                 continue; // invalid rule, ignore
             }
-
-            if (messageMpc.matches(mpcPattern)) {
+            Pattern compiledPattern = mpcPatternCache.computeIfAbsent(mpcPattern, Pattern::compile);
+            if (compiledPattern.matcher(messageMpc).matches()) {
                 String processingType = getProperty(SUBMISSION_PROCESSING_TYPE_RULES + "." + ruleName + ".processingType");
                 LOG.debug("Processing type from rule [{}] with mpcPattern [{}] matched for message mpc [{}]: processingType is [{}]", ruleName, mpcPattern, messageMpc, processingType);
                 return processingType;
@@ -403,9 +408,9 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
 
     protected List<String> getProcessingTypeRuleNames() {
         // The properties are structured like this:
-        // jmsplugin.submission.processingType.rule1.mpcPattern
-        // jmsplugin.submission.processingType.rule1.processingType
-        // This method returns a list of all rule names (e.g. ["rule1", "rule2", ...])
+        // jmsplugin.submission.processingType.rules.rule1Name.mpcPattern
+        // jmsplugin.submission.processingType.rules.rule1Name.processingType
+        // This method returns a list of all rule names (e.g. ["rule1Name", "rule2Name", ...])
 
         String nestedPropertyPrefix = JMS_PLUGIN_PROPERTY_PREFIX + "." + SUBMISSION_PROCESSING_TYPE_RULES;
         List<String> nestedProperties = domibusPropertyExtService.getNestedProperties(nestedPropertyPrefix);

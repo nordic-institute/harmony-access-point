@@ -22,8 +22,11 @@ public class SendTaxudJMSMessageOnTomcat {
             MessageProducer producer = session.createProducer(destination);
             producer.setDeliveryMode(DeliveryMode.PERSISTENT);
 
-            MapMessage messageMap1 = createPUSHTaxudMessage(session);
-            sendMessage(session, destination, producer, messageMap1);
+//            MapMessage messageMap0 = createTaxudMessage2(session);
+//            sendMessage(session, destination, producer, messageMap0);
+
+//            MapMessage messageMap1 = createPUSHTaxudMessage(session);
+//            sendMessage(session, destination, producer, messageMap1);
 
             MapMessage messageMap2 = createPULLTaxudMessage(session);
             sendMessage(session, destination, producer, messageMap2);
@@ -75,6 +78,40 @@ public class SendTaxudJMSMessageOnTomcat {
         messageMap.setStringProperty("protocol", "AS4");
 
         messageMap.setStringProperty("messageId", "TAXUD-002-" + UUID.randomUUID().toString());
+
+        messageMap.setStringProperty("totalNumberOfPayloads", "1");
+        messageMap.setStringProperty("payload_1_mimeContentId", "cid:message");
+        messageMap.setStringProperty("payload_1_mimeType", "text/xml");
+        messageMap.setStringProperty("payload_1_description", "message");
+        String pay1 = "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPGhlbGxvPndvcmxkPC9oZWxsbz4=";
+        byte[] payload = pay1.getBytes();
+        messageMap.setBytes("payload_1", payload);
+
+        return messageMap;
+    }
+
+    private static MapMessage createTaxudMessage2(Session session) throws JMSException {
+        MapMessage messageMap = session.createMapMessage();
+
+        messageMap.setStringProperty("username", "plugin_admin");
+        messageMap.setStringProperty("password", "123456");
+
+        messageMap.setStringProperty("messageType", "submitMessage");
+        messageMap.setStringProperty("service", "eu_ics2_c2t");
+        messageMap.setStringProperty("serviceType", "eu-customs-service-type");
+        messageMap.setStringProperty("action", "IE3Q02");
+        messageMap.setStringProperty("fromPartyId", "sti-taxud");
+        messageMap.setStringProperty("fromPartyType", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:eu-customs:auth");
+        messageMap.setStringProperty("toPartyId", "G37PRD@DE966882266928828");
+        messageMap.setStringProperty("toPartyType", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:eu-customs:EORI");
+        messageMap.setStringProperty("fromRole", "Customs");
+        messageMap.setStringProperty("toRole", "Trader");
+        messageMap.setStringProperty("originalSender", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1");
+        messageMap.setStringProperty("finalRecipient", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4");
+        messageMap.setStringProperty("agreementRef", "EU-ICS2-TI-V2.0");
+        messageMap.setStringProperty("protocol", "AS4");
+
+        messageMap.setStringProperty("messageId", "TAXUD-" + UUID.randomUUID().toString());
 
         messageMap.setStringProperty("totalNumberOfPayloads", "1");
         messageMap.setStringProperty("payload_1_mimeContentId", "cid:message");
