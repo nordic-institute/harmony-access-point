@@ -61,8 +61,10 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
         }
 
         boolean attachmentsPresent = soapUtil.attachmentExists(message);
+        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+        boolean attachmentsOrSoapBodyPresent = attachmentsPresent || soapBodyEncryptionEnabled;
 
-        final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsPresent);
+        final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsOrSoapBodyPresent);
         LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
         for (Map.Entry<String, Object> entry : incomingSecurityConfigurationAsMap.entrySet()) {
             message.put(entry.getKey(), entry.getValue());
