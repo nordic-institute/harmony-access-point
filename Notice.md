@@ -1627,13 +1627,6 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 Spring IO (https://spring.io/projects/spring-framework), Juergen Hoeller
 
-***org.springframework.retry:spring-retry:2.0.12*** 
-- License: Apache-2.0
-- Url: https://www.apache.org/licenses/LICENSE-2.0.txt
-- File: license/third-party-licenses/Apache-2.0.txt
-- Copyright:
-  - Copyright (c) 2024 Spring IO (https://spring.io), Dave Syer, Gary Russell, Artem Bilan
-
 ***org.springframework.security:spring-security-config:6.5.5*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0

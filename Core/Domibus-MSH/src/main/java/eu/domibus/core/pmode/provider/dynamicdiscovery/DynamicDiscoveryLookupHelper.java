@@ -7,6 +7,7 @@ import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,7 +89,13 @@ public class DynamicDiscoveryLookupHelper {
 
 
         LOG.debug("Saving/updating DDC lookup details [{}]", lookupEntity);
-        dynamicDiscoveryLookupDao.createOrUpdate(lookupEntity);
+        try {
+            dynamicDiscoveryLookupDao.createOrUpdate(lookupEntity);
+        } catch (DataIntegrityViolationException e) {
+            //in a cluster environment, a DDC lookup entity can be created/updated in parallel and a unique constraint is raised
+            //in case a constraint violation occurs we don't do anything because the other node added the latest data in parallel
+            LOG.warn("Could not create or update DDC lookup entity with entity id [{}]. It could be that another node updated the same entity in parallel", lookupEntity.getEntityId(), e);
+        }
     }
 
     protected DynamicDiscoveryLookupEntity getDynamicDiscoveryLookupEntity(String finalRecipientValue,
