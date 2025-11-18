@@ -22,8 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
 import javax.jms.Queue;
 import javax.xml.bind.JAXBException;
@@ -33,9 +31,9 @@ import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -88,7 +86,6 @@ public class FSSendMessagesService {
      * Triggering the send messages means that the message files from the OUT directory
      * will be processed to be sent
      */
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void sendMessages(BooleanSupplier shouldStop) {
         final String domain = fsDomainService.getFSPluginDomain();
 
