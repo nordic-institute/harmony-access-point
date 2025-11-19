@@ -19,6 +19,8 @@ import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -50,8 +52,6 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import javax.xml.namespace.QName;
-import jakarta.xml.soap.SOAPException;
-import jakarta.xml.soap.SOAPMessage;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URI;
@@ -185,17 +185,48 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         message.put("sigSubjectCertConstraints", dynamicReceiverCertSubjectExpression);
     }
 
+    protected String getAliasFromCertificateChain(List<? extends Certificate> certificateChain, String sender) {
+        try {
+            // Extract the leaf certificate from the chain
+            Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
+
+            // Obtain the certificate alias
+            String alias;
+            if (leafCertificate instanceof X509Certificate x509Cert) {
+                // Try to get alias from the crypto provider
+                try {
+                    alias = crypto.getX509Identifier(x509Cert);
+                    LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
+                } catch (Exception e) {
+                    LOG.debug("Could not retrieve alias from crypto provider: {}", e.getMessage());
+                    // Fall back to using subject DN (getSubjectDN is now replaced with getSubjectX500Principal since jdk 16)
+                    alias = x509Cert.getSubjectX500Principal().getName();
+                    LOG.debug("Using subject DN as alias: [{}]", alias);
+                }
+            }
+        } catch (Exception e) {
+            LOG.error("Error obtaining certificate alias or keystore for sender {}", sender, e);
+        }
+        return null;
+    }
+
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING)) {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
+            String alias = getAliasFromCertificateChain(certificateChain, sender);
             try {
+                LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
+
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
-                    LOG.error("Cannot receive message: sender certificate is not valid or it has been revoked [" + sender + "]");
+                    LOG.error("Cannot receive message: sender [{}] certificate [{}] is not valid or it has been revoked", sender, alias);
                     return false;
                 }
-                LOG.debug("[Pull:{}] - Sender certificate exists and is valid [{}]", isPullMessage, sender);
+                LOG.debug("[Pull:{}] - Sender [{}] certificate [{}] exists and is valid", isPullMessage, sender, alias);
             } catch (DomibusCertificateException dce) {
-                LOG.error("Could not verify if the certificate chain is valid for alias " + sender, dce);
+                LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
+                return false;
+            } catch (Exception e) {
+                LOG.error("Error obtaining certificate alias: [{}] or keystore for sender: [{}] ", alias, sender, e);
                 return false;
             }
         }
@@ -410,5 +441,3 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
 }
-
-
