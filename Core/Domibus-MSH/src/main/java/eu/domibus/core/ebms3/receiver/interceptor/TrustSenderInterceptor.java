@@ -186,12 +186,12 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
     protected String getAliasFromCertificateChain(List<? extends Certificate> certificateChain, String sender) {
+        String alias = null;
         try {
             // Extract the leaf certificate from the chain
             Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
 
             // Obtain the certificate alias
-            String alias;
             if (leafCertificate instanceof X509Certificate x509Cert) {
                 // Try to get alias from the crypto provider
                 try {
@@ -207,7 +207,7 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         } catch (Exception e) {
             LOG.error("Error obtaining certificate alias or keystore for sender {}", sender, e);
         }
-        return null;
+        return alias;
     }
 
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
