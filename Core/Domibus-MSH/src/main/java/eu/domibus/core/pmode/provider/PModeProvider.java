@@ -58,6 +58,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.ext.services.PModeExtService.MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES;
 import static org.apache.commons.lang3.StringUtils.*;
 
 /**
@@ -661,7 +662,7 @@ public abstract class PModeProvider {
                     .collect(Collectors.toSet()); // matching processing types (distinct)
             if (processingTypes.size() > 1) {
                 String processNames = processes.stream().map(Process::getName).collect(Collectors.joining(", "));
-                String errorDetail = "Multiple Processes with different processing types. Processes: " + processNames;
+                String errorDetail = MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES + " Processes: " + processNames;
                 LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, processNames, null);
                 throw EbMS3ExceptionBuilder.getInstance()
                         .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

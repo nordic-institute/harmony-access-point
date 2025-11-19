@@ -3,6 +3,7 @@ package eu.domibus.core.pmode;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pmode.*;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.pmode.domain.ReceptionAwareness;
@@ -162,5 +163,10 @@ public class PModeDefaultService implements PModeService {
         final String receiverPartyEndpoint = partyEndpoint;
         LOG.debug("Determined from PMode the endpoint URL [{}] for party [{}]", receiverPartyEndpoint, partyName);
         return receiverPartyEndpoint;
+    }
+
+    @Override
+    public String findProcessingType(UserMessage userMessage) throws EbMS3Exception {
+        return pModeProvider.findProcessingType(userMessage).name();
     }
 }
