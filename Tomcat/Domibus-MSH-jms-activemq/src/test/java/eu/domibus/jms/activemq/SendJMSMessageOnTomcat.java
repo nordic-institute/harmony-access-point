@@ -36,10 +36,10 @@ public class SendJMSMessageOnTomcat {
 
             MapMessage messageMap = session.createMapMessage();
 
-            // Declare message as submit
             messageMap.setStringProperty("username", "plugin_admin");
             messageMap.setStringProperty("password", "123456");
 
+            // Declare message as submit
             messageMap.setStringProperty("messageType", "submitMessage");
             messageMap.setStringProperty("messageId", UUID.randomUUID().toString());
             // Uncomment to test refToMessageId that is too long, i.e. > 255
@@ -73,13 +73,16 @@ public class SendJMSMessageOnTomcat {
             messageMap.setStringProperty("finalRecipient", "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4");
             messageMap.setStringProperty("protocol", "AS4");
 
+//            messageMap.setStringProperty("mpc", "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC");
+            messageMap.setStringProperty("mpc", "urn:fdc:ec.europa.eu:2019:eu_ics2_c2t/EORI/BE1234567890");
+
             messageMap.setJMSCorrelationID("12345");
             //Set up the payload properties
             messageMap.setStringProperty("totalNumberOfPayloads", "1");
             messageMap.setStringProperty("payload_1_description", "message");
             messageMap.setStringProperty("payload_1_mimeContentId", "cid:message");
             messageMap.setStringProperty("payload_1_mimeType", "text/xml");
-            messageMap.setStringProperty("processingType", "PUSH");
+//            messageMap.setStringProperty("processingType", "PUSH");
 
             //messageMap.setStringProperty("p1InBody", "true"); // If true payload_1 will be sent in the body of the AS4 message. Only XML payloads may be sent in the AS4 message body. Optional
 
