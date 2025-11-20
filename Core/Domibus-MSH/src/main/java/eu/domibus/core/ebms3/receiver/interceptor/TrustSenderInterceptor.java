@@ -86,6 +86,8 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     public static final String ID = "Id";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_FOR_VALIDATION = "Could not extract the certificate for validation";
+    public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN = "Could not extract the certificate alias from certificate chain";
+    public static final String NOT_X509_CERTIFICATE = "Not an X509 certificate";
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -185,27 +187,32 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         message.put("sigSubjectCertConstraints", dynamicReceiverCertSubjectExpression);
     }
 
-    protected String getAliasFromCertificateChain(List<? extends Certificate> certificateChain, String sender) {
-        String alias = null;
+    protected String getCertificateAlias(Certificate leafCertificate) throws CertificateException {
+        if (!(leafCertificate instanceof X509Certificate x509Cert)) {
+            throw new CertificateException(NOT_X509_CERTIFICATE);
+        }
+        // Try to get alias from the crypto provider
+        try {
+            String alias = crypto.getX509Identifier(x509Cert);
+            LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
+            return alias;
+        } catch (Exception e) {
+            LOG.debug("Could not retrieve alias from crypto provider: {}", e.getMessage());
+            // Fall back to using subject DN (getSubjectDN is now replaced with getSubjectX500Principal since jdk 16)
+            String fallbackAlias = x509Cert.getSubjectX500Principal().getName();
+            LOG.debug("Using subject DN as alias: [{}]", fallbackAlias);
+            return fallbackAlias;
+        }
+    }
+
+    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain) throws CertificateException {
+        String alias;
         try {
             // Extract the leaf certificate from the chain
             Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
-
-            // Obtain the certificate alias
-            if (leafCertificate instanceof X509Certificate x509Cert) {
-                // Try to get alias from the crypto provider
-                try {
-                    alias = crypto.getX509Identifier(x509Cert);
-                    LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
-                } catch (Exception e) {
-                    LOG.debug("Could not retrieve alias from crypto provider: {}", e.getMessage());
-                    // Fall back to using subject DN (getSubjectDN is now replaced with getSubjectX500Principal since jdk 16)
-                    alias = x509Cert.getSubjectX500Principal().getName();
-                    LOG.debug("Using subject DN as alias: [{}]", alias);
-                }
-            }
+            alias = getCertificateAlias(leafCertificate);
         } catch (Exception e) {
-            LOG.error("Error obtaining certificate alias or keystore for sender {}", sender, e);
+            throw new CertificateException(COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN);
         }
         return alias;
     }
@@ -213,8 +220,9 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING)) {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
-            String alias = getAliasFromCertificateChain(certificateChain, sender);
+            String alias = null;
             try {
+                alias = getAliasBasedOnCertificateChain(certificateChain);
                 LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
 
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
@@ -225,6 +233,8 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             } catch (DomibusCertificateException dce) {
                 LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
                 return false;
+            } catch (CertificateException e) {
+                LOG.error("Error obtaining certificate alias for sender {}", sender, e);
             }
         }
         return true;
