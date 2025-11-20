@@ -185,17 +185,45 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         message.put("sigSubjectCertConstraints", dynamicReceiverCertSubjectExpression);
     }
 
+    protected String getAliasFromCertificateChain(List<? extends Certificate> certificateChain, String sender) {
+        String alias = null;
+        try {
+            // Extract the leaf certificate from the chain
+            Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
+
+            // Obtain the certificate alias
+            if (leafCertificate instanceof X509Certificate x509Cert) {
+                // Try to get alias from the crypto provider
+                try {
+                    alias = crypto.getX509Identifier(x509Cert);
+                    LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
+                } catch (Exception e) {
+                    LOG.debug("Could not retrieve alias from crypto provider: {}", e.getMessage());
+                    // Fall back to using subject DN (getSubjectDN is now replaced with getSubjectX500Principal since jdk 16)
+                    alias = x509Cert.getSubjectX500Principal().getName();
+                    LOG.debug("Using subject DN as alias: [{}]", alias);
+                }
+            }
+        } catch (Exception e) {
+            LOG.error("Error obtaining certificate alias or keystore for sender {}", sender, e);
+        }
+        return alias;
+    }
+
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING)) {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
+            String alias = getAliasFromCertificateChain(certificateChain, sender);
             try {
+                LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
+
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
-                    LOG.error("Cannot receive message: sender certificate is not valid or it has been revoked [" + sender + "]");
+                    LOG.error("Cannot receive message: sender [{}] certificate [{}] is not valid or it has been revoked", sender, alias);
                     return false;
                 }
-                LOG.debug("[Pull:{}] - Sender certificate exists and is valid [{}]", isPullMessage, sender);
+                LOG.debug("[Pull:{}] - Sender [{}] certificate [{}] exists and is valid", isPullMessage, sender, alias);
             } catch (DomibusCertificateException dce) {
-                LOG.error("Could not verify if the certificate chain is valid for alias " + sender, dce);
+                LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
                 return false;
             }
         }
@@ -410,5 +438,3 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
 }
-
-
