@@ -225,9 +225,6 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             } catch (DomibusCertificateException dce) {
                 LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
                 return false;
-            } catch (Exception e) {
-                LOG.error("Error obtaining certificate alias: [{}] or keystore for sender: [{}] ", alias, sender, e);
-                return false;
             }
         }
         return true;
