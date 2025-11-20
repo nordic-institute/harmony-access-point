@@ -86,7 +86,6 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     public static final String ID = "Id";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_FOR_VALIDATION = "Could not extract the certificate for validation";
-    public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN = "Could not extract the certificate alias from certificate chain";
     public static final String NOT_X509_CERTIFICATE = "Not an X509 certificate";
 
     @Autowired
@@ -205,14 +204,14 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         }
     }
 
-    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain) throws CertificateException {
-        String alias;
+    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain, String sender) {
+        String alias = null;
         try {
             // Extract the leaf certificate from the chain
             Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
             alias = getCertificateAlias(leafCertificate);
         } catch (Exception e) {
-            throw new CertificateException(COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN);
+            LOG.error("Error obtaining certificate alias from certificate chain for sender [{}]", sender, e);
         }
         return alias;
     }
@@ -222,7 +221,7 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
             String alias = null;
             try {
-                alias = getAliasBasedOnCertificateChain(certificateChain);
+                alias = getAliasBasedOnCertificateChain(certificateChain, sender);
                 LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
 
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
@@ -233,8 +232,6 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             } catch (DomibusCertificateException dce) {
                 LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
                 return false;
-            } catch (CertificateException e) {
-                LOG.error("Error obtaining certificate alias for sender {}", sender, e);
             }
         }
         return true;
