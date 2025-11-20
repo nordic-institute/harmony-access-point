@@ -86,6 +86,7 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     public static final String ID = "Id";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_FOR_VALIDATION = "Could not extract the certificate for validation";
+    public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN = "Could not extract the certificate alias from certificate chain";
     public static final String NOT_X509_CERTIFICATE = "Not an X509 certificate";
 
     @Autowired
@@ -204,14 +205,14 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         }
     }
 
-    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain, String sender) {
-        String alias = null;
+    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain) throws CertificateException {
+        String alias;
         try {
             // Extract the leaf certificate from the chain
             Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
             alias = getCertificateAlias(leafCertificate);
         } catch (Exception e) {
-            LOG.error("Error obtaining certificate alias from certificate chain for sender [{}]", sender, e);
+            throw new CertificateException(COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN);
         }
         return alias;
     }
@@ -221,7 +222,11 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
             String alias = null;
             try {
-                alias = getAliasBasedOnCertificateChain(certificateChain, sender);
+                alias = getAliasBasedOnCertificateChain(certificateChain);
+            } catch (CertificateException e) {
+                LOG.error("Error obtaining certificate alias for sender {}", sender, e);
+            }
+            try {
                 LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
 
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
