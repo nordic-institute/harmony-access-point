@@ -32,6 +32,7 @@ public class TomcatPropertyMetadataManager implements DomibusPropertyMetadataMan
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_IDLE_TIMEOUT, Type.NUMERIC),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_MINIMUM_IDLE, Type.NUMERIC),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_POOL_NAME, Type.STRING),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_JNDI_NAME, Type.STRING),
 
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_REPLICA_DRIVER_CLASS_NAME, Type.CLASS),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_REPLICA_URL, Type.URI),
@@ -43,6 +44,7 @@ public class TomcatPropertyMetadataManager implements DomibusPropertyMetadataMan
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_REPLICA_IDLE_TIMEOUT, Type.NUMERIC),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_REPLICA_MINIMUM_IDLE, Type.NUMERIC),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_REPLICA_POOL_NAME, Type.STRING),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_DATASOURCE_REPLICA_JNDI_NAME, Type.STRING),
 
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_QUARTZ_DATASOURCE_DRIVER_CLASS_NAME, Type.CLASS),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_QUARTZ_DATASOURCE_URL, Type.URI),
@@ -54,6 +56,7 @@ public class TomcatPropertyMetadataManager implements DomibusPropertyMetadataMan
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_QUARTZ_DATASOURCE_IDLE_TIMEOUT, Type.NUMERIC),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_QUARTZ_DATASOURCE_MINIMUM_IDLE, Type.NUMERIC),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_QUARTZ_DATASOURCE_POOL_NAME, Type.STRING),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_QUARTZ_DATASOURCE_JNDI_NAME, Type.STRING),
 
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_JMS_CONNECTION_FACTORY_MAX_POOL_SIZE, Type.NUMERIC, Module.TOMCAT),
 

@@ -2,6 +2,7 @@ package eu.domibus.tomcat.jpa;
 
 import com.zaxxer.hikari.HikariDataSource;
 import eu.domibus.api.datasource.DataSourceConstants;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.jpa.BaseDatasourceConfiguration;
@@ -14,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.datasource.init.DataSourceInitializer;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
+import org.springframework.jndi.JndiObjectFactoryBean;
 
 import javax.sql.DataSource;
 import java.sql.SQLException;
@@ -45,6 +47,11 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
 
     @Override
     protected DataSource getReadOnlyDataSource() {
+        final String jndiDatasourceName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_JNDI_NAME);
+        if (StringUtils.isNotBlank(jndiDatasourceName)) {
+            LOG.info("Configured replica datasource using JNDI: [{}]. The main database properties configured in domibus.properties are ignored. ", jndiDatasourceName);
+            return getDatasourceBasedOnJndi(jndiDatasourceName);
+        }
         return getReplicaDataSource();
     }
 
@@ -53,7 +60,14 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         return getQuartzDataSource();
     }
 
-    private HikariDataSource getMainDataSource() {
+    private DataSource getMainDataSource() {
+        final String jndiDatasourceName = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_JNDI_NAME);
+        if (StringUtils.isNotBlank(jndiDatasourceName)) {
+            LOG.info("Configured main datasource using JNDI: [{}]. The main database properties configured in domibus.properties are ignored. ", jndiDatasourceName);
+            return getDatasourceBasedOnJndi(jndiDatasourceName);
+        }
+
+        LOG.info("Getting main datasource using Hikari");
         final HikariDataSource hikariDataSource = getHikariDataSource(DOMIBUS_DATASOURCE_DRIVER_CLASS_NAME, DOMIBUS_DATASOURCE_URL, DOMIBUS_DATASOURCE_USER,
                 DOMIBUS_DATASOURCE_PASSWORD, DOMIBUS_DATASOURCE_MAX_LIFETIME, DOMIBUS_DATASOURCE_MAX_POOL_SIZE, DOMIBUS_DATASOURCE_CONNECTION_TIMEOUT,
                 DOMIBUS_DATASOURCE_IDLE_TIMEOUT, DOMIBUS_DATASOURCE_MINIMUM_IDLE, DOMIBUS_DATASOURCE_POOL_NAME);
@@ -70,6 +84,18 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         }
 
         return hikariDataSource;
+    }
+
+    private DataSource getDatasourceBasedOnJndi(String jndiDatasourceName) {
+        LOG.debug("Getting datasource for JNDI [{}]", jndiDatasourceName);
+        JndiObjectFactoryBean jndiDataSource = new JndiObjectFactoryBean();
+        jndiDataSource.setJndiName(jndiDatasourceName);
+        try {
+            jndiDataSource.afterPropertiesSet();
+        } catch (Exception e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not find JNDI datasource with name [" + jndiDatasourceName + "]", e);
+        }
+        return (DataSource) jndiDataSource.getObject();
     }
 
     private void initializeH2DatabaseIfNeeded() throws SQLException {
@@ -102,7 +128,14 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         return hikariDataSource;
     }
 
-    private HikariDataSource getQuartzDataSource() {
+    private DataSource getQuartzDataSource() {
+        final String jndiDatasourceName = domibusPropertyProvider.getProperty(DOMIBUS_QUARTZ_DATASOURCE_JNDI_NAME);
+        if (StringUtils.isNotBlank(jndiDatasourceName)) {
+            LOG.info("Configured Quartz datasource using JNDI: [{}]. The Quartz database properties configured in domibus.properties are ignored. ", jndiDatasourceName);
+            return getDatasourceBasedOnJndi(jndiDatasourceName);
+        }
+
+        LOG.info("Getting Quartz datasource using Hikari");
         return getHikariDataSource(DOMIBUS_QUARTZ_DATASOURCE_DRIVER_CLASS_NAME, DOMIBUS_QUARTZ_DATASOURCE_URL,
                 DOMIBUS_QUARTZ_DATASOURCE_USER, DOMIBUS_QUARTZ_DATASOURCE_PASSWORD, DOMIBUS_QUARTZ_DATASOURCE_MAX_LIFETIME,
                 DOMIBUS_QUARTZ_DATASOURCE_MAX_POOL_SIZE, DOMIBUS_QUARTZ_DATASOURCE_CONNECTION_TIMEOUT, DOMIBUS_QUARTZ_DATASOURCE_IDLE_TIMEOUT,
