@@ -117,6 +117,9 @@ public class UpdateRetryLoggingServiceTest {
 
             updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
             updateRetryLoggingService.getScheduledStartDate(userMessageLog);
+
+            userMessageLog.getRestored();
+            result = null;
         }};
 
 
@@ -326,6 +329,9 @@ public class UpdateRetryLoggingServiceTest {
             result = false;
 
             updateRetryLoggingService.updateNextAttemptAndNotify(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, userMessageLog);
+
+            userMessageLog.getRestored();
+            result = null;
         }};
 
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, messageAttempt, null);
