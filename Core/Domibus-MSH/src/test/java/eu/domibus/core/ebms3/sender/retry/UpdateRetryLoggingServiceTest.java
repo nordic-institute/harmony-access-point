@@ -173,7 +173,6 @@ public class UpdateRetryLoggingServiceTest {
                                                                     @Injectable LegConfiguration legConfiguration,
                                                                     @Injectable UserMessageLog userMessageLog) {
         final long entityId = 123L;
-        Date restoredDate = new Date();
 
         new Expectations(updateRetryLoggingService) {{
             userMessage.getEntityId();
@@ -185,13 +184,8 @@ public class UpdateRetryLoggingServiceTest {
             userMessageLog.getSendAttempts();
             result = 1;
 
-//            // required by updateRetryLogging for initial nextAttempt computation
-//            updateRetryLoggingService.getScheduledStartDate(userMessageLog);
-//            result = restoredDate;
-
-            // simulate restored message
             userMessageLog.getRestored();
-            result = restoredDate;
+            result = new Date();
         }};
 
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
