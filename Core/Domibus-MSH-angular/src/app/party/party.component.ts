@@ -128,8 +128,8 @@ export class PartyComponent extends mix(BaseListComponent)
         name: 'Type',
         prop: 'dynamic',
         cellTemplate: this.partyTypeTpl,
-        width: 150,
-        minWidth: 140,
+        width: 100,
+        minWidth: 100,
       },
       {
         name: 'End Point',
@@ -159,8 +159,8 @@ export class PartyComponent extends mix(BaseListComponent)
       {
         name: 'Security Profile',
         prop: 'securityProfile',
-        width: 200,
-        minWidth: 190,
+        width: 120,
+        minWidth: 120,
       },
       {
         cellTemplate: this.rowActions,
@@ -173,7 +173,7 @@ export class PartyComponent extends mix(BaseListComponent)
       }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
+      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses','securityProfile', 'actions']
         .indexOf(col.prop) !== -1
     })
   }
