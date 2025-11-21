@@ -8,10 +8,11 @@ import {AlertService} from '../../common/alert/alert.service';
 import {EditPopupBaseComponent} from '../../common/edit-popup-base.component';
 import {UntypedFormGroup} from '@angular/forms';
 import {DialogsService} from '../../common/dialogs/dialogs.service';
+import {TrustStoreService} from '../../truststore/support/trustore.service';
 
 @Component({
   selector: 'app-party-details',
-  providers: [PartyService],
+  providers: [PartyService, TrustStoreService],
   templateUrl: './party-details.component.html',
   styleUrls: ['./party-details.component.css']
 })
@@ -34,9 +35,11 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   readOnly: boolean;
 
+  securityProfiles: string[];
+
   constructor(public dialogRef: MatDialogRef<PartyDetailsComponent>, @Inject(MAT_DIALOG_DATA) public data: any,
               private dialogsService: DialogsService, public partyService: PartyService, public alertService: AlertService,
-              private cdr: ChangeDetectorRef) {
+              private cdr: ChangeDetectorRef, private trustStoreService: TrustStoreService) {
 
     super(dialogRef, data);
 
@@ -48,7 +51,8 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     this.formatProcesses();
   }
 
-  ngOnInit() {
+  async ngOnInit() {
+    this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
     this.initColumns();
   }
 
