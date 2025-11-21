@@ -160,7 +160,45 @@ public class UpdateRetryLoggingServiceTest {
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
 
         new Verifications() {{
+
             userMessageLog.setSendAttempts(3);
+        }};
+    }
+
+    /**
+     * Restored message should be marked as SEND_FAILURE
+     */
+    @Test
+    public void testUpdateRetryLogging_Restored_MarkedAsSendFailure(@Injectable UserMessage userMessage,
+                                                                    @Injectable LegConfiguration legConfiguration,
+                                                                    @Injectable UserMessageLog userMessageLog) {
+        final long entityId = 123L;
+        Date restoredDate = new Date();
+
+        new Expectations(updateRetryLoggingService) {{
+            userMessage.getEntityId();
+            result = entityId;
+
+            userMessageLogDao.findByEntityId(entityId);
+            result = userMessageLog;
+
+            userMessageLog.getSendAttempts();
+            result = 1;
+
+//            // required by updateRetryLogging for initial nextAttempt computation
+//            updateRetryLoggingService.getScheduledStartDate(userMessageLog);
+//            result = restoredDate;
+
+            // simulate restored message
+            userMessageLog.getRestored();
+            result = restoredDate;
+        }};
+
+        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
+
+        new Verifications() {{
+            userMessageLogDao.update(userMessageLog);
+            messageLogService.setMessageAsSendFailure(userMessage, userMessageLog);
         }};
     }
 
