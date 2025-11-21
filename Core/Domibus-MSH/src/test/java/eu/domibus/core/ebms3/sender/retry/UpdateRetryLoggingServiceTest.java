@@ -169,7 +169,7 @@ public class UpdateRetryLoggingServiceTest {
 
         new Expectations() {{
             userMessageLog.getNextAttempt();
-            result = FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016;
+            result = new Date(FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016);
 
             legConfiguration.getReceptionAwareness().getStrategy().getAlgorithm();
             result = RetryStrategy.CONSTANT.getAlgorithm();
@@ -396,7 +396,7 @@ public class UpdateRetryLoggingServiceTest {
             result = delay;
 
             updateRetryLoggingService.getMessageExpirationDate(userMessageLog, legConfiguration);
-            result = SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016 - delay - 100;
+            result = new Date(SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016 - delay - 100);
 
         }};
 
