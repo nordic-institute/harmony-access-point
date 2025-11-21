@@ -87,6 +87,7 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     public static final String ID = "Id";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_FOR_VALIDATION = "Could not extract the certificate for validation";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN = "Could not extract the certificate alias from certificate chain";
+    public static final String COULD_NOT_RETRIEVE_ALIAS_FROM_CRYPTO_PROVIDER = "Could not retrieve alias from crypto provider";
     public static final String NOT_X509_CERTIFICATE = "Not an X509 certificate";
 
     @Autowired
@@ -197,24 +198,20 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
             return alias;
         } catch (Exception e) {
-            LOG.debug("Could not retrieve alias from crypto provider: {}", e.getMessage());
-            // Fall back to using subject DN (getSubjectDN is now replaced with getSubjectX500Principal since jdk 16)
-            String fallbackAlias = x509Cert.getSubjectX500Principal().getName();
-            LOG.debug("Using subject DN as alias: [{}]", fallbackAlias);
-            return fallbackAlias;
+            // getSubjectDN is now replaced with getSubjectX500Principal since jdk 16
+            LOG.debug("Could not retrieve alias with Subject DN: [{}] from crypto provider: ",x509Cert.getSubjectX500Principal().getName(),e);
+            throw new CertificateException(COULD_NOT_RETRIEVE_ALIAS_FROM_CRYPTO_PROVIDER);
         }
     }
 
     protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain) throws CertificateException {
-        String alias;
         try {
             // Extract the leaf certificate from the chain
             Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
-            alias = getCertificateAlias(leafCertificate);
+            return getCertificateAlias(leafCertificate);
         } catch (Exception e) {
             throw new CertificateException(COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN);
         }
-        return alias;
     }
 
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
