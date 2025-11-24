@@ -5,7 +5,7 @@ package eu.domibus.core.message.pull;
  * @since 3.3
  */
 public enum PullProcessStatus {
-    TOO_MANY_RESPONDER("Pull process should only have one responder configured for mpc"),
+    TOO_MANY_INITIATORS("Pull process should only have one initiator configured."),
     NO_RESPONDER("No responder configured"),
     MORE_THAN_ONE_LEG_FOR_THE_SAME_MPC("More than one leg for the same mpc"),
     NO_PROCESSES("No process was found for the configuration"),
