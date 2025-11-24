@@ -138,7 +138,12 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   showDetails(selectedRow: any) {
-    this.dialogsService.open(TruststoreDialogComponent, {data: {trustStoreEntry: selectedRow}})
+    this.dialogsService.open(TruststoreDialogComponent, {
+      data: {
+        trustStoreEntry: selectedRow,
+        title: this.name
+      }
+    })
       .afterClosed().subscribe(result => {
     });
   }
