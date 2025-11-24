@@ -82,7 +82,7 @@ public class PullProcessValidator {
 
         pullProcessStatuses.add(checkMpcConfiguration(process));
         pullProcessStatuses.add(checkLegConfiguration(process));
-        pullProcessStatuses.add(checkResponderConfiguration(process));
+        pullProcessStatuses.add(checkInitiatorConfiguration(process));
         pullProcessStatuses.add(checkMepConfiguration(process));
 
         if (pullProcessStatuses.size() > 1) {
@@ -200,23 +200,24 @@ public class PullProcessValidator {
         return status;
     }
 
-    private PullProcessStatus checkResponderConfiguration(final Process process) {
+    private PullProcessStatus checkInitiatorConfiguration(final Process process) {
         PullProcessStatus status = ONE_MATCHING_PROCESS;
 
         if (allowDynamicInitiatorInPullProcess()) {
-            LOG.debug("There is no need for a verification of the number of " +
-                    "initiators because the property that allows dynamic initiator in pull process is enabled");
+            LOG.debug("There is no need for a verification of the number of initiators because the property that allows dynamic initiator in pull process is enabled");
             return status;
         }
 
         if (process.getInitiatorParties().size() > 1) {
-            LOG.warn("Pull process should only have one responder configured for mpc");
-            status = TOO_MANY_RESPONDER;
+            LOG.warn("Pull process [{}] should only have one initiator party configured. Actual : [{}]", process.getName(), process.getInitiatorParties());
+            status = TOO_MANY_INITIATORS;
         }
+
         if (process.getInitiatorParties().size() == 0) {
-            LOG.warn("No responder configured.");
+            LOG.warn("No initiator party configured for process [{}].", process.getName());
             status = NO_RESPONDER;
         }
+
         return status;
     }
 
