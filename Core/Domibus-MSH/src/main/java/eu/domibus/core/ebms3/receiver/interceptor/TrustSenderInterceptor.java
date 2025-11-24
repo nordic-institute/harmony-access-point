@@ -86,6 +86,9 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     public static final String ID = "Id";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_FOR_VALIDATION = "Could not extract the certificate for validation";
+    public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN = "Could not extract the certificate alias from certificate chain";
+    public static final String COULD_NOT_RETRIEVE_ALIAS_FROM_CRYPTO_PROVIDER = "Could not retrieve alias from crypto provider";
+    public static final String NOT_X509_CERTIFICATE = "Not an X509 certificate";
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -185,17 +188,51 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         message.put("sigSubjectCertConstraints", dynamicReceiverCertSubjectExpression);
     }
 
+    protected String getCertificateAlias(Certificate leafCertificate) throws CertificateException {
+        if (!(leafCertificate instanceof X509Certificate x509Cert)) {
+            throw new CertificateException(NOT_X509_CERTIFICATE);
+        }
+        // Try to get alias from the crypto provider
+        try {
+            String alias = crypto.getX509Identifier(x509Cert);
+            LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
+            return alias;
+        } catch (Exception e) {
+            // getSubjectDN is now replaced with getSubjectX500Principal since jdk 16
+            LOG.debug("Could not retrieve alias with Subject DN: [{}] from crypto provider: ",x509Cert.getSubjectX500Principal().getName(),e);
+            throw new CertificateException(COULD_NOT_RETRIEVE_ALIAS_FROM_CRYPTO_PROVIDER);
+        }
+    }
+
+    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain) throws CertificateException {
+        try {
+            // Extract the leaf certificate from the chain
+            Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
+            return getCertificateAlias(leafCertificate);
+        } catch (Exception e) {
+            throw new CertificateException(COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN);
+        }
+    }
+
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING)) {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
+            String alias = null;
             try {
+                alias = getAliasBasedOnCertificateChain(certificateChain);
+            } catch (CertificateException e) {
+                LOG.error("Error obtaining certificate alias for sender {}", sender, e);
+            }
+            try {
+                LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
+
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
-                    LOG.error("Cannot receive message: sender certificate is not valid or it has been revoked [" + sender + "]");
+                    LOG.error("Cannot receive message: sender [{}] certificate [{}] is not valid or it has been revoked", sender, alias);
                     return false;
                 }
-                LOG.debug("[Pull:{}] - Sender certificate exists and is valid [{}]", isPullMessage, sender);
+                LOG.debug("[Pull:{}] - Sender [{}] certificate [{}] exists and is valid", isPullMessage, sender, alias);
             } catch (DomibusCertificateException dce) {
-                LOG.error("Could not verify if the certificate chain is valid for alias " + sender, dce);
+                LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
                 return false;
             }
         }
@@ -410,5 +447,3 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
 }
-
-
