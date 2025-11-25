@@ -171,9 +171,13 @@ public class UpdateRetryLoggingService {
         LOG.debug("Scheduled flag for message [{}] has been reset to false", userMessage);
 
         userMessageLogDao.update(userMessageLog);
-        if (hasAttemptsLeft(userMessageLog, legConfiguration) && !userMessage.isTestMessage()) {
+        // Restored messages that fail go directly to SEND_FAILURE.
+        // If restored messages are marked as WAITING_FOR_RETRY, they will get stuck because they are out of the window of the retry worker.
+        // The test messages fail after the first try because we are interested in a quick test.
+        // For the rest of the messages, if no attempts are left, go to SEND_FAILURE
+        if (userMessageLog.getRestored() == null && !userMessage.isTestMessage() && hasAttemptsLeft(userMessageLog, legConfiguration)) {
             updateNextAttemptAndNotify(userMessage, legConfiguration, messageStatus, userMessageLog);
-        } else { // max retries reached, mark message as ultimately failed (the message may be pushed back to the send queue by an administrator but this send completely failed)
+        } else { // mark the message as ultimately failed (the message may be pushed back to the send queue by an administrator but this send completely failed)
             setMessageFailed(userMessage, userMessageLog);
         }
 
