@@ -1,7 +1,9 @@
 package eu.domibus.api.usermessage;
 
+import eu.domibus.api.model.MessageType;
 import org.quartz.SchedulerException;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 
@@ -31,7 +33,7 @@ public interface UserMessageRestoreService {
     List<String> restoreFailedMessagesDuringPeriod(Long failedStartDate, Long failedEndDate, String finalRecipient, String originalUser);
 
     /**
-     * Restore all failed messages with the given ids
+     * Restore all failed messages with the given ids directly
      *
      * @param messageIds list of message Ids to restore
      */
@@ -43,6 +45,14 @@ public interface UserMessageRestoreService {
      * @param shouldStop if returns true, stop restoring messages
      */
     void findAndRestoreFailedMessages(BooleanSupplier shouldStop);
+
+    /**
+     * Restore all failed messages with the given filter and message type with the help of the MessageResendJob
+     *
+     * @param filters       filter parameters
+     * @param messageType   message type
+     */
+    String restoreFailedMessages(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException;
 
     /**
      * @return the list of messages to restore from the database

@@ -25,9 +25,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
+
+import static java.util.Collections.emptyList;
+
 import java.util.function.BooleanSupplier;
 
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_FAILED;
@@ -71,11 +72,14 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final PlatformTransactionManager transactionManager;
 
+    private final MessagesLogService messagesLogService;
+
     public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDao,
                                             PModeProvider pModeProvider, PullMessageService pullMessageService,
                                             PModeService pModeService, PModeServiceHelper pModeServiceHelper, UserMessageDefaultService userMessageService,
                                             UserMessageDao userMessageDao, AuditService auditService, UserMessageRestoreDao userMessageRestoreDao,
-                                            DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager) {
+                                            DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager,
+                                            MessagesLogService messagesLogService) {
         this.messageExchangeService = messageExchangeService;
         this.userMessageLogDefaultService = userMessageLogDao;
         this.pModeProvider = pModeProvider;
@@ -88,6 +92,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         this.userMessageRestoreDao = userMessageRestoreDao;
         this.domibusQuartzStarter = domibusQuartzStarter;
         this.transactionManager = transactionManager;
+        this.messagesLogService = messagesLogService;
     }
 
 
@@ -214,27 +219,39 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         return restoredMessages;
     }
 
+
     @Override
-    public void restoreFailedMessages(final List<String> messageIds) throws SchedulerException {
-        if (CollectionUtils.isEmpty(messageIds)) {
-            return;
+    public String restoreFailedMessages(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
+        LOG.info("Getting message entity IDs to restore (optimized) 3");
+        // TODO IB this should be a property
+        final int MAX_IDS = 100000;
+
+        // TODO IB 1 check that the entity ids are loaded correctly
+        List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, MAX_IDS + 1);
+        if (messageEntityIds == null || messageEntityIds.isEmpty()) {
+            LOG.debug("No failed messages found to resend");
+            return "No failed messages found to resend.";
         }
-        if (messageIds.size() > MAX_RESEND_MESSAGE_COUNT) {
-            LOG.info("Triggering the messageResendJob to restore [{}] failed messages", messageIds.size());
-            triggerMessageResendJob(messageIds);
-            return;
+
+        // TODO IB 1 here send the correct list
+        int markedForResendCount = triggerMessageResendJob(emptyList());
+
+        boolean moreThanMax = messageEntityIds.size() > MAX_IDS;
+        if (moreThanMax) {
+            return "More than " + MAX_IDS + " failed messages found. " + markedForResendCount + " messages marked for resent.";
         }
-        LOG.debug("Restoring the failed messages without messageResendJob.");
-        restoreMessages(messageIds);
+        return markedForResendCount + " messages marked for resent.";
     }
 
-    protected void triggerMessageResendJob(List<String> messageIds) throws SchedulerException {
+    protected int triggerMessageResendJob(List<String> messageIds) throws SchedulerException {
         int failedCount = 0;
+        int markedForResendCount = 0;
         for (String messageId : messageIds) {
             try {
                 MessageResendEntity messageResendEntity = new MessageResendEntity();
                 messageResendEntity.setMessageId(messageId);
                 userMessageRestoreDao.create(messageResendEntity);
+                markedForResendCount++;
             } catch (Exception ex) {
                 LOG.warn("Could not enqueue message [{}] for resending", messageId, ex);
                 failedCount++;
@@ -246,6 +263,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         } else {
             LOG.info("All [{}] failed messages were enqueued for restoring successfully.", messageIds.size());
         }
+        return markedForResendCount;
     }
 
     @Override

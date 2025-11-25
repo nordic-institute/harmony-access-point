@@ -12,7 +12,6 @@ import javax.validation.constraints.NotNull;
 @Table(name = "TB_MESSAGES_TO_RESEND")
 @NamedQueries({
 @NamedQuery(name = "MessageResendEntity.findAllMessageIds", query = "select messageResendEntity.messageId from MessageResendEntity messageResendEntity"),
-        @NamedQuery(name = "MessageResendEntity.findByMessageId", query = "select messageResendEntity.messageId from MessageResendEntity messageResendEntity where messageResendEntity.messageId=:MESSAGE_ID"),
 @NamedQuery(name = "MessageResendEntity.delete",
                 query = "delete from MessageResendEntity messageResendEntity where messageResendEntity.messageId=:MESSAGE_ID")
 })
