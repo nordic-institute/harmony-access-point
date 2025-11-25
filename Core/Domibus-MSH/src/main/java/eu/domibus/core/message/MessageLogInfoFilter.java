@@ -331,6 +331,11 @@ public abstract class MessageLogInfoFilter {
         return getQuery(filters, expression);
     }
 
+    public String getMessageEntityIdQuery(Map<String, Object> filters) {
+        String expression = "select message.entityId ";
+        return getQuery(filters, expression);
+    }
+
     protected String getQuery(Map<String, Object> filters, String selectExpression) {
         String query = selectExpression + getCountQueryBody(filters);
         StringBuilder result = filterQuery(query, null, false, filters);
