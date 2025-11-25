@@ -117,6 +117,9 @@ public class UpdateRetryLoggingServiceTest {
 
             updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
             updateRetryLoggingService.getScheduledStartDate(userMessageLog);
+
+            userMessageLog.getRestored();
+            result = null;
         }};
 
 
@@ -157,7 +160,39 @@ public class UpdateRetryLoggingServiceTest {
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
 
         new Verifications() {{
+
             userMessageLog.setSendAttempts(3);
+        }};
+    }
+
+    /**
+     * Restored message should be marked as SEND_FAILURE
+     */
+    @Test
+    public void testUpdateRetryLogging_Restored_MarkedAsSendFailure(@Injectable UserMessage userMessage,
+                                                                    @Injectable LegConfiguration legConfiguration,
+                                                                    @Injectable UserMessageLog userMessageLog) {
+        final long entityId = 123L;
+
+        new Expectations(updateRetryLoggingService) {{
+            userMessage.getEntityId();
+            result = entityId;
+
+            userMessageLogDao.findByEntityId(entityId);
+            result = userMessageLog;
+
+            userMessageLog.getSendAttempts();
+            result = 1;
+
+            userMessageLog.getRestored();
+            result = new Date();
+        }};
+
+        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
+
+        new Verifications() {{
+            userMessageLogDao.update(userMessageLog);
+            messageLogService.setMessageAsSendFailure(userMessage, userMessageLog);
         }};
     }
 
@@ -166,7 +201,7 @@ public class UpdateRetryLoggingServiceTest {
 
         new Expectations() {{
             userMessageLog.getNextAttempt();
-            result = FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016;
+            result = new Date(FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016);
 
             legConfiguration.getReceptionAwareness().getStrategy().getAlgorithm();
             result = RetryStrategy.CONSTANT.getAlgorithm();
@@ -326,6 +361,9 @@ public class UpdateRetryLoggingServiceTest {
             result = false;
 
             updateRetryLoggingService.updateNextAttemptAndNotify(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, userMessageLog);
+
+            userMessageLog.getRestored();
+            result = null;
         }};
 
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, messageAttempt, null);
@@ -390,7 +428,7 @@ public class UpdateRetryLoggingServiceTest {
             result = delay;
 
             updateRetryLoggingService.getMessageExpirationDate(userMessageLog, legConfiguration);
-            result = SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016 - delay - 100;
+            result = new Date(SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016 - delay - 100);
 
         }};
 
