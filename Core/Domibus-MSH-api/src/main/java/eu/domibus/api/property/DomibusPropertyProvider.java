@@ -3,6 +3,7 @@ package eu.domibus.api.property;
 import eu.domibus.api.multitenancy.Domain;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -185,6 +186,16 @@ public interface DomibusPropertyProvider {
      * @return a list of the individual values being part of the comma-separated value
      */
     List<String> getCommaSeparatedPropertyValues(String propertyName);
+
+    /**
+     * Looks up a semicolon-separated property value and returns a map of its individual values by splitting it using the
+     * semicolon (i.e. {@code ;}) delimiter. Each individual value is made of a {@code String} key-value pair separated by
+     * an equal (i.e. {@code =}) delimiter.
+     *
+     * @param propertyName - the name of the property
+     * @return a map of the individual key-value pairs being part of the semicolon-separated value
+     */
+    Map<String, String> getSemicolonSeparatedPropertyValuesMap(String propertyName);
 
     boolean isMultiTenantAware();
 
