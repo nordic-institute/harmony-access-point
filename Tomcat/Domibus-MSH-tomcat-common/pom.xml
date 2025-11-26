@@ -11,7 +11,7 @@
 
     <artifactId>domibus-MSH-tomcat-common</artifactId>
     <packaging>jar</packaging>
-    <name>Domibus MSH Tomcat</name>
+    <name>Domibus MSH Tomcat Common</name>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
