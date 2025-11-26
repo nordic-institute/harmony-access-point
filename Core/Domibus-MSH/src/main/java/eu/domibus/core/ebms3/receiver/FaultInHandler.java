@@ -369,11 +369,6 @@ public class FaultInHandler extends AbstractFaultHandler {
             return;
         }
         UserMessageDefaultService.setMDCContext(userMessage);
-        final Map<String, String> properties = new HashMap<>();
-        final String errorCode = faultCause.getErrorCode();
-        properties.put(MessageConstants.ERROR_CODE, errorCode);
-        properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
-        backendNotificationService.fillEventProperties(userMessage, properties);
 
         if (shouldNotifyPlugins(legConfiguration)) {
             boolean notifyAsyncLegConfiguration = legConfiguration != null && BooleanUtils.toBoolean(legConfiguration.isAsyncNotification());
