@@ -53,7 +53,7 @@
         <dom4j.version>2.1.5</dom4j.version>
         <tika.version>3.2.3</tika.version>
         <peppol.version>2.4.0</peppol.version>
-        <dynamic.discovery.client.version>3.1-SNAPSHOT</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>3.1</dynamic.discovery.client.version>
         <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
         <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
         <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
@@ -197,7 +197,7 @@
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
-        <edelivery-vault.version>2.1-SNAPSHOT</edelivery-vault.version>
+        <edelivery-vault.version>2.1</edelivery-vault.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <openapi-generator-maven-plugin.version>7.15.0</openapi-generator-maven-plugin.version>
