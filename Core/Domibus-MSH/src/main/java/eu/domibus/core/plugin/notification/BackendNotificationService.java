@@ -201,13 +201,13 @@ public class BackendNotificationService {
         notifyOfIncoming(messageResponseSentEvent, matchingBackendFilter, notificationType, asyncNotification);
     }
 
-    public void notifyMessageDeleted(List<UserMessageDeletionDto> userMessageDeletionDtos) {
-        if (CollectionUtils.isEmpty(userMessageDeletionDtos)) {
+    public void notifyMessageBatchDeleted(List<UserMessageDeletionDto> userMessageDeletionDTOs) {
+        if (CollectionUtils.isEmpty(userMessageDeletionDTOs)) {
             LOG.warn("Empty notification list of user message logs");
             return;
         }
 
-        final List<UserMessageDeletionDto> userMessageDeletionsToNotify = userMessageDeletionDtos
+        final List<UserMessageDeletionDto> userMessageDeletionsToNotify = userMessageDeletionDTOs
                 .stream()
                 .filter(userMessageDeletionDto -> !userMessageDeletionDto.getUserMessageLogDto().isTestMessage())
                 .collect(toList());
@@ -448,9 +448,18 @@ public class BackendNotificationService {
         Map<String, String> dtoProperties = userMessageLogDto.getProperties();
         messageDeletedEvent.addProperty(FINAL_RECIPIENT, dtoProperties.get(FINAL_RECIPIENT));
         messageDeletedEvent.addProperty(ORIGINAL_SENDER, dtoProperties.get(ORIGINAL_SENDER));
-        messageDeletedEvent.addProperty(ACTION, dtoProperties.get(ACTION));
-        messageDeletedEvent.addProperty(SERVICE_TYPE, dtoProperties.get(SERVICE_TYPE));
-        messageDeletedEvent.addProperty(SERVICE, dtoProperties.get(SERVICE));
+        String action = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getAction())
+                ? userMessageDeletionDto.getUserMessageLogDto().getAction() : dtoProperties.get(ACTION);
+        if(StringUtils.isBlank(action)){
+            LOG.warn("Action is blank for deleted message with id [{}]", userMessageLogDto.getMessageId());
+        }
+        messageDeletedEvent.addProperty(ACTION, action);
+        String serviceType = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getServiceType())
+                ? userMessageDeletionDto.getUserMessageLogDto().getServiceType() : dtoProperties.get(SERVICE_TYPE);
+        messageDeletedEvent.addProperty(SERVICE_TYPE, serviceType);
+        String serviceValue = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getServiceValue())
+                ? userMessageDeletionDto.getUserMessageLogDto().getServiceValue() : dtoProperties.get(SERVICE);
+        messageDeletedEvent.addProperty(SERVICE, serviceValue);
         if (userMessageLogDto.getMshRole() != null) {
             messageDeletedEvent.addProperty(MSH_ROLE, userMessageLogDto.getMshRole().name());
         }

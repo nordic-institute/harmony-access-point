@@ -648,7 +648,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageDeletionDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageDeletionDtos);
 
         new FullVerifications() {
         };
@@ -675,7 +675,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
@@ -697,7 +697,7 @@ public class BackendNotificationServiceTest {
             times = 0;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
@@ -733,7 +733,7 @@ public class BackendNotificationServiceTest {
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         assertEquals(1, calls.size());
         assertEquals(2, calls.get(0).size());
@@ -769,7 +769,7 @@ public class BackendNotificationServiceTest {
             times = 0;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };

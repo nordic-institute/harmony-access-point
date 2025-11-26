@@ -146,13 +146,8 @@ public class WSPluginDispatchRulesService {
      */
     private boolean isAMatch(String propertyValue, String ruleValue) {
         return StringUtils.isBlank(ruleValue) ||
-                // TODO: ignore filter when property value is missing?
-                StringUtils.isBlank(propertyValue) ||
                 equalsIgnoreCase(propertyValue, ruleValue);
     }
-//    private boolean isAMatch(String finalRecipient, String recipientRule) {
-//        return StringUtils.isBlank(recipientRule) || equalsAnyIgnoreCase(finalRecipient, recipientRule);
-//    }
 
     protected List<WSPluginDispatchRule> getRulesByName(String ruleName) {
         return getRules()
