@@ -426,7 +426,7 @@ public class BackendNotificationServiceTest {
             messageLog.getBackend();
             result = backend;
 
-            backendNotificationService.getMessageProperties(messageLog, userMessage, status, TIMESTAMP);
+            backendNotificationService.getMessageStatusChangedProperties(messageLog, userMessage, status, TIMESTAMP);
             result = new HashMap<String, Object>();
 
             backendNotificationService.notify(messageStatusChangeEvent, anyString, NotificationType.MESSAGE_STATUS_CHANGE, null);
@@ -475,7 +475,7 @@ public class BackendNotificationServiceTest {
             messageLog.getBackend();
             result = backend;
 
-            backendNotificationService.getMessageProperties(messageLog, userMessage, status, TIMESTAMP);
+            backendNotificationService.getMessageStatusChangedProperties(messageLog, userMessage, status, TIMESTAMP);
             result = new HashMap<String, Object>();
 
             backendNotificationService.notify(messageStatusChangeEvent, anyString, NotificationType.MESSAGE_FRAGMENT_STATUS_CHANGE, null);
@@ -584,7 +584,7 @@ public class BackendNotificationServiceTest {
         }};
 
         List<MessageDeletedEvent> result =
-                backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageDeletionDtos);
+                backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageDeletionDtos);
 
         assertEquals(2, result.size());
         assertEquals(messageIdOne, result.get(0).getMessageId());
@@ -612,7 +612,7 @@ public class BackendNotificationServiceTest {
         }};
 
         MessageDeletedEvent result =
-                backendNotificationService.getMessageDeletedEvent(new UserMessageDeletionDto(uml1, METADATA_AND_PAYLOAD));
+                backendNotificationService.createMessageDeletedEvent(new UserMessageDeletionDto(uml1, METADATA_AND_PAYLOAD));
 
         assertEquals(MESSAGE_ID_ONE, result.getMessageId());
         assertEquals("f1", result.getProps().get(FINAL_RECIPIENT));
@@ -641,7 +641,7 @@ public class BackendNotificationServiceTest {
             umlTest.getBackend();
             times = 0;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageDeletionDtosNoTest);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageDeletionDtosNoTest);
             times = 1;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, (List<MessageDeletedEvent>) any);
@@ -667,7 +667,7 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = true;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest);
             times = 0;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, (List<MessageDeletedEvent>) any);
@@ -693,7 +693,7 @@ public class BackendNotificationServiceTest {
             uml2.getBackend();
             times = 0;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             times = 0;
         }};
 
@@ -727,7 +727,7 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = false;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             result = messageIds;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
@@ -762,7 +762,7 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = false;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             times = 0;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
@@ -1274,7 +1274,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        Map<String, String> messageProperties = backendNotificationService.getMessageProperties(messageLog, userMessage, newStatus, TIMESTAMP);
+        Map<String, String> messageProperties = backendNotificationService.getMessageStatusChangedProperties(messageLog, userMessage, newStatus, TIMESTAMP);
 
         assertThat(messageProperties.size(), is(17));
         assertThat(messageProperties.get(MessageConstants.STATUS_FROM), is(MessageStatus.SEND_ENQUEUED.toString()));
@@ -1301,7 +1301,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        Map<String, String> messageProperties = backendNotificationService.getMessageProperties(messageLog, null, newStatus, TIMESTAMP);
+        Map<String, String> messageProperties = backendNotificationService.getMessageStatusChangedProperties(messageLog, null, newStatus, TIMESTAMP);
 
         assertThat(messageProperties.size(), is(2));
         assertThat(messageProperties.get(MessageConstants.STATUS_TO), is(MessageStatus.ACKNOWLEDGED.toString()));

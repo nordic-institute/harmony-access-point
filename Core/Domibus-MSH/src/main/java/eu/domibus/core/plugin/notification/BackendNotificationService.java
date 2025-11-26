@@ -4,33 +4,13 @@ import com.codahale.metrics.MetricRegistry;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MSHRoleEntity;
 import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.PartInfo;
-import eu.domibus.api.model.PartyId;
-import eu.domibus.api.model.ServiceEntity;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.model.UserMessageDeletionDto;
-import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.api.model.UserMessageLogDto;
+import eu.domibus.api.model.*;
 import eu.domibus.api.plugin.BackendConnectorService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.BackendFilter;
-import eu.domibus.common.DeliverMessageEvent;
-import eu.domibus.common.ErrorResult;
-import eu.domibus.common.MessageDeleteScope;
-import eu.domibus.common.MessageDeletedBatchEvent;
-import eu.domibus.common.MessageDeletedEvent;
-import eu.domibus.common.MessageEvent;
-import eu.domibus.common.MessageReceiveFailureEvent;
-import eu.domibus.common.MessageResponseSentEvent;
-import eu.domibus.common.MessageSendFailedEvent;
-import eu.domibus.common.MessageSendSuccessEvent;
-import eu.domibus.common.MessageStatusChangeEvent;
-import eu.domibus.common.NotificationType;
-import eu.domibus.common.PayloadProcessedEvent;
-import eu.domibus.common.PayloadSubmittedEvent;
+import eu.domibus.common.*;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageDefaultService;
@@ -48,6 +28,7 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
+import jakarta.jms.Queue;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -59,7 +40,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.jms.Queue;
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.List;
@@ -254,7 +234,7 @@ public class BackendNotificationService {
         backends.forEach(backend ->
         {
             List<MessageDeletedEvent> individualMessageDeletedEvents =
-                    getMessageDeletedEventsForBackend(backend, userMessageDeletionsToNotify);
+                    createMessageDeletedEventsForBackend(backend, userMessageDeletionsToNotify);
             createMessageDeleteBatchEvent(backend, individualMessageDeletedEvents);
         });
     }
@@ -271,11 +251,10 @@ public class BackendNotificationService {
             return;
         }
 
-        Map<String, String> properties = userMessageServiceHelper.getProperties(userMessage);
-        fillEventProperties(userMessage, properties);
+        Map<String, String> properties = getMessageProperties(userMessage);
         UserMessageLogDto userMessageLogDto = new UserMessageLogDto(userMessageLog.getEntityId(), userMessageLog.getUserMessage().getMessageId(), userMessageLog.getBackend());
         userMessageLogDto.setProperties(properties);
-        MessageDeletedEvent messageDeletedEvent = getMessageDeletedEvent(new UserMessageDeletionDto(userMessageLogDto, messageDeleteScope));
+        MessageDeletedEvent messageDeletedEvent = createMessageDeletedEvent(new UserMessageDeletionDto(userMessageLogDto, messageDeleteScope));
 
         Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageDeletedEvent, backend, NotificationType.MESSAGE_DELETED, asyncNotification);
@@ -332,9 +311,6 @@ public class BackendNotificationService {
         if (BooleanUtils.isTrue(userMessage.isMessageFragment())) {
             notificationType = NotificationType.MESSAGE_FRAGMENT_SEND_FAILURE;
         }
-
-        Map<String, String> properties = new HashMap<>();
-        fillEventProperties(userMessage, properties);
 
         MessageSendFailedEvent messageSendFailedEvent = new MessageSendFailedEvent(userMessage.getEntityId(), userMessage.getMessageId());
         addMessagePropertiesToEvent(messageSendFailedEvent, userMessage, null);
@@ -397,7 +373,7 @@ public class BackendNotificationService {
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_STATUS_CHANGED, messageLog.getMessageStatus(), newStatus);
 
-        final Map<String, String> messageProperties = getMessageProperties(messageLog, userMessage, newStatus, changeTimestamp);
+        final Map<String, String> messageProperties = getMessageStatusChangedProperties(messageLog, userMessage, newStatus, changeTimestamp);
         NotificationType notificationType = NotificationType.MESSAGE_STATUS_CHANGE;
         if (BooleanUtils.isTrue(userMessage.isMessageFragment())) {
             notificationType = NotificationType.MESSAGE_FRAGMENT_STATUS_CHANGE;
@@ -454,17 +430,17 @@ public class BackendNotificationService {
         notify(messageDeletedBatchEvent, backend, NotificationType.MESSAGE_DELETE_BATCH, null);
     }
 
-    protected List<MessageDeletedEvent> getMessageDeletedEventsForBackend(String backend, List<UserMessageDeletionDto> userMessageDeletionDtos) {
+    protected List<MessageDeletedEvent> createMessageDeletedEventsForBackend(String backend, List<UserMessageDeletionDto> userMessageDeletionDtos) {
         List<MessageDeletedEvent> individualMessageDeletedEvents = userMessageDeletionDtos
                 .stream()
                 .filter(dto -> StringUtils.equalsIgnoreCase(dto.getUserMessageLogDto().getBackend(), backend))
-                .map(this::getMessageDeletedEvent)
+                .map(this::createMessageDeletedEvent)
                 .collect(toList());
         LOG.debug("There are [{}] delete messages to notify for backend [{}]", individualMessageDeletedEvents.size(), backend);
         return individualMessageDeletedEvents;
     }
 
-    protected MessageDeletedEvent getMessageDeletedEvent(UserMessageDeletionDto userMessageDeletionDto) {
+    protected MessageDeletedEvent createMessageDeletedEvent(UserMessageDeletionDto userMessageDeletionDto) {
         MessageDeletedEvent messageDeletedEvent = new MessageDeletedEvent();
         UserMessageLogDto userMessageLogDto = userMessageDeletionDto.getUserMessageLogDto();
         messageDeletedEvent.setMessageId(userMessageLogDto.getMessageId());
@@ -472,7 +448,10 @@ public class BackendNotificationService {
         Map<String, String> dtoProperties = userMessageLogDto.getProperties();
         messageDeletedEvent.addProperty(FINAL_RECIPIENT, dtoProperties.get(FINAL_RECIPIENT));
         messageDeletedEvent.addProperty(ORIGINAL_SENDER, dtoProperties.get(ORIGINAL_SENDER));
-        if(userMessageLogDto.getMshRole() != null) {
+        messageDeletedEvent.addProperty(ACTION, dtoProperties.get(ACTION));
+        messageDeletedEvent.addProperty(SERVICE_TYPE, dtoProperties.get(SERVICE_TYPE));
+        messageDeletedEvent.addProperty(SERVICE, dtoProperties.get(SERVICE));
+        if (userMessageLogDto.getMshRole() != null) {
             messageDeletedEvent.addProperty(MSH_ROLE, userMessageLogDto.getMshRole().name());
         }
         messageDeletedEvent.addProperty(MESSAGE_DELETE_SCOPE, userMessageDeletionDto.getMessageDeleteScope().name());
@@ -507,49 +486,52 @@ public class BackendNotificationService {
         return role;
     }
 
-    public void fillEventProperties(final UserMessage userMessage, Map<String, String> target) {
+    private Map<String, String> getMessageProperties(final UserMessage userMessage) {
+        Map<String, String> result = new HashMap<>();
         if (userMessage == null) {
-            return;
+            return result;
         }
 
         Map<String, String> props = userMessageServiceHelper.getProperties(userMessage);
-        target.putAll(props);
+        result.putAll(props);
 
         final long messageEntityId = userMessage.getEntityId();
         if (messageEntityId > 0) {
-            target.put(MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+            result.put(MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
         }
-        target.put(ORIGINAL_SENDER, props.get(ORIGINAL_SENDER));
-        target.put(FINAL_RECIPIENT, props.get(FINAL_RECIPIENT));
-        target.put(REF_TO_MESSAGE_ID, userMessage.getRefToMessageId());
-        target.put(CONVERSATION_ID, userMessage.getConversationId());
+        result.put(ORIGINAL_SENDER, props.get(ORIGINAL_SENDER));
+        result.put(FINAL_RECIPIENT, props.get(FINAL_RECIPIENT));
+        result.put(REF_TO_MESSAGE_ID, userMessage.getRefToMessageId());
+        result.put(CONVERSATION_ID, userMessage.getConversationId());
 
         final PartyId partyFrom = userMessageServiceHelper.getPartyFrom(userMessage);
         if (partyFrom != null) {
-            target.put(FROM_PARTY_ID, partyFrom.getValue());
-            target.put(FROM_PARTY_TYPE, partyFrom.getType());
+            result.put(FROM_PARTY_ID, partyFrom.getValue());
+            result.put(FROM_PARTY_TYPE, partyFrom.getType());
         }
-        target.put(FROM_PARTY_ROLE, userMessageServiceHelper.getPartyFromRole(userMessage));
+        result.put(FROM_PARTY_ROLE, userMessageServiceHelper.getPartyFromRole(userMessage));
 
         final PartyId partyTo = userMessageServiceHelper.getPartyTo(userMessage);
         if (partyTo != null) {
-            target.put(TO_PARTY_ID, partyTo.getValue());
-            target.put(TO_PARTY_TYPE, partyTo.getType());
+            result.put(TO_PARTY_ID, partyTo.getValue());
+            result.put(TO_PARTY_TYPE, partyTo.getType());
         }
-        target.put(TO_PARTY_ROLE, userMessageServiceHelper.getPartyToRole(userMessage));
+        result.put(TO_PARTY_ROLE, userMessageServiceHelper.getPartyToRole(userMessage));
 
         ServiceEntity service = userMessage.getService();
         if (service != null) {
-            target.put(MessageConstants.SERVICE_TYPE, service.getType());
-            target.put(MessageConstants.SERVICE, service.getValue());
+            result.put(MessageConstants.SERVICE_TYPE, service.getType());
+            result.put(MessageConstants.SERVICE, service.getValue());
         }
         String actionValue = userMessage.getActionValue();
-        target.put(MessageConstants.ACTION, actionValue);
+        result.put(MessageConstants.ACTION, actionValue);
 
         MSHRoleEntity mshRole = userMessage.getMshRole();
         if (mshRole != null) {
-            target.put(MSH_ROLE, mshRole.getRole().name());
+            result.put(MSH_ROLE, mshRole.getRole().name());
         }
+
+        return result;
     }
 
     protected void notify(MessageEvent messageEvent, String backendName, NotificationType notificationType, Boolean asyncNotification) {
@@ -590,9 +572,8 @@ public class BackendNotificationService {
     }
 
     /**
-     *
      * @param asyncNotificationConfiguration AsyncNotificationConfiguration associated to the backend from the message
-     * @param asyncNotificationForLeg asyncNotification optional attribute from a LegConfiguration
+     * @param asyncNotificationForLeg        asyncNotification optional attribute from a LegConfiguration
      * @return asyncNotificationForLeg if not null; else true if there is a backend notification queue defined for asyncNotificationConfiguration
      */
     protected boolean shouldNotifyAsync(AsyncNotificationConfiguration asyncNotificationConfiguration, Boolean asyncNotificationForLeg) {
@@ -630,30 +611,15 @@ public class BackendNotificationService {
         pluginEventNotifier.notifyPlugin(messageEvent, backendConnector);
     }
 
-    private void handleLoggingContext(UserMessage userMessage) {
-        final String messageId = userMessage.getMessageId();
-        if (StringUtils.isNotBlank(messageId)) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
-            if (userMessage.getEntityId() != 0L) {
-                LOG.putMDC(MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
-            }
-            if (userMessage.getMshRole() != null && userMessage.getMshRole().getRole() != null) {
-                LOG.putMDC(MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
-            } else {
-                LOG.warn("No MshRole for message [{}]", userMessage);
-            }
-        }
-    }
+    protected Map<String, String> getMessageStatusChangedProperties(UserMessageLog messageLog, UserMessage userMessage, MessageStatus newStatus, Timestamp changeTimestamp) {
+        Map<String, String> properties = getMessageProperties(userMessage);
 
-    protected Map<String, String> getMessageProperties(UserMessageLog messageLog, UserMessage userMessage, MessageStatus newStatus, Timestamp changeTimestamp) {
-        Map<String, String> properties = new HashMap<>();
         if (messageLog.getMessageStatus() != null) {
             properties.put(MessageConstants.STATUS_FROM, messageLog.getMessageStatus().toString());
         }
         properties.put(MessageConstants.STATUS_TO, newStatus.toString());
         properties.put(MessageConstants.CHANGE_TIMESTAMP, String.valueOf(changeTimestamp.getTime()));
 
-        fillEventProperties(userMessage, properties);
         return properties;
     }
 
@@ -662,16 +628,14 @@ public class BackendNotificationService {
     }
 
     private void addMessagePropertiesToEvent(MessageEvent event, UserMessage userMessage, Map<String, String> otherProperties) {
-        Map<String, String> existingProperties = userMessageServiceHelper.getProperties(userMessage);
-        final Map<String, String> allProps = new HashMap<>();
-        if (MapUtils.isNotEmpty(otherProperties)) {
-            allProps.putAll(otherProperties);
-        }
-        fillEventProperties(userMessage, allProps);
-        allProps.putAll(existingProperties);
+        final Map<String, String> messageProperties = getMessageProperties(userMessage);
 
-        if (MapUtils.isNotEmpty(allProps)) {
-            allProps.forEach((key, value) -> event.addProperty(key, value));
+        if (MapUtils.isNotEmpty(otherProperties)) {
+            messageProperties.putAll(otherProperties);
+        }
+
+        if (MapUtils.isNotEmpty(messageProperties)) {
+            messageProperties.forEach(event::addProperty);
         }
     }
 }
