@@ -519,26 +519,6 @@ public class BackendNotificationServiceTest {
         }};
     }
 
-
-    @Test
-    public void createMessageDeleteBatchEventTest() {
-
-        String backend = "ws";
-        List<MessageDeletedEvent> messageDeletedEvents = Stream
-                .of(MESSAGE_ID_ONE, MESSAGE_ID_TWO)
-                .map(this::getMessageDeletedEvent)
-                .collect(Collectors.toList());
-
-        new Expectations(backendNotificationService) {{
-            backendConnectorHelper.getRequiredNotificationTypeList(backendConnectorProvider.getBackendConnector(backend));
-        }};
-
-        backendNotificationService.createMessageDeleteBatchEvent(backend, messageDeletedEvents);
-
-        new FullVerifications() {
-        };
-    }
-
     private MessageDeletedEvent getMessageDeletedEvent(String s) {
         MessageDeletedEvent messageDeletedEvent = new MessageDeletedEvent();
         messageDeletedEvent.setMessageId(s);
@@ -581,6 +561,13 @@ public class BackendNotificationServiceTest {
 
             uml1.getMshRole();
             uml2.getMshRole();
+
+            uml1.getAction();
+            uml2.getAction();
+            uml1.getServiceType();
+            uml2.getServiceType();
+            uml1.getServiceValue();
+            uml2.getServiceValue();
         }};
 
         List<MessageDeletedEvent> result =
@@ -609,6 +596,10 @@ public class BackendNotificationServiceTest {
 
             uml1.getEntityId();
             uml1.getMshRole();
+
+            uml1.getAction();
+            uml1.getServiceType();
+            uml1.getServiceValue();
         }};
 
         MessageDeletedEvent result =

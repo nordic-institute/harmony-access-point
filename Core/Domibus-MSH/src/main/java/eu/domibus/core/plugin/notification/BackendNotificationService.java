@@ -450,9 +450,6 @@ public class BackendNotificationService {
         messageDeletedEvent.addProperty(ORIGINAL_SENDER, dtoProperties.get(ORIGINAL_SENDER));
         String action = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getAction())
                 ? userMessageDeletionDto.getUserMessageLogDto().getAction() : dtoProperties.get(ACTION);
-        if(StringUtils.isBlank(action)){
-            LOG.warn("Action is blank for deleted message with id [{}]", userMessageLogDto.getMessageId());
-        }
         messageDeletedEvent.addProperty(ACTION, action);
         String serviceType = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getServiceType())
                 ? userMessageDeletionDto.getUserMessageLogDto().getServiceType() : dtoProperties.get(SERVICE_TYPE);
