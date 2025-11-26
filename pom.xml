@@ -6,7 +6,7 @@
 
     <groupId>eu.domibus</groupId>
     <artifactId>domibus</artifactId>
-    <version>5.2-SNAPSHOT</version>
+    <version>5.2-JEE-8-SNAPSHOT</version>
     <packaging>pom</packaging>
     <name>Domibus MSH</name>
     <modules>
@@ -1705,6 +1705,19 @@
             </activation>
             <modules>
                 <module>Core/Domibus-MSH-distribution</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>modules-from-tomcat</id>
+            <activation>
+                <property>
+                    <name>default</name>
+                </property>
+            </activation>
+            <modules>
+                <module>Tomcat/Domibus-MSH-jms-activemq</module>
+                <module>Tomcat/Domibus-MSH-taskexecutor-tomcat</module>
+                <module>Tomcat/Domibus-MSH-tomcat</module>
             </modules>
         </profile>
         <profile>

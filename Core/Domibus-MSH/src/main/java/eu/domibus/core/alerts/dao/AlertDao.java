@@ -64,13 +64,13 @@ public class AlertDao extends BasicDao<Alert> {
 
         if (!parameters.isEmpty()) {
             final SetJoin<Alert, Event> eventJoin = subRoot.join(Alert_.events);
-            MapJoin<Event, String, AbstractEventProperty> propJoin = eventJoin.join(Event_.properties);
             parameters.forEach((key, value) -> {
-                final MapJoin<Event, String, StringEventProperty> treat = builder.treat(propJoin, StringEventProperty.class);
+                MapJoin<Event, String, AbstractEventProperty> propJoin = eventJoin.join(Event_.properties);
+                final Path<StringEventProperty> stringProp = builder.treat(propJoin.value(), StringEventProperty.class);
                 //because event properties are key value, we need to create a join on each parameters.
                 final Predicate parameterPredicate = builder.and(
-                        builder.equal(treat.get(StringEventProperty_.key), key),
-                        builder.equal(treat.get(StringEventProperty_.stringValue), value));
+                        builder.equal(propJoin.key(), key),
+                        builder.equal(stringProp.get(StringEventProperty_.stringValue), value));
                 if (LOG.isDebugEnabled()) {
                     String alertType = null;
                     if(alertCriteria != null && alertCriteria.getAlertType() != null) {
@@ -92,28 +92,28 @@ public class AlertDao extends BasicDao<Alert> {
         final SetJoin<Alert, Event> eventJoin = subRoot.join(Alert_.events);
         MapJoin<Event, String, AbstractEventProperty> propJoin = eventJoin.join(Event_.properties);
         if (dynamicaPropertyFrom != null && dynamicaPropertyTo != null) {
-            final MapJoin<Event, String, DateEventProperty> treat = builder.treat(propJoin, DateEventProperty.class);
+            final Path<DateEventProperty> dateProp = builder.treat(propJoin.value(), DateEventProperty.class);
             final Predicate dynamicDateBetween = builder.and(
-                    builder.equal(treat.get(DateEventProperty_.key), uniqueDynamicDateParameter),
-                    builder.between(treat.get(DateEventProperty_.dateValue), dynamicaPropertyFrom, dynamicaPropertyTo));
+                    builder.equal(propJoin.key(), uniqueDynamicDateParameter),
+                    builder.between(dateProp.get(DateEventProperty_.dateValue), dynamicaPropertyFrom, dynamicaPropertyTo));
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Add between date criteria key:[{}] between:[{}] and:[{}] for alert type:[{}]", uniqueDynamicDateParameter, dynamicaPropertyFrom, dynamicaPropertyTo, alertCriteria.getAlertType().name());
             }
             predicates.add(dynamicDateBetween);
         } else if (dynamicaPropertyFrom != null) {
-            final MapJoin<Event, String, DateEventProperty> treat = builder.treat(propJoin, DateEventProperty.class);
+            final Path<DateEventProperty> dateProp = builder.treat(propJoin.value(), DateEventProperty.class);
             final Predicate dynamicDateBetween = builder.and(
-                    builder.equal(treat.get(DateEventProperty_.key), uniqueDynamicDateParameter),
-                    builder.greaterThanOrEqualTo(treat.get(DateEventProperty_.dateValue), dynamicaPropertyFrom));
+                    builder.equal(propJoin.key(), uniqueDynamicDateParameter),
+                    builder.greaterThanOrEqualTo(dateProp.get(DateEventProperty_.dateValue), dynamicaPropertyFrom));
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Add greater then date criteria key:[{}]>[{}] for alert type:[{}]", uniqueDynamicDateParameter, dynamicaPropertyFrom, alertCriteria.getAlertType().name());
             }
             predicates.add(dynamicDateBetween);
         } else if (dynamicaPropertyTo != null) {
-            final MapJoin<Event, String, DateEventProperty> treat = builder.treat(propJoin, DateEventProperty.class);
+            final Path<DateEventProperty> dateProp = builder.treat(propJoin.value(), DateEventProperty.class);
             final Predicate dynamicDateBetween = builder.and(
-                    builder.equal(treat.get(DateEventProperty_.key), uniqueDynamicDateParameter),
-                    builder.lessThanOrEqualTo(treat.get(DateEventProperty_.dateValue), dynamicaPropertyTo));
+                    builder.equal(propJoin.key(), uniqueDynamicDateParameter),
+                    builder.lessThanOrEqualTo(dateProp.get(DateEventProperty_.dateValue), dynamicaPropertyTo));
             if (LOG.isDebugEnabled()) {
                 LOG.debug("Add lesser then date criteria key:[{}]<[{}] for alert type:[{}]", uniqueDynamicDateParameter, dynamicaPropertyFrom, alertCriteria.getAlertType().name());
             }
