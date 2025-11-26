@@ -30,7 +30,6 @@ import org.springframework.stereotype.Service;
 
 import jakarta.jms.Queue;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.common.MessageDeleteScope.ONLY_PAYLOAD;
@@ -245,8 +244,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
             return;
         }
 
-        List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentFailureUserMessagesOlderThan(messageRetentionDate,
-                mpc, deleteMessagesLimit, eArchiveIsActive);
+        List<UserMessageLogDto> messagesToClean = userMessageLogDao.getSentFailureUserMessagesOlderThan(messageRetentionDate, mpc, deleteMessagesLimit, eArchiveIsActive);
         deleteMessagePayload(messagesToClean);
     }
 
@@ -322,7 +320,7 @@ public class MessageRetentionDefaultService implements MessageRetentionService {
         List<UserMessageDeletionDto> userMessageDeletionDtos = messagesToClean.stream()
                 .map(userMessageLogDto -> new UserMessageDeletionDto(userMessageLogDto, ONLY_PAYLOAD))
                 .collect(toList());
-        backendNotificationService.notifyMessageDeleted(userMessageDeletionDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageDeletionDtos);
         LOG.debug("Deleted the payloads of [{}] messages ", deleted);
     }
 
