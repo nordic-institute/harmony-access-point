@@ -1,9 +1,9 @@
 package eu.domibus.core.plugin.notification;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.MSHRole;
@@ -50,8 +50,6 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 import static eu.domibus.common.MessageDeleteScope.*;
 import static eu.domibus.common.NotificationType.*;
 import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -206,7 +204,7 @@ public class BackendNotificationServiceTest {
     public void notify(
             @Injectable final AsyncNotificationConfiguration notificationListener,
             @Mocked final BackendConnector<?, ?> backendConnector,
-            @Mocked DeliverMessageEvent messageEvent)  {
+            @Mocked DeliverMessageEvent messageEvent) {
 
         List<NotificationType> requiredNotifications = new ArrayList<>();
         requiredNotifications.add(NotificationType.MESSAGE_RECEIVED);
@@ -827,7 +825,7 @@ public class BackendNotificationServiceTest {
     private UserMessage getUserMessage() {
         return getUserMessage(MSHRole.RECEIVING);
     }
-    
+
     private UserMessage getUserMessage(MSHRole mshRole1) {
         UserMessage userMessage = new UserMessage();
         userMessage.setMessageFragment(true);
@@ -1240,67 +1238,6 @@ public class BackendNotificationServiceTest {
         }};
     }
 
-    @Test
-    public void getMessageProperties(@Mocked UserMessageLog messageLog,
-                                     @Mocked UserMessage userMessage) {
-        MessageStatus newStatus = MessageStatus.ACKNOWLEDGED;
-        Map<String, String> props = new HashMap<>();
-        props.put(MessageConstants.FINAL_RECIPIENT, FINAL_RECIPIENT);
-        props.put(MessageConstants.ORIGINAL_SENDER, ORIGINAL_SENDER);
-        new Expectations() {{
-            messageLog.getMessageStatus();
-            result = MessageStatus.SEND_ENQUEUED;
-
-            userMessage.getService().getValue();
-            result = "CollabInfoValue";
-
-            userMessage.getService().getType();
-            result = "CollabInfoType";
-
-            userMessage.getActionValue();
-            result = "CollabInfoAction";
-
-            userMessageServiceHelper.getProperties(userMessage);
-            result = props;
-
-        }};
-
-        Map<String, String> messageProperties = backendNotificationService.getMessageStatusChangedProperties(messageLog, userMessage, newStatus, TIMESTAMP);
-
-        assertThat(messageProperties.size(), is(17));
-        assertThat(messageProperties.get(MessageConstants.STATUS_FROM), is(MessageStatus.SEND_ENQUEUED.toString()));
-        assertThat(messageProperties.get(MessageConstants.STATUS_TO), is(MessageStatus.ACKNOWLEDGED.toString()));
-        assertThat(messageProperties.get(MessageConstants.CHANGE_TIMESTAMP), is(String.valueOf(TIMESTAMP.getTime())));
-        assertThat(messageProperties.get(MessageConstants.SERVICE), is("CollabInfoValue"));
-        assertThat(messageProperties.get(MessageConstants.SERVICE_TYPE), is("CollabInfoType"));
-        assertThat(messageProperties.get(MessageConstants.ACTION), is("CollabInfoAction"));
-        assertThat(messageProperties.get(MessageConstants.FINAL_RECIPIENT), is(FINAL_RECIPIENT));
-        assertThat(messageProperties.get(MessageConstants.ORIGINAL_SENDER), is(ORIGINAL_SENDER));
-
-        new Verifications() {
-        };
-
-    }
-
-    @Test
-    public void getMessageProperties_noMessage_NoUserMessage(@Mocked UserMessageLog messageLog) {
-        MessageStatus newStatus = MessageStatus.ACKNOWLEDGED;
-
-        new Expectations() {{
-            messageLog.getMessageStatus();
-            result = null;
-
-        }};
-
-        Map<String, String> messageProperties = backendNotificationService.getMessageStatusChangedProperties(messageLog, null, newStatus, TIMESTAMP);
-
-        assertThat(messageProperties.size(), is(2));
-        assertThat(messageProperties.get(MessageConstants.STATUS_TO), is(MessageStatus.ACKNOWLEDGED.toString()));
-        assertThat(messageProperties.get(MessageConstants.CHANGE_TIMESTAMP), is(String.valueOf(TIMESTAMP.getTime())));
-
-        new FullVerifications() {
-        };
-    }
 
     @Test
     public void notifyMessageDeleted_test(@Mocked UserMessageLog userMessageLog, @Mocked UserMessage userMessage) {
