@@ -2,20 +2,16 @@ package eu.domibus.core.earchive.storage;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.core.util.FileSystemUtil;
+import eu.domibus.core.spi.earchive.DomibusEArchiveManagerSpi;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.Verifications;
 import org.apache.commons.vfs2.FileSystemException;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Path;
-
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_ACTIVE;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_STORAGE_LOCATION;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author François Gautier
@@ -24,83 +20,48 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class EArchiveFileStorageTest {
 
     public static final String LOCATION = "D:\\domibus_tomcat\\domibus_blue\\domibus\\payload_storage";
+
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
+
     @Injectable
-    FileSystemUtil fileSystemUtil;
+    Domain domain;
+
+    @Injectable
+    DomibusEArchiveManagerSpi domibusEArchiveManagerSpi;
+
+    @Injectable
+    DomibusEArchiveManagerSpiProviderImpl domibusEArchiveManagerSpiProvider;
 
     @Tested
     EArchiveFileStorage eArchiveFileStorage;
 
     @Test
-    public void init(@Injectable Domain domain, @Injectable Path path) throws FileSystemException {
+    public void init() throws FileSystemException {
 
         new Expectations() {{
             domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
             result = true;
 
-            domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_STORAGE_LOCATION);
-            result = LOCATION;
+            domibusEArchiveManagerSpiProvider.getDomibusEArchiveManagerSpi(domain);
+            result = domibusEArchiveManagerSpi;
 
-            fileSystemUtil.createLocation(LOCATION);
-            result = path;
+            domain.getCode();
+            result = "code";
+
+            domibusEArchiveManagerSpi.getAbsoluteEArchiveLocation("code", "");
+            result = LOCATION;
         }};
 
         eArchiveFileStorage.init();
 
-        new Verifications() {{
-            path.toFile();
-            times = 1;
-        }};
+        assertEquals(LOCATION, eArchiveFileStorage.getAbsoluteEArchiveLocation());
+
     }
 
     @Test
-    public void init_error(@Injectable Domain domain) {
-
-        new Expectations() {{
-            domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
-            result = true;
-
-            domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_STORAGE_LOCATION);
-            result = null;
-
-        }};
-
-        try {
-            eArchiveFileStorage.init();
-            fail();
-        } catch (Exception e) {
-            //OK
-        }
-    }
-
-    @Test
-    public void init_error2(@Injectable Domain domain) throws FileSystemException {
-
-
-        new Expectations() {{
-            domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
-            result = true;
-
-            domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_STORAGE_LOCATION);
-            result = LOCATION;
-
-            fileSystemUtil.createLocation(LOCATION);
-            result = null;
-
-        }};
-
-        try {
-            eArchiveFileStorage.init();
-            fail();
-        } catch (Exception e) {
-            //OK
-        }
-    }
-
-    @Test
-    public void getStorageDirectory(@Injectable Domain domain) {
-        Assertions.assertNull(eArchiveFileStorage.getStorageDirectory());
+    public void getAbsoluteEArchiveLocation() {
+        Assertions.assertNull(eArchiveFileStorage.getAbsoluteEArchiveLocation());
     }
 
 }
