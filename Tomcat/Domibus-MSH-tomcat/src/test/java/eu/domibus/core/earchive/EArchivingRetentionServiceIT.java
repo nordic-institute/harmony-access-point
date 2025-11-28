@@ -6,13 +6,11 @@ import eu.domibus.api.earchive.*;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.common.MessageDaoTestUtil;
 import eu.domibus.core.earchive.job.EArchivingRetentionService;
 import eu.domibus.core.earchive.listener.EArchiveListener;
 import eu.domibus.core.earchive.storage.EArchiveFileStorage;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
-import eu.domibus.ext.services.DomibusSchedulerExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
@@ -27,10 +25,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.File;
 import java.io.IOException;
@@ -83,22 +77,6 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
     UserMessageLog uml1, uml2, uml3;
     private File temp;
 
-    @Configuration
-    static class ContextConfiguration {
-
-        @Primary
-        @Bean
-        public DomibusSchedulerExtService domibusSchedulerExt() {
-            return Mockito.mock(DomibusSchedulerExtService.class);
-        }
-
-        @Primary
-        @Bean
-        public DomibusScheduler domibusScheduler() {
-            return Mockito.mock(DomibusScheduler.class);
-        }
-    }
-
     @BeforeEach
     public void setUp() throws Exception {
         temp = Files.createTempDirectory(Paths.get("target"), "tmpDirPrefix").toFile();
@@ -113,7 +91,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
 
         // reset
         EArchiveFileStorage currentStorage = storageProvider.getCurrentStorage();
-        FieldUtils.writeField(currentStorage, "storageDirectory", null, true);
+        FieldUtils.writeField(currentStorage, "absoluteEArchiveLocation", null, true);
         currentStorage.init();
 
         Date currentDate = Calendar.getInstance().getTime();
@@ -190,24 +168,27 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Transactional
-    public void cleanStoredBatches() throws IOException {
-        //setup batch and export messages
-        EArchiveBatchEntity eArchiveBatch = eArchivingService.getEArchiveBatch(batch4.getEntityId(), true);
-        String batchId = eArchiveBatch.getBatchId();
-        Files.createDirectory(Paths.get(temp.getAbsolutePath(), batchId));
-        eArchiveListener.onMessageExportBatch(eArchiveBatch, eArchiveBatch.geteArchiveBatchUserMessages());
-        // need to set the status manually now
-        eArchiveBatchDao.setStatus(eArchiveBatch, EArchiveBatchStatus.ARCHIVED, null, null);
-
-        // check exported successfully
-        try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), eArchiveBatch.getBatchId())) {
-            final FileObject[] children = batchDirectory.getChildren();
-            Assertions.assertEquals(2, children.length);
-            Assertions.assertNotNull(batchDirectory.getChild("METS.xml"));
-        } catch (Exception e) {
-            LOG.error("Error reading eark structure for batch [{}]", eArchiveBatch.getBatchId(), e);
-        }
+    public void cleanStoredBatches() {
+        executeInTransaction(() -> {
+            //setup batch and export messages
+            EArchiveBatchEntity eArchiveBatch = eArchivingService.getEArchiveBatch(batch4.getEntityId(), true);
+            String batchId = eArchiveBatch.getBatchId();
+            try {
+                Files.createDirectory(Paths.get(temp.getAbsolutePath(), batchId));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            eArchiveListener.onMessageExportBatch(eArchiveBatch, eArchiveBatch.geteArchiveBatchUserMessages());
+            // need to set the status manually now
+            eArchiveBatchDao.setStatus(eArchiveBatch, EArchiveBatchStatus.ARCHIVED, null, null);
+            // check exported successfully
+            try (FileObject batchDirectory = VFS.getManager().resolveFile(new File(storageProvider.getCurrentStorage().getAbsoluteEArchiveLocation()), batch4.getBatchId())) {
+                final FileObject[] children = batchDirectory.getChildren();
+                Assertions.assertEquals(2, children.length);
+                Assertions.assertNotNull(batchDirectory.getChild("METS.xml"));
+            } catch (Exception e) {
+                LOG.error("Error reading eark structure for batch [{}]", batch4.getBatchId(), e);
+            }
 
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB, "false");
 
@@ -219,7 +200,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(1, batchRequestsCount.size());
 
         // check nothing left
-        try (FileObject batchDirectory = VFS.getManager().resolveFile(storageProvider.getCurrentStorage().getStorageDirectory(), eArchiveBatch.getBatchId())) {
+        try (FileObject batchDirectory = VFS.getManager().resolveFile(new File(storageProvider.getCurrentStorage().getAbsoluteEArchiveLocation()), batch4.getBatchId())) {
             Assertions.assertEquals(FileType.IMAGINARY, batchDirectory.getType());
         } catch (Exception e) {
             LOG.error("Error reading eark structure for batch [{}]", eArchiveBatch.getBatchId(), e);

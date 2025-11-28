@@ -1,8 +1,10 @@
 package eu.domibus.test;
 
+import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.plugin.BackendConnectorProvider;
+import eu.domibus.ext.services.DomibusSchedulerExtService;
 import eu.domibus.ext.web.interceptor.CleanMDCKeysInterceptor;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
 import eu.domibus.web.converter.CustomMappingJackson2HttpMessageConverter;
@@ -25,6 +27,18 @@ import javax.servlet.http.HttpServletResponse;
         "classpath:config/commonsTestContext.xml"
 })
 public class DomibusTestMocksConfiguration {
+
+    @Primary
+    @Bean
+    public DomibusSchedulerExtService domibusSchedulerExt() {
+        return Mockito.mock(DomibusSchedulerExtService.class);
+    }
+
+    @Primary
+    @Bean
+    public DomibusScheduler domibusScheduler() {
+        return Mockito.mock(DomibusScheduler.class);
+    }
 
     //override the default Domibus converter so that the UI rest resources do not prepend )]}', in the response JSON
     @Primary

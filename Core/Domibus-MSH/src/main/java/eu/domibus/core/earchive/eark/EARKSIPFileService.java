@@ -4,6 +4,7 @@ import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.earchive.DomibusEArchiveException;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.api.util.xml.XMLUtil;
+import eu.domibus.core.earchive.storage.DomibusEArchiveManagerSpiProviderImpl;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
@@ -15,7 +16,6 @@ import org.roda_project.commons_ip.utils.IPException;
 import org.roda_project.commons_ip2.mets_v1_12.beans.DivType;
 import org.roda_project.commons_ip2.mets_v1_12.beans.FileType;
 import org.roda_project.commons_ip2.mets_v1_12.beans.MetsType;
-import org.roda_project.commons_ip2.model.IPConstants;
 import org.roda_project.commons_ip2.model.MetsWrapper;
 import org.roda_project.commons_ip2.model.impl.eark.EARKMETSUtils;
 import org.roda_project.commons_ip2.model.impl.eark.EARKSIP;
@@ -30,8 +30,8 @@ import javax.xml.datatype.DatatypeFactory;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.GregorianCalendar;
@@ -59,6 +59,9 @@ public class EARKSIPFileService {
 
     @Autowired
     protected FileServiceUtil fileServiceUtil;
+
+    @Autowired
+    protected DomibusEArchiveManagerSpiProviderImpl domibusEArchiveManagerSpiProvider;
 
     public void setMetricRegistry(MetricRegistry metricRegistry) {
         this.metricRegistry = metricRegistry;
@@ -95,12 +98,8 @@ public class EARKSIPFileService {
 
     @Timer(clazz = EARKSIPFileService.class, value = "earchive_createDataFile")
     @Counter(clazz = EARKSIPFileService.class, value = "earchive_createDataFile")
-    public void createDataFile(Path path, InputStream value) {
-        try {
-            fileServiceUtil.copyToFile(value, path.toFile());
-        } catch (IOException e) {
-            throw new DomibusEArchiveException("Could not create file [" + path.toFile().getAbsolutePath() + "]", e);
-        }
+    public void createDataFile(OutputStream outputStream, InputStream value) throws IOException {
+        fileServiceUtil.copyToFile(value, outputStream);
     }
 
     @Timer(clazz = EARKSIPFileService.class, value = "earchive23_getChecksum")
@@ -121,9 +120,9 @@ public class EARKSIPFileService {
 
     @Timer(clazz = EARKSIPFileService.class, value = "earchive22_addMetsFileToFolder")
     @Counter(clazz = EARKSIPFileService.class, value = "earchive22_addMetsFileToFolder")
-    protected Path addMetsFileToFolder(Path destinationDirectory, MetsWrapper mainMETSWrapper) throws IPException {
+    protected Path addMetsFileToFolder(Path destinationDirectory, MetsWrapper mainMETSWrapper, Path tempMETSFile) throws IPException {
         try {
-            return METSUtils.marshallMETS(mainMETSWrapper.getMets(), Paths.get(destinationDirectory.toFile().getAbsolutePath(), IPConstants.METS_FILE), true);
+            return METSUtils.marshallMETS(mainMETSWrapper.getMets(), tempMETSFile, true);
         } catch (JAXBException | IOException e) {
             throw new DomibusEArchiveException("Could not create METS.xml to [" + destinationDirectory.toFile().getName() + "]", e);
         }
@@ -168,6 +167,7 @@ public class EARKSIPFileService {
 
     /**
      * set mimetype, date creation, etc.
+     *
      * @param archivingFileDTO
      * @param fileType
      */

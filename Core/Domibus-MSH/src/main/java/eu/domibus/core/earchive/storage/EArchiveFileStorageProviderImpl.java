@@ -109,7 +109,7 @@ public class EArchiveFileStorageProviderImpl implements EArchiveFileStorageProvi
                     "eArchiving Storage [" + DOMIBUS_EARCHIVE_STORAGE_LOCATION + "] for domain [" + currentDomain + "] is not initialised. " +
                             "The location from the property  -> [" + domibusPropertyProvider.getProperty(currentDomain, DOMIBUS_EARCHIVE_STORAGE_LOCATION) + "]");
         }
-        LOG.debug("Retrieved eArchiving Storage for domain [{}] = [{}]", currentDomain, currentStorage.getStorageDirectory());
+        LOG.debug("Retrieved eArchiving Storage for domain [{}] = [{}]", currentDomain, currentStorage.getAbsoluteEArchiveLocation());
         return currentStorage;
     }
 
