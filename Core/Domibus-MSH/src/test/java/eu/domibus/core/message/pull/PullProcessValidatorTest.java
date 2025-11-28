@@ -1,8 +1,5 @@
 package eu.domibus.core.message.pull;
 
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -10,18 +7,15 @@ import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.test.common.PojoInstaciatorUtil;
-import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.integration.junit5.JMockitExtension;
 import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.*;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MULTIPLE_LEGS;
 import static eu.domibus.core.message.pull.PullProcessStatus.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,7 +47,7 @@ public class PullProcessValidatorTest {
         pullProcessStatuses = getProcessStatuses(process);
         assertEquals(2, pullProcessStatuses.size());
         assertTrue(pullProcessStatuses.contains(MORE_THAN_ONE_LEG_FOR_THE_SAME_MPC));
-        assertTrue(pullProcessStatuses.contains(TOO_MANY_RESPONDER));
+        assertTrue(pullProcessStatuses.contains(TOO_MANY_INITIATORS));
         process = PojoInstaciatorUtil.instanciate(Process.class, "mep[name:oneway]", "legs{[name:leg1];[name:leg2]}", "initiatorParties{[name:resp1]}");
         pullProcessStatuses = getProcessStatuses(process);
         assertEquals(1, pullProcessStatuses.size());
@@ -133,7 +127,7 @@ public class PullProcessValidatorTest {
         pullProcessStatuses =  new HashSet<>(Arrays.asList(MULTIPLE_LEGS_DIFFERENT_SECURITY));
         Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
 
-        pullProcessStatuses =  new HashSet<>(Arrays.asList(TOO_MANY_RESPONDER));
+        pullProcessStatuses =  new HashSet<>(Arrays.asList(TOO_MANY_INITIATORS));
         Assertions.assertEquals(false, pullProcessValidator.correctlyConfiguredPullProcess(pullProcessStatuses));
 
     }
