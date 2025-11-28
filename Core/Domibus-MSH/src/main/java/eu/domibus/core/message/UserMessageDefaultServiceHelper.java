@@ -12,6 +12,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+import static eu.domibus.messaging.MessageConstants.*;
+
 /**
  * @author Cosmin Baciu
  * @since 3.3
@@ -167,6 +169,55 @@ public class UserMessageDefaultServiceHelper implements UserMessageServiceHelper
         for (Property property : userMessage.getMessageProperties()) {
             result.put(property.getName(), property.getValue());
         }
+        return result;
+    }
+
+    @Override
+    public Map<String, String> getAllMessageAttributesAsMap(UserMessage userMessage) {
+        Map<String, String> result = new HashMap<>();
+        if (userMessage == null) {
+            return result;
+        }
+
+        Map<String, String> props = getProperties(userMessage);
+        result.putAll(props);
+
+        final long messageEntityId = userMessage.getEntityId();
+        if (messageEntityId > 0) {
+            result.put(MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
+        }
+        result.put(ORIGINAL_SENDER, props.get(ORIGINAL_SENDER));
+        result.put(FINAL_RECIPIENT, props.get(FINAL_RECIPIENT));
+        result.put(REF_TO_MESSAGE_ID, userMessage.getRefToMessageId());
+        result.put(CONVERSATION_ID, userMessage.getConversationId());
+
+        final PartyId partyFrom = getPartyFrom(userMessage);
+        if (partyFrom != null) {
+            result.put(FROM_PARTY_ID, partyFrom.getValue());
+            result.put(FROM_PARTY_TYPE, partyFrom.getType());
+        }
+        result.put(FROM_PARTY_ROLE, getPartyFromRole(userMessage));
+
+        final PartyId partyTo = getPartyTo(userMessage);
+        if (partyTo != null) {
+            result.put(TO_PARTY_ID, partyTo.getValue());
+            result.put(TO_PARTY_TYPE, partyTo.getType());
+        }
+        result.put(TO_PARTY_ROLE, getPartyToRole(userMessage));
+
+        ServiceEntity service = userMessage.getService();
+        if (service != null) {
+            result.put(MessageConstants.SERVICE_TYPE, service.getType());
+            result.put(MessageConstants.SERVICE, service.getValue());
+        }
+        String actionValue = userMessage.getActionValue();
+        result.put(MessageConstants.ACTION, actionValue);
+
+        MSHRoleEntity mshRole = userMessage.getMshRole();
+        if (mshRole != null) {
+            result.put(MSH_ROLE, mshRole.getRole().name());
+        }
+
         return result;
     }
 

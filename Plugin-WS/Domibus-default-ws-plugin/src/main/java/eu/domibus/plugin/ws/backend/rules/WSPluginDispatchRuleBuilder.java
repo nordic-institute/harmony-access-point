@@ -12,6 +12,9 @@ import java.util.List;
 public class WSPluginDispatchRuleBuilder {
     private String description;
     private String recipient;
+    private String action;
+    private String serviceType;
+    private String serviceValue;
     private String ruleName;
     private String endpoint;
     private List<WSBackendMessageType> types;
@@ -24,6 +27,9 @@ public class WSPluginDispatchRuleBuilder {
         return new WSPluginDispatchRule(
                 description,
                 recipient,
+                action,
+                serviceType,
+                serviceValue,
                 ruleName,
                 endpoint,
                 types,
@@ -52,6 +58,21 @@ public class WSPluginDispatchRuleBuilder {
 
     public WSPluginDispatchRuleBuilder withRecipient(String recipient) {
         this.recipient = recipient;
+        return this;
+    }
+
+    public WSPluginDispatchRuleBuilder withAction(String action) {
+        this.action = action;
+        return this;
+    }
+
+    public WSPluginDispatchRuleBuilder withServiceType(String serviceType) {
+        this.serviceType = serviceType;
+        return this;
+    }
+
+    public WSPluginDispatchRuleBuilder withServiceValue(String serviceValue) {
+        this.serviceValue = serviceValue;
         return this;
     }
 
