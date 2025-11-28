@@ -57,7 +57,7 @@ public interface UserMessageRestoreService {
     /**
      * @return the list of messages to restore from the database
      */
-    List<String> findAllMessagesToRestore();
+    List<Long> findAllMessagesToRestore();
 
 
 }

@@ -65,11 +65,13 @@ public class MessageResource {
         return errorHandlerService.createResponse(ex, HttpStatus.NOT_FOUND);
     }
 
+    // TODO IB Resend one message directly. can be in WAITING_FOR_RETRY, SEND_ENQUEUED or SEND_FAILURE
     @RequestMapping(path = "/internal/admin/message/restore", method = RequestMethod.PUT)
     public void resend(@RequestParam(value = "messageId", required = true) String messageId) {
         restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
     }
 
+    // TODO IB Resend selected. Send failed messages. If less than 10, send directly. If more than 10, add in table and trigger the job
     @PutMapping("/internal/admin/message/failed/restore/selected")
     public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
         LOG.info("Restoring [{}] Selected Failed Messages...", messageLogEntries.size());
@@ -81,11 +83,11 @@ public class MessageResource {
     }
 
 
-    @PutMapping(value = "/internal/admin/message/failed/restore/filtered")
-    // TODO IB make sure I can return string here
-    public String restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
+    // TODO IB resend all failed with filter. Add in table and trigger the job
+    @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
+    public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
         // TODO IB revert these messages to debug. Remove numbers
-        LOG.info("Resend all with filter 4");
+        LOG.info("Resend all with filter 7");
 
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
         requestFilterUtils.setDefaultFilters(request, filters);

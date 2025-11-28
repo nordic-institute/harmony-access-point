@@ -11,20 +11,21 @@ import java.util.List;
 @Repository
 public class UserMessageRestoreDao extends BasicDao<MessageResendEntity> {
 
-    private static final String MESSAGE_ID = "MESSAGE_ID";
+    private static final String ENTITY_ID = "ENTITY_ID";
 
     public UserMessageRestoreDao() {
         super(MessageResendEntity.class);
     }
 
-    public List<String>  findAllMessagesToRestore(){
-        return em.createNamedQuery("MessageResendEntity.findAllMessageIds", String.class).getResultList();
+    public List<Long>  findAllMessagesToRestore(){
+        return em.createNamedQuery("MessageResendEntity.findAllMessageIds", Long.class).getResultList();
     }
 
+    // TODO IB 1 test this
     @Transactional
-    public void delete(final String messageId) {
+    public void delete(final Long entityId) {
         Query query = em.createNamedQuery("MessageResendEntity.delete");
-        query.setParameter(MESSAGE_ID, messageId);
+        query.setParameter(ENTITY_ID, entityId);
         query.executeUpdate();
     }
 }

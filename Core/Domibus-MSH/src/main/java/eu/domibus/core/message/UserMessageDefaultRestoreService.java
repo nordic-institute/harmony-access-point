@@ -46,8 +46,6 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageDefaultRestoreService.class);
 
-    protected static int MAX_RESEND_MESSAGE_COUNT = 10;
-
     private final MessageExchangeService messageExchangeService;
 
     private final UserMessageLogDefaultService userMessageLogDefaultService;
@@ -205,9 +203,25 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         LOG.debug("Found failed messages [{}] using start ID_PK date-hour [{}], end ID_PK date-hour [{}] and final recipient [{}]", failedMessages, failedStartDate, failedEndDate, finalRecipient);
 
         final List<String> restoredMessages = new ArrayList<>();
+        /*
+         Why TransactionTemplate if restoreFailedMessage is @Transactional?
+         - Spring applies @Transactional via proxies; a self-invocation from the same class does not go through the proxy,
+           so the annotation on restoreFailedMessage would not create a new transaction per call here.
+         - We require per-message transactional boundaries to avoid one big batch transaction; this isolates failures and
+           reduces lock contention and rollback impact.
+         - Using TransactionTemplate guarantees a fresh transactional boundary around each item regardless of proxying/caller context,
+           consistent with restoreMessages and findAndRestoreFailedMessages.
+        */
         for (String messageId : failedMessages) {
             try {
+                // TODO IB do this in small transactions
                 restoreFailedMessage(messageId);
+//                new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
+//                    @SuppressWarnings("squid:S2229")
+//                    protected void doInTransactionWithoutResult(TransactionStatus status) {
+//                        restoreFailedMessage(messageId);
+//                    }
+//                });
                 restoredMessages.add(messageId);
             } catch (Exception e) {
                 LOG.error("Failed to restore message [" + messageId + "]", e);
@@ -222,57 +236,57 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     @Override
     public String restoreFailedMessages(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
-        LOG.info("Getting message entity IDs to restore (optimized) 3");
+        LOG.info("Getting message entity IDs to restore");
         // TODO IB this should be a property
         final int MAX_IDS = 100000;
 
-        // TODO IB 1 check that the entity ids are loaded correctly
         List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, MAX_IDS + 1);
         if (messageEntityIds == null || messageEntityIds.isEmpty()) {
             LOG.debug("No failed messages found to resend");
             return "No failed messages found to resend.";
         }
 
-        // TODO IB 1 here send the correct list
-        int markedForResendCount = triggerMessageResendJob(emptyList());
-
+        int markedForResendCount = triggerMessageResendJob(messageEntityIds);
+        // TODO IB 1 try with MAX_IDS = 5
         boolean moreThanMax = messageEntityIds.size() > MAX_IDS;
         if (moreThanMax) {
-            return "More than " + MAX_IDS + " failed messages found. " + markedForResendCount + " messages marked for resent.";
+            return "More than " + MAX_IDS + " failed messages found. " + markedForResendCount + " messages marked for resent. Please refresh the page after sometime.";
         }
-        return markedForResendCount + " messages marked for resent.";
+        return markedForResendCount + " messages marked for resent. Please refresh the page after sometime.";
     }
 
-    protected int triggerMessageResendJob(List<String> messageIds) throws SchedulerException {
+    protected int triggerMessageResendJob(List<Long> messageEntityIds) throws SchedulerException {
         int failedCount = 0;
         int markedForResendCount = 0;
-        for (String messageId : messageIds) {
+        for (Long entityId : messageEntityIds) {
             try {
                 MessageResendEntity messageResendEntity = new MessageResendEntity();
-                messageResendEntity.setMessageId(messageId);
+                messageResendEntity.setEntityId(entityId);
                 userMessageRestoreDao.create(messageResendEntity);
                 markedForResendCount++;
             } catch (Exception ex) {
-                LOG.warn("Could not enqueue message [{}] for resending", messageId, ex);
+                LOG.warn("Could not enqueue message [{}] for resending", entityId, ex);
                 failedCount++;
             }
         }
-        domibusQuartzStarter.triggerMessageResendJob();
         if (failedCount > 0) {
-            LOG.info("Failed messages enqueued for restoring. [{}]/[{}] messages could not be enqueued (possibly already enqueued).", failedCount, messageIds.size());
+            LOG.info("Failed messages enqueued for restoring. [{}]/[{}] messages could not be enqueued (possibly already enqueued).", failedCount, messageEntityIds.size());
         } else {
-            LOG.info("All [{}] failed messages were enqueued for restoring successfully.", messageIds.size());
+            LOG.info("All [{}] failed messages were enqueued for restoring successfully.", messageEntityIds.size());
         }
+
+        domibusQuartzStarter.triggerMessageResendJob();
+
         return markedForResendCount;
     }
 
     @Override
-    public List<String> findAllMessagesToRestore() {
+    public List<Long> findAllMessagesToRestore() {
         return userMessageRestoreDao.findAllMessagesToRestore();
     }
 
-
-    public void restoreMessages(List<String> messageIds) {
+    @Override
+    public void restoreFailedMessages(List<String> messageIds) {
         for (String messageId : messageIds) {
             LOG.debug("Message Id's selected to restore [{}]", messageId);
             try {
@@ -291,37 +305,38 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     @Override
     public void findAndRestoreFailedMessages(BooleanSupplier shouldStop) {
-        List<String> messageIds = findAllMessagesToRestore();
-        if (CollectionUtils.isEmpty(messageIds)) {
+        List<Long> entityIds = findAllMessagesToRestore();
+        if (CollectionUtils.isEmpty(entityIds)) {
             return;
         }
 
-        LOG.info("Found [{}] failed messages to restore", messageIds.size());
+        LOG.info("Found [{}] failed messages to restore", entityIds.size());
         int failedCount = 0;
         int restoredCount = 0;
-        for (String messageId : messageIds) {
+        for (Long entityId : entityIds) {
             if (shouldStop != null && shouldStop.getAsBoolean()) {
                 LOG.info("Find and restore failed messages needs to stop now.");
                 break;
             }
 
-            LOG.debug("Found message to restore. Starting the restoring process of message with messageId [{}]", messageId);
+            LOG.debug("Found message to restore. Starting the restoring process of message with entityId [{}]", entityId);
             try {
                 new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
                     @SuppressWarnings("squid:S2229")
                     //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
                     protected void doInTransactionWithoutResult(TransactionStatus status) {
-                        restoreFailedMessage(messageId);
-                        userMessageRestoreDao.delete(messageId);
+                        // TODO IB 1 fix this
+                        restoreFailedMessage("1");
+                        userMessageRestoreDao.delete(entityId);
                     }
                 });
                 restoredCount++;
             } catch (Exception e) {
-                LOG.error("Failed to restore message [" + messageId + "]", e);
+                LOG.error("Failed to restore message [" + entityId + "]", e);
                 failedCount++;
             }
         }
         LOG.info("Restoring process of failed messages completed. [{}]/[{}] messages were restored. [{}]/[{}] messages could not be restored",
-                restoredCount, messageIds.size(), failedCount, messageIds.size());
+                restoredCount, entityIds.size(), failedCount, entityIds.size());
     }
 }

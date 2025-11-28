@@ -550,9 +550,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     this.resendingAll = true;
     const filters = this.getFiltersAsObject();
     let url = MessageLogComponent.RESEND_ALL_URL;
-    // TODO IB 1 check that this is working fine
-    this.http.put(url, filters, {responseType: 'text' as 'json'}).subscribe((res: any) => {
-      const msg: string = typeof res === 'string' ? res : 'The operation resend messages scheduled successfully. Please refresh the page after sometime.';
+    this.http.put(url, filters, {responseType: 'text'}).subscribe((msg: string) => {
       this.alertService.success(msg);
       window.setTimeout(() => {
         this.messageResent.emit();
