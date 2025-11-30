@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -19,17 +20,15 @@ import java.util.stream.Collectors;
 public class TomcatCasPropertyMetadataManager extends TomcatCommonPropertyMetadataManager {
     private Map<String, DomibusPropertyMetadata> allProperties;
 
-    private Map<String, DomibusPropertyMetadata> myProperties = Arrays.stream(new String[]{
-                    DOMIBUS_SSO_CAS_URL,
-                    DOMIBUS_SSO_CAS_CALLBACK_URL,
-                    DOMIBUS_SSO_CAS_TOKEN_VALIDATION_URL,
-                    DOMIBUS_SSO_CAS_MAPPINGS_PREFIX,
-                    DOMIBUS_SSO_CAS_MAPPINGS_USER_ROLES,
-                    DOMIBUS_SSO_CAS_MAPPINGS_DOMAINS,
-            })
-            .map(name -> DomibusPropertyMetadata.getReadOnlyGlobalProperty(name, Module.TOMCAT_ECAS))
-            .collect(Collectors.toMap(x -> x.getName(), x -> x));
-
+    private Map<String, DomibusPropertyMetadata> myProperties = Arrays.asList(
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_URL, DomibusPropertyMetadata.Type.URI),
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_CALLBACK_URL, DomibusPropertyMetadata.Type.URI),
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_TOKEN_VALIDATION_URL, DomibusPropertyMetadata.Type.URI),
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_TOKEN_VALIDATION_PARAMS, DomibusPropertyMetadata.Type.SEMICOLON_SEPARATED_MAP),
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_MAPPINGS_PREFIX, DomibusPropertyMetadata.Type.STRING),
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_MAPPINGS_USER_ROLES, DomibusPropertyMetadata.Type.SEMICOLON_SEPARATED_MAP),
+                    DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_MAPPINGS_DOMAINS, DomibusPropertyMetadata.Type.SEMICOLON_SEPARATED_MAP)
+            ).stream().collect(Collectors.toMap(DomibusPropertyMetadata::getName, Function.identity()));
 
     public TomcatCasPropertyMetadataManager() {
         super(Module.TOMCAT_ECAS);

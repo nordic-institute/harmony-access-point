@@ -400,14 +400,6 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_USER),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_PASSWORD, Type.PASSWORD),
 
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_URL, Type.URI),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_CALLBACK_URL, Type.URI),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_TOKEN_VALIDATION_URL, Type.URI),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_TOKEN_VALIDATION_PARAMS, Type.SEMICOLON_SEPARATED_MAP),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_MAPPINGS_PREFIX, Type.STRING),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_MAPPINGS_USER_ROLES, Type.SEMICOLON_SEPARATED_MAP),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_SSO_CAS_MAPPINGS_DOMAINS, Type.SEMICOLON_SEPARATED_MAP),
-
             new DomibusPropertyMetadata(DOMIBUS_ALERT_SENDER_EMAIL, Type.EMAIL, Usage.DOMAIN_AND_SUPER, false),
             new DomibusPropertyMetadata(DOMIBUS_ALERT_RECEIVER_EMAIL, Type.EMAIL, Usage.DOMAIN_AND_SUPER, false),
             new DomibusPropertyMetadata(DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME, Type.NUMERIC, Usage.DOMAIN_AND_SUPER, true),
