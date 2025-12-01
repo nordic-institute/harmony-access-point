@@ -1,4 +1,5 @@
 Domibus 5.2
+- Added support for authenticating using Single Sign-On CAS servers in Tomcat.
 - Added property domibus.messages.waiting.receipt.maxCount to limit the number of messages waiting for receipt that can be processed in a single run. If set to 0, no limit is applied.
 - Added property domibus.messages.failed.maxCount to limit the number of failed messages that can be processed in a single run. If set to 0, no limit is applied.
 - Added property domibus.messages.staled.maxCount to limit the number of staled messages that can be processed in a single run. If set to 0, no limit is applied.
