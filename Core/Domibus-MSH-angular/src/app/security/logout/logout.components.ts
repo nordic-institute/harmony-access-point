@@ -35,6 +35,7 @@ export class LogoutAuthExtProviderComponent {
     console.log(`Logging in again ...`);
     let newurl = window.location.protocol + "//" + window.location.host + window.location.pathname;
     newurl = newurl.replace(/\/console\/logout\/?$/, ''); // replace "console/logout" only at the end of the path
+    newurl = newurl + '/sso/login/cas';
 
     console.log(`Redirecting from ${window.location.href} to ${newurl} ...`)
     window.location.href = newurl;

@@ -233,6 +233,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>eu.domibus</groupId>
+            <artifactId>domibus-MSH-tomcat-common</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>jakarta.el</groupId>
             <artifactId>jakarta.el-api</artifactId>
         </dependency>
@@ -323,6 +329,7 @@
                                         <include>eu.domibus:domibus-msh-test-common</include>
                                         <include>eu.domibus:domibus-msh-test</include>
                                         <include>eu.domibus:domibus-MSH-tomcat:${project.version}:jar:test</include>
+                                        <include>eu.domibus:domibus-MSH-tomcat-common:${project.version}:jar:test</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>
