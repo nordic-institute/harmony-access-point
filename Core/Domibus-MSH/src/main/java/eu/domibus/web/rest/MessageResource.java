@@ -71,7 +71,7 @@ public class MessageResource {
         restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
     }
 
-    // TODO IB Resend selected. Send failed messages. If less than 10, send directly. If more than 10, add in table and trigger the job
+    // TODO IB Resend selected. Send failed messages. Send directly.
     @PutMapping("/internal/admin/message/failed/restore/selected")
     public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
         LOG.info("Restoring [{}] Selected Failed Messages...", messageLogEntries.size());
@@ -93,7 +93,7 @@ public class MessageResource {
         requestFilterUtils.setDefaultFilters(request, filters);
         filters.put(PROPERTY_MESSAGE_STATUS, MessageStatus.SEND_FAILURE);
 
-        String result = restoreService.restoreFailedMessages(filters, request.getMessageType());
+        String result = restoreService.restoreFailedMessagesWithJob(filters, request.getMessageType());
 
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("text/plain"))

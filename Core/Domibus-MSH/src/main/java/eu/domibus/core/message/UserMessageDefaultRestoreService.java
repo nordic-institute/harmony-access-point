@@ -72,14 +72,16 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final MessagesLogService messagesLogService;
 
-    public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDao,
+    private final UserMessageLogDao userMessageLogDao;
+
+    public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDefaultService,
                                             PModeProvider pModeProvider, PullMessageService pullMessageService,
                                             PModeService pModeService, PModeServiceHelper pModeServiceHelper, UserMessageDefaultService userMessageService,
                                             UserMessageDao userMessageDao, AuditService auditService, UserMessageRestoreDao userMessageRestoreDao,
                                             DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager,
-                                            MessagesLogService messagesLogService) {
+                                            MessagesLogService messagesLogService, UserMessageLogDao userMessageLogDao) {
         this.messageExchangeService = messageExchangeService;
-        this.userMessageLogDefaultService = userMessageLogDao;
+        this.userMessageLogDefaultService = userMessageLogDefaultService;
         this.pModeProvider = pModeProvider;
         this.pullMessageService = pullMessageService;
         this.pModeService = pModeService;
@@ -91,15 +93,23 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         this.domibusQuartzStarter = domibusQuartzStarter;
         this.transactionManager = transactionManager;
         this.messagesLogService = messagesLogService;
+        this.userMessageLogDao = userMessageLogDao;
     }
 
 
     @Transactional
     @Override
     public void restoreFailedMessage(String messageId) {
-
         final UserMessageLog userMessageLog = userMessageService.getFailedMessage(messageId);
-        UserMessageDefaultService.setMDCContext(userMessageLog.getUserMessage());
+        restoreFailedMessage(userMessageLog);
+    }
+
+    @Transactional
+    @Override
+    public void restoreFailedMessage(UserMessageLog userMessageLog) {
+        UserMessage userMessage = userMessageLog.getUserMessage();
+        UserMessageDefaultService.setMDCContext(userMessage);
+        String messageId = userMessage.getMessageId();
         try {
             LOG.info("Restoring message [{}]-[{}]", messageId, MSHRole.SENDING);
             if (MessageStatus.DELETED == userMessageLog.getMessageStatus() || MessageStatus.ACKNOWLEDGED == userMessageLog.getMessageStatus()) {
@@ -115,13 +125,12 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             ProcessingType processingType = userMessageLog.getProcessingType();
             final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
 
-            UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
             final MessageExchangeConfiguration exchangeConfig;
             try {
                 exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
             } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
                 LOG.businessError(BUS_MESSAGE_RESTORED_FAILED);
-                LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
+                LOG.error("Error restoring user message [{}] to [{}]", messageId, newMessageStatus.getMessageStatus(), ebms3Ex);
                 throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
             }
 
@@ -141,7 +150,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             if (MessageStatus.READY_TO_PULL != newMessageStatus.getMessageStatus()) {
                 userMessageService.scheduleSending(userMessage, userMessageLog);
             } else {
-                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
+                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", messageId);
                 String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
                 pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
             }
@@ -196,6 +205,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     @Override
     public List<String> restoreFailedMessagesDuringPeriod(Long failedStartDate, Long failedEndDate, String finalRecipient, String originalUser) {
 
+        // TODO IB 1 this should call restoreFailedMessagesWithJob
         final List<String> failedMessages = userMessageLogDefaultService.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
         if (CollectionUtils.isEmpty(failedMessages)) {
             return null;
@@ -214,7 +224,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         */
         for (String messageId : failedMessages) {
             try {
-                // TODO IB do this in small transactions
+                // TODO IB 1 do this in small transactions
                 restoreFailedMessage(messageId);
 //                new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
 //                    @SuppressWarnings("squid:S2229")
@@ -235,20 +245,25 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
 
     @Override
-    public String restoreFailedMessages(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
+    public String restoreFailedMessagesWithJob(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
         LOG.info("Getting message entity IDs to restore");
         // TODO IB this should be a property
-        final int MAX_IDS = 100000;
+        final int MAX_IDS = 5;
 
+        // we load MAX_IDS + 1 message ids just to check if there are more than MAX_IDS messages
         List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, MAX_IDS + 1);
         if (messageEntityIds == null || messageEntityIds.isEmpty()) {
             LOG.debug("No failed messages found to resend");
             return "No failed messages found to resend.";
         }
 
-        int markedForResendCount = triggerMessageResendJob(messageEntityIds);
-        // TODO IB 1 try with MAX_IDS = 5
         boolean moreThanMax = messageEntityIds.size() > MAX_IDS;
+        if (moreThanMax) {
+            messageEntityIds.removeLast();
+        }
+
+        int markedForResendCount = triggerMessageResendJob(messageEntityIds);
+
         if (moreThanMax) {
             return "More than " + MAX_IDS + " failed messages found. " + markedForResendCount + " messages marked for resent. Please refresh the page after sometime.";
         }
@@ -281,11 +296,6 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     }
 
     @Override
-    public List<Long> findAllMessagesToRestore() {
-        return userMessageRestoreDao.findAllMessagesToRestore();
-    }
-
-    @Override
     public void restoreFailedMessages(List<String> messageIds) {
         for (String messageId : messageIds) {
             LOG.debug("Message Id's selected to restore [{}]", messageId);
@@ -305,7 +315,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     @Override
     public void findAndRestoreFailedMessages(BooleanSupplier shouldStop) {
-        List<Long> entityIds = findAllMessagesToRestore();
+        List<Long> entityIds = userMessageRestoreDao.findAllMessagesToRestore();
         if (CollectionUtils.isEmpty(entityIds)) {
             return;
         }
@@ -325,8 +335,13 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
                     @SuppressWarnings("squid:S2229")
                     //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
                     protected void doInTransactionWithoutResult(TransactionStatus status) {
-                        // TODO IB 1 fix this
-                        restoreFailedMessage("1");
+                        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(entityId);
+                        if (userMessageLog.getMessageStatus() == MessageStatus.SEND_FAILURE) {
+                            restoreFailedMessage(userMessageLog);
+                        } else {
+                            LOG.info("Message with entityId [{}] is not in SEND_FAILURE status. Skipping the restore.", entityId);
+                        }
+
                         userMessageRestoreDao.delete(entityId);
                     }
                 });

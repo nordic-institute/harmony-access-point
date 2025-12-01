@@ -17,11 +17,10 @@ public class UserMessageRestoreDao extends BasicDao<MessageResendEntity> {
         super(MessageResendEntity.class);
     }
 
-    public List<Long>  findAllMessagesToRestore(){
+    public List<Long> findAllMessagesToRestore(){
         return em.createNamedQuery("MessageResendEntity.findAllMessageIds", Long.class).getResultList();
     }
 
-    // TODO IB 1 test this
     @Transactional
     public void delete(final Long entityId) {
         Query query = em.createNamedQuery("MessageResendEntity.delete");

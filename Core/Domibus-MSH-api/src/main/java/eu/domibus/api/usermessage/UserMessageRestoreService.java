@@ -1,6 +1,7 @@
 package eu.domibus.api.usermessage;
 
 import eu.domibus.api.model.MessageType;
+import eu.domibus.api.model.UserMessageLog;
 import org.quartz.SchedulerException;
 
 import java.util.HashMap;
@@ -13,7 +14,17 @@ import java.util.function.BooleanSupplier;
  */
 public interface UserMessageRestoreService {
 
+    /**
+     * Resend a message in the status SEND_FAILURE
+     * @param messageId message Id of the message
+     */
     void restoreFailedMessage(String messageId);
+
+    /**
+     * Resend a message in the status SEND_FAILURE
+     * @param userMessageLog the message to be restored
+     */
+    void restoreFailedMessage(UserMessageLog userMessageLog);
 
     /**
      * Resend a message in the status SEND_FAILURE, SEND_ENQUEUED or WAITING_FOR_RETRY
@@ -52,12 +63,5 @@ public interface UserMessageRestoreService {
      * @param filters       filter parameters
      * @param messageType   message type
      */
-    String restoreFailedMessages(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException;
-
-    /**
-     * @return the list of messages to restore from the database
-     */
-    List<Long> findAllMessagesToRestore();
-
-
+    String restoreFailedMessagesWithJob(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException;
 }
