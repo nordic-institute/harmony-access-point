@@ -38,4 +38,5 @@ public interface UserMessageServiceHelper {
 
     Map<String, String> getProperties(UserMessage userMessage);
 
+    Map<String, String> getAllMessageAttributesAsMap(UserMessage userMessage);
 }

@@ -1,10 +1,6 @@
 package eu.domibus.core.message.retention;
 
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.PartInfoDto;
-import eu.domibus.api.model.UserMessageDeletionDto;
-import eu.domibus.api.model.UserMessageLog;
-import eu.domibus.api.model.UserMessageLogDto;
+import eu.domibus.api.model.*;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.common.JPAConstants;
 import eu.domibus.core.error.ErrorLogService;
@@ -98,7 +94,13 @@ public class UserMessageDeletionService {
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessageLogDto.getEntityId()));
 
                 UserMessageLog userMessageLog = userMessageLogService.findByEntityId(userMessageLogDto.getEntityId());
-                backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED, new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
+
+                userMessageLogDto.setAction(userMessageLog.getUserMessage().getActionValue());
+                userMessageLogDto.setServiceType(userMessageLog.getUserMessage().getService().getType());
+                userMessageLogDto.setServiceValue(userMessageLog.getUserMessage().getService().getValue());
+
+                backendNotificationService.notifyOfMessageStatusChange(userMessageLog, MessageStatus.DELETED,
+                        new Timestamp(System.currentTimeMillis()), userMessageLog.getAsyncNotificationOverride());
             });
 
         } catch (RuntimeException e) {
@@ -110,7 +112,7 @@ public class UserMessageDeletionService {
 
         List<UserMessageDeletionDto> userMessageDeletionDtos = deleteMessagesWithIDs(userMessageLogs);
 
-        backendNotificationService.notifyMessageDeleted(userMessageDeletionDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageDeletionDtos);
         em.flush();
     }
 
@@ -155,7 +157,7 @@ public class UserMessageDeletionService {
                 .map(dto -> {
                     boolean wasPayloadDeletedForMessage = payloadsToDeleteList.stream()
                             .anyMatch(partInfoDto -> Objects.equals(partInfoDto.getEntityId(), dto.getEntityId()));
-                    if (wasPayloadDeletedForMessage){
+                    if (wasPayloadDeletedForMessage) {
                         return new UserMessageDeletionDto(dto, METADATA_AND_PAYLOAD);
                     }
                     return new UserMessageDeletionDto(dto, ONLY_METADATA);

@@ -13,6 +13,9 @@ public class WSPluginDispatchRule {
 
     private final String description;
     private final String recipient;
+    private final String action;
+    private final String serviceType;
+    private final String serviceValue;
     private final String ruleName;
     private final String endpoint;
     private final List<WSBackendMessageType> types;
@@ -23,6 +26,9 @@ public class WSPluginDispatchRule {
 
     public WSPluginDispatchRule(String description,
                                 String recipient,
+                                String action,
+                                String serviceType,
+                                String serviceValue,
                                 String ruleName,
                                 String endpoint,
                                 List<WSBackendMessageType> types,
@@ -32,6 +38,9 @@ public class WSPluginDispatchRule {
                                 WSPluginRetryStrategyType retryStrategy) {
         this.description = description;
         this.recipient = recipient;
+        this.action = action;
+        this.serviceType = serviceType;
+        this.serviceValue = serviceValue;
         this.ruleName = ruleName;
         this.endpoint = endpoint;
         this.types = types;
@@ -47,6 +56,18 @@ public class WSPluginDispatchRule {
 
     public String getRecipient() {
         return recipient;
+    }
+
+    public String getAction() {
+        return action;
+    }
+
+    public String getServiceType() {
+        return serviceType;
+    }
+
+    public String getServiceValue() {
+        return serviceValue;
     }
 
     public String getRuleName() {
@@ -82,6 +103,9 @@ public class WSPluginDispatchRule {
         return "WSPluginDispatchRule{" +
                 "description='" + description + '\'' +
                 ", recipient='" + recipient + '\'' +
+                ", action='" + action + '\'' +
+                ", serviceType='" + serviceType + '\'' +
+                ", serviceValue='" + serviceValue + '\'' +
                 ", ruleName='" + ruleName + '\'' +
                 ", types=" + types +
                 ", retry='" + retry + '\'' +
