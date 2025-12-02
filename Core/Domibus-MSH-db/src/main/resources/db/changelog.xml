@@ -3052,8 +3052,11 @@
 
     <changeSet author="Soumya Chandran " id="EDELIVERY-10091">
         <createTable tableName="TB_MESSAGES_TO_RESEND">
-            <column name="ID_PK" type="BIGINT">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true">
                 <constraints primaryKey="true" primaryKeyName="PK_MESSAGES_TO_RESEND_NEW"/>
+            </column>
+            <column name="MESSAGE_ENTITY_ID" type="BIGINT">
+                <constraints nullable="false"/>
             </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
@@ -3064,10 +3067,7 @@
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
         </createTable>
-        <addForeignKeyConstraint baseColumnNames="ID_PK" baseTableName="TB_MESSAGES_TO_RESEND"
-                                 constraintName="FK_MSG_TO_RESEND_MSG_NEW" deferrable="false" initiallyDeferred="false"
-                                 onDelete="RESTRICT" onUpdate="RESTRICT" referencedColumnNames="ID_PK"
-                                 referencedTableName="TB_USER_MESSAGE"/>
+        <addUniqueConstraint columnNames="MESSAGE_ENTITY_ID" constraintName="UK_MESSAGES_TO_RESEND_ENTITY_ID" tableName="TB_MESSAGES_TO_RESEND"/>
     </changeSet>
 
     <changeSet dbms="oracle" author="idragusa" id="EDELIVERY-10924">

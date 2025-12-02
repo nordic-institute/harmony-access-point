@@ -87,7 +87,7 @@ public class MessageResource {
     @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
     public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
         // TODO IB revert these messages to debug. Remove numbers
-        LOG.info("Resend all with filter 7");
+        LOG.info("Resend all with filter 14");
 
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
         requestFilterUtils.setDefaultFilters(request, filters);

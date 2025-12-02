@@ -248,7 +248,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     public String restoreFailedMessagesWithJob(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
         LOG.info("Getting message entity IDs to restore");
         // TODO IB this should be a property
-        final int MAX_IDS = 5;
+        final int MAX_IDS = 30000;
 
         // we load MAX_IDS + 1 message ids just to check if there are more than MAX_IDS messages
         List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, MAX_IDS + 1);
@@ -256,6 +256,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             LOG.debug("No failed messages found to resend");
             return "No failed messages found to resend.";
         }
+
 
         boolean moreThanMax = messageEntityIds.size() > MAX_IDS;
         if (moreThanMax) {
@@ -276,7 +277,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         for (Long entityId : messageEntityIds) {
             try {
                 MessageResendEntity messageResendEntity = new MessageResendEntity();
-                messageResendEntity.setEntityId(entityId);
+                messageResendEntity.setMessageEntityId(entityId);
                 userMessageRestoreDao.create(messageResendEntity);
                 markedForResendCount++;
             } catch (Exception ex) {
