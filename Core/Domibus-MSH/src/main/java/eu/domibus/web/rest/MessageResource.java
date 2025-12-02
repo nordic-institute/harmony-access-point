@@ -7,6 +7,7 @@ import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.ext.exceptions.SchedulerExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
@@ -85,22 +86,24 @@ public class MessageResource {
 
 
     // TODO IB 1 test that the messages are resent
-    // TODO IB 1 test multiple resends
     @Operation(description = "Resend all failed messages using a filter. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob")
     @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
-    public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
-        // TODO IB revert these messages to debug. Remove numbers
-        LOG.info("Resend all with filter 16");
+    public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) {
+        // TODO IB revert these messages to debug
+        LOG.debug("Resend all with filter");
 
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
         requestFilterUtils.setDefaultFilters(request, filters);
         filters.put(PROPERTY_MESSAGE_STATUS, MessageStatus.SEND_FAILURE);
 
-        String result = restoreService.restoreFailedMessagesWithJob(filters, request.getMessageType());
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType("text/plain"))
-                .body(result);
+        try {
+            String result = restoreService.restoreFailedMessagesWithJob(filters, request.getMessageType());
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("text/plain"))
+                    .body(result);
+        } catch (SchedulerException ex) {
+            throw new SchedulerExtException(ex);
+        }
     }
 
     @RequestMapping(value = "/internal/user/message/download")

@@ -99,19 +99,14 @@ public class MessageMonitoringExtResource {
       messageMonitorExtService.sendEnqueuedMessage(messageId);
     }
 
-    // TODO IB ext api Resend all messages with SEND_FAILURE status within a certain time interval.
-    // TODO IB 1 should use table and job
+    // TODO IB write in documentation that it no longer returns strings, but a status
+    // TODO IB 1 test when a normal user calls this
     @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval",
-            description = "Resend all messages with SEND_FAILURE status within a certain time interval. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
+            description = "Resend all messages with SEND_FAILURE status within a certain time interval (ISO 8601). Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PostMapping(path = "/failed/restore")
-    public List<String> restoreFailedMessages(@RequestBody FailedMessagesCriteriaRO failedMessagesCriteriaRO) {
-        Long fromDateHour = dateExtService.getIdPkDateHour(failedMessagesCriteriaRO.getFromDate());
-        Long toDateHour = dateExtService.getIdPkDateHour(failedMessagesCriteriaRO.getToDate());
-        if (fromDateHour >= toDateHour) {
-            throw getDatesValidationError();
-        }
-        return messageMonitorExtService.restoreFailedMessagesDuringPeriod(fromDateHour, toDateHour);
+    public String restoreFailedMessages(@RequestBody FailedMessagesCriteriaRO failedMessagesCriteriaRO) {
+        return messageMonitorExtService.restoreFailedMessagesDuringPeriod(failedMessagesCriteriaRO.getFromDate(), failedMessagesCriteriaRO.getToDate());
     }
 
     @Operation(summary = "Trigger sending a pull request", description = "Sends a pull request to a party using a specific mpc",
