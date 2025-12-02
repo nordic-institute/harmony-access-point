@@ -14,6 +14,8 @@ public class Module {
 
     public static final String TOMCAT= "TOMCAT";
 
+    public static final String TOMCAT_ECAS= "TOMCAT_ECAS";
+
     public static final String WILDFLY_ARTEMIS= "WILDFLY_ARTEMIS";
 
     public static final String WEBLOGIC= "WEBLOGIC";

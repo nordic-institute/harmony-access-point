@@ -38,27 +38,27 @@
                             <outputDirectory>${project.build.directory}/classes/abstractIT</outputDirectory>
                             <resources>
                                 <resource>
-                                    <directory>../../Tomcat/Domibus-MSH-tomcat/src/main/conf/domibus/internal</directory>
+                                    <directory>../../Tomcat/Domibus-MSH-tomcat-common/src/main/conf/domibus/internal</directory>
                                     <includes>
                                         <include>activemq.xml</include>
                                     </includes>
                                 </resource>
                                 <resource>
-                                    <directory>../../Tomcat/Domibus-MSH-tomcat/src/test/resources</directory>
+                                    <directory>../../Tomcat/Domibus-MSH-tomcat-common/src/test/resources</directory>
                                     <includes>
                                         <include>domibus.properties</include>
                                     </includes>
                                 </resource>
                                 <resource>
-                                    <directory>../../Tomcat/Domibus-MSH-tomcat/src/test/resources/keystores</directory>
+                                    <directory>../../Tomcat/Domibus-MSH-tomcat-common/src/test/resources/keystores</directory>
                                     <targetPath>keystores</targetPath>
                                 </resource>
                                 <resource>
-                                    <directory>../../Tomcat/Domibus-MSH-tomcat/src/test/resources/domains</directory>
+                                    <directory>../../Tomcat/Domibus-MSH-tomcat-common/src/test/resources/domains</directory>
                                     <targetPath>domains</targetPath>
                                 </resource>
                                 <resource>
-                                    <directory>../../Core/Domibus-MSH/src/main/conf/domibus/policies</directory>
+                                    <directory>../../Core/Domibus-MSH/src/main-common/conf/domibus/policies</directory>
                                     <targetPath>policies</targetPath>
                                 </resource>
                             </resources>

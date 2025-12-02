@@ -576,6 +576,11 @@
                 <artifactId>spring-security-config</artifactId>
                 <version>${spring.security.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-cas</artifactId>
+                <version>${spring.security.version}</version>
+            </dependency>
             <!-- End Spring Security -->
 
             <!-- Hibernate -->
@@ -1723,6 +1728,15 @@
                 <property>
                     <name>default</name>
                 </property>
+            </activation>
+            <modules>
+                <module>Tomcat</module>
+            </modules>
+        </profile>
+        <profile>
+            <id>tomcat-cas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
             </activation>
             <modules>
                 <module>Tomcat</module>

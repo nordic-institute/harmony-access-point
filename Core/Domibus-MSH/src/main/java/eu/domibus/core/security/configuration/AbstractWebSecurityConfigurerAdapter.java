@@ -104,7 +104,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
      *
      * @param httpSecurity
      */
-    private void configureHttpSecurityCommon(HttpSecurity httpSecurity) throws Exception {
+    protected void configureHttpSecurityCommon(HttpSecurity httpSecurity) throws Exception {
         CookieCsrfTokenRepository tokenRepository = buildCsrfTokenRepository();
         XorCsrfTokenRequestAttributeHandler delegate = new XorCsrfTokenRequestAttributeHandler();
         delegate.setCsrfRequestAttributeName(null);
@@ -119,7 +119,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
                         .requestMatchers("/rest/internal/super/**").hasAnyAuthority(AuthRole.ROLE_AP_ADMIN.name())
                         .requestMatchers("/metrics/**").hasAnyAuthority(AuthRole.ROLE_ADMIN.name(), AuthRole.ROLE_AP_ADMIN.name())
                 )
-                .exceptionHandling(withDefaults())
                 .headers(headers -> headers
                         .addHeaderWriter(serverHeaderWriter)
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
