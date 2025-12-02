@@ -13,6 +13,7 @@ import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.ErrorRO;
 import eu.domibus.web.rest.ro.MessageLogFilterRequestRO;
 import eu.domibus.web.rest.ro.MessageLogRO;
+import io.swagger.v3.oas.annotations.Operation;
 import org.apache.commons.lang3.ArrayUtils;
 import org.quartz.SchedulerException;
 import org.springframework.core.io.ByteArrayResource;
@@ -65,13 +66,13 @@ public class MessageResource {
         return errorHandlerService.createResponse(ex, HttpStatus.NOT_FOUND);
     }
 
-    // TODO IB Resend one message directly. can be in WAITING_FOR_RETRY, SEND_ENQUEUED or SEND_FAILURE
+    @Operation(description = "Resend directly a message that is in WAITING_FOR_RETRY, SEND_ENQUEUED or SEND_FAILURE status")
     @RequestMapping(path = "/internal/admin/message/restore", method = RequestMethod.PUT)
     public void resend(@RequestParam(value = "messageId", required = true) String messageId) {
         restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
     }
 
-    // TODO IB Resend selected. Send failed messages. Send directly.
+    @Operation(description = "Resend directly a list of failed messages")
     @PutMapping("/internal/admin/message/failed/restore/selected")
     public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
         LOG.info("Restoring [{}] Selected Failed Messages...", messageLogEntries.size());
@@ -83,11 +84,13 @@ public class MessageResource {
     }
 
 
-    // TODO IB resend all failed with filter. Add in table and trigger the job
+    // TODO IB 1 test that the messages are resent
+    // TODO IB 1 test multiple resends
+    @Operation(description = "Resend all failed messages using a filter. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob")
     @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
     public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) throws SchedulerException {
         // TODO IB revert these messages to debug. Remove numbers
-        LOG.info("Resend all with filter 14");
+        LOG.info("Resend all with filter 16");
 
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
         requestFilterUtils.setDefaultFilters(request, filters);

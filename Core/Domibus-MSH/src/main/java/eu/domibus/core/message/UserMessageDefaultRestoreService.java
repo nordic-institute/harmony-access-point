@@ -197,7 +197,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             case SEND_ENQUEUED: userMessageService.sendEnqueuedMessage(userMessageLog); break;
             default: restoreFailedMessage(messageId);
         }
-
+        // TODO IB only here is audit added
         auditService.addMessageResentAudit(messageId);
     }
 
