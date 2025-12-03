@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author Cosmin Baciu
@@ -96,23 +95,25 @@ public class MessageMonitoringServiceDelegateTest {
         }};
     }
 
-    // TODO IB fix this
-//    @Test
-//    public void testRestoreFailedMessagesDuringPeriod() {
-//
-//        final String originalUserFromSecurityContext = "C4";
-//
-//        new Expectations() {{
-//            authUtils.getOriginalUserOrNullIfAdmin();
-//            result = originalUserFromSecurityContext;
-//        }};
-//
-//        messageMonitoringServiceDelegate.restoreFailedMessagesDuringPeriod(1L, 2L);
-//
-//        new Verifications() {{
-//            restoreService.restoreFailedMessagesDuringPeriod(1L, 2L, null, originalUserFromSecurityContext);
-//        }};
-//    }
+    // TODO IB 1 fix this
+    @Test
+    public void testRestoreFailedMessagesDuringPeriod() throws Exception {
+
+        final String originalUserFromSecurityContext = "C4";
+        final String start = "2023-12-25T10:30:00Z";
+        final String end = "2026-12-25T10:30:00Z";
+
+        new Expectations() {{
+            authUtils.getOriginalUserOrNullIfAdmin();
+            result = originalUserFromSecurityContext;
+        }};
+
+        messageMonitoringServiceDelegate.restoreFailedMessagesDuringPeriod(start, end);
+
+        new Verifications() {{
+            restoreService.restoreFailedMessagesDuringPeriod(start, end, null, originalUserFromSecurityContext);
+        }};
+    }
 
     @Test
     public void testRestoreFailedMessage() {
