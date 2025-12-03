@@ -118,7 +118,7 @@ public class EArchivingRetentionService {
         metricRegistry.timer(name("earchive_cleanStoredBatches", "delete_one_batch", "timer")).time(
                 () -> {
                     LOG.debug("Deleting eArchive structure for batchId [{}]", batch.getBatchId());
-                    Path folderToClean = Paths.get(storageProvider.getCurrentStorage().getAbsoluteEArchiveLocation(), batch.getBatchId());
+                    Path folderToClean = Paths.get(storageProvider.getCurrentStorage().getEArchiveLocation(), batch.getBatchId());
                     LOG.debug("Clean folder [{}]", folderToClean);
 
                     try {

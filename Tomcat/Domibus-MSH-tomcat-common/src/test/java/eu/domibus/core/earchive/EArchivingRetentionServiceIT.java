@@ -185,7 +185,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
             // need to set the status manually now
             eArchiveBatchDao.setStatus(eArchiveBatch, EArchiveBatchStatus.ARCHIVED, null, null);
             // check exported successfully
-            try (FileObject batchDirectory = VFS.getManager().resolveFile(new File(storageProvider.getCurrentStorage().getAbsoluteEArchiveLocation()), batch4.getBatchId())) {
+            try (FileObject batchDirectory = VFS.getManager().resolveFile(new File(storageProvider.getCurrentStorage().getEArchiveLocation()), batch4.getBatchId())) {
                 final FileObject[] children = batchDirectory.getChildren();
                 Assertions.assertEquals(2, children.length);
                 Assertions.assertNotNull(batchDirectory.getChild("METS.xml"));
@@ -208,7 +208,7 @@ public class EArchivingRetentionServiceIT extends AbstractTomcatTestIT {
         Assertions.assertEquals(1, batchRequestsCount.size());
 
         // check nothing left
-        try (FileObject batchDirectory = VFS.getManager().resolveFile(new File(storageProvider.getCurrentStorage().getAbsoluteEArchiveLocation()), batch4.getBatchId())) {
+        try (FileObject batchDirectory = VFS.getManager().resolveFile(new File(storageProvider.getCurrentStorage().getEArchiveLocation()), batch4.getBatchId())) {
             Assertions.assertEquals(FileType.IMAGINARY, batchDirectory.getType());
         } catch (Exception e) {
             LOG.error("Error reading eark structure for batch [{}]", batch4.getBatchId(), e);

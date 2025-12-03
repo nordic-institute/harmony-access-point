@@ -4,7 +4,6 @@ import com.codahale.metrics.MetricRegistry;
 import eu.domibus.api.earchive.DomibusEArchiveException;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.api.util.xml.XMLUtil;
-import eu.domibus.core.earchive.storage.DomibusEArchiveManagerSpiProviderImpl;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
@@ -60,9 +59,6 @@ public class EARKSIPFileService {
 
     @Autowired
     protected FileServiceUtil fileServiceUtil;
-
-    @Autowired
-    protected DomibusEArchiveManagerSpiProviderImpl domibusEArchiveManagerSpiProvider;
 
     public void setMetricRegistry(MetricRegistry metricRegistry) {
         this.metricRegistry = metricRegistry;

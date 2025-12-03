@@ -37,7 +37,6 @@ public class EArchiveFileStorage {
         this.domibusEArchiveManagerSpiProvider = domibusEArchiveManagerSpiProvider;
     }
 
-//    @PostConstruct
     public void init() {
         final String eArchiveActive = domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isNotTrue(BooleanUtils.toBooleanObject(eArchiveActive))) {
@@ -48,7 +47,7 @@ public class EArchiveFileStorage {
         absoluteEArchiveLocation = domibusEArchiveManagerSpi.getAbsoluteEArchiveLocation(domain.getCode(), "");
     }
 
-    public String getAbsoluteEArchiveLocation() {
+    public String getEArchiveLocation() {
         if (absoluteEArchiveLocation == null) {
             synchronized (storageDirectoryLock) {
                 if (absoluteEArchiveLocation == null) {
@@ -60,7 +59,7 @@ public class EArchiveFileStorage {
     }
 
     public OutputStream getStreamForStoringPayloadFromBase(String relativeFileLocation) {
-        return domibusEArchiveManagerSpi.getStreamForStoringFromBase(getAbsoluteEArchiveLocation(), relativeFileLocation);
+        return domibusEArchiveManagerSpi.getStreamForStoringFromBase(getEArchiveLocation(), relativeFileLocation);
     }
 
     DeleteFolderResult deleteFolder(String absoluteFolderLocation) {

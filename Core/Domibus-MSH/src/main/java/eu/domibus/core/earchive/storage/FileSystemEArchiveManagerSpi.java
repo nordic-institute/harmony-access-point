@@ -1,7 +1,7 @@
 package eu.domibus.core.earchive.storage;
 
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.payload.DomibusPayloadException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.spi.earchive.DomibusEArchiveManagerSpi;
 import eu.domibus.core.util.FileSystemFileManagerSpi;
@@ -13,7 +13,12 @@ import java.nio.file.Path;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_STORAGE_LOCATION;
 
-
+/**
+ * SPI used for saving the earchive files in the File System
+ *
+ * @author François Gautier
+ * @since 5.2
+ */
 @Service
 public class FileSystemEArchiveManagerSpi extends FileSystemFileManagerSpi implements DomibusEArchiveManagerSpi {
 
@@ -21,7 +26,7 @@ public class FileSystemEArchiveManagerSpi extends FileSystemFileManagerSpi imple
     public void initialize(String domain) {
         LOG.info("Initializing file system earchive storage directory for domain [{}]", domain);
 
-        getEArchiveStorageDirectory(domain);
+        getOrCreateEArchiveStorageDirectory(domain);
     }
 
     public FileSystemEArchiveManagerSpi(DomibusPropertyProvider domibusPropertyProvider) {
@@ -30,7 +35,7 @@ public class FileSystemEArchiveManagerSpi extends FileSystemFileManagerSpi imple
 
     @Override
     public File getStorageDirectory(String domain) {
-        return getEArchiveStorageDirectory(domain);
+        return getOrCreateEArchiveStorageDirectory(domain);
     }
 
     @Override
@@ -40,22 +45,21 @@ public class FileSystemEArchiveManagerSpi extends FileSystemFileManagerSpi imple
 
     @Override
     public String getAbsoluteEArchiveLocation(String domain, String relativeLocation) {
-        final File payloadStorageDirectory = getEArchiveStorageDirectory(domain);
+        final File payloadStorageDirectory = getOrCreateEArchiveStorageDirectory(domain);
         return new File(payloadStorageDirectory, relativeLocation).getAbsolutePath();
     }
 
-    protected File getEArchiveStorageDirectory(String domain) {
+    protected File getOrCreateEArchiveStorageDirectory(String domain) {
         final Domain domainInstance = new Domain(domain, domain);
         final String location = domibusPropertyProvider.getProperty(domainInstance, DOMIBUS_EARCHIVE_STORAGE_LOCATION);
         if (StringUtils.isBlank(location)) {
-            LOG.warn("No file earchive storage defined. The property 'domibus.earchive.storage.location' is not configured.");
-            return null;
+            throw new DomibusCoreException("No file earchive storage defined. The property 'domibus.earchive.storage.location' is not configured.");
         }
 
         LOG.info("Initializing earchive storage directory [{}]", location);
         Path path = createOrGetLocation(location);
         if (path == null) {
-            throw new DomibusPayloadException("There was an error initializing the earchive folder, so Domibus will be using the database");
+            throw new DomibusCoreException("There was an error initializing the earchive folder, so Domibus will be using the database");
         }
 
         LOG.info("Initialized earchive folder on path [{}] for domain [{}]", path, domain);

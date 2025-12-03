@@ -81,7 +81,7 @@ public class FileSystemEArchivePersistence implements EArchivePersistence {
         LOG.info("Create eArchive structure for batchId [{}] with [{}] messages", batchId, userMessageEntityIds.size());
         try {
             Path batchDirectory = Paths.get(batchId);
-            Path absoluteBatchDirectory = Paths.get(storageProvider.getCurrentStorage().getAbsoluteEArchiveLocation(), batchId);
+            Path absoluteBatchDirectory = Paths.get(storageProvider.getCurrentStorage().getEArchiveLocation(), batchId);
             MetsWrapper mainMETSWrapper = eArkSipBuilderService.getMetsWrapper(
                     domibusVersionService.getArtifactName(),
                     domibusVersionService.getDisplayVersion(),
