@@ -1,12 +1,14 @@
 package eu.domibus.core.spi.validation;
 
+import eu.domibus.core.spi.DomibusSpiException;
+
 /**
  * @author Cosmin Baciu
  * @since 5.0
  *
  * Exception raised in case the UserMessage validation does not pass
  */
-public class UserMessageValidatorSpiException extends RuntimeException {
+public class UserMessageValidatorSpiException extends DomibusSpiException {
 
     protected UserMessageValidatorExceptionTypeEnum exceptionType = UserMessageValidatorExceptionTypeEnum.EBMS3;
 

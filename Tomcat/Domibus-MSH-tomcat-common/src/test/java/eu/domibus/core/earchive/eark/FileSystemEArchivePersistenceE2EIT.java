@@ -118,7 +118,7 @@ public class FileSystemEArchivePersistenceE2EIT extends AbstractTomcatTestIT {
 
         // reset
         EArchiveFileStorage currentStorage = storageProvider.getCurrentStorage();
-        FieldUtils.writeField(currentStorage, "storageDirectory", null, true);
+        FieldUtils.writeField(currentStorage, "absoluteEArchiveLocation", null, true);
         currentStorage.init();
     }
 

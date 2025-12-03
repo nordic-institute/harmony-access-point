@@ -383,6 +383,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_PULL_QUEUE_CONCURENCY = "domibus.pull.queue.concurency";
 
     String DOMIBUS_EXTENSION_PAYLOAD_PERSISTENCE_IDENTIFIER = "domibus.payload.extension.persistence.identifier";
+    String DOMIBUS_EXTENSION_EARCHIVE_PERSISTENCE_IDENTIFIER = "domibus.earchive.extension.persistence.identifier";
 
     String DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER = "domibus.extension.iam.authentication.identifier";
     String DOMIBUS_EXTENSION_IAM_TRUST_ENABLED = "domibus.extension.iam.trust.enabled";
