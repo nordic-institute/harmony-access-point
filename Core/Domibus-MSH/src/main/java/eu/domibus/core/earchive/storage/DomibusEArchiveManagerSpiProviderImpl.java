@@ -16,10 +16,9 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EXTENSION_EARCHIVE_PERSISTENCE_IDENTIFIER;
 
 /**
- * @author Cosmin Baciu
+ * @author François Gautier
  * @since 5.2
  */
-
 @Service
 public class DomibusEArchiveManagerSpiProviderImpl {
 
