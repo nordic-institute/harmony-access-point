@@ -15,6 +15,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Map;
@@ -34,7 +36,7 @@ class EventDaoIT extends AbstractTomcatTestIT {
     @Autowired
     private EventDao eventDao;
 
-    private void createEvent(String fromParty) {
+    private Event createEvent(String fromParty) {
         Event event = new Event();
 
         event.addProperty(FROM_PARTY, getStringEventProperty(fromParty));
@@ -42,6 +44,8 @@ class EventDaoIT extends AbstractTomcatTestIT {
         event.setReportingTime(new Date());
 
         eventDao.create(event);
+
+        return event;
     }
 
     private static Event createEvent(String propertyValue, String propertyName) {
@@ -78,6 +82,29 @@ class EventDaoIT extends AbstractTomcatTestIT {
         assertNotNull(event);
         assertNotNull(event.toString());
         assertEquals(1, event.getProperties().size());
+
+        eventDao.delete(event);
+    }
+
+    @Test
+    void findWithTypeAndPropertyValue_deleteOnTime() {
+        Event findWithTypeAndPropertyValue1 = createEvent("findWithTypeAndPropertyValue");
+        // override the creation time with a native query
+        executeInTransaction(() -> {
+            em.createNativeQuery(
+                            "UPDATE TB_EVENT SET CREATION_TIME = :creationTime WHERE ID_PK = :id")
+                    .setParameter("creationTime", new java.sql.Timestamp(Date.from(LocalDate.now().minusDays(3).atStartOfDay().toInstant(ZoneOffset.UTC)).getTime()))
+                    .setParameter("id", findWithTypeAndPropertyValue1.getEntityId())
+                    .executeUpdate();
+        });
+
+        eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "findWithTypeAndPropertyValue");
+
+        eventDao.deleteEventProperties(Date.from(LocalDate.now().minusDays(2).atStartOfDay().toInstant(ZoneOffset.UTC)));
+        eventDao.deleteEvents(Date.from(LocalDate.now().minusDays(2).atStartOfDay().toInstant(ZoneOffset.UTC)));
+
+        Event findWithTypeAndPropertyValue = eventDao.findWithTypeAndPropertyValue(EventType.MSG_STATUS_CHANGED, FROM_PARTY, "findWithTypeAndPropertyValue");
+        assertNull(findWithTypeAndPropertyValue);
     }
 
     @Test

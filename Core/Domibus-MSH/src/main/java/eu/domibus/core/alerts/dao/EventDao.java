@@ -3,11 +3,12 @@ package eu.domibus.core.alerts.dao;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.persist.Event;
 import eu.domibus.core.dao.BasicDao;
+import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
 import org.hibernate.Hibernate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.persistence.*;
 import java.util.Date;
 import java.util.Optional;
 
