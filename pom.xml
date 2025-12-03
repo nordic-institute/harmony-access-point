@@ -32,7 +32,8 @@
         <slf4j.version>2.0.17</slf4j.version>
         <logback.version>1.5.13</logback.version>
         <httpclient.version>4.5.14</httpclient.version>
-        <httpclient5.version>5.5</httpclient5.version>
+        <httpclient5.version>5.5.1</httpclient5.version>
+        <httpcore5.version>5.3.6</httpcore5.version>
         <commons-lang3.version>3.18.0</commons-lang3.version>
         <commons-io.version>2.20.0</commons-io.version>
         <commons-fileupload.version>1.6.0</commons-fileupload.version>
@@ -432,7 +433,11 @@
                     </exclusion>
                 </exclusions>
             </dependency>
-
+            <dependency>
+                <groupId>org.apache.httpcomponents.core5</groupId>
+                <artifactId>httpcore5</artifactId>
+                <version>${httpcore5.version}</version>
+            </dependency>
 
             <dependency>
                 <groupId>org.quartz-scheduler</groupId>
