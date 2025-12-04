@@ -1,8 +1,8 @@
 package eu.domibus.api.util;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * @author Catalin Enache
@@ -41,5 +41,5 @@ public interface FileServiceUtil {
      * @return the number of bytes read
      * @throws IOException - in case of I/O errors
      */
-    long copyToFile(InputStream in, File out) throws IOException;
+    long copyToFile(InputStream in, OutputStream outputStream) throws IOException;
 }

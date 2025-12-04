@@ -1,4 +1,4 @@
-package eu.domibus.core.spi.payload;
+package eu.domibus.core.spi.util;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,5 +43,14 @@ public class DeleteFolderResult {
 
     public List<String> getFailed() {
         return failed;
+    }
+
+    @Override
+    public String toString() {
+        return "DeleteFolderResult{" +
+                "total=" + total +
+                ", result=" + result +
+                ", failed=" + failed +
+                '}';
     }
 }
