@@ -22,6 +22,10 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import java.util.Date;
 import java.util.UUID;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -290,6 +294,49 @@ public class UserMessageDefaultRestoreServiceTest {
             String actualMessageId;
             auditService.addMessageResentAudit(actualMessageId = withCapture());
             Assertions.assertEquals(messageId, actualMessageId);
+        }};
+    }
+
+    @Test
+    public void test_restoreFailedMessagesWithJob_NoMessages() throws Exception {
+        HashMap<String, Object> filters = new HashMap<>();
+
+        new Expectations() {{
+            messagesLogService.findMessageEntityIds(MessageType.USER_MESSAGE, filters, anyInt);
+            result = Collections.emptyList();
+        }};
+
+        String res = restoreService.restoreFailedMessagesWithJob(filters, MessageType.USER_MESSAGE);
+        Assertions.assertEquals("No failed messages found to resend.", res);
+
+        new Verifications() {{
+            domibusQuartzStarter.triggerMessageResendJob();
+            times = 0;
+            
+            userMessageRestoreDao.create((eu.domibus.core.message.resend.MessageResendEntity) any);
+            times = 0;
+        }};
+    }
+
+    @Test
+    public void test_restoreFailedMessagesWithJob() throws Exception {
+        HashMap<String, Object> filters = new HashMap<>();
+        List<Long> ids = Arrays.asList(11L, 22L);
+
+        new Expectations() {{
+            messagesLogService.findMessageEntityIds(MessageType.USER_MESSAGE, filters, anyInt);
+            result = ids;
+        }};
+
+        String res = restoreService.restoreFailedMessagesWithJob(filters, MessageType.USER_MESSAGE);
+        Assertions.assertEquals("2 messages marked for resent. Please wait before submitting another resend request.", res);
+
+        new Verifications() {{
+            userMessageRestoreDao.create((eu.domibus.core.message.resend.MessageResendEntity) any);
+            times = 2;
+
+            domibusQuartzStarter.triggerMessageResendJob();
+            times = 1;
         }};
     }
 }

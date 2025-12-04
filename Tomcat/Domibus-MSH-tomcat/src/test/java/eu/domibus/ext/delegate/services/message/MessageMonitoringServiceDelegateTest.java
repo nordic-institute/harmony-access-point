@@ -95,7 +95,6 @@ public class MessageMonitoringServiceDelegateTest {
         }};
     }
 
-    // TODO IB 1 fix this
     @Test
     public void testRestoreFailedMessagesDuringPeriod() throws Exception {
 
