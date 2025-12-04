@@ -78,8 +78,6 @@ public class FileSystemEArchivePersistenceIT extends AbstractTomcatTestIT {
         FileUtils.deleteDirectory(temp);
         LOG.info("temp folder deleted: [{}]", temp.getAbsolutePath());
 
-        domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_STORAGE_LOCATION, "");
-        domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_STORAGE_LOCATION, "");
         domibusPropertyProvider.setProperty(DomainService.DEFAULT_DOMAIN, DOMIBUS_EARCHIVE_ACTIVE, "false");
         domibusPropertyProvider.setProperty(DOMIBUS_EARCHIVE_ACTIVE, "false");
     }
