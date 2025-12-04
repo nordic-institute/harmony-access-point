@@ -67,25 +67,6 @@
         </encoder>
     </appender>
 
-    <!--Appender for commons-ip2 logging-->
-    <appender name="commons_ip2_logfile" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>${catalina.home}/logs/commons-ip2.log.txt</file>
-        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
-            <level>WARN</level>
-        </filter>
-        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <!-- rollover daily -->
-            <fileNamePattern>${catalina.home}/logs/commons-ip2-%d{yyyy-MM-dd}.%i.log.txt</fileNamePattern>
-            <!-- each file should be at most 30MB, keep 60 days worth of history, but at most 20GB -->
-            <maxFileSize>30MB</maxFileSize>
-            <maxHistory>60</maxHistory>
-            <totalSizeCap>20GB</totalSizeCap>
-        </rollingPolicy>
-        <encoder>
-            <pattern>${encoderPattern}</pattern>
-        </encoder>
-    </appender>
-
     <!-- Security file appender start: uncomment this-->
 <!--    <appender name="security_file" class="ch.qos.logback.core.rolling.RollingFileAppender">-->
 <!--        <file>${catalina.home}/logs/security.log</file>-->
@@ -198,18 +179,6 @@
 
     <!--  In order to enable logging of request/responses please change the loglevel to INFO -->
     <logger name="org.apache.cxf" level="WARN"/>
-
-    <!--Commons-ip2 logging-->
-    <logger name="org.roda_project.commons_ip2" level="DEBUG" additivity="false">
-        <appender-ref ref="commons_ip2_logfile"/>
-    </logger>
-    <logger name="org.roda_project.commons_ip" level="DEBUG" additivity="false">
-        <appender-ref ref="commons_ip2_logfile"/>
-    </logger>
-    <logger name="org.roda-community" level="DEBUG" additivity="false">
-        <appender-ref ref="commons_ip2_logfile"/>
-    </logger>
-    <!--end Commons-ip2 logging-->
 
     <root level="WARN">
         <appender-ref ref="file"/>
