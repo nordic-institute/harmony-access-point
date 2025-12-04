@@ -7,17 +7,17 @@
 ### Sample implementation, open source project of the eDelivery AS4 Access Point.
 
 <!-- TOC -->
+* [Domibus](#domibus)
   * [Introduction](#introduction)
   * [GEi overall description](#gei-overall-description)
   * [Build](#build)
-    * [Tomcat 9.x](#tomcat-9x)
-    * [Wildfly 26.x](#wildfly-26x)
-    * [Weblogic 12.2.1.x](#weblogic-1221x)
-    * [Weblogic 12.2.1.x with EU Login Support](#weblogic-1221x-with-eu-login-support)
+    * [Weblogic 14.1.2.x with Java 21](#weblogic-1412x-with-java-21)
   * [Install and run](#install-and-run)
+    * [H2 Configuration](#h2-configuration)
   * [Testing](#testing)
     * [Ent-to-end tests](#ent-to-end-tests)
     * [Unit Tests](#unit-tests)
+      * [Intellij](#intellij)
   * [Default plugins](#default-plugins)
   * [License](#license)
   * [Support](#support)
@@ -52,30 +52,6 @@ If this is your first contact with the CEF eDelivery Access Point, it is highly 
 
 ## Build
 
-### Tomcat 9.x
-
-In order to build Domibus for Tomcat including all release artifacts use the following profiles:
-
-```shell
-mvn clean install -Ptomcat,default-plugins,database,sample-configuration,UI,distribution
-```
-
-[Top](#domibus)
-
-### Wildfly 26.x
-
-In order to build Domibus for Tomcat including all release artifacts use the following profiles:
-
-```shell
-mvn clean install -Pwildfly,default-plugins,database,sample-configuration,UI,distribution
-```
-
-
-[Top](#domibus)
-
-
-[Top](#domibus)
-
 ### Weblogic 14.1.2.x with Java 21
 In order to build Domibus for Weblogic 14.1.2.0 using Open JDK 21 (Eclipse Temurin), you must first import the required
 Weblogic 14.1.2.0 libraries as dependencies into your local Maven repository. You must first change your working directory to
@@ -103,7 +79,7 @@ mvn install:install-file -Dfile=com.oracle.weblogic.jms.jar -DgroupId=com.oracle
 
 Finally, build Domibus for Weblogic including all release artifacts using the following profiles:
 ```shell
-MAVEN_OPTS="--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.desktop/java.awt.font=ALL-UNNAMED" mvn clean install -Pweblogic,default-plugins,database,sample-configuration,UI,distribution 
+MAVEN_OPTS="--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.desktop/java.awt.font=ALL-UNNAMED" mvn clean install -P weblogic,default-plugins,database,modules-from-tomcat,sample-configuration,UI,distribution 
 ```
 
 [Top](#domibus)
