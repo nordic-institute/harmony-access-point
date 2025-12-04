@@ -85,12 +85,10 @@ public class MessageResource {
     }
 
 
-    // TODO IB 1 test that the messages are resent
     @Operation(description = "Resend all failed messages using a filter. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob")
     @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
     public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) {
-        // TODO IB revert these messages to debug
-        LOG.debug("Resend all with filter");
+        LOG.debug("Resend all failed messages with filter");
 
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
         requestFilterUtils.setDefaultFilters(request, filters);

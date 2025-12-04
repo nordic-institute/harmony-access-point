@@ -27,6 +27,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_COUNT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -302,6 +303,9 @@ public class UserMessageDefaultRestoreServiceTest {
         HashMap<String, Object> filters = new HashMap<>();
 
         new Expectations() {{
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_COUNT);
+            result = 30000;
+
             messagesLogService.findMessageEntityIds(MessageType.USER_MESSAGE, filters, anyInt);
             result = Collections.emptyList();
         }};
@@ -324,6 +328,9 @@ public class UserMessageDefaultRestoreServiceTest {
         List<Long> ids = Arrays.asList(11L, 22L);
 
         new Expectations() {{
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_COUNT);
+            result = 30000;
+
             messagesLogService.findMessageEntityIds(MessageType.USER_MESSAGE, filters, anyInt);
             result = ids;
         }};

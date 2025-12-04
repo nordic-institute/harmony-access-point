@@ -652,7 +652,6 @@ public class DomainSchedulerFactoryConfiguration {
         }
         CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
         obj.setJobDetail(messageResendJob().getObject());
-        // TODO IB modify this cron to 4h ? maybe not needed
         obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_MESSAGE_RESEND_CRON));
         obj.setStartDelay(JOB_START_DELAY_IN_MS);
         return obj;

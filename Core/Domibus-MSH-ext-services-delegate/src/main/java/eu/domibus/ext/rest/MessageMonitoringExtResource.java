@@ -99,8 +99,6 @@ public class MessageMonitoringExtResource {
       messageMonitorExtService.sendEnqueuedMessage(messageId);
     }
 
-    // TODO IB write in documentation that it no longer returns strings, but a status
-    // TODO IB 1 test when a normal user calls this
     @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval",
             description = "Resend all messages with SEND_FAILURE status within a certain time interval (ISO 8601). Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))

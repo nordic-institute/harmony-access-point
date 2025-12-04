@@ -16,6 +16,8 @@ import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.resend.MessageResendEntity;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_COUNT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -78,12 +80,15 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final DateUtil dateUtil;
 
+    private final DomibusPropertyProvider domibusPropertyProvider;
+
     public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDefaultService,
                                             PModeProvider pModeProvider, PullMessageService pullMessageService,
                                             PModeService pModeService, PModeServiceHelper pModeServiceHelper, UserMessageDefaultService userMessageService,
                                             UserMessageDao userMessageDao, AuditService auditService, UserMessageRestoreDao userMessageRestoreDao,
                                             DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager,
-                                            MessagesLogService messagesLogService, UserMessageLogDao userMessageLogDao, DateUtil dateUtil) {
+                                            MessagesLogService messagesLogService, UserMessageLogDao userMessageLogDao, DateUtil dateUtil,
+                                            DomibusPropertyProvider domibusPropertyProvider) {
         this.messageExchangeService = messageExchangeService;
         this.userMessageLogDefaultService = userMessageLogDefaultService;
         this.pModeProvider = pModeProvider;
@@ -99,6 +104,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         this.messagesLogService = messagesLogService;
         this.userMessageLogDao = userMessageLogDao;
         this.dateUtil = dateUtil;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
 
@@ -202,7 +208,6 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             case SEND_ENQUEUED: userMessageService.sendEnqueuedMessage(userMessageLog); break;
             default: restoreFailedMessage(messageId);
         }
-        // TODO IB only here is audit added
         auditService.addMessageResentAudit(messageId);
     }
 
@@ -235,18 +240,18 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     @Override
     public String restoreFailedMessagesWithJob(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
-        LOG.info("Getting message entity IDs to restore");
-        // TODO IB this should be a property
-        final int MAX_IDS = 30000;
+        LOG.debug("Getting message entity IDs to restore");
 
-        // we load MAX_IDS + 1 message ids just to check if there are more than MAX_IDS messages
-        List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, MAX_IDS + 1);
+        final int resendMaxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_COUNT);
+
+        // we load resendMaxCount + 1 message ids just to check if there are more than resendMaxCount messages
+        List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, resendMaxCount + 1);
         if (messageEntityIds == null || messageEntityIds.isEmpty()) {
             LOG.debug("No failed messages found to resend");
             return "No failed messages found to resend.";
         }
 
-        boolean moreThanMax = messageEntityIds.size() > MAX_IDS;
+        boolean moreThanMax = messageEntityIds.size() > resendMaxCount;
         if (moreThanMax) {
             messageEntityIds.removeLast();
         }
@@ -254,7 +259,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         int markedForResendCount = triggerMessageResendJob(messageEntityIds);
 
         if (moreThanMax) {
-            return "More than " + MAX_IDS + " failed messages found. " + markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
+            return "More than " + resendMaxCount + " failed messages found. " + markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
         }
         return markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
     }
