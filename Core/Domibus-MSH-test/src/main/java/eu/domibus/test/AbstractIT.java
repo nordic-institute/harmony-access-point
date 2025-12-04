@@ -53,7 +53,10 @@ import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.context.web.WebAppConfiguration;
-import org.springframework.util.SocketUtils;
+import org.springframework.test.util.TestSocketUtils;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 import org.w3c.dom.Document;
 
 import javax.persistence.EntityManager;
@@ -108,6 +111,9 @@ public abstract class AbstractIT {
     public static final String RETRY_STRING = "Retry [{}] [{}]";
 
     public final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     @Autowired
     protected ITTestsService itTestsService;
@@ -207,7 +213,7 @@ public abstract class AbstractIT {
         });
 
         //we are using randomly available port in order to allow run in parallel
-        String activeMQBrokerName = "localhost" + SocketUtils.findAvailableTcpPort(61616, 62690);
+        String activeMQBrokerName = "localhost" + TestSocketUtils.findAvailableTcpPort();
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, "vm://" + activeMQBrokerName + "?broker.persistent=false&create=false");
         System.setProperty(DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME, activeMQBrokerName);
         LOG.info("activeMQBrokerName=[{}]", activeMQBrokerName);
@@ -504,5 +510,18 @@ public abstract class AbstractIT {
             throw new IOException("Could not get resource from classpath [" + resourceClasspathLocation + "]");
         }
         return IOUtils.toByteArray(contentInputStream);
+    }
+
+    public void executeInTransaction(Runnable runnable) {
+        TransactionStatus transaction = transactionManager.getTransaction(new DefaultTransactionDefinition());
+
+        try {
+            runnable.run();
+
+            transactionManager.commit(transaction);
+        } catch (RuntimeException ex) {
+            transactionManager.rollback(transaction);
+            throw ex;
+        }
     }
 }
