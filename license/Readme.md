@@ -17,17 +17,17 @@ after the one of the below maven "Check license commands" is executed.
 On the development split **branches**, commands with different profiles need to be run: 
 - **development-Jakarta-EE-10**:
 ```shell
- mvn clean process-resources -P tomcat,wildfly,database,sample-configuration,license-generate-notice,distribution,default-plugins,licenses-process
+mvn clean process-resources -Ptomcat,tomcat-cas,wildfly,database,sample-configuration,license-generate-notice,distribution,default-plugins,licenses-process
 ```
 
 - **development**:
 ```shell
- mvn clean process-resources -P weblogic,weblogic-ecas,database,sample-configuration,license-generate-notice,distribution,default-plugins,licenses-process
+ mvn clean process-resources -Pweblogic,weblogic-ecas,database,sample-configuration,license-generate-notice,distribution,default-plugins,licenses-process
 ```
 On all other branches the following command can be used:
 
 ```shell
- mvn clean process-resources -P tomcat,wildfly,weblogic,weblogic-ecas,database,sample-configuration,license-generate-notice,distribution,default-plugins,licenses-process
+ mvn clean process-resources -Ptomcat,tomcat-cas,wildfly,weblogic,weblogic-ecas,database,sample-configuration,license-generate-notice,distribution,default-plugins,licenses-process
 ```
 
 **2. Copy and commit the generated files:**
@@ -38,7 +38,7 @@ The [Domibus_main_folder]/THIRD-PARTY.txt and [Domibus_main_folder]/Notice.md fi
 
 **Troubleshooting**:
 
-If the follwoing error is encountered:
+If the following error is encountered:
 
 [INFO] --- antrun:3.1.0:run (compare-files) @ domibus ---
 [INFO] Executing tasks

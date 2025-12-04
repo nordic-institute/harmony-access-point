@@ -15,7 +15,6 @@ import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.api.util.FileServiceUtil;
-import eu.domibus.common.MessageDeleteScope;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.converter.MessageCoreMapper;
 import eu.domibus.core.jms.DispatchMessageCreator;
@@ -34,7 +33,6 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +40,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionCallbackWithoutResult;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -322,7 +319,7 @@ public class UserMessageDefaultService implements UserMessageService {
         }
 
         LOG.debug("Updating UserMessageLog for message id [{}]", messageId);
-        userMessageLog.setScheduled(true);
+        userMessageLog.setScheduled(new Date());
         userMessageLogService.update(userMessageLog);
     }
 

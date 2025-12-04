@@ -148,7 +148,7 @@ public class UserMessageDefaultRestoreServiceTest {
     public void testRestorePushedMessage(@Injectable final UserMessageLog userMessageLog,
                                          @Injectable final MessageExchangeConfiguration messageExchangeConfiguration) throws EbMS3Exception {
         final String messageId = "1";
-        final Integer newMaxAttempts = 5;
+        final Integer prevMaxAttempts = 5;
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
         messageStatusEntity.setMessageStatus(MessageStatus.SEND_ENQUEUED);
         UserMessage userMessage = new UserMessage();
@@ -166,14 +166,8 @@ public class UserMessageDefaultRestoreServiceTest {
             messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PUSH);
             result = messageStatusEntity;
 
-            messageExchangeConfiguration.getLeg();
-            result = "leg";
-
-            restoreService.computeNewMaxAttempts(userMessageLog, "leg");
-            result = newMaxAttempts;
-
             userMessageLog.getSendAttemptsMax();
-            result = 4;
+            result = prevMaxAttempts;
 
             pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
             result = messageExchangeConfiguration;
@@ -193,7 +187,7 @@ public class UserMessageDefaultRestoreServiceTest {
             userMessageLog.setRestored(withAny(new Date()));
             userMessageLog.setFailed(null);
             userMessageLog.setNextAttempt(withAny(new Date()));
-            userMessageLog.setSendAttemptsMax(newMaxAttempts);
+            userMessageLog.setSendAttemptsMax(prevMaxAttempts + 1);
 
             userMessageLogDefaultService.update(userMessageLog);
             userMessageDefaultService.scheduleSending(userMessage, userMessageLog);
@@ -205,7 +199,7 @@ public class UserMessageDefaultRestoreServiceTest {
     public void testRestorePulledMessage(@Injectable final UserMessageLog userMessageLog,
                                          @Injectable final UserMessage userMessage) {
         final String messageId = "1";
-        final Integer newMaxAttempts = 5;
+        final Integer prevMaxAttempts = 5;
 
         MessageStatusEntity messageStatusEntity = new MessageStatusEntity();
         messageStatusEntity.setMessageStatus(MessageStatus.READY_TO_PULL);
@@ -221,8 +215,8 @@ public class UserMessageDefaultRestoreServiceTest {
             messageExchangeService.getMessageStatusForProcessingType(ProcessingType.PULL);
             result = messageStatusEntity;
 
-            restoreService.computeNewMaxAttempts(userMessageLog, anyString);
-            result = newMaxAttempts;
+            userMessageLog.getSendAttemptsMax();
+            result = prevMaxAttempts;
 
             userMessageDao.findByEntityId(userMessageLog.getEntityId());
             result = userMessage;
@@ -238,7 +232,7 @@ public class UserMessageDefaultRestoreServiceTest {
             times = 1;
             userMessageLog.setNextAttempt(withAny(new Date()));
             times = 1;
-            userMessageLog.setSendAttemptsMax(newMaxAttempts);
+            userMessageLog.setSendAttemptsMax(prevMaxAttempts + 1);
             times = 1;
 
             userMessageLogDefaultService.update(userMessageLog);

@@ -20,10 +20,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Properties;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -271,6 +268,26 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
                 .map(StringUtils::trimToEmpty)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Map<String, String> getSemicolonSeparatedPropertyValuesMap(String propertyName) {
+        DomibusPropertyMetadata.Type propertyType = getPropertyType(propertyName);
+        if (propertyType != DomibusPropertyMetadata.Type.SEMICOLON_SEPARATED_MAP) {
+            LOG.debug("Cannot get the individual parts for property [{}] because its type [{}] is not a semicolon separated map one", propertyName, propertyType);
+            throw new DomibusPropertyException("Cannot get the individual parts for property " + propertyName
+                    + " because its type " + propertyType + " is not a semicolon separated map one");
+        }
+
+        String propertyValue = getProperty(propertyName);
+        return Arrays.stream(StringUtils.split(StringUtils.trimToEmpty(propertyValue), ';'))
+                .map(StringUtils::trimToEmpty)
+                .filter(StringUtils::isNotBlank)
+                .map(mapping -> StringUtils.split(StringUtils.trimToEmpty(mapping), '='))
+                .filter(entryMap -> entryMap.length == 2)
+                .collect(Collectors.toUnmodifiableMap(strings ->  StringUtils.trimToEmpty(strings[0]),
+                        strings -> StringUtils.trimToEmpty(strings[1]),
+                        (value, duplicate) -> duplicate)); // resolve dupes → keep last
     }
 
     private String getSourceName(String configFile) {

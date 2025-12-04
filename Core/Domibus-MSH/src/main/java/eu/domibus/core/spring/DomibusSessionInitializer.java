@@ -29,8 +29,9 @@ public class DomibusSessionInitializer extends AbstractHttpSessionApplicationIni
     @Override
     public void onStartup(ServletContext servletContext) {
         ClassLoader classLoader = servletContext.getClassLoader();
-        boolean externalAuthenticationProviderPresent = ClassUtils
-                .isPresent("eu.domibus.weblogic.security.ECASSecurityConfiguration", classLoader);
+        boolean externalAuthenticationProviderPresent =
+                ClassUtils.isPresent("eu.domibus.tomcat.security.DomibusCasConfigurer", classLoader)
+                        || ClassUtils.isPresent("eu.domibus.weblogic.security.ECASSecurityConfiguration", classLoader);
         if(externalAuthenticationProviderPresent) {
             LOG.info("Skipping initializing the Spring Session in EU Login");
             return;

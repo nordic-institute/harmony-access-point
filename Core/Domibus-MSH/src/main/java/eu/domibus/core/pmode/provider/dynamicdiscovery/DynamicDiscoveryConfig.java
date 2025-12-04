@@ -20,16 +20,11 @@ import eu.europa.ec.dynamicdiscovery.model.SMPTransportProfile;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
-import jakarta.persistence.OptimisticLockException;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.retry.backoff.FixedBackOffPolicy;
-import org.springframework.retry.policy.SimpleRetryPolicy;
-import org.springframework.retry.support.RetryTemplate;
 
 import javax.net.ssl.SSLContext;
 import java.net.URISyntaxException;
@@ -51,35 +46,6 @@ import java.util.Map;
 public class DynamicDiscoveryConfig {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryConfig.class);
-    public static final String DYNAMIC_DISCOVERY_RETRY_TEMPLATE = "dynamicDiscoveryRetryTemplate";
-    public static final int RETRY_MAX_ATTEMPTS = 5;
-
-    @Bean(name = DYNAMIC_DISCOVERY_RETRY_TEMPLATE)
-    public RetryTemplate dynamicDiscoveryRetryTemplate() {
-        RetryTemplate retryTemplate = new RetryTemplate();
-
-        SimpleRetryPolicy retryPolicy = new SimpleRetryPolicy(
-                RETRY_MAX_ATTEMPTS, // max attempts
-                getExpectedExceptions()
-        );
-
-        // Backoff policy: wait 2 seconds between retries
-        FixedBackOffPolicy backOffPolicy = new FixedBackOffPolicy();
-        backOffPolicy.setBackOffPeriod(2000); // milliseconds
-
-        retryTemplate.setRetryPolicy(retryPolicy);
-        retryTemplate.setBackOffPolicy(backOffPolicy);
-
-        return retryTemplate;
-    }
-
-    private Map<Class<? extends Throwable>, Boolean> getExpectedExceptions() {
-        Map<Class<? extends Throwable>, Boolean> retryableExceptions = new java.util.HashMap<>();
-        retryableExceptions.put(DataIntegrityViolationException.class, true);
-        retryableExceptions.put(OptimisticLockException.class, true);
-        return retryableExceptions;
-    }
-
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)

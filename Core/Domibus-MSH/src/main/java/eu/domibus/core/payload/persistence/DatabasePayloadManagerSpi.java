@@ -1,7 +1,7 @@
 package eu.domibus.core.payload.persistence;
 
 import eu.domibus.api.payload.DomibusPayloadException;
-import eu.domibus.core.spi.payload.DeleteFolderResult;
+import eu.domibus.core.spi.util.DeleteFolderResult;
 import eu.domibus.core.spi.payload.DomibusPayloadManagerSpi;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;

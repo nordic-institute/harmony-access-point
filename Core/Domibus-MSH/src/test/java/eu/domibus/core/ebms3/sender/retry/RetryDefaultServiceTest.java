@@ -145,7 +145,7 @@ public class RetryDefaultServiceTest {
             result = legConfiguration;
 
             userMessageLog.getScheduled();
-            result = Boolean.FALSE;
+            result = null;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
@@ -191,7 +191,7 @@ public class RetryDefaultServiceTest {
             result = legConfiguration;
 
             userMessageLog.getScheduled();
-            result = Boolean.FALSE;
+            result = null;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);

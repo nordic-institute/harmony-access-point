@@ -53,7 +53,7 @@
         <dom4j.version>2.1.5</dom4j.version>
         <tika.version>3.2.3</tika.version>
         <peppol.version>2.4.0</peppol.version>
-        <dynamic.discovery.client.version>3.1-SNAPSHOT</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>3.1</dynamic.discovery.client.version>
         <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
         <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
         <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
@@ -197,13 +197,12 @@
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
-        <edelivery-vault.version>2.1-SNAPSHOT</edelivery-vault.version>
+        <edelivery-vault.version>2.1</edelivery-vault.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <openapi-generator-maven-plugin.version>7.15.0</openapi-generator-maven-plugin.version>
         <jackson-annotations.version>2.20</jackson-annotations.version>
         <jackson-databind-nullable.version>0.2.7</jackson-databind-nullable.version>
-        <spring-retry.version>2.0.12</spring-retry.version>
     </properties>
 
     <scm>
@@ -559,11 +558,6 @@
                 <artifactId>spring-webmvc</artifactId>
                 <version>${spring.version}</version>
             </dependency>
-            <dependency>
-                <groupId>org.springframework.retry</groupId>
-                <artifactId>spring-retry</artifactId>
-                <version>${spring-retry.version}</version>
-            </dependency>
             <!-- End Spring -->
 
             <!-- Spring Security -->
@@ -580,6 +574,11 @@
             <dependency>
                 <groupId>org.springframework.security</groupId>
                 <artifactId>spring-security-config</artifactId>
+                <version>${spring.security.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework.security</groupId>
+                <artifactId>spring-security-cas</artifactId>
                 <version>${spring.security.version}</version>
             </dependency>
             <!-- End Spring Security -->
@@ -1735,6 +1734,15 @@
             </modules>
         </profile>
         <profile>
+            <id>tomcat-cas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
+            <modules>
+                <module>Tomcat</module>
+            </modules>
+        </profile>
+        <profile>
             <id>weblogic</id>
             <activation>
                 <activeByDefault>false</activeByDefault>
@@ -1865,7 +1873,6 @@
                             <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)
                             </excludedGroups>
                             <excludedModules>domibus-msh-test,domibus-msh-test-common,domibus-default-ws-plugin-backend-ws-test</excludedModules>
-                            <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
                             <excludedScopes>system,test,provided</excludedScopes>
                             <includeTransitiveDependencies>true</includeTransitiveDependencies>
                             <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
@@ -1981,7 +1988,7 @@
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
                             <!--  edelivery-vault-api & dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
-                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
+                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api|cas-client-core</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>

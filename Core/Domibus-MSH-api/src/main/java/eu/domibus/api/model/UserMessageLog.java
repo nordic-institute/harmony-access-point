@@ -22,7 +22,7 @@ import java.util.Date;
                         "and userMessageLog.nextAttempt < :CURRENT_TIMESTAMP " +
                         "and 1 <= userMessageLog.sendAttempts " +
                         "and userMessageLog.sendAttempts <= userMessageLog.sendAttemptsMax " +
-                        "and (userMessageLog.scheduled is null or userMessageLog.scheduled=false) " +
+                        "and (userMessageLog.scheduled is null) " +
                         "order by userMessageLog.entityId asc"), // ensure consistent ordering when retrying messages (prioritize older messages)
         @NamedQuery(name = "UserMessageLog.getMessageStatusById", query = "select userMessageLog.messageStatus from UserMessageLog userMessageLog where userMessageLog.userMessage.messageId=:MESSAGE_ID"),
         @NamedQuery(name = "UserMessageLog.getMessageStatusByIdAndRole", query = "select userMessageLog.messageStatus from UserMessageLog userMessageLog where userMessageLog.userMessage.messageId=:MESSAGE_ID and userMessageLog.mshRole=:MSH_ROLE"),
@@ -94,7 +94,7 @@ import java.util.Date;
                         "AND (:END_DATE is null or uml.userMessage.entityId < :END_DATE)                             "),
 
         @NamedQuery(name = "UserMessageLog.findUndownloadedUserMessagesOlderThan",
-                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)      " + // need this property in WSPlugin
+                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,um.action.value, um.service.type, um.service.value,p)      " + // need this property in WSPlugin
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um                                                                  " +
                         "left join um.messageProperties p on p.name = 'finalRecipient'                                  " +
@@ -104,7 +104,7 @@ import java.util.Date;
                         "and uml.received < :DATE                                                                       " +
                         "and ((:EARCHIVE_IS_ACTIVE = true and uml.archived is not null) or :EARCHIVE_IS_ACTIVE = false)"),
         @NamedQuery(name = "UserMessageLog.findDownloadedUserMessagesOlderThan",
-                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)      " + // need this property in WSPlugin
+                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,um.action.value, um.service.type, um.service.value,p)      " + // need this property in WSPlugin
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um                                                                  " +
                         "left join um.messageProperties p on p.name = 'finalRecipient'                                  " +
@@ -113,7 +113,7 @@ import java.util.Date;
                         "and uml.downloaded is not null and uml.downloaded < :DATE                                      " +
                         "and ((:EARCHIVE_IS_ACTIVE = true and uml.archived is not null) or :EARCHIVE_IS_ACTIVE = false)"),
         @NamedQuery(name = "UserMessageLog.findSentUserMessagesOlderThan",
-                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,p)      " + // need this property in WSPlugin
+                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,um.action.value, um.service.type, um.service.value,p)      " + // need this property in WSPlugin
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um                                                                  " +
                         "left join um.messageProperties p on p.name = 'finalRecipient'                                  " +
@@ -123,7 +123,7 @@ import java.util.Date;
                         "and uml.modificationTime < :DATE                                                               " +
                         "and ((:EARCHIVE_IS_ACTIVE = true and uml.archived is not null) or :EARCHIVE_IS_ACTIVE = false)"),
         @NamedQuery(name = "UserMessageLog.findSentSuccessUserMessagesOlderThan",
-                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend)      " +
+                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,um.action.value, um.service.type, um.service.value)      " +
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um                                                                  " +
                         "where uml.messageStatus = :MSG_STATUS                                                       " +
@@ -132,10 +132,10 @@ import java.util.Date;
                         "and uml.modificationTime < :DATE                                                               " +
                         "and ((:EARCHIVE_IS_ACTIVE = true and uml.archived is not null) or :EARCHIVE_IS_ACTIVE = false)"),
         @NamedQuery(name = "UserMessageLog.findSentFailureUserMessagesOlderThan",
-                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend)      " +
+                query = "SELECT new eu.domibus.api.model.UserMessageLogDto(um.entityId,um.messageId,uml.backend,um.action.value, um.service.type, um.service.value)" +
                         "FROM UserMessageLog uml                                                                        " +
                         "INNER JOIN uml.userMessage um                                                                  " +
-                        "where uml.messageStatus = :MSG_STATUS                                                       " +
+                        "where uml.messageStatus = :MSG_STATUS                                                          " +
                         "and um.mpc = :MPC                                                                              " +
                         "and uml.modificationTime is not null                                                           " +
                         "and uml.modificationTime < :DATE                                                               " +
@@ -283,7 +283,8 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
     private int sendAttemptsMax;
 
     @Column(name = "SCHEDULED")
-    protected Boolean scheduled;
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date scheduled;
 
     @Version
     @Column(name = "VERSION")
@@ -439,11 +440,11 @@ public class UserMessageLog extends AbstractNoGeneratedPkEntity implements Repro
         this.sendAttemptsMax = sendAttemptsMax;
     }
 
-    public Boolean getScheduled() {
+    public Date getScheduled() {
         return scheduled;
     }
 
-    public void setScheduled(Boolean scheduled) {
+    public void setScheduled(Date scheduled) {
         this.scheduled = scheduled;
     }
 

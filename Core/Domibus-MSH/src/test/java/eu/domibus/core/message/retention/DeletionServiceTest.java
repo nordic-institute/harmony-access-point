@@ -145,7 +145,7 @@ class DeletionServiceTest {
             userMessageLogDefaultService.findByEntityId(1L);
             userMessageLogDefaultService.findByEntityId(2L);
             backendNotificationService.notifyOfMessageStatusChange((UserMessageLog) any, MessageStatus.DELETED, (Timestamp) any, null);
-            backendNotificationService.notifyMessageDeleted((List<UserMessageDeletionDto>) any);
+            backendNotificationService.notifyMessageBatchDeleted((List<UserMessageDeletionDto>) any);
 
             partInfoService.deletePayloadFiles(filenames);
 

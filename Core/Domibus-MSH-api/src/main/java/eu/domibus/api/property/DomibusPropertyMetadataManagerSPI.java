@@ -29,6 +29,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_ALERT_CERT_EXPIRED_PREFIX = "domibus.alert.cert.expired";
     String DOMIBUS_ALERT_USER_LOGIN_FAILURE_PREFIX = "domibus.alert.user.login_failure";
     String DOMIBUS_MAIL_SMTP_PREFIX = "domibus.mail.smtp.";
+    String DOMIBUS_SSO_CAS_PREFIX = "domibus.sso.cas.";
     String DOMIBUS_ALERT_MSG_COMMUNICATION_FAILURE_PREFIX = "domibus.alert.msg.communication_failure";
     String DOMIBUS_ALERT_PASSWORD_EXPIRED_PREFIX = "domibus.alert.password.expired"; //NOSONAR
     String DOMIBUS_ALERT_PASSWORD_IMMINENT_EXPIRATION_PREFIX = "domibus.alert.password.imminent_expiration"; //NOSONAR
@@ -288,6 +289,15 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_MAIL_SMTP_PORT = DOMIBUS_MAIL_SMTP_PREFIX + "port";
     String DOMIBUS_MAIL_SMTP_USER = DOMIBUS_MAIL_SMTP_PREFIX + "user";
     String DOMIBUS_MAIL_SMTP_PASSWORD = DOMIBUS_MAIL_SMTP_PREFIX + "password";//NOSONAR
+
+    String DOMIBUS_SSO_CAS_URL = DOMIBUS_SSO_CAS_PREFIX + "url";
+    String DOMIBUS_SSO_CAS_CALLBACK_URL = DOMIBUS_SSO_CAS_PREFIX + "callback.url";
+    String DOMIBUS_SSO_CAS_TOKEN_VALIDATION_URL = DOMIBUS_SSO_CAS_PREFIX + "token.validation.url";
+    String DOMIBUS_SSO_CAS_TOKEN_VALIDATION_PARAMS = DOMIBUS_SSO_CAS_PREFIX + "token.validation.params";
+    String DOMIBUS_SSO_CAS_MAPPINGS_PREFIX = DOMIBUS_SSO_CAS_PREFIX + "mappings.prefix";
+    String DOMIBUS_SSO_CAS_MAPPINGS_USER_ROLES = DOMIBUS_SSO_CAS_PREFIX + "mappings.user.roles";
+    String DOMIBUS_SSO_CAS_MAPPINGS_DOMAINS = DOMIBUS_SSO_CAS_PREFIX + "mappings.domains";
+
     String DOMIBUS_ALERT_SENDER_EMAIL = "domibus.alert.sender.email";
     String DOMIBUS_ALERT_RECEIVER_EMAIL = "domibus.alert.receiver.email";
     String DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME = "domibus.alert.cleaner.alert.lifetime";
@@ -373,6 +383,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_PULL_QUEUE_CONCURENCY = "domibus.pull.queue.concurency";
 
     String DOMIBUS_EXTENSION_PAYLOAD_PERSISTENCE_IDENTIFIER = "domibus.payload.extension.persistence.identifier";
+    String DOMIBUS_EXTENSION_EARCHIVE_PERSISTENCE_IDENTIFIER = "domibus.earchive.extension.persistence.identifier";
 
     String DOMIBUS_EXTENSION_IAM_AUTHENTICATION_IDENTIFIER = "domibus.extension.iam.authentication.identifier";
     String DOMIBUS_EXTENSION_IAM_TRUST_ENABLED = "domibus.extension.iam.trust.enabled";
@@ -410,6 +421,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DATASOURCE_IDLE_TIMEOUT = "domibus.datasource.idleTimeout";
     String DOMIBUS_DATASOURCE_MINIMUM_IDLE = "domibus.datasource.minimumIdle";
     String DOMIBUS_DATASOURCE_POOL_NAME = "domibus.datasource.poolName";
+    String DOMIBUS_DATASOURCE_JNDI_NAME = "domibus.datasource.jndi.name";
 
     // replica data source props
     String DOMIBUS_DATASOURCE_REPLICA_DRIVER_CLASS_NAME = "domibus.datasource.replica.driverClassName";
@@ -422,6 +434,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DATASOURCE_REPLICA_IDLE_TIMEOUT = "domibus.datasource.replica.idleTimeout";
     String DOMIBUS_DATASOURCE_REPLICA_MINIMUM_IDLE = "domibus.datasource.replica.minimumIdle";
     String DOMIBUS_DATASOURCE_REPLICA_POOL_NAME = "domibus.datasource.replica.poolName";
+    String DOMIBUS_DATASOURCE_REPLICA_JNDI_NAME = "domibus.database.replica.jndi.name";
+
 
     // quartz data source props
     String DOMIBUS_QUARTZ_DATASOURCE_DRIVER_CLASS_NAME = "domibus.quartz.datasource.driverClassName";
@@ -434,6 +448,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_QUARTZ_DATASOURCE_IDLE_TIMEOUT = "domibus.quartz.datasource.idleTimeout";
     String DOMIBUS_QUARTZ_DATASOURCE_MINIMUM_IDLE = "domibus.quartz.datasource.minimumIdle";
     String DOMIBUS_QUARTZ_DATASOURCE_POOL_NAME = "domibus.quartz.datasource.poolName";
+    String DOMIBUS_QUARTZ_DATASOURCE_JNDI_NAME = "domibus.quartz.datasource.jndi.name";
 
     String DOMIBUS_ENTITY_MANAGER_FACTORY_PACKAGES_TO_SCAN = "domibus.entityManagerFactory.packagesToScan";
     String DOMIBUS_ENTITY_MANAGER_FACTORY_JPA_PROPERTY = "domibus.entityManagerFactory.jpaProperty";
@@ -588,4 +603,9 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_PMODE_LEG_CONFIGURATION_SUPPORT_MULTIPLE_LEGS_WITH_DIFFERENT_SECURITY_PROFILES = "domibus.pmode.legConfiguration.supportMultipleLegsWithDifferentSecurityProfiles";
 
+    String DOMIBUS_MESSAGES_STALED_MAX_COUNT = "domibus.messages.staled.maxCount";
+
+    String DOMIBUS_MESSAGES_FAILED_MAX_COUNT = "domibus.messages.failed.maxCount";
+
+    String DOMIBUS_MESSAGES_WAITING_RECEIPT_MAX_COUNT = "domibus.messages.waiting.receipt.maxCount";
 }
