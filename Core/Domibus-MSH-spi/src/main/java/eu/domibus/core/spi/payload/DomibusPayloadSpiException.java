@@ -1,9 +1,11 @@
 package eu.domibus.core.spi.payload;
 
+import eu.domibus.core.spi.DomibusSpiException;
+
 /**
  *
  */
-public class DomibusPayloadSpiException extends RuntimeException {
+public class DomibusPayloadSpiException extends DomibusSpiException {
 
 
     public DomibusPayloadSpiException() {
