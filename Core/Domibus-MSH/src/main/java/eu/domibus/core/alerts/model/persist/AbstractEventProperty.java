@@ -16,7 +16,10 @@ import javax.validation.constraints.NotNull;
 
 @NamedQueries({
         // no order by clause is needed here because any event property found would be reused (see EventServiceImpl.getOrCreatePersistedEvent) and it would slow down the performance
-        @NamedQuery(name = "AbstractEventProperty.findWithTypeAndPropertyValue", query = "SELECT ep.event FROM AbstractEventProperty ep where ep.eventType=:TYPE and ep.key=:PROPERTY and ep.stringValue=:VALUE")
+        @NamedQuery(name = "AbstractEventProperty.findWithTypeAndPropertyValue",
+                query = "SELECT ep.event FROM AbstractEventProperty ep where ep.eventType=:TYPE and ep.key=:PROPERTY and ep.stringValue=:VALUE"),
+        @NamedQuery(name = "AbstractEventProperty.deleteEventProperties",
+                query = "DELETE FROM AbstractEventProperty ep where ep.event.creationTime<:EVENT_LIMIT_DATE")
 })
 
 public abstract class AbstractEventProperty<T> extends AbstractBaseEntity {
