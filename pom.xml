@@ -1879,7 +1879,6 @@
                             <excludedGroups>^(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)
                             </excludedGroups>
                             <excludedModules>domibus-msh-test,domibus-msh-test-common,domibus-default-ws-plugin-backend-ws-test</excludedModules>
-                            <excludeTransitiveDependencies>true</excludeTransitiveDependencies>
                             <excludedScopes>system,test,provided</excludedScopes>
                             <includeTransitiveDependencies>true</includeTransitiveDependencies>
                             <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
@@ -1995,7 +1994,7 @@
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
                             <!--  edelivery-vault-api & dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
-                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
+                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api|cas-client-core</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>

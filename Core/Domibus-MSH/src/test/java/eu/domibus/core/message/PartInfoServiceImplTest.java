@@ -10,7 +10,7 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.payload.persistence.FileSystemPayloadManagerSpi;
 import eu.domibus.core.payload.persistence.PayloadPersistenceHelper;
-import eu.domibus.core.spi.payload.DeleteFolderResult;
+import eu.domibus.core.spi.util.DeleteFolderResult;
 import eu.domibus.core.util.TsidUtilImpl;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;

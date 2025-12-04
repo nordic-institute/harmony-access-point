@@ -8,7 +8,6 @@ import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -16,7 +15,10 @@ import org.apache.tika.mime.MimeTypeException;
 import org.apache.tika.mime.MimeTypes;
 import org.springframework.stereotype.Service;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
@@ -84,15 +86,9 @@ public class FileServiceUtilImpl implements FileServiceUtil {
      * @throws IOException
      */
     @Override
-    public long copyToFile(InputStream in, File out) throws IOException {
-        FileUtils.forceMkdirParent(out);
-        final OutputStream outputStream = new FileOutputStream(out, false);
-        try {
+    public long copyToFile(InputStream in, OutputStream outputStream) throws IOException {
+        try (in; outputStream) {
             return IOUtils.copyLarge(in, outputStream);
-        } finally {
-            //close the streams in order
-            in.close();
-            outputStream.close();
         }
     }
 }

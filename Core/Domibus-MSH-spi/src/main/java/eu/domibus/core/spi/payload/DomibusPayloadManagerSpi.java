@@ -1,5 +1,7 @@
 package eu.domibus.core.spi.payload;
 
+import eu.domibus.core.spi.util.DeleteFolderResult;
+
 import java.io.InputStream;
 import java.io.OutputStream;
 
