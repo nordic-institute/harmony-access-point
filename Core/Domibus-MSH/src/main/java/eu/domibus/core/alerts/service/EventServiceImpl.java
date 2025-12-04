@@ -341,6 +341,7 @@ public class EventServiceImpl implements EventService {
         final Integer eventLifeTimeInDays = alertConfigurationService.getCommonConfiguration().getEventLifeTimeInDays();
         final Date eventLimitDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).minusDays(eventLifeTimeInDays).withHour(0).withMinute(0).withSecond(0).withNano(0).toInstant());
         LOG.debug("Cleaning events with creation time < [{}]", eventLimitDate);
+        eventDao.deleteEventProperties(eventLimitDate);
         eventDao.deleteEvents(eventLimitDate);
     }
 }
