@@ -100,7 +100,7 @@
                                 <phase>pre-integration-test</phase>
                                 <configuration>
                                     <container>
-                                        <containerId>tomcat9x</containerId>
+                                        <containerId>tomcat10x</containerId>
                                         <zipUrlInstaller>
                                             <url>
                                                 https://ec.europa.eu/digital-building-blocks/artifact/content/repositories/public/org/apache/tomcat/tomcat/${tomcat.version}/tomcat-${tomcat.version}.zip
@@ -270,7 +270,7 @@
                                 <phase>pre-integration-test</phase>
                                 <configuration>
                                     <container>
-                                        <containerId>tomcat9x</containerId>
+                                        <containerId>tomcat10x</containerId>
                                         <zipUrlInstaller>
                                             <url>
                                                 https://ec.europa.eu/digital-building-blocks/artifact/content/repositories/public/org/apache/tomcat/tomcat/${tomcat.version}/tomcat-${tomcat.version}.zip
@@ -399,7 +399,7 @@
                         </dependencies>
                         <executions>
                             <execution>
-                                <id>make-assembly-tomcat</id>
+                                <id>make-assembly-tomcat-cas</id>
                                 <configuration>
                                     <descriptors>
                                         <descriptor>src/main/assembly/tomcat/tomcat-cas-configuration-only.xml</descriptor>
