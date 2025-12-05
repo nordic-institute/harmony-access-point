@@ -1,6 +1,6 @@
 package eu.domibus.jms.activemq;
 
-import javax.jms.*;
+import jakarta.jms.*;
 import org.apache.activemq.ActiveMQConnectionFactory;
 
 import java.util.UUID;
