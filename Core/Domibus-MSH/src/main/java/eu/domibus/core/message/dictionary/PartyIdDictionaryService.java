@@ -25,7 +25,7 @@ public class PartyIdDictionaryService extends AbstractDictionaryService {
     }
 
     public PartyId findOrCreateParty(String value, String type) {
-        if(StringUtils.isBlank(value) || StringUtils.isBlank(type)) {
+        if(StringUtils.isBlank(value)) {
             LOG.warn("Cannot search party with value [{}] and type [{}]", value, type);
             return null;
         }
