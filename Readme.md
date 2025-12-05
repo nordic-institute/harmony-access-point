@@ -7,22 +7,24 @@
 ### Sample implementation, open source project of the eDelivery AS4 Access Point.
 
 <!-- TOC -->
-  * [Introduction](#introduction)
-  * [GEi overall description](#gei-overall-description)
-  * [Build](#build)
-    * [Tomcat 9.x](#tomcat-9x)
-    * [Wildfly 36.x](#wildfly-36x)
-    * [Weblogic 12.2.1.x](#weblogic-1221x)
-    * [Weblogic 12.2.1.x with EU Login Support](#weblogic-1221x-with-eu-login-support)
-  * [Install and run](#install-and-run)
-  * [Testing](#testing)
-    * [Ent-to-end tests](#ent-to-end-tests)
-    * [Unit Tests](#unit-tests)
-  * [Default plugins](#default-plugins)
-  * [License](#license)
-  * [Support](#support)
+* [Domibus](#domibus)
+    * [Introduction](#introduction)
+    * [GEi overall description](#gei-overall-description)
+    * [Build](#build)
+        * [Tomcat 10.x](#tomcat-10x)
+        * [Wildfly 37.x](#wildfly-37x)
+        * [Weblogic 14.1.2.x with Java 21](#weblogic-1412x-with-java-21)
+    * [Install and run](#install-and-run)
+        * [H2 Configuration](#h2-configuration)
+    * [Testing](#testing)
+        * [Ent-to-end tests](#ent-to-end-tests)
+        * [Unit Tests](#unit-tests)
+            * [Intellij](#intellij)
+    * [Default plugins](#default-plugins)
+    * [License](#license)
+    * [Support](#support)
 <!-- TOC -->
-		  
+
 ## Introduction
 
 This is the code repository for Domibus, the sample implementation, open source project of the European Commission AS4 Access Point.
@@ -32,10 +34,10 @@ or things you think should be included but aren't. You can use [JIRA](https://ec
 
 Following documents are available on the [Domibus release page](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus):
 *   Quick Start Guide
-*   Administration Guide 
+*   Administration Guide
 *   Testing guide
 *   Interface Control Documents of the default plugins
-*   Plugin cookbook 
+*   Plugin cookbook
 *   Software Architecture Document
 
 
@@ -44,7 +46,7 @@ Following documents are available on the [Domibus release page](https://ec.europ
 ## GEi overall description
 
 The CEF eDelivery Access Point (AP) implements a standardised message exchange protocol that ensures interoperable, secure and reliable data exchange.
-Domibus is the Open Source project of the AS4 Access Point maintained by the European Commission. 
+Domibus is the Open Source project of the AS4 Access Point maintained by the European Commission.
 
 If this is your first contact with the CEF eDelivery Access Point, it is highly recommended to check the [CEF eDelivery Access Point Component offering description](https://ec.europa.eu/digital-building-blocks/wikis/download/attachments/46992278/%28CEFeDelivery%29.%28AccessPoint%29.%28COD%29.%28v1.04b%29.pdf?version=1&modificationDate=1493385571398&api=v2) available on the [Access Point Software](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Access+Point+software) page.
 
@@ -52,22 +54,22 @@ If this is your first contact with the CEF eDelivery Access Point, it is highly 
 
 ## Build
 
-### Tomcat 9.x
+### Tomcat 10.x
 
 In order to build Domibus for Tomcat including all release artifacts use the following profiles:
 
 ```shell
-mvn clean install -Ptomcat,default-plugins,database,sample-configuration,UI,distribution
+mvn clean install -P tomcat,default-plugins,database,sample-configuration,UI,distribution
 ```
 
 [Top](#domibus)
 
-### Wildfly 36.x
+### Wildfly 37.x
 
 In order to build Domibus for Tomcat including all release artifacts use the following profiles:
 
 ```shell
-mvn clean install -Pwildfly,default-plugins,database,sample-configuration,UI,distribution
+mvn clean install -P wildfly,default-plugins,database,sample-configuration,UI,distribution
 ```
 
 
@@ -103,7 +105,7 @@ mvn install:install-file -Dfile=com.oracle.weblogic.jms.jar -DgroupId=com.oracle
 
 Finally, build Domibus for Weblogic including all release artifacts using the following profiles:
 ```shell
-MAVEN_OPTS="--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.desktop/java.awt.font=ALL-UNNAMED" mvn clean install -Pweblogic,default-plugins,database,sample-configuration,UI,distribution 
+MAVEN_OPTS="--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.desktop/java.awt.font=ALL-UNNAMED" mvn clean install -P weblogic,default-plugins,database,modules-from-tomcat,sample-configuration,UI,distribution 
 ```
 
 [Top](#domibus)
@@ -124,19 +126,19 @@ In the particular case of running a H2 database with Domibus, instead of MySQL o
 Only single tenancy had been tested with this configuration.
 
 1. Prepare the files (for example in the folder ${domibus.config.location}/db)
-   - h2-*.jar (from [h2 jar](http://www.h2database.com/html/download.html))
-   - folder `sql-script` containing the files h2-{domibus-version}.ddl and h2-{domibus-version}-data.ddl (available here: [domibus scripts](https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/Domibus+database+installation+and+upgrade+scripts))
+    - h2-*.jar (from [h2 jar](http://www.h2database.com/html/download.html))
+    - folder `sql-script` containing the files h2-{domibus-version}.ddl and h2-{domibus-version}-data.ddl (available here: [domibus scripts](https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/Domibus+database+installation+and+upgrade+scripts))
 
 2. Create the database file
     ```shell
     java -cp h2-2.3.230.jar org.h2.tools.Shell -user edelivery -password edelivery -url "jdbc:h2:file:./domibus_database.h2;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=true;CASE_INSENSITIVE_IDENTIFIERS=TRUE;NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= CREATE SCHEMA IF NOT EXISTS domibus\; SET SCHEMA domibus\; runscript from './sql-scripts/h2-5.2.ddl'\;runscript from './sql-scripts/h2-5.2-data.ddl'"
     ```
-    Exit the h2 cli interface.
+   Exit the h2 cli interface.
     ```
     sql> quit
     ```
-    
-    the file `domibus_database.h2.mv.db` should be present in the folder `${domibus.config.location}/db` with a size > 200 kb
+
+   the file `domibus_database.h2.mv.db` should be present in the folder `${domibus.config.location}/db` with a size > 200 kb
 
 3. Edit domibus.properties with the following variables
     ```
@@ -154,8 +156,8 @@ Only single tenancy had been tested with this configuration.
 
 ### Ent-to-end tests
 
-The end-to-end tests are manually performed by the testing team using SoapUI PRO. 
-For further information please check the Testing Guide available on the [Domibus Release Page](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus). 
+The end-to-end tests are manually performed by the testing team using SoapUI PRO.
+For further information please check the Testing Guide available on the [Domibus Release Page](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus).
 
 A restricted set of tests that do not require any interactivity may run with the soapui-pro-maven-plugin from com.smartbear.soapui. The maven command to run the tests is:
 
@@ -165,7 +167,7 @@ mvn com.smartbear.soapui:soapui-pro-maven-plugin:5.1.2:test
 
 ### Unit Tests
 
-To run unit test via Maven, issue this command : 
+To run unit test via Maven, issue this command :
 
 ```shell
 mvn test
@@ -193,7 +195,7 @@ It will create the file Template Junit.run.xml at the root of the project (direc
 
 ## Default plugins
 
-The purpose of Domibus is to facilitate B2B communication. To achieve this goal it provides a very flexible plugin model which allows the integration with nearly all back office applications. 
+The purpose of Domibus is to facilitate B2B communication. To achieve this goal it provides a very flexible plugin model which allows the integration with nearly all back office applications.
 Domibus offers three default plugins, available with the Domibus distribution:
 
 *   Web Service plugin
@@ -214,7 +216,7 @@ Domibus is licensed under European Union Public Licence (EUPL) version 1.2.
 
 ## Support
 
-Have questions? Consult our [Q&A section](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus+FAQs). 
+Have questions? Consult our [Q&A section](https://ec.europa.eu/digital-building-blocks/wikis/display/CEFDIGITAL/Domibus+FAQs).
 Ask your thorough programming questions using [stackoverflow](http://stackoverflow.com/questions/ask).
 Please use the tag `context.domibus`.
 
