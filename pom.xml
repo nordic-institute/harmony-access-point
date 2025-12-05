@@ -1729,6 +1729,19 @@
             </modules>
         </profile>
         <profile>
+            <id>modules-from-tomcat</id>
+            <activation>
+                <property>
+                    <name>default</name>
+                </property>
+            </activation>
+            <modules>
+                <module>Tomcat/Domibus-MSH-jms-activemq</module>
+                <module>Tomcat/Domibus-MSH-taskexecutor-tomcat</module>
+                <module>Tomcat/Domibus-MSH-tomcat</module>
+            </modules>
+        </profile>
+        <profile>
             <id>tomcat</id>
             <activation>
                 <property>

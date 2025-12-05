@@ -29,6 +29,7 @@ import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.NoMatchingPModeFoundException;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.spi.DomibusSpiException;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
 import eu.domibus.ext.exceptions.UserMessageExtException;
@@ -184,7 +185,7 @@ public class FaultInHandler extends AbstractFaultHandler {
                             .cause(cause)
                             .mshRole(MSHRole.RECEIVING)
                             .build();
-                } else if (cause instanceof WebServiceException) {
+                } else if (cause instanceof WebServiceException || cause instanceof DomibusSpiException) {
                     if (cause.getCause() instanceof EbMS3Exception) {
                         ebMS3Exception = (EbMS3Exception) cause.getCause();
                     } else {
