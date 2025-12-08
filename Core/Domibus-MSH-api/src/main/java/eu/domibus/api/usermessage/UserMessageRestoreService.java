@@ -4,8 +4,8 @@ import eu.domibus.api.model.MessageType;
 import eu.domibus.api.model.UserMessageLog;
 import org.quartz.SchedulerException;
 
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -62,5 +62,5 @@ public interface UserMessageRestoreService {
      * @param filters       filter parameters
      * @param messageType   message type
      */
-    String restoreFailedMessagesWithJob(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException;
+    String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException;
 }

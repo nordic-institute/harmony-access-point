@@ -217,14 +217,16 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
         Date startDate = dateUtil.fromString(failedStartDate);
         if (startDate == null) {
+            LOG.debug("Failed start date is null. Using default value of [{} minutes ago]", DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES);
             startDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES).toInstant());
         }
         Date endDate = dateUtil.fromString(failedEndDate);
         if (endDate == null) {
+            LOG.debug("Failed end date is null. Using current date");
             endDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).toInstant());
         }
 
-        if (startDate.getTime() >= endDate.getTime()) {
+        if (startDate.getTime() > endDate.getTime()) {
             throw new DomibusDateTimeException(DomibusCoreErrorCode.DOM_007, "'From date' is after 'To date'");
         }
 
@@ -239,7 +241,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
 
     @Override
-    public String restoreFailedMessagesWithJob(HashMap<String, Object> filters, MessageType messageType) throws SchedulerException {
+    public String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException {
         LOG.debug("Getting message entity IDs to restore");
 
         final int resendMaxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_COUNT);
@@ -333,7 +335,8 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
                         if (userMessageLog.getMessageStatus() == MessageStatus.SEND_FAILURE) {
                             restoreFailedMessage(userMessageLog);
                         } else {
-                            LOG.info("Message with entityId [{}] is not in SEND_FAILURE status. Skipping the restore.", entityId);
+                            LOG.info("Message with entityId [{}] is not in SEND_FAILURE status but in [{}] status. Skipping the restore.",
+                                    entityId, userMessageLog.getMessageStatus());
                         }
 
                         userMessageRestoreDao.delete(entityId);

@@ -4,9 +4,12 @@ import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.messaging.MessagingException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.MessageType;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.ext.exceptions.DomibusErrorCode;
+import eu.domibus.ext.exceptions.MessageExtException;
 import eu.domibus.ext.exceptions.SchedulerExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -93,6 +96,13 @@ public class MessageResource {
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
         requestFilterUtils.setDefaultFilters(request, filters);
         filters.put(PROPERTY_MESSAGE_STATUS, MessageStatus.SEND_FAILURE);
+
+        if (request.getMessageType() == MessageType.SIGNAL_MESSAGE) {
+            throw new MessageExtException(DomibusErrorCode.DOM_001, "This feature works only for user messages.");
+        }
+        if (request.getMessageStatus() != null && request.getMessageStatus() != MessageStatus.SEND_FAILURE) {
+            throw new MessageExtException(DomibusErrorCode.DOM_001, "This feature works only for messages in SEND_FAILURE.");
+        }
 
         try {
             String result = restoreService.restoreFailedMessagesWithJob(filters, request.getMessageType());
