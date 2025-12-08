@@ -1,4 +1,31 @@
 {
+  "mpcs": [
+    {
+      "name": "defaultMpc",
+      "qualifiedName": "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC",
+      "enabled": true,
+      "default": true,
+      "retentionDownloaded": 600,
+      "retentionUndownloaded": 600,
+      "retentionSentSuccess": 14400,
+      "retentionSentFailure": 14400,
+      "deleteMessageMetadata": false,
+      "maxBatchDelete": 1000,
+      "metadataRetentionOffset": 20
+    },
+    {
+      "name": "mpcPushStandard",
+      "qualifiedName": "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/mpcPushStandard",
+      "enabled": true,
+      "default": true,
+      "retentionDownloaded": 15,
+      "retentionUndownloaded": 700,
+      "retentionSent": 14400,
+      "deleteMessageMetadata": false,
+      "maxBatchDelete": 1000,
+      "metadataRetentionOffset": 20
+    }
+  ],
   "businessProcesses": {
     "parties": [
       {

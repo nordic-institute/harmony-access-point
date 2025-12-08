@@ -97,12 +97,12 @@ public class RetentionPModeHelper {
         return maxRetention;
     }
 
-    private boolean isDeprecatedConfigEnabled(int retentionSentFailure, int retentionSentSuccess) {
+    public static boolean isDeprecatedConfigEnabled(int retentionSentFailure, int retentionSentSuccess) {
         if (retentionSentFailure > -1 || retentionSentSuccess > -1) {
             LOG.trace("One of 'retention_sent_failure' or 'retention_sent_success' are configured in the pMode. The 'retention_sent' value will be ignored.");
             return false;
         }
-        LOG.warn("Deprecated Pmode configuration: 'retention_sent' is used for both success and failure cases. Replaced by the use of 'retention_sent_success' and 'retention_sent_failure'.");
+        LOG.debug("Deprecated Pmode configuration: 'retention_sent' is used for both success and failure cases. Replaced by the use of 'retention_sent_success' and 'retention_sent_failure'.");
         return true;
     }
 
