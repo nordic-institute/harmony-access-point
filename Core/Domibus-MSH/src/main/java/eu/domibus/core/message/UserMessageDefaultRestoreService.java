@@ -20,19 +20,13 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_COUNT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections4.CollectionUtils;
 import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionCallbackWithoutResult;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.ZoneOffset;
 import java.util.*;
-
-import java.util.function.BooleanSupplier;
 
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_FAILED;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_SUCCESS;
@@ -116,6 +110,26 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     }
 
     @Transactional
+    @Override
+    public boolean restoreAndDeleteFromMessagesToSend(Long entityId) {
+        boolean restored = false;
+        try {
+            final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(entityId);
+            if (userMessageLog.getMessageStatus() == MessageStatus.SEND_FAILURE) {
+                LOG.debug("Found message to restore. Starting the restoring process of message with entityId [{}]", entityId);
+                restoreFailedMessage(userMessageLog);
+                restored = true;
+            } else {
+                LOG.info("Message with entityId [{}] is not in SEND_FAILURE status but in [{}] status. Skipping the restore.",
+                        entityId, userMessageLog.getMessageStatus());
+            }
+        } finally {
+            // remove message from messagesToSend table regardless of outcome
+            userMessageRestoreDao.delete(entityId);
+        }
+        return restored;
+    }
+
     @Override
     public void restoreFailedMessage(UserMessageLog userMessageLog) {
         UserMessage userMessage = userMessageLog.getUserMessage();
@@ -289,66 +303,5 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         domibusQuartzStarter.triggerMessageResendJob();
 
         return markedForResendCount;
-    }
-
-    @Override
-    public void restoreFailedMessages(List<String> messageIds) {
-        for (String messageId : messageIds) {
-            LOG.debug("Message Id's selected to restore [{}]", messageId);
-            try {
-                new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
-                    @SuppressWarnings("squid:S2229")
-                    //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
-                    protected void doInTransactionWithoutResult(TransactionStatus status) {
-                        restoreFailedMessage(messageId);
-                    }
-                });
-            } catch (Exception e) {
-                LOG.error("Failed to restore message [" + messageId + "]", e);
-            }
-        }
-    }
-
-    @Override
-    public void findAndRestoreFailedMessages(BooleanSupplier shouldStop) {
-        List<Long> entityIds = userMessageRestoreDao.findAllMessagesToRestore();
-        if (CollectionUtils.isEmpty(entityIds)) {
-            return;
-        }
-
-        LOG.info("Found [{}] failed messages to restore", entityIds.size());
-        int failedCount = 0;
-        int restoredCount = 0;
-        for (Long entityId : entityIds) {
-            if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("Find and restore failed messages needs to stop now.");
-                break;
-            }
-
-            LOG.debug("Found message to restore. Starting the restoring process of message with entityId [{}]", entityId);
-            try {
-                new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
-                    @SuppressWarnings("squid:S2229")
-                    //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
-                    protected void doInTransactionWithoutResult(TransactionStatus status) {
-                        final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(entityId);
-                        if (userMessageLog.getMessageStatus() == MessageStatus.SEND_FAILURE) {
-                            restoreFailedMessage(userMessageLog);
-                        } else {
-                            LOG.info("Message with entityId [{}] is not in SEND_FAILURE status but in [{}] status. Skipping the restore.",
-                                    entityId, userMessageLog.getMessageStatus());
-                        }
-
-                        userMessageRestoreDao.delete(entityId);
-                    }
-                });
-                restoredCount++;
-            } catch (Exception e) {
-                LOG.error("Failed to restore message [" + entityId + "]", e);
-                failedCount++;
-            }
-        }
-        LOG.info("Restoring process of failed messages completed. [{}]/[{}] messages were restored. [{}]/[{}] messages could not be restored",
-                restoredCount, entityIds.size(), failedCount, entityIds.size());
     }
 }

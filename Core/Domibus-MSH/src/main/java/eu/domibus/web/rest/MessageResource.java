@@ -84,7 +84,14 @@ public class MessageResource {
                 .map(messageLogRO -> messageLogRO.getMessageId())
                 .collect(Collectors.toList());
 
-        restoreService.restoreFailedMessages(messageIds);
+        for (String messageId : messageIds) {
+            try {
+                LOG.debug("Restoring message with ID [{}]", messageId);
+                restoreService.restoreFailedMessage(messageId);
+            } catch (Exception e) {
+                LOG.error("Failed to restore message [{}]", messageId, e);
+            }
+        }
     }
 
 
