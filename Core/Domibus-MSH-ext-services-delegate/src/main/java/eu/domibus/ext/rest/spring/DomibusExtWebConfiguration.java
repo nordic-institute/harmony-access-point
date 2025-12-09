@@ -62,6 +62,6 @@ public class DomibusExtWebConfiguration implements WebMvcConfigurer {
         objectMapper.registerModule(new Jdk8Module());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         converter.setObjectMapper(objectMapper);
-        converters.add(0, converter);
+        converters.addFirst(converter);
     }
 }
