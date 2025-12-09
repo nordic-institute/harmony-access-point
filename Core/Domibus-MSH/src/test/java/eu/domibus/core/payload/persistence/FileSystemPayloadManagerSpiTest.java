@@ -1,7 +1,7 @@
 package eu.domibus.core.payload.persistence;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.core.spi.payload.DeleteFolderResult;
+import eu.domibus.core.spi.util.DeleteFolderResult;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.Expectations;
