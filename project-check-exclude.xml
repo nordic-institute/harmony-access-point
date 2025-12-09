@@ -749,6 +749,14 @@
         <!-- The ssr functionality is not used in Domibus -->
         <vulnerabilityName>GHSA-68x2-mx4q-78m7</vulnerabilityName>
     </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: @angular/common:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fcommon@.*$</packageUrl>
+        <!--Domibus does not use protocol-relative URLs-->
+        <vulnerabilityName>GHSA-58c5-g7wp-6w37</vulnerabilityName>
+    </suppress>
 
     <suppress>
         <notes><![CDATA[
