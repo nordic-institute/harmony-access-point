@@ -19,7 +19,6 @@
         <module>Domibus-MSH-jms-activemq</module>
         <module>Domibus-MSH-taskexecutor-tomcat</module>
         <module>Domibus-MSH-tomcat-common</module>
-        <module>Domibus-MSH-tomcat-distribution</module>
     </modules>
 
     <profiles>
@@ -46,6 +45,7 @@
             </activation>
             <modules>
                 <module>Domibus-MSH-tomcat</module>
+                <module>Domibus-MSH-tomcat-distribution</module>
             </modules>
         </profile>
         <profile>
@@ -55,6 +55,7 @@
             </activation>
             <modules>
                 <module>Domibus-MSH-tomcat-cas</module>
+                <module>Domibus-MSH-tomcat-cas-distribution</module>
             </modules>
         </profile>
     </profiles>

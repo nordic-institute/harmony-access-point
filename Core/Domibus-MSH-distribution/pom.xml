@@ -392,7 +392,7 @@
                             </dependency>
                             <dependency>
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-MSH-tomcat-distribution</artifactId>
+                                <artifactId>domibus-MSH-tomcat-cas-distribution</artifactId>
                                 <version>${project.version}</version>
                                 <type>war</type>
                             </dependency>
