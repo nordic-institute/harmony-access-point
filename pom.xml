@@ -71,7 +71,7 @@
         <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
         <hikaricp.version>7.0.2</hikaricp.version>
 
-        <tomcat-embed.version>9.0.109</tomcat-embed.version>
+        <tomcat-embed.version>9.0.112</tomcat-embed.version>
         <json-smart.version>2.6.0</json-smart.version>
         <xbean-spring.version>4.27</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 
