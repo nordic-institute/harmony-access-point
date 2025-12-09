@@ -8,6 +8,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -27,6 +28,9 @@ public class MpcValidator implements PModeValidator {
             }
         });
 
+        if(mpcDeprecated.isEmpty()) {
+            return Collections.emptyList();
+        }
         return List.of(getValidationIssue(mpcDeprecated));
     }
 
