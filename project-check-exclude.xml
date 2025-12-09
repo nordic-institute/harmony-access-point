@@ -755,6 +755,15 @@
 
     <suppress>
         <notes><![CDATA[
+   file name: @angular/common:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fcommon@.*$</packageUrl>
+        <!-- Domibus does not use a protocol-relative URLs -->
+        <vulnerabilityName>GHSA-58c5-g7wp-6w37</vulnerabilityName>
+    </suppress>
+
+    <suppress>
+        <notes><![CDATA[
    file name: bcprov-jdk15on-1.68.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.bouncycastle/bcprov\-jdk15on@.*$</packageUrl>
