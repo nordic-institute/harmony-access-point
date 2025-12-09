@@ -23,6 +23,11 @@
         <!-- Domibus modules -->
         <dependency>
             <groupId>eu.domibus</groupId>
+            <artifactId>domibus-MSH-tomcat</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>eu.domibus</groupId>
             <artifactId>domibus-logging</artifactId>
             <version>${project.version}</version>
             <scope>compile</scope>
@@ -116,34 +121,6 @@
                     </plugin>
                 </plugins>
             </build>
-        </profile>
-        <profile>
-            <id>tomcat</id>
-            <activation>
-                <property>
-                    <name>default</name>
-                </property>
-            </activation>
-            <dependencies>
-                <dependency>
-                    <groupId>eu.domibus</groupId>
-                    <artifactId>domibus-MSH-tomcat</artifactId>
-                    <version>${project.version}</version>
-                </dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>tomcat-cas</id>
-            <activation>
-                <activeByDefault>false</activeByDefault>
-            </activation>
-            <dependencies>
-                <dependency>
-                    <groupId>eu.domibus</groupId>
-                    <artifactId>domibus-MSH-tomcat-cas</artifactId>
-                    <version>${project.version}</version>
-                </dependency>
-            </dependencies>
         </profile>
     </profiles>
 </project>
