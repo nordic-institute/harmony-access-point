@@ -3,12 +3,9 @@ package eu.domibus.core.message.resend;
 import eu.domibus.api.model.AbstractBaseEntity;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
-import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
 
-// TODO IB check again
 @Entity
 @Table(name = "TB_MESSAGES_TO_RESEND")
 @NamedQueries({
