@@ -5,6 +5,9 @@ Domibus 5.2
 - Added property domibus.messages.waiting.receipt.maxCount to limit the number of messages waiting for receipt that can be processed in a single run. If set to 0, no limit is applied.
 - Added property domibus.messages.failed.maxCount to limit the number of failed messages that can be processed in a single run. If set to 0, no limit is applied.
 - Added property domibus.messages.staled.maxCount to limit the number of staled messages that can be processed in a single run. If set to 0, no limit is applied.
+- Support keystores stored on PKCS#11 Compatible Devices (HSM). Domibus has been successfully validated with Luna Cloud HSM. The solution is expected to be compatible with any HSM provider that implements PKCS#11; however, variations in provider implementations may require additional configuration or code adjustments (for example, connection parameters).
+It is therefore recommended to perform validation with the chosen HSM provider, as provider-specific requirements can affect integration.
+- Support mTLS and JWT when communicating with SMP
 - Added endpoint for stopping the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/stop
 - Added endpoint for reinitializing the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/reinitialize
 - Added endpoint for checking the status of the Quartz scheduler for user domain. Can be accessed with POST /ext/scheduler/status
