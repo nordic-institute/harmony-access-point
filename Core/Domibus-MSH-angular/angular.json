@@ -36,7 +36,6 @@
             "sourceMap": true,
             "optimization": false,
             "namedChunks": true,
-            "baseHref": "/domibus/console/"
           },
           "configurations": {
             "production": {
@@ -54,7 +53,6 @@
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,
-              "baseHref": "./",
               "extractLicenses": true,
               "vendorChunk": false,
               "buildOptimizer": true,
