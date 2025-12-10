@@ -575,6 +575,8 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_QUARTZ_JOB_STORE_MISFIRED_THRESHOLD = "domibus.quartz.jobStore.misfireThreshold";
     String DOMIBUS_QUARTZ_JOB_STORE_ACQUIRE_TRIGGER_WITHIN_LOCK = "domibus.quartz.jobStore.acquireTriggersWithinLock";
     String DOMIBUS_MESSAGE_RESEND_CRON = "domibus.message.resend.cron";
+    String DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT = "domibus.message.resend.maxMessageCount";
+    String DOMIBUS_MESSAGE_RESEND_INTERNAL_SCHEDULING_JOB_MAX_MESSAGE_COUNT = "domibus.message.resend.internal.schedulingJob.maxMessageCount";
 
     //Start distributed cache properties
     String DOMIBUS_DISTRIBUTED_CACHE_DEFAULT_TTL = "domibus.cache.distributed.ttl";
