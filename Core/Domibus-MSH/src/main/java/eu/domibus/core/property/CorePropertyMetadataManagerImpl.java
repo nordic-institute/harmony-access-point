@@ -496,7 +496,8 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
 
             new DomibusPropertyMetadata(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES, Type.NUMERIC, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_MESSAGE_RESEND_CRON, Type.CRON, Usage.DOMAIN, true),
-            new DomibusPropertyMetadata(DOMIBUS_MESSAGE_RESEND_MAX_COUNT, Type.POSITIVE_INTEGER, Usage.DOMAIN, true),
+            new DomibusPropertyMetadata(DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT, Type.POSITIVE_INTEGER, Usage.DOMAIN, true),
+            new DomibusPropertyMetadata(DOMIBUS_MESSAGE_RESEND_FROM_JOB_MAX_MESSAGE_COUNT, Type.POSITIVE_INTEGER, Usage.DOMAIN, true),
             new DomibusPropertyMetadata(DOMIBUS_QUARTZ_JOB_STORE_MISFIRED_THRESHOLD, Type.NUMERIC, Usage.DOMAIN_AND_SUPER, true),
             new DomibusPropertyMetadata(DOMIBUS_QUARTZ_JOB_STORE_ACQUIRE_TRIGGER_WITHIN_LOCK, Type.BOOLEAN, Usage.DOMAIN_AND_SUPER, true),
 

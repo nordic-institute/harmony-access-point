@@ -17,7 +17,7 @@ import eu.domibus.core.message.resend.MessageResendEntity;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_COUNT;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.quartz.SchedulerException;
@@ -229,12 +229,12 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     public String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate, String finalRecipient, String originalUser) throws SchedulerException {
         HashMap<String, Object> filters = new HashMap<>();
 
-        Date startDate = dateUtil.fromString(failedStartDate);
+        Date startDate = dateUtil.convertFromLocalDateTime(dateUtil.getLocalDateTime(failedStartDate));
         if (startDate == null) {
             LOG.debug("Failed start date is null. Using default value of [{} minutes ago]", DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES);
             startDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES).toInstant());
         }
-        Date endDate = dateUtil.fromString(failedEndDate);
+        Date endDate = dateUtil.convertFromLocalDateTime(dateUtil.getLocalDateTime(failedEndDate));
         if (endDate == null) {
             LOG.debug("Failed end date is null. Using current date");
             endDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).toInstant());
@@ -258,7 +258,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     public String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException {
         LOG.debug("Getting message entity IDs to restore");
 
-        final int resendMaxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_COUNT);
+        final int resendMaxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT);
 
         // we load resendMaxCount + 1 message ids just to check if there are more than resendMaxCount messages
         List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, resendMaxCount + 1);

@@ -100,7 +100,7 @@ public class MessageMonitoringExtResource {
     }
 
     @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval",
-            description = "Resend all messages with SEND_FAILURE status within a certain time interval (ISO 8601). Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
+            description = "Resend all messages with SEND_FAILURE status within a certain time interval. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PostMapping(path = "/failed/restore")
     public String restoreFailedMessages(@RequestBody FailedMessagesCriteriaRO failedMessagesCriteriaRO) {

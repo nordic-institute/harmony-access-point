@@ -33,7 +33,7 @@ public class MessageResendJob extends DomibusQuartzJobBean {
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("Executing job to resend messages in failed status..");
-        List<Long> entityIds = userMessageRestoreDao.findAllMessagesToRestore();
+        List<Long> entityIds = userMessageRestoreDao.getMessagesToRestore();
         if (CollectionUtils.isEmpty(entityIds)) {
             return;
         }

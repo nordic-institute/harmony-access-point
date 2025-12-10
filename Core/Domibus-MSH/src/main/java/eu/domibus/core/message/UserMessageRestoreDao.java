@@ -1,5 +1,6 @@
 package eu.domibus.core.message;
 
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.core.message.resend.MessageResendEntity;
@@ -10,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.persistence.Query;
 import java.util.List;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_FROM_JOB_MAX_MESSAGE_COUNT;
+
 @Repository
 public class UserMessageRestoreDao extends BasicDao<MessageResendEntity> {
 
@@ -18,12 +21,18 @@ public class UserMessageRestoreDao extends BasicDao<MessageResendEntity> {
     @Autowired
     protected DatabaseUtil databaseUtil;
 
+    @Autowired
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
     public UserMessageRestoreDao() {
         super(MessageResendEntity.class);
     }
 
-    public List<Long> findAllMessagesToRestore(){
-        return em.createNamedQuery("MessageResendEntity.findAllMessageIds", Long.class).getResultList();
+    public List<Long> getMessagesToRestore() {
+        final int maxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_FROM_JOB_MAX_MESSAGE_COUNT);
+        return em.createNamedQuery("MessageResendEntity.findAllMessageIds", Long.class)
+                .setMaxResults(maxCount)
+                .getResultList();
     }
 
     @Transactional
