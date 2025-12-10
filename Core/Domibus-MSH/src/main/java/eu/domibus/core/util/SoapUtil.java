@@ -90,11 +90,10 @@ public class SoapUtil {
         final Collection<Attachment> attachments = messageImpl.getAttachments();
         for (Attachment attachment : attachments) {
             LOG.debug("Creating attachmentPart [{}]", attachment.getId());
-            final DataHandler dataHandler = attachment.getDataHandler();
+            final AttachmentPart attachmentPart = message.createAttachmentPart(attachment.getDataHandler());
 
-            final  AttachmentPart attachmentPart = message.createAttachmentPart();
-            attachmentPart.setRawContent(dataHandler.getInputStream(), dataHandler.getContentType());
             attachmentPart.setContentId(attachment.getId());
+            attachmentPart.setContentType(attachment.getDataHandler().getContentType());
 
             message.addAttachmentPart(attachmentPart);
             LOG.debug("Finished creating attachmentPart [{}]", attachment.getId());
