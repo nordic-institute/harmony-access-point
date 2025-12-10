@@ -2,9 +2,7 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageType;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.converter.MessageCoreMapper;
-import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -65,7 +63,7 @@ public class MessagesLogServiceImpl implements MessagesLogService {
      * {@inheritDoc}
      */
     @Override
-    @Transactional(readOnly = true) 
+    @Transactional(readOnly = true)
     public MessageLogResultRO countAndFindPaged(MessageType messageType, int from, int max, String column, boolean asc, Map<String, Object> filters, List<String> fields) {
         MessageLogResultRO result = new MessageLogResultRO();
 
@@ -91,6 +89,13 @@ public class MessagesLogServiceImpl implements MessagesLogService {
             messageLogDictionaryDataService.addDictionaryData(fields, msgInfo);
         });
         return resultList;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findMessageEntityIds(MessageType messageType, Map<String, Object> filters, int max) {
+        MessageLogDao dao = getMessageLogDao(messageType);
+        return dao.findMessageEntityIdsPaged(filters, max);
     }
 
     protected List<MessageLogInfo> countAndFilter(MessageLogDao dao, int from, int max, String column, boolean asc, Map<String, Object> filters,
