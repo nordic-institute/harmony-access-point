@@ -14,6 +14,7 @@
     </modules>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+<!--    <!--    TODO IB check again-->
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
         <cxf.version>4.1.3</cxf.version>
         <wss4j-ws-security.version>4.0.0</wss4j-ws-security.version>
@@ -72,7 +73,7 @@
         <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
         <hikaricp.version>7.0.2</hikaricp.version>
 
-        <tomcat-embed.version>10.1.50</tomcat-embed.version>
+        <tomcat-embed.version>9.0.109</tomcat-embed.version>
         <json-smart.version>2.6.0</json-smart.version>
         <xbean-spring.version>4.27</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 

@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author Cosmin Baciu
@@ -97,19 +96,21 @@ public class MessageMonitoringServiceDelegateTest {
     }
 
     @Test
-    public void testRestoreFailedMessagesDuringPeriod() {
+    public void testRestoreFailedMessagesDuringPeriod() throws Exception {
 
         final String originalUserFromSecurityContext = "C4";
+        final String start = "2023-12-25T10:30:00Z";
+        final String end = "2026-12-25T10:30:00Z";
 
         new Expectations() {{
             authUtils.getOriginalUserOrNullIfAdmin();
             result = originalUserFromSecurityContext;
         }};
 
-        messageMonitoringServiceDelegate.restoreFailedMessagesDuringPeriod(1L, 2L);
+        messageMonitoringServiceDelegate.restoreFailedMessagesDuringPeriod(start, end);
 
         new Verifications() {{
-            restoreService.restoreFailedMessagesDuringPeriod(1L, 2L, null, originalUserFromSecurityContext);
+            restoreService.restoreFailedMessagesDuringPeriod(start, end, null, originalUserFromSecurityContext);
         }};
     }
 

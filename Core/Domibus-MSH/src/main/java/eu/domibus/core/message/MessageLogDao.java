@@ -1,5 +1,6 @@
 package eu.domibus.core.message;
 
+// TODO IB check again
 import eu.domibus.api.model.DomibusBaseEntity;
 import eu.domibus.core.dao.ListDao;
 import jakarta.persistence.TypedQuery;
@@ -97,4 +98,13 @@ public abstract class MessageLogDao<F extends DomibusBaseEntity> extends ListDao
         return result;
     }
 
+    public List<Long> findMessageEntityIdsPaged(Map<String, Object> filters, int max) {
+        MessageLogInfoFilter filterService = getMessageLogInfoFilter();
+        String queryString = filterService.getMessageLogIdQuery(filters);
+        TypedQuery<Long> query = em.createQuery(queryString, Long.class);
+        query = filterService.applyParameters(query, filters);
+        query.setMaxResults(max);
+        List<Long> ids = query.getResultList();
+        return ids;
+    }
 }

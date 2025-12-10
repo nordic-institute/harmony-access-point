@@ -1,6 +1,7 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusDateTimeException;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
@@ -8,30 +9,28 @@ import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.pmode.PModeServiceHelper;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
+import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.resend.MessageResendEntity;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.collections4.CollectionUtils;
 import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionCallbackWithoutResult;
-import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
-import java.util.function.BooleanSupplier;
+import java.time.ZoneOffset;
+import java.util.*;
 
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_FAILED;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_SUCCESS;
+import static eu.domibus.web.rest.MessageLogResource.DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES;
 
 /**
  * This service class is responsible for the restore of failed messages.
@@ -44,8 +43,6 @@ import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RESTORED_SUCCESS
 public class UserMessageDefaultRestoreService implements UserMessageRestoreService {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageDefaultRestoreService.class);
-
-    protected static int MAX_RESEND_MESSAGE_COUNT = 10;
 
     private final MessageExchangeService messageExchangeService;
 
@@ -71,13 +68,23 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final PlatformTransactionManager transactionManager;
 
-    public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDao,
+    private final MessagesLogService messagesLogService;
+
+    private final UserMessageLogDao userMessageLogDao;
+
+    private final DateUtil dateUtil;
+
+    private final DomibusPropertyProvider domibusPropertyProvider;
+
+    public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDefaultService,
                                             PModeProvider pModeProvider, PullMessageService pullMessageService,
                                             PModeService pModeService, PModeServiceHelper pModeServiceHelper, UserMessageDefaultService userMessageService,
                                             UserMessageDao userMessageDao, AuditService auditService, UserMessageRestoreDao userMessageRestoreDao,
-                                            DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager) {
+                                            DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager,
+                                            MessagesLogService messagesLogService, UserMessageLogDao userMessageLogDao, DateUtil dateUtil,
+                                            DomibusPropertyProvider domibusPropertyProvider) {
         this.messageExchangeService = messageExchangeService;
-        this.userMessageLogDefaultService = userMessageLogDao;
+        this.userMessageLogDefaultService = userMessageLogDefaultService;
         this.pModeProvider = pModeProvider;
         this.pullMessageService = pullMessageService;
         this.pModeService = pModeService;
@@ -88,15 +95,46 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         this.userMessageRestoreDao = userMessageRestoreDao;
         this.domibusQuartzStarter = domibusQuartzStarter;
         this.transactionManager = transactionManager;
+        this.messagesLogService = messagesLogService;
+        this.userMessageLogDao = userMessageLogDao;
+        this.dateUtil = dateUtil;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
 
     @Transactional
     @Override
     public void restoreFailedMessage(String messageId) {
-
         final UserMessageLog userMessageLog = userMessageService.getFailedMessage(messageId);
-        UserMessageDefaultService.setMDCContext(userMessageLog.getUserMessage());
+        restoreFailedMessage(userMessageLog);
+    }
+
+    @Transactional
+    @Override
+    public boolean restoreAndDeleteFromMessagesToSend(Long entityId) {
+        boolean restored = false;
+        try {
+            final UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(entityId);
+            if (userMessageLog.getMessageStatus() == MessageStatus.SEND_FAILURE) {
+                LOG.debug("Found message to restore. Starting the restoring process of message with entityId [{}]", entityId);
+                restoreFailedMessage(userMessageLog);
+                restored = true;
+            } else {
+                LOG.info("Message with entityId [{}] is not in SEND_FAILURE status but in [{}] status. Skipping the restore.",
+                        entityId, userMessageLog.getMessageStatus());
+            }
+        } finally {
+            // remove message from messagesToSend table regardless of outcome
+            userMessageRestoreDao.delete(entityId);
+        }
+        return restored;
+    }
+
+    @Override
+    public void restoreFailedMessage(UserMessageLog userMessageLog) {
+        UserMessage userMessage = userMessageLog.getUserMessage();
+        UserMessageDefaultService.setMDCContext(userMessage);
+        String messageId = userMessage.getMessageId();
         try {
             LOG.info("Restoring message [{}]-[{}]", messageId, MSHRole.SENDING);
             if (MessageStatus.DELETED == userMessageLog.getMessageStatus() || MessageStatus.ACKNOWLEDGED == userMessageLog.getMessageStatus()) {
@@ -112,13 +150,12 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             ProcessingType processingType = userMessageLog.getProcessingType();
             final MessageStatusEntity newMessageStatus = messageExchangeService.getMessageStatusForProcessingType(processingType);
 
-            UserMessage userMessage = userMessageDao.findByEntityId(userMessageLog.getEntityId());
             final MessageExchangeConfiguration exchangeConfig;
             try {
                 exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
             } catch (EbMS3Exception ebms3Ex) { // the message does not match the PMode anymore
                 LOG.businessError(BUS_MESSAGE_RESTORED_FAILED);
-                LOG.error("Error restoring user message [{}] to [{}]", userMessage.getMessageId(), newMessageStatus.getMessageStatus(), ebms3Ex);
+                LOG.error("Error restoring user message [{}] to [{}]", messageId, newMessageStatus.getMessageStatus(), ebms3Ex);
                 throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not restore message [" + messageId + "] to [" + newMessageStatus.getMessageStatus() + "]", ebms3Ex);
             }
 
@@ -138,7 +175,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             if (MessageStatus.READY_TO_PULL != newMessageStatus.getMessageStatus()) {
                 userMessageService.scheduleSending(userMessage, userMessageLog);
             } else {
-                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", userMessage.getMessageId());
+                LOG.debug("[restoreFailedMessage]:Message:[{}] add lock", messageId);
                 String toPartyIdentifier = userMessage.getPartyInfo().getToParty();
                 pullMessageService.addPullMessageLock(userMessage, toPartyIdentifier, pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg()), userMessageLog);
             }
@@ -185,125 +222,86 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             case SEND_ENQUEUED: userMessageService.sendEnqueuedMessage(userMessageLog); break;
             default: restoreFailedMessage(messageId);
         }
-
         auditService.addMessageResentAudit(messageId);
     }
 
-    @Transactional
     @Override
-    public List<String> restoreFailedMessagesDuringPeriod(Long failedStartDate, Long failedEndDate, String finalRecipient, String originalUser) {
+    public String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate, String finalRecipient, String originalUser) throws SchedulerException {
+        HashMap<String, Object> filters = new HashMap<>();
 
-        final List<String> failedMessages = userMessageLogDefaultService.findFailedMessages(finalRecipient, originalUser, failedStartDate, failedEndDate);
-        if (CollectionUtils.isEmpty(failedMessages)) {
-            return null;
+        Date startDate = dateUtil.convertFromLocalDateTime(dateUtil.getLocalDateTime(failedStartDate));
+        if (startDate == null) {
+            LOG.debug("Failed start date is null. Using default value of [{} minutes ago]", DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES);
+            startDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(DEFAULT_MESSAGES_SEARCH_INTERVAL_IN_MINUTES).toInstant());
         }
-        LOG.debug("Found failed messages [{}] using start ID_PK date-hour [{}], end ID_PK date-hour [{}] and final recipient [{}]", failedMessages, failedStartDate, failedEndDate, finalRecipient);
-
-        final List<String> restoredMessages = new ArrayList<>();
-        for (String messageId : failedMessages) {
-            try {
-                restoreFailedMessage(messageId);
-                restoredMessages.add(messageId);
-            } catch (Exception e) {
-                LOG.error("Failed to restore message [" + messageId + "]", e);
-            }
+        Date endDate = dateUtil.convertFromLocalDateTime(dateUtil.getLocalDateTime(failedEndDate));
+        if (endDate == null) {
+            LOG.debug("Failed end date is null. Using current date");
+            endDate = Date.from(java.time.ZonedDateTime.now(ZoneOffset.UTC).toInstant());
         }
 
-        LOG.debug("Restored messages [{}] using start ID_PK date-hour [{}], end ID_PK date-hour [{}] and final recipient [{}]", restoredMessages, failedStartDate, failedEndDate, finalRecipient);
+        if (startDate.getTime() > endDate.getTime()) {
+            throw new DomibusDateTimeException(DomibusCoreErrorCode.DOM_007, "'From date' is after 'To date'");
+        }
 
-        return restoredMessages;
+        filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_MESSAGE_STATUS, MessageStatus.SEND_FAILURE);
+        filters.put(eu.domibus.core.message.MessageLogInfoFilter.MIN_ENTITY_ID, startDate);
+        filters.put(eu.domibus.core.message.MessageLogInfoFilter.MAX_ENTITY_ID, endDate);
+        filters.put(eu.domibus.core.message.MessageLogInfoFilter.FINAL_RECIPIENT, finalRecipient);
+        filters.put(eu.domibus.core.message.MessageLogInfoFilter.ORIGINAL_SENDER, originalUser);
+
+        return restoreFailedMessagesWithJob(filters, MessageType.USER_MESSAGE);
     }
 
+
     @Override
-    public void restoreFailedMessages(final List<String> messageIds) throws SchedulerException {
-        if (CollectionUtils.isEmpty(messageIds)) {
-            return;
+    public String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException {
+        LOG.debug("Getting message entity IDs to restore");
+
+        final int resendMaxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT);
+
+        // we load resendMaxCount + 1 message ids just to check if there are more than resendMaxCount messages
+        List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, resendMaxCount + 1);
+        if (messageEntityIds == null || messageEntityIds.isEmpty()) {
+            LOG.debug("No failed messages found to resend");
+            return "No failed messages found to resend.";
         }
-        if (messageIds.size() > MAX_RESEND_MESSAGE_COUNT) {
-            LOG.info("Triggering the messageResendJob to restore [{}] failed messages", messageIds.size());
-            triggerMessageResendJob(messageIds);
-            return;
+
+        boolean moreThanMax = messageEntityIds.size() > resendMaxCount;
+        if (moreThanMax) {
+            messageEntityIds.removeLast();
         }
-        LOG.debug("Restoring the failed messages without messageResendJob.");
-        restoreMessages(messageIds);
+
+        int markedForResendCount = triggerMessageResendJob(messageEntityIds);
+
+        if (moreThanMax) {
+            return "More than " + resendMaxCount + " failed messages found. " + markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
+        }
+        return markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
     }
 
-    protected void triggerMessageResendJob(List<String> messageIds) throws SchedulerException {
+    protected int triggerMessageResendJob(List<Long> messageEntityIds) throws SchedulerException {
         int failedCount = 0;
-        for (String messageId : messageIds) {
+        int markedForResendCount = 0;
+        for (Long entityId : messageEntityIds) {
             try {
                 MessageResendEntity messageResendEntity = new MessageResendEntity();
-                messageResendEntity.setMessageId(messageId);
+                messageResendEntity.setMessageEntityId(entityId);
                 userMessageRestoreDao.create(messageResendEntity);
+                markedForResendCount++;
             } catch (Exception ex) {
-                LOG.warn("Could not enqueue message [{}] for resending", messageId, ex);
+                LOG.warn("Could not enqueue message [{}] for resending", entityId, ex);
                 failedCount++;
             }
         }
-        domibusQuartzStarter.triggerMessageResendJob();
         if (failedCount > 0) {
-            LOG.info("Failed messages enqueued for restoring. [{}]/[{}] messages could not be enqueued (possibly already enqueued).", failedCount, messageIds.size());
+            LOG.info("Failed messages enqueued for restoring. [{}]/[{}] messages could not be enqueued (possibly already enqueued).", failedCount, messageEntityIds.size());
         } else {
-            LOG.info("All [{}] failed messages were enqueued for restoring successfully.", messageIds.size());
-        }
-    }
-
-    @Override
-    public List<String> findAllMessagesToRestore() {
-        return userMessageRestoreDao.findAllMessagesToRestore();
-    }
-
-
-    public void restoreMessages(List<String> messageIds) {
-        for (String messageId : messageIds) {
-            LOG.debug("Message Id's selected to restore [{}]", messageId);
-            try {
-                new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
-                    @SuppressWarnings("squid:S2229")
-                    //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
-                    protected void doInTransactionWithoutResult(TransactionStatus status) {
-                        restoreFailedMessage(messageId);
-                    }
-                });
-            } catch (Exception e) {
-                LOG.error("Failed to restore message [" + messageId + "]", e);
-            }
-        }
-    }
-
-    @Override
-    public void findAndRestoreFailedMessages(BooleanSupplier shouldStop) {
-        List<String> messageIds = findAllMessagesToRestore();
-        if (CollectionUtils.isEmpty(messageIds)) {
-            return;
+            LOG.info("All [{}] failed messages were enqueued for restoring successfully.", messageEntityIds.size());
         }
 
-        LOG.info("Found [{}] failed messages to restore", messageIds.size());
-        int failedCount = 0;
-        int restoredCount = 0;
-        for (String messageId : messageIds) {
-            if (shouldStop != null && shouldStop.getAsBoolean()) {
-                LOG.info("Find and restore failed messages needs to stop now.");
-                break;
-            }
+        domibusQuartzStarter.triggerMessageResendJob();
 
-            LOG.debug("Found message to restore. Starting the restoring process of message with messageId [{}]", messageId);
-            try {
-                new TransactionTemplate(transactionManager).execute(new TransactionCallbackWithoutResult() {
-                    @SuppressWarnings("squid:S2229")
-                    //we can ignore the Sonar check here because the transaction is created by TransactionTemplate
-                    protected void doInTransactionWithoutResult(TransactionStatus status) {
-                        restoreFailedMessage(messageId);
-                        userMessageRestoreDao.delete(messageId);
-                    }
-                });
-                restoredCount++;
-            } catch (Exception e) {
-                LOG.error("Failed to restore message [" + messageId + "]", e);
-                failedCount++;
-            }
-        }
-        LOG.info("Restoring process of failed messages completed. [{}]/[{}] messages were restored. [{}]/[{}] messages could not be restored",
-                restoredCount, messageIds.size(), failedCount, messageIds.size());
+        return markedForResendCount;
     }
 }

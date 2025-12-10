@@ -75,37 +75,36 @@ public class MessageMonitoringExtResource {
       return messageMonitorExtService.getFailedMessageInterval(messageId);
     }
 
-    @Operation(summary = "Resend failed message", description = "Resend a message which has a SEND_FAILURE status",
+    @Operation(summary = "Resend failed message",
+            description = "Resends directly a message which has a SEND_FAILURE status",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PutMapping(path = "/failed/{messageId:.+}/restore")
     public void restoreFailedMessage(@ValidMessageId @PathVariable(value = "messageId") String messageId) {
        messageMonitorExtService.restoreFailedMessage(messageId);
     }
 
-    @Operation(summary = "Send WAITING_FOR_RETRY message", description = "Send a message which has a WAITING_FOR_RETRY status",
+    @Operation(summary = "Send WAITING_FOR_RETRY message",
+            description = "Sends directly a message which has a WAITING_FOR_RETRY status",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PutMapping(path = "/waiting/{messageId:.+}/send")
     public void sendWaitingMessage(@ValidMessageId @PathVariable(value = "messageId") String messageId) {
         messageMonitorExtService.sendWaitingMessage(messageId);
     }
 
-    @Operation(summary = "Send enqueued message", description = "Send a message which has a SEND_ENQUEUED status",
+    @Operation(summary = "Send enqueued message",
+            description = "Sends directly a message which has a SEND_ENQUEUED status",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PutMapping(path = "/enqueued/{messageId:.+}/send")
     public void sendEnqueuedMessage(@ValidMessageId @PathVariable(value = "messageId") String messageId) {
       messageMonitorExtService.sendEnqueuedMessage(messageId);
     }
 
-    @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval", description = "Resend all messages with SEND_FAILURE status within a certain time interval",
+    @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval",
+            description = "Resend all messages with SEND_FAILURE status within a certain time interval. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PostMapping(path = "/failed/restore")
-    public List<String> restoreFailedMessages(@RequestBody FailedMessagesCriteriaRO failedMessagesCriteriaRO) {
-        Long fromDateHour = dateExtService.getIdPkDateHour(failedMessagesCriteriaRO.getFromDate());
-        Long toDateHour = dateExtService.getIdPkDateHour(failedMessagesCriteriaRO.getToDate());
-        if (fromDateHour >= toDateHour) {
-            throw getDatesValidationError();
-        }
-        return messageMonitorExtService.restoreFailedMessagesDuringPeriod(fromDateHour, toDateHour);
+    public String restoreFailedMessages(@RequestBody FailedMessagesCriteriaRO failedMessagesCriteriaRO) {
+        return messageMonitorExtService.restoreFailedMessagesDuringPeriod(failedMessagesCriteriaRO.getFromDate(), failedMessagesCriteriaRO.getToDate());
     }
 
     @Operation(summary = "Trigger sending a pull request", description = "Sends a pull request to a party using a specific mpc",

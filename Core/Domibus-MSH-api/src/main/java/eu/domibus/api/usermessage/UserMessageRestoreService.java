@@ -1,9 +1,9 @@
 package eu.domibus.api.usermessage;
 
+import eu.domibus.api.model.MessageType;
+import eu.domibus.api.model.UserMessageLog;
 import org.quartz.SchedulerException;
-
-import java.util.List;
-import java.util.function.BooleanSupplier;
+import java.util.Map;
 
 /**
  * @author Soumya
@@ -11,7 +11,24 @@ import java.util.function.BooleanSupplier;
  */
 public interface UserMessageRestoreService {
 
+    /**
+     * Resend a message in the status SEND_FAILURE
+     * @param messageId message Id of the message
+     */
     void restoreFailedMessage(String messageId);
+
+    /**
+     * Resend a message in the status SEND_FAILURE, or skip otherwise. Delete the message from messagesToSend table.
+     * @param entityId message entity Id of the message
+     * @return true if the message was restored
+     */
+    boolean restoreAndDeleteFromMessagesToSend(Long entityId);
+
+    /**
+     * Resend a message in the status SEND_FAILURE
+     * @param userMessageLog the message to be restored
+     */
+    void restoreFailedMessage(UserMessageLog userMessageLog);
 
     /**
      * Resend a message in the status SEND_FAILURE, SEND_ENQUEUED or WAITING_FOR_RETRY
@@ -21,33 +38,19 @@ public interface UserMessageRestoreService {
     void resendEnqueuedFailedOrWaitingMessage(final String messageId);
 
     /**
-     * @param failedStartDate date and time (in ID PK format) from which to restore failed messages
-     * @param failedEndDate   date and time (in ID PK format) until which to restore failed messages
+     * @param failedStartDate date and time from which to restore failed messages
+     * @param failedEndDate   date and time until which to restore failed messages
      * @param finalRecipient  final recipient of failed message
      * @param originalUser    original user of failed message
-     * @return the failed messages in the given period and with the given final recipient and original user
-     * that were successfully restored
+     * @return the status of the operation
      */
-    List<String> restoreFailedMessagesDuringPeriod(Long failedStartDate, Long failedEndDate, String finalRecipient, String originalUser);
+    String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate, String finalRecipient, String originalUser) throws SchedulerException;
 
     /**
-     * Restore all failed messages with the given ids
+     * Restore all failed messages with the given filter and message type with the help of the MessageResendJob
      *
-     * @param messageIds list of message Ids to restore
+     * @param filters       filter parameters
+     * @param messageType   message type
      */
-    void restoreFailedMessages(List<String> messageIds) throws SchedulerException;
-
-    /**
-     * Find all failed messages and do the restore operation
-     *
-     * @param shouldStop if returns true, stop restoring messages
-     */
-    void findAndRestoreFailedMessages(BooleanSupplier shouldStop);
-
-    /**
-     * @return the list of messages to restore from the database
-     */
-    List<String> findAllMessagesToRestore();
-
-
+    String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException;
 }
