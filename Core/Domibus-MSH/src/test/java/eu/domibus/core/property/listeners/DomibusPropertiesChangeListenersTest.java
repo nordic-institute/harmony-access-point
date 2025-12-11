@@ -28,7 +28,7 @@ import eu.domibus.core.payload.persistence.DomibusPayloadManagerSpiProviderImpl;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.GatewayConfigurationValidator;
-import eu.domibus.core.rest.validators.BlacklistValidator;
+import eu.domibus.core.rest.validators.*;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import mockit.Injectable;
 import mockit.Tested;
@@ -40,7 +40,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.ArrayList;
+import java.lang.annotation.Annotation;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -51,6 +53,18 @@ import java.util.Map;
 public class DomibusPropertiesChangeListenersTest {
 
     BlacklistChangeListener blacklistChangeListener;
+
+    @Tested
+    FieldBlacklistValidator fieldBlacklistValidator;
+
+    @Tested
+    ItemsBlacklistValidator itemsBlacklistValidator;
+
+    @Tested
+    ObjectBlacklistValidator objectBlacklistValidator;
+
+    @Tested
+    ObjectPropertiesMapBlacklistValidator objectPropertiesMapBlacklistValidator;
 
     @Tested
     ConcurrencyChangeListener concurrencyChangeListener;
@@ -182,7 +196,14 @@ public class DomibusPropertiesChangeListenersTest {
     @Test
     public void testPropertyChangeListeners() {
         blacklistChangeListener = new BlacklistChangeListener();
-        ReflectionTestUtils.setField(blacklistChangeListener, "blacklistValidators", new ArrayList<BlacklistValidator<?,?>>());
+
+        List<BaseBlacklistValidator<? extends Annotation, ?>> blacklistValidators = Arrays.asList(
+                fieldBlacklistValidator,
+                itemsBlacklistValidator,
+                objectBlacklistValidator,
+                objectPropertiesMapBlacklistValidator
+        );
+        ReflectionTestUtils.setField(blacklistChangeListener, "blacklistValidators", blacklistValidators);
 
         DomibusPropertyChangeListener[] domibusPropertyChangeListeners = new DomibusPropertyChangeListener[]{
                 blacklistChangeListener,
@@ -226,7 +247,9 @@ public class DomibusPropertiesChangeListenersTest {
             domibusScheduler.rescheduleJob((Domain) any, anyString, anyString);
             domibusLocalCacheService.clearCache(anyString);
             pModeProvider.refresh();
-//            blacklistValidators.forEach((Consumer) any);
+            for (BaseBlacklistValidator<? extends Annotation, ?> blacklistValidator : blacklistValidators) {
+                blacklistValidator.reset();
+            }
 
             emailService.reset();
             alertConfigurationService.resetAll();

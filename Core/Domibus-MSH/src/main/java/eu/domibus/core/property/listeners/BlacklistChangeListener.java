@@ -2,7 +2,7 @@ package eu.domibus.core.property.listeners;
 
 import eu.domibus.api.property.DomibusPropertyChangeListener;
 import eu.domibus.core.rest.validators.BlacklistValidator;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,15 +21,15 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 public class BlacklistChangeListener implements DomibusPropertyChangeListener {
 
     @Autowired
-    List<BlacklistValidator> blacklistValidators;
+    List<BlacklistValidator<?, ?>> blacklistValidators;
 
     @Override
     public boolean handlesProperty(String propertyName) {
-        return StringUtils.equalsAnyIgnoreCase(propertyName, DOMIBUS_USER_INPUT_BLACK_LIST, DOMIBUS_USER_INPUT_WHITE_LIST);
+        return Strings.CI.equalsAny(propertyName, DOMIBUS_USER_INPUT_BLACK_LIST, DOMIBUS_USER_INPUT_WHITE_LIST);
     }
 
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
-        blacklistValidators.forEach(v -> v.reset());
+        blacklistValidators.forEach(BlacklistValidator::reset);
     }
 }
