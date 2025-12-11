@@ -49,12 +49,13 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
+        registry.addViewController("/").setViewName("forward:/console/index.html");
         registry.addViewController("/console").setViewName("forward:/console/index.html");
     }
 
     @Override
     public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
-        converters.add(0, customMappingJackson2HttpMessageConverter());
+        converters.addFirst(customMappingJackson2HttpMessageConverter());
     }
 
     @Override
