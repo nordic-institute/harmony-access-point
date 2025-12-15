@@ -415,7 +415,7 @@ public class UserMessageDefaultServiceTest {
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
             result = 2;
 
-            userMessageLog.getReceived();
+            userMessageLog.getModificationTime();
             result = DateUtils.addMinutes(new Date(), -3);
 
             userMessageLog.getNextAttempt();
@@ -457,7 +457,7 @@ public class UserMessageDefaultServiceTest {
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
             result = 2;
 
-            userMessageLog.getReceived();
+            userMessageLog.getModificationTime();
             result = DateUtils.addMinutes(new Date(), -3);
 
             userMessageLog.getNextAttempt();
@@ -500,7 +500,7 @@ public class UserMessageDefaultServiceTest {
             domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
             result = minutesMandatoryWait;
 
-            userMessageLog.getReceived();
+            userMessageLog.getModificationTime();
             result = receivedDate;
 
             userMessageLog.getNextAttempt();
