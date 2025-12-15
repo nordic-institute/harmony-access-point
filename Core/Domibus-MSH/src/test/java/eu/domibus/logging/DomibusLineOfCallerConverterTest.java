@@ -51,7 +51,7 @@ public class DomibusLineOfCallerConverterTest {
         assertTrue(conversionWord.isPresent(),
                 "The logback config file in the classpath should contain a conversionRule of type " + DOMIBUS_LINE_OF_CALLER_CLASS_NAME);
 
-        addCapturingAppender(logger, logOutputStream, "%classNameConverter{1};%" + conversionWord.get() + ";%m");
+        addCapturingAppender(logger, logOutputStream, "%classNameConverter;%" + conversionWord.get() + ";%m");
     }
 
     private static void addCapturingAppender(Logger logger, ByteArrayOutputStream logOutputStream, String encoderPattern) {
