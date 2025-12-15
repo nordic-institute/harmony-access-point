@@ -85,7 +85,8 @@ export class MessageLogComponent extends mix(BaseListComponent)
   conversationIdValue: String;
   notificationStatusValue: String;
 
-  resendReceivedMinutes: number;
+  // How many minutes should pass after the last modification of a message, before the message in SEND_ENQUEUED or WAITING_FOR_RETRY can be resent?
+  resendDelay: number;
 
   additionalPages: number;
   totalRowsMessage: string;
@@ -151,7 +152,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     this.searchUserMessages = true;
 
     if (this.isCurrentUserAdmin()) {
-      this.resendReceivedMinutes = await this.getResendButtonEnabledReceivedMinutes();
+      this.resendDelay = await this.getResendButtonEnabledDelayMinutes();
     }
 
     super.filter = {testMessage: false};
@@ -585,8 +586,8 @@ export class MessageLogComponent extends mix(BaseListComponent)
   }
 
   private isRowResendButtonEnabled(row): boolean {
-    return !row.deleted
-      && (row.messageStatus === 'SEND_FAILURE' || row.messageStatus === 'WAITING_FOR_RETRY' || this.isResendButtonEnabledForSendEnqueued(row))
+    return (!row.deleted)
+      && this.isResendButtonEnabledConsideringDelay(row)
       && !this.isSplitAndJoinMessage(row);
   }
 
@@ -599,15 +600,24 @@ export class MessageLogComponent extends mix(BaseListComponent)
     return this.isMoreRowsSelectedWithSendFailure() && this.selected.filter(row => this.isRowResendButtonEnabled(row)).length > 1;
   }
 
-
-  private isResendButtonEnabledForSendEnqueued(row): boolean {
-    let receivedDateDelta = moment(row.received).add(this.resendReceivedMinutes, 'minutes');
-
-    return (row.messageStatus === 'SEND_ENQUEUED' && receivedDateDelta.isBefore(new Date()) && !row.nextAttempt)
+  private isResendButtonEnabledConsideringDelay(row): boolean {
+    if (row.messageStatus === 'SEND_FAILURE') {
+      return true;
+    } else if (row.messageStatus === 'SEND_ENQUEUED' || row.messageStatus === 'WAITING_FOR_RETRY') {
+      console.log('TODO IB row1 = ');
+      console.log(row);
+      let delayEnd = moment(row.modificationTime).add(this.resendDelay, 'minutes');
+      console.log('TODO IB delayEnd = ' + delayEnd);
+      console.log('TODO IB row.messageStatus = ' + row.messageStatus);
+      return delayEnd.isBefore(new Date());
+    } else {
+      return false;
+    }
   }
 
-  private async getResendButtonEnabledReceivedMinutes(): Promise<number> {
-    const res = await this.propertiesService.getResendButtonEnabledReceivedMinutesProperty();
+  private async getResendButtonEnabledDelayMinutes(): Promise<number> {
+    const res = await this.propertiesService.getResendButtonEnabledDelayMinutesProperty();
+    console.log('TODO IB delay = ' + res.value);
     return +res.value;
   }
 
