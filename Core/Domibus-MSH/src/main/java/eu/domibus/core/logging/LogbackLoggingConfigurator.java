@@ -5,20 +5,13 @@ import ch.qos.logback.classic.joran.JoranConfigurator;
 import ch.qos.logback.core.joran.spi.JoranException;
 import ch.qos.logback.core.util.StatusPrinter;
 import eu.domibus.api.logging.LoggingConfigurator;
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
-import eu.domibus.core.property.PropertyUtils;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusLoggersCache;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Optional;
-
-import static eu.domibus.api.property.DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
 
 /**
  * @author  Cosmin Baciu
@@ -30,7 +23,7 @@ public class LogbackLoggingConfigurator implements LoggingConfigurator {
 
     private static final String LOGBACK_CONFIGURATION_FILE_PARAM = "logback.configurationFile";
 
-    private static final Logger LOG = LoggerFactory.getLogger(LogbackLoggingConfigurator.class);
+    private static final Logger LOG = DomibusLoggerFactory.getLogger(LogbackLoggingConfigurator.class);
 
     protected String domibusConfigLocation;
     protected boolean singleTenancy;

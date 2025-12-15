@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <conversionRule conversionWord="domibusLine" converterClass="eu.domibus.logging.DomibusLineOfCallerConverter"/>
-    <property name="encoder" value="%d{ISO8601} %p %c{1}:%domibusLine - %m%n" scope="global"/>
+    <conversionRule conversionWord="classNameConverter" converterClass="eu.domibus.logging.DomibusClassNameOfCallerConverter"/>
+    <property name="encoder" value="%d{ISO8601} %p %classNameConverter{1}:%domibusLine - %m%n" scope="global"/>
     <property name="encoderPatternColor"
-              value="%d{HH:mm:ss,SSS} %boldGreen([%7.-7X{d_domain}]) %highlight([%5.5X{d_user}] [%8.-8X{d_messageId}] %p) %50.-50(.\(%c{1}:%domibusLine\\)) - %m%n"
+              value="%d{HH:mm:ss,SSS} %boldGreen([%7.-7X{d_domain}]) %highlight([%5.5X{d_user}] [%8.-8X{d_messageId}] %p) %50.-50(.\(%classNameConverter{1}:%domibusLine\\)) - %m%n"
               scope="global"/>
 
     <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
