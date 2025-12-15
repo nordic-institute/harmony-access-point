@@ -58,6 +58,7 @@ public class BackupServiceImpl implements BackupService {
                 writer.append(line);
                 writer.newLine();
             }
+            writer.flush(); // ensure all data is written to ByteArrayOutputStream (BufferedWriter#flush is called outside the try-with-resources)
             return out.toByteArray();
         } catch (IOException e) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not write lines as bytes", e);
