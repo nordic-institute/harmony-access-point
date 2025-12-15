@@ -1,10 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.PartyId;
-import eu.domibus.api.model.PartyRole;
-import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -25,6 +22,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import org.apache.commons.collections.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.neethi.Policy;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -397,9 +395,35 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     protected PartyEndpointInfo getPartyEndpointInfo(EndpointInfo endpointInfo, String messageId) throws EbMS3Exception {
-        final X509Certificate x509Certificate = endpointInfo.getCertificate();
-        final String certificateCn = getCommonNameFromCertificate(messageId, x509Certificate);
-        return new PartyEndpointInfo(certificateCn, x509Certificate, endpointInfo.getAddress());
+        final X509Certificate signatureCertificate = getSignatureCertificate(endpointInfo.getCertificates());
+        if (signatureCertificate == null) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("Invalid endpoint metadata received from the dynamic discovery process.")
+                    .refToMessageId(messageId)
+                    .build();
+        }
+
+        final String certificateCn = getCommonNameFromCertificate(messageId, signatureCertificate);
+        return new PartyEndpointInfo(certificateCn, signatureCertificate, endpointInfo.getAddress());
+    }
+
+    protected X509Certificate getSignatureCertificate(Map<String, X509Certificate> certificates) {
+        if (MapUtils.isEmpty(certificates)) {
+            LOG.debug("No certificates found in the list of SMP certificates");
+            return null;
+        }
+        if (certificates.size() == 1) {
+            LOG.debug("Found only one certificate in the list of SMP certificates. Getting the certificate for signature");
+            return certificates.values().iterator().next();
+        }
+
+        final String certificateTypeSignature = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_SIGNATURE);
+        final X509Certificate signatureX509Certificate = certificates.get(certificateTypeSignature);
+        if (signatureX509Certificate == null) {
+            LOG.error("No certificate found in the list of SMP certificates for type [{}]", certificateTypeSignature);
+        }
+        return signatureX509Certificate;
     }
 
 
@@ -633,14 +657,14 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
                 userMessage.getService().getType());
 
         // The SMP entries missing this info are not for the use of Domibus
-        if (endpoint.getAddress() == null || endpoint.getCertificate() == null) {
+        if (StringUtils.isEmpty(endpoint.getAddress()) || MapUtils.isEmpty(endpoint.getCertificates())) {
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("Invalid endpoint metadata received from the dynamic discovery process.")
                     .refToMessageId(userMessage.getMessageId())
                     .build();
         }
-        LOG.debug("Lookup successful: " + endpoint.getAddress());
+        LOG.debug("Lookup successful: [{}]", endpoint.getAddress());
         return endpoint;
     }
 

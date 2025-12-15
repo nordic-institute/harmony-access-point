@@ -10,22 +10,17 @@ import java.security.cert.X509Certificate;
 
 public class DynamicDiscoveryFactoryTest {
 
-    public static SMPServiceMetadata buildServiceMetadata(
+    public static SMPEndpoint buildEndpoint(
             SMPProcessIdentifier processIdentifier,
             String transportProfile,
             String url,
-            X509Certificate certificate,
-            String finalRecipient) {
-           final SMPEndpoint smpEndpoint = new SMPEndpoint.Builder()
-                .addProcessIdentifier(processIdentifier)
-                .transportProfile(new SMPTransportProfile(transportProfile))
-                .address(url)
-                .addCertificate(SMPEndpoint.DEFAULT_CERTIFICATE, certificate)
-                .build();
+            X509Certificate certificate) {
 
-        return new SMPServiceMetadata.Builder()
-                .addEndpoint(smpEndpoint)
-                .participantIdentifier(new SMPParticipantIdentifier(finalRecipient, "iso6523-actorid-upis"))
+        return new SMPEndpoint.Builder()
+                .addProcessIdentifier(processIdentifier)
+                .address(url)
+                .transportProfile(new SMPTransportProfile(transportProfile))
+                .addCertificate(SMPEndpoint.DEFAULT_CERTIFICATE, certificate)
                 .build();
     }
 

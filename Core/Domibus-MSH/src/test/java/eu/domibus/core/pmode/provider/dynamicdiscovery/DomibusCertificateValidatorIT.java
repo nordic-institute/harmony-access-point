@@ -307,7 +307,7 @@ public class DomibusCertificateValidatorIT {
 
         }};
         expectedException.expect(CertificateException.class);
-        expectedException.expectMessage(startsWith("Lookup certificate validator failed for C=EU, O=eDelivery, OU=Domibus, CN=test. The certificate chain is not valid"));
+        expectedException.expectMessage(startsWith("Lookup certificate validator failed for C=EU,O=eDelivery,OU=Domibus,CN=test. The certificate chain is not valid"));
         // certificate must have Certificate policy 1.3.6.1
         ReflectionTestUtils.setField(domibusCertificateValidator, "allowedCertificatePolicyOIDs", allowedCertificatePolicyId);
         // when-then
@@ -326,7 +326,7 @@ public class DomibusCertificateValidatorIT {
 
         }};
         expectedException.expect(CertificateException.class);
-        expectedException.expectMessage(startsWith("Lookup certificate validator failed for C=EU, O=eDelivery, OU=Domibus, CN=test. The certificate chain is not valid"));
+        expectedException.expectMessage(startsWith("Lookup certificate validator failed for C=EU,O=eDelivery,OU=Domibus,CN=test. The certificate chain is not valid"));
         // certificate must have Certificate policy 1.3.6.1
         ReflectionTestUtils.setField(domibusCertificateValidator, "allowedCertificatePolicyOIDs", Collections.singletonList("1.3.6.1"));
         // when-then
@@ -451,7 +451,7 @@ public class DomibusCertificateValidatorIT {
         //when
         CertificateException exception = assertThrows(CertificateException.class, () -> domibusCertificateValidator.validateSMPCertificate(certificate));
         // then
-        assertEquals("Certificate is not trusted: C=EU, O=digit, CN=Leaf", exception.getMessage());
+        assertEquals("Certificate is not trusted: C=EU,O=digit,CN=Leaf", exception.getMessage());
     }
 
 
@@ -477,7 +477,7 @@ public class DomibusCertificateValidatorIT {
         //when
         CertificateException exception = assertThrows(CertificateException.class, () -> domibusCertificateValidator.validateSMPCertificate(certificate));
         // then
-        assertEquals("Lookup certificate validator failed for C=EU, O=digit, CN=Leaf", exception.getMessage());
+        assertEquals("Lookup certificate validator failed for C=EU,O=digit,CN=Leaf", exception.getMessage());
     }
 
     private X509Certificate getCertificate(String filename) throws CertificateException, NoSuchProviderException {
