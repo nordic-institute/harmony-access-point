@@ -14,6 +14,7 @@ Release checklist:
                             domibus.entityManagerFactory.jpaProperty.hibernate.dialect=org.hibernate.dialect.MySQLDialect
     Oracle only:Changed Oracle dialect property from Oracle10gDialect to OracleDialect in the domibus.properties file:
                             domibus.entityManagerFactory.jpaProperty.hibernate.dialect=org.hibernate.dialect.OracleDialect
+    If you have set a custom value for the 'domibus.ui.resend.action.enabled.received.minutes' property, use 'domibus.ui.resend.action.enabled.delay.minutes' property instead.
 ```
 
 # Domibus upgrade information
