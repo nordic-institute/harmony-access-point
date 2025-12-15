@@ -95,6 +95,8 @@ public class MessageLogInfo {
 
     private String securityProfile;
 
+    private Date modificationTime;
+
     public MessageLogInfo() {
     }
 
@@ -110,7 +112,8 @@ public class MessageLogInfo {
                           final String originalSender,
                           final String finalRecipient,
                           final String refToMessageId,
-                          final Boolean testMessage) {
+                          final Boolean testMessage,
+                          final Date modificationTime) {
         this.messageType = MessageType.SIGNAL_MESSAGE;
         this.messageId = messageId;
         this.messageStatusId = messageStatusId;
@@ -126,6 +129,7 @@ public class MessageLogInfo {
         this.refToMessageId = refToMessageId;
         this.testMessage = testMessage;
         this.partLength = 0L;
+        this.modificationTime = modificationTime;
     }
 
     //constructor for user messages
@@ -159,10 +163,11 @@ public class MessageLogInfo {
                           final Date downloaded,
                           final Date acknowledged,
                           final ProcessingType processingType,
-                          final String securityProfile
+                          final String securityProfile,
+                          final Date modificationTime
     ) {
         this(messageId, messageStatusId, mshRoleId, deleted, received, conversationId, fromPartyIdPk, toPartyIdPk,
-                originalSender, finalRecipient, refToMessageId, testMessage);
+                originalSender, finalRecipient, refToMessageId, testMessage, modificationTime);
 
         this.messageType = MessageType.USER_MESSAGE;
         this.notificationStatusId = notificationStatusId;
@@ -185,6 +190,7 @@ public class MessageLogInfo {
         this.acknowledged = acknowledged;
         this.processingType = processingType;
         this.securityProfile = securityProfile;
+        this.modificationTime = modificationTime;
     }
 
     public void setMessageId(String messageId) {
@@ -197,6 +203,14 @@ public class MessageLogInfo {
 
     public void setNotificationStatus(NotificationStatus notificationStatus) {
         this.notificationStatus = notificationStatus;
+    }
+
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
     }
 
     public void setReceived(Date received) {

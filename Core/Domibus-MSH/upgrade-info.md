@@ -10,6 +10,7 @@ Release checklist:
     Wildfly only: Upgrade the file standalone-full.xml present in "domibus/standalone/configuration"
     WebLogic only: Execute the WLST API script import.py (from "/conf/domibus/scripts/upgrades") 5.0-to-5.0.8-WeblogicCluster.properties or 5.0-to-5.0.8-WeblogicSingleServer.properties
                      wlstapi.cmd ../scripts/import.py --property ../5.0-to-5.0.8-WeblogicCluster.properties
+    If you have set a custom value for the 'domibus.ui.resend.action.enabled.received.minutes' property, use 'domibus.ui.resend.action.enabled.delay.minutes' property instead.
 ```
 
 # Domibus upgrade information

@@ -40,7 +40,7 @@ import java.time.ZonedDateTime;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES;
 import static eu.domibus.core.message.UserMessageDefaultService.MIME_TYPE;
 import static eu.domibus.core.message.UserMessageDefaultService.PAYLOAD_NAME;
 import static eu.domibus.core.message.UserMessageDefaultService.LOG;
@@ -412,10 +412,10 @@ public class UserMessageDefaultServiceTest {
             userMessageLog.getMessageStatus();
             result = MessageStatus.SEND_ENQUEUED;
 
-            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
             result = 2;
 
-            userMessageLog.getReceived();
+            userMessageLog.getModificationTime();
             result = DateUtils.addMinutes(new Date(), -3);
 
             userMessageLog.getNextAttempt();
@@ -454,10 +454,10 @@ public class UserMessageDefaultServiceTest {
             userMessageLog.getEntityId();
             result = messageEntityId;
 
-            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
             result = 2;
 
-            userMessageLog.getReceived();
+            userMessageLog.getModificationTime();
             result = DateUtils.addMinutes(new Date(), -3);
 
             userMessageLog.getNextAttempt();
@@ -497,10 +497,10 @@ public class UserMessageDefaultServiceTest {
             userMessageLog.getMessageStatus();
             result = MessageStatus.SEND_ENQUEUED;
 
-            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
             result = minutesMandatoryWait;
 
-            userMessageLog.getReceived();
+            userMessageLog.getModificationTime();
             result = receivedDate;
 
             userMessageLog.getNextAttempt();

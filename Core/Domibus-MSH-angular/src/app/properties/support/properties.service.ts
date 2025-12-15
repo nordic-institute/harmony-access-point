@@ -97,8 +97,8 @@ export class PropertiesService {
     return prop;
   }
 
-  async getResendButtonEnabledReceivedMinutesProperty(): Promise<PropertyModel> {
-    return this.getProperty('domibus.ui.resend.action.enabled.received.minutes');
+  async getResendButtonEnabledDelayMinutesProperty(): Promise<PropertyModel> {
+    return this.getProperty('domibus.ui.resend.action.enabled.delay.minutes');
   }
 
   private async isPropertyValidationEnabled(): Promise<boolean> {

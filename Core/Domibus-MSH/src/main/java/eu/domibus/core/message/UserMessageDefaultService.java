@@ -54,7 +54,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES;
 import static eu.domibus.common.MessageDeleteScope.*;
 import static org.apache.commons.lang3.StringUtils.isNotBlank;
 
@@ -202,11 +202,11 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     private void validateWaitingTimeBeforeResend(UserMessageLog userMessageLog) {
-        int resendButtonReceivedMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_RECEIVED_MINUTES);
-        Date receivedDateDelta = DateUtils.addMinutes(userMessageLog.getReceived(), resendButtonReceivedMinutes);
+        int resendButtonDelayMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
+        Date delayEnd = DateUtils.addMinutes(userMessageLog.getModificationTime(), resendButtonDelayMinutes);
         Date currentDate = new Date();
-        if (receivedDateDelta.after(currentDate)) {
-            throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(receivedDateDelta, currentDate)
+        if (delayEnd.after(currentDate)) {
+            throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(delayEnd, currentDate)
                     + " minutes before resending the message [" + userMessageLog.getUserMessage().getMessageId() + "]");
         }
     }
