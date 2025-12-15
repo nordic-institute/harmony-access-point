@@ -604,11 +604,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
     if (row.messageStatus === 'SEND_FAILURE') {
       return true;
     } else if (row.messageStatus === 'SEND_ENQUEUED' || row.messageStatus === 'WAITING_FOR_RETRY') {
-      console.log('TODO IB row1 = ');
-      console.log(row);
       let delayEnd = moment(row.modificationTime).add(this.resendDelay, 'minutes');
-      console.log('TODO IB delayEnd = ' + delayEnd);
-      console.log('TODO IB row.messageStatus = ' + row.messageStatus);
       return delayEnd.isBefore(new Date());
     } else {
       return false;
@@ -617,7 +613,6 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
   private async getResendButtonEnabledDelayMinutes(): Promise<number> {
     const res = await this.propertiesService.getResendButtonEnabledDelayMinutesProperty();
-    console.log('TODO IB delay = ' + res.value);
     return +res.value;
   }
 
