@@ -316,7 +316,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
             }
         });
         // a SEND_ENQUEUED message cannot be resent immediately. See domibus.ui.resend.action.enabled.delay.minutes
-        uml2_enqueued.setModificationTime(Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant()));
+        uml2_enqueued.setModificationTime(Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(30).toInstant()));
 
         // when
         mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
