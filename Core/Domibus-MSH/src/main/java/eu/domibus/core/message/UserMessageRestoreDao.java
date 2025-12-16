@@ -18,14 +18,17 @@ public class UserMessageRestoreDao extends BasicDao<MessageResendEntity> {
 
     private static final String MESSAGE_ENTITY_ID = "MESSAGE_ENTITY_ID";
 
-    @Autowired
     protected DatabaseUtil databaseUtil;
 
-    @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-    public UserMessageRestoreDao() {
+    // TODO IB test
+    @Autowired
+    public UserMessageRestoreDao(final DatabaseUtil databaseUtil,
+                                 final DomibusPropertyProvider domibusPropertyProvider) {
         super(MessageResendEntity.class);
+        this.databaseUtil = databaseUtil;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
     public List<Long> getMessagesToRestore() {

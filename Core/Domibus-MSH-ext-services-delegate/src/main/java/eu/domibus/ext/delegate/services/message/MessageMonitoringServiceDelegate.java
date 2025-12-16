@@ -106,9 +106,7 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
             return restoreService.restoreFailedMessagesDuringPeriod(failedStartDate, failedEndDate, null, originalUser);
         } catch (SchedulerException e) {
             throw new SchedulerExtException(e);
-        }
-        catch (DomibusDateTimeException e)
-        {
+        } catch (DomibusDateTimeException e) {
             throw new DomibusDateTimeExtException("Invalid interval", e);
         }
     }

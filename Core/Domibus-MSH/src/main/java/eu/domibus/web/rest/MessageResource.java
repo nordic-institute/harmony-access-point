@@ -76,6 +76,7 @@ public class MessageResource {
         restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
     }
 
+    // TODO IB I think we need to return a class and provide as details which messages failed to be restored
     @Operation(description = "Resend directly a list of failed messages")
     @PutMapping("/internal/admin/message/failed/restore/selected")
     public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
@@ -94,7 +95,7 @@ public class MessageResource {
         }
     }
 
-
+    // TODO IB create a class for the result of this method so that we can easily add more details in the future if needed
     @Operation(description = "Resend all failed messages using a filter. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob")
     @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
     public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) {

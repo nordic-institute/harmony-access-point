@@ -225,7 +225,7 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         auditService.addMessageResentAudit(messageId);
     }
 
-    @Override
+    @Override // TODO IB SchedulerException is too technical to bubble up at this level, it should be caught at lower levels and rethrown as Domibus exception
     public String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate, String finalRecipient, String originalUser) throws SchedulerException {
         HashMap<String, Object> filters = new HashMap<>();
 

@@ -10,7 +10,6 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.quartz.DisallowConcurrentExecution;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
 
@@ -24,17 +23,23 @@ public class MessageResendJob extends DomibusQuartzJobBean {
 
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageResendJob.class);
 
-    @Autowired
-    private UserMessageRestoreService restoreService;
+    private final UserMessageRestoreService restoreService;
 
-    @Autowired
-    private UserMessageRestoreDao userMessageRestoreDao;
+    private final UserMessageRestoreDao userMessageRestoreDao;
+
+    // TODO IB test
+    public MessageResendJob(UserMessageRestoreService restoreService,
+                            UserMessageRestoreDao userMessageRestoreDao) {
+        this.restoreService = restoreService;
+        this.userMessageRestoreDao = userMessageRestoreDao;
+    }
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("Executing job to resend messages in failed status..");
         List<Long> entityIds = userMessageRestoreDao.getMessagesToRestore();
         if (CollectionUtils.isEmpty(entityIds)) {
+            LOG.trace("No failed messages to restore");
             return;
         }
 
