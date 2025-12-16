@@ -206,8 +206,7 @@ public class UserMessageDefaultService implements UserMessageService {
         Date delayEnd = DateUtils.addMinutes(userMessageLog.getModificationTime(), resendButtonDelayMinutes);
         Date currentDate = new Date();
         if (delayEnd.after(currentDate)) {
-            // TODO IB switch to trace
-            LOG.info("Modification Time: [{}], currentDate: [{}], resendButtonDelayMinutes: [{}] ", userMessageLog.getModificationTime(), currentDate,  resendButtonDelayMinutes);
+            LOG.trace("Modification Time: [{}], currentDate: [{}], resendButtonDelayMinutes: [{}] ", userMessageLog.getModificationTime(), currentDate,  resendButtonDelayMinutes);
             throw new UserMessageException("You have to wait " + dateUtil.getDiffMinutesBetweenDates(delayEnd, currentDate)
                     + " minutes before resending the message [" + userMessageLog.getUserMessage().getMessageId() + "]");
         }
