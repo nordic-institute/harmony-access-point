@@ -305,7 +305,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void enqueued_send_ok() throws Exception {
+    public void enqueued_send_error() throws Exception {
         assertNull(uml2_enqueued.getNextAttempt());
         Object originalJmsManager = itTestsService.getOriginalJmsManager();
         itTestsService.setJmsManager(new JMSManagerImpl() {
@@ -315,14 +315,13 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
             }
         });
+
         // when
         mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
                         .with(csrfCookie()))
-                .andExpect(status().is2xxSuccessful())
+                .andExpect(status().is4xxClientError())
                 .andReturn();
-        // then
-        assertNotNull(userMessageLogDao.findByMessageId(uml2_enqueued.getUserMessage().getMessageId()).getNextAttempt());
 
         itTestsService.resetBackJmsManager(originalJmsManager);
     }

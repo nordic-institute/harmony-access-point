@@ -82,6 +82,8 @@ public class MessageLogRO implements Serializable {
     private Date acknowledged;
 
     private String securityProfile;
+    
+    private Date modificationTime;
 
     public String getMessageId() {
         return messageId;
@@ -373,5 +375,13 @@ public class MessageLogRO implements Serializable {
 
     public void setSecurityProfile(String securityProfile) {
         this.securityProfile = securityProfile;
+    }
+
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
     }
 }
