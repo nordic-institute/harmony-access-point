@@ -316,7 +316,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
             }
         });
         // a SEND_ENQUEUED message cannot be resent immediately. See domibus.ui.resend.action.enabled.delay.minutes
-        uml2_enqueued.setModificationTime(Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(10).toInstant()));
+        uml2_enqueued.setModificationTime(Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant()));
 
         // when
         mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
@@ -326,6 +326,28 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
                 .andReturn();
         // then
         assertNotNull(userMessageLogDao.findByMessageId(uml2_enqueued.getUserMessage().getMessageId()).getNextAttempt());
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void enqueued_send_error() throws Exception {
+        assertNull(uml2_enqueued.getNextAttempt());
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+
+        // when
+        mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie()))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
 
         itTestsService.resetBackJmsManager(originalJmsManager);
     }
