@@ -6,8 +6,6 @@ import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.FileAppender;
 import ch.qos.logback.core.pattern.color.ConverterSupplierByClassName;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -17,6 +15,7 @@ import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,13 +26,18 @@ import static org.junit.jupiter.api.Assertions.*;
 public class DomibusLineOfCallerConverterTest {
     private static final String DOMIBUS_LINE_OF_CALLER_CLASS_NAME = DomibusLineOfCallerConverter.class.getName();
     private static final String PATTERN_RULE_REGISTRY = "PATTERN_RULE_REGISTRY";
-    private static final ByteArrayOutputStream LOG_OUTPUT_STREAM = new ByteArrayOutputStream();
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusLineOfCallerConverterTest.class);
 
+    /**
+     * Get an instance of the logger about to be tested,
+     * check it has the conversion rule we are testing (i.e. eu.domibus.logging.DomibusLineOfCallerConverter),
+     * add to it an appender that stores the output in the logOutputStream in a format that can be parsed in the test method
+     * @param loggerName name of the logger to be tested
+     * @param logOutputStream buffer where to keep the logger's output
+     */
     @SuppressWarnings("unchecked")
-    @BeforeAll
-    public static void validateConfigurationAndAddAppender() {
-        Logger logger = (Logger) LoggerFactory.getLogger(DomibusLineOfCallerConverterTest.class);
+    private static void validateConfigurationAndAddAppender(String loggerName, ByteArrayOutputStream logOutputStream) {
+        Logger logger = (Logger) LoggerFactory.getLogger(loggerName);
         LoggerContext loggerContext = logger.getLoggerContext();
         assertNotNull(loggerContext);
         Map<String, ConverterSupplierByClassName> conversionRules = (HashMap<String, ConverterSupplierByClassName>) loggerContext.getObject(PATTERN_RULE_REGISTRY);
@@ -47,16 +51,16 @@ public class DomibusLineOfCallerConverterTest {
         assertTrue(conversionWord.isPresent(),
                 "The logback config file in the classpath should contain a conversionRule of type " + DOMIBUS_LINE_OF_CALLER_CLASS_NAME);
 
-        addCapturingAppender(logger, conversionWord.get());
+        addCapturingAppender(logger, logOutputStream, "%classNameConverter;%" + conversionWord.get() + ";%m");
     }
 
-    private static void addCapturingAppender(Logger logger, String lineNumberConversionWord) {
+    private static void addCapturingAppender(Logger logger, ByteArrayOutputStream logOutputStream, String encoderPattern) {
         LoggerContext loggerContext = logger.getLoggerContext();
         PatternLayoutEncoder logLayoutEncoder = new PatternLayoutEncoder();
-        logLayoutEncoder.setPattern("%c{1};%" + lineNumberConversionWord + ";%m");
+        logLayoutEncoder.setPattern(encoderPattern);
         logLayoutEncoder.setContext(loggerContext);
         logLayoutEncoder.start();
-        FileAppender<ILoggingEvent> inMemoryAppender = new FileAppender<ILoggingEvent>() {
+        FileAppender<ILoggingEvent> inMemoryAppender = new FileAppender<>() {
             @Override
             public void setOutputStream(OutputStream outputStream) {
                 //prevent the appender from overriding the LOG_OUTPUT_STREAM with the disk stream
@@ -65,38 +69,56 @@ public class DomibusLineOfCallerConverterTest {
                 }
             }
         };
-        inMemoryAppender.setFile("target/out.log");
-        inMemoryAppender.setName("inMemoryAppender");
+        String uniqueString = UUID.randomUUID().toString();
+        inMemoryAppender.setFile("target/out" + uniqueString + ".log");
+        inMemoryAppender.setName("inMemoryAppender" + uniqueString);
         inMemoryAppender.setContext(loggerContext);
         inMemoryAppender.setEncoder(logLayoutEncoder);
         inMemoryAppender.setImmediateFlush(true);
-        inMemoryAppender.setOutputStream(LOG_OUTPUT_STREAM);
+        inMemoryAppender.setOutputStream(logOutputStream);
         inMemoryAppender.start();
         logger.addAppender(inMemoryAppender);
     }
 
-    @AfterAll
-    public static void clearByteArrayStream() throws IOException {
-        LOG_OUTPUT_STREAM.close();
+    @Test
+    public void testDomibusLoggerOutput() throws IOException {
+        String logOutput;
+        int expectedLineNumber;
+        try (ByteArrayOutputStream logOutputStream = new ByteArrayOutputStream()) {
+            //given
+            validateConfigurationAndAddAppender(DomibusLineOfCallerConverterTest.class.getName(), logOutputStream);
+            logOutputStream.flush();
+            logOutputStream.reset();
+            //when
+            expectedLineNumber = logTextAndReturnLineNumber();
+            logOutput = logOutputStream.toString();
+        }
+        //then
+        assertFalse(logOutput.isEmpty(), "Expected a log message in the output stream");
+        assertOutputIsCorrect(logOutput, expectedLineNumber, getClass().getName());
     }
 
     @Test
-    public void testDomibusLoggerOutput() throws IOException {
-        //given
-        LOG_OUTPUT_STREAM.flush();
-        LOG_OUTPUT_STREAM.reset();
-        //when
-        int expectedLineNumber = logTextAndReturnLineNumber();
+    public void testNotProxyLoggerOutput() throws IOException {
+        String logOutput;
+        int expectedLineNumber;
+        try (ByteArrayOutputStream logOutputStream = new ByteArrayOutputStream()) {
+            //given
+            validateConfigurationAndAddAppender(ClassWithNonDomibusLogger.class.getName(), logOutputStream);
+            logOutputStream.flush();
+            logOutputStream.reset();
+            //when
+            expectedLineNumber = new ClassWithNonDomibusLogger().logTextAndReturnLineNumber();
+            logOutput = logOutputStream.toString();
+        }
         //then
-        String logOutput = LOG_OUTPUT_STREAM.toString();
         assertFalse(logOutput.isEmpty(), "Expected a log message in the output stream");
-        assertOutputIsCorrect(logOutput, expectedLineNumber, getClass().getSimpleName());
+        assertOutputIsCorrect(logOutput, expectedLineNumber, ClassWithNonDomibusLogger.class.getName());
     }
 
     private void assertOutputIsCorrect(String logOutput, int expectedLineNumber, String expectedClassName) {
         String[] tokens = logOutput.split(";");
-        assertTrue(tokens[0].endsWith("." + expectedClassName),
-                "Expecting class name " + expectedClassName + " but actual class name was " + tokens[0]);
+        assertEquals(expectedClassName, tokens[0], "Expecting class name " + expectedClassName + " but actual class name was " + tokens[0]);
         assertEquals(String.valueOf(expectedLineNumber), tokens[1]);
     }
 
@@ -108,4 +130,15 @@ public class DomibusLineOfCallerConverterTest {
         return currentLine;
     }
 
+    private static class ClassWithNonDomibusLogger {
+        private static final Logger NON_DOMIBUS_LOG = (Logger) LoggerFactory.getLogger(ClassWithNonDomibusLogger.class);
+
+        public int logTextAndReturnLineNumber() {
+            int currentLine;
+            // do not split this line because in this test we check that
+            // the line number from Throwable is equal with the line number of the LOG.info
+            NON_DOMIBUS_LOG.info("Expecting line number {}", currentLine = new Throwable().getStackTrace()[0].getLineNumber());
+            return currentLine;
+        }
+    }
 }
