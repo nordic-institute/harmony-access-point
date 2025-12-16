@@ -176,7 +176,7 @@
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
         <swagger-maven-plugin-jakarta.version>2.2.37</swagger-maven-plugin-jakarta.version>
         <license-maven-plugin.version>2.7.0</license-maven-plugin.version>
-        <commons-ip2.version>2.10.0</commons-ip2.version> <!-- check if it can be updated -->
+        <commons-ip2.version>2.11.2</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-configuration2.version>2.12.0</commons-configuration2.version>
         <httpmime.version>4.5.14</httpmime.version>
