@@ -293,7 +293,8 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
 
             new DomibusPropertyMetadata(DOMAIN_TITLE, Usage.DOMAIN, false),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_USER_INPUT_BLACK_LIST, Type.FREE_TEXT),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_USER_INPUT_WHITE_LIST, Type.REGEXP),
+            // white list is read-only because it validates all userInputs
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_USER_INPUT_WHITE_LIST, Type.REGEXP),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_PROPERTY_LENGTH_MAX, Type.NUMERIC),
 
             new DomibusPropertyMetadata(DOMIBUS_PROPERTY_VAULT_ACTIVE, Type.BOOLEAN, false, Usage.GLOBAL_AND_DOMAIN, true),
