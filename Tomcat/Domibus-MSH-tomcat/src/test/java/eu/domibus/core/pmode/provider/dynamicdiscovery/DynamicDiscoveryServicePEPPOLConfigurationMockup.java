@@ -5,6 +5,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.core.certificate.CertificateTestUtils;
 import eu.domibus.test.common.PKIUtil;
+import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
 import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.lang3.time.DateUtils;
@@ -89,7 +90,7 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
 
             //String participantId, String participantIdScheme, String documentId, String processId, String processIdScheme
             @Override
-            protected SMPServiceMetadata getServiceMetadata(
+            protected SMPEndpoint discoverEndpoint(
                     String finalRecipient,
                     String finalRecipientScheme,
                     String documentId,
@@ -99,9 +100,8 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
                 if (configuration == null) {
                     throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not find the final recipient configuration for final recipient [" + finalRecipient + "]");
                 }
-                return configuration.getServiceMetadata();
+                return configuration.getServiceEndpoint();
             }
-
         };
     }
 
@@ -111,13 +111,12 @@ public class DynamicDiscoveryServicePEPPOLConfigurationMockup {
                                                    SMPProcessIdentifier processIdentifier,
                                                    X509Certificate certificate) {
         final String accessPointUrl = DynamicDiscoveryFactoryTest.getAccessPointUrl(partyName);
-        SMPServiceMetadata serviceMetadata = DynamicDiscoveryFactoryTest.buildServiceMetadata(
+        SMPEndpoint serviceEndpoint = DynamicDiscoveryFactoryTest.buildEndpoint(
                 processIdentifier,
                 transportProfile,
                 accessPointUrl,
-                certificate,
-                finalRecipient);
-        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(certificate, serviceMetadata, partyName);
+                certificate);
+        FinalRecipientConfiguration configuration = new FinalRecipientConfiguration(certificate, serviceEndpoint, partyName);
         participantConfigurations.put(finalRecipient, configuration);
     }
 }

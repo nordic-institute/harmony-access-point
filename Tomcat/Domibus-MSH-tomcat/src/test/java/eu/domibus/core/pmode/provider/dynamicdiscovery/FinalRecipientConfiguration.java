@@ -1,6 +1,7 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 
+import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
 import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
 
 import java.security.cert.X509Certificate;
@@ -11,13 +12,13 @@ import java.security.cert.X509Certificate;
  */
 public class FinalRecipientConfiguration {
         protected X509Certificate certificate;
-        protected SMPServiceMetadata serviceMetadata;
+        protected SMPEndpoint serviceEndpoint;
 
         protected String partyName;
 
-        public FinalRecipientConfiguration(X509Certificate certificate, SMPServiceMetadata serviceMetadata, String partyName) {
+        public FinalRecipientConfiguration(X509Certificate certificate, SMPEndpoint smpEndpoint, String partyName) {
             this.certificate = certificate;
-            this.serviceMetadata = serviceMetadata;
+            this.serviceEndpoint = smpEndpoint;
             this.partyName = partyName;
         }
 
@@ -29,12 +30,12 @@ public class FinalRecipientConfiguration {
             this.certificate = certificate;
         }
 
-        public SMPServiceMetadata getServiceMetadata() {
-            return serviceMetadata;
+        public SMPEndpoint getServiceEndpoint() {
+            return serviceEndpoint;
         }
 
-        public void setServiceMetadata(SMPServiceMetadata serviceMetadata) {
-            this.serviceMetadata = serviceMetadata;
+        public void setServiceEndpoint(SMPEndpoint serviceEndpoint) {
+            this.serviceEndpoint = serviceEndpoint;
         }
 
         public String getPartyName() {

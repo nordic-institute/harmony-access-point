@@ -1,8 +1,13 @@
 package eu.domibus.core.util;
 
 import eu.domibus.api.util.DomibusStringUtil;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.apache.commons.lang3.StringUtils.trim;
 
@@ -18,6 +23,9 @@ public class DomibusStringUtilImpl implements DomibusStringUtil {
     public static final int DEFAULT_MAX_STRING_LENGTH = 255;
     public static final int MAX_STRING_LENGTH_1024 = 1024;
     public static final String STRING_SANITIZE_REGEX = "[^\\w@.-]";
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusStringUtilImpl.class);
+
 
     @Override
     public String unCamelCase(String str) {
@@ -42,5 +50,23 @@ public class DomibusStringUtilImpl implements DomibusStringUtil {
     @Override
     public String sanitizeFileName(String fileName) {
         return fileName.replaceAll(STRING_SANITIZE_REGEX, "_");
+    }
+
+    @Override
+    public Map<String, String> keyValuesToMap(String keyValues, String keyValueSeparator) {
+        Map<String, String> result = new HashMap<>();
+        if (StringUtils.isBlank(keyValues)) {
+            return result;
+        }
+        String[] split = keyValues.split(keyValueSeparator);
+        for (String value : split) {
+            String[] keyValue = value.split("=");
+            if (keyValue.length == 2) {
+                result.put(keyValue[0], keyValue[1]);
+            } else {
+                LOG.warn("Invalid key/value [{}] for matchExpression [{}]", keyValue, keyValues);
+            }
+        }
+        return result;
     }
 }

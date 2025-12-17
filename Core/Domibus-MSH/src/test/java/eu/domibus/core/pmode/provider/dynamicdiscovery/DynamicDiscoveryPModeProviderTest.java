@@ -52,9 +52,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.cert.X509Certificate;
-import java.util.Collection;
-import java.util.HashSet;
-import java.util.UUID;
+import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.certificate.CertificateTestUtils.loadCertificateFromJKSFile;
@@ -468,9 +466,10 @@ public class DynamicDiscoveryPModeProviderTest {
     private EndpointInfo buildAS4EndpointWithArguments(String address) {
         X509Certificate x509Certificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_CN_AVAILABLE, CERT_PASSWORD);
 
-        return new EndpointInfo(address, x509Certificate);
+        Map<String, X509Certificate> certificates = new HashMap<>();
+        certificates.put("DEFAULT", x509Certificate);
+        return new EndpointInfo("", address, certificates);
     }
-
 
     /**
      * Calls private method {@code Configuration#preparePersist} in order to initialize the configuration object properly

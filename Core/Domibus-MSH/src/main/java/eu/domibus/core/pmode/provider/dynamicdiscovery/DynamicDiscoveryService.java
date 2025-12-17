@@ -1,7 +1,6 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.core.ebms3.EbMS3Exception;
 
 /**
  * @author Ioana Dragusanu (idragusa)
@@ -14,7 +13,7 @@ public interface DynamicDiscoveryService {
                                    final String finalRecipientType,
                                    final String documentId,
                                    final String processId,
-                                   final String processIdScheme) throws EbMS3Exception;
+                                   final String processIdScheme);
 
     String getPartyIdType();
     String getResponderRole();
