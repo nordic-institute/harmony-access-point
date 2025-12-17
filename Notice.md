@@ -291,6 +291,20 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2024 dnsjava.org (https://github.com/dnsjava/dnsjava), Brian Wellington, Ingo Bauersachs
 
+***eu.europa.ec.dynamic-discovery:dynamic-discovery-client:3.1*** 
+- License: LGPL-2.1+
+- Url: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+- File: license/third-party-licenses/LGPL-2.1+.txt
+- Copyright:
+  - Copyright (c) 2024
+
+***eu.europa.ec.edelivery.vault:edelivery-vault-api:2.1*** 
+- License: EUPL-1.2
+- Url: https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+- File: license/third-party-licenses/EUPL-1.2.txt
+- Copyright:
+  - Copyright (c) 2024
+
 ***gov.loc:bagit:5.2.0*** 
 - License: No Copyright
 - Url: https://github.com/LibraryOfCongress/bagit-java/blob/master/LICENSE.txt
@@ -1049,6 +1063,9 @@ This product includes dynamically linked software developed by third parties whi
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (http://www.apache.org), Hiram Chirino, Dain Sundstrom, David Blevins, James Strachan, Jason van Zyl, Alan D. Cabrera, Guillaume Nodet, Jacek Laskowski, David Jencks
+
+***org.apereo.cas.client:cas-client-core:4.0.4*** 
+  - Copyright (c) 2006 - 2024 Apereo (https://www.apereo.org)
 
 ***org.aspectj:aspectjrt:1.9.24*** 
 - License: EPL-2.0
