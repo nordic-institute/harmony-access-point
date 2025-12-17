@@ -176,7 +176,7 @@ public class UserMessageHandlerServiceImpl implements UserMessageHandlerService 
         try {
             handleIncomingMessage(legConfiguration, exchangeConfig, processingType, request, userMessage, ebms3MessageFragmentType, partInfoList, false, signalMessageResult);
             return responseMessage;
-        } catch (DataIntegrityViolationException e) {
+        } catch (ConstraintViolationException | DataIntegrityViolationException e) {
             LOG.warn("Incoming user message is a duplicate", e);
         } catch (PersistenceException e) {
             if (e.getCause() instanceof ConstraintViolationException) {
