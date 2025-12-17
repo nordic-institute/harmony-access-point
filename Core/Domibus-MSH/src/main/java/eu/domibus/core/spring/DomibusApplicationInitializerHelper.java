@@ -5,6 +5,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.plugin.PluginException;
+import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.configuration.spi.*;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.logging.LogbackLoggingConfigurator;
@@ -70,7 +71,7 @@ public class DomibusApplicationInitializerHelper {
 
         if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
             LOG.info("Enabling PKCS#11 keystores");
-            registerHsmProviders(propertySource);
+            registerHsmProviders(propertySource, singleTenancy);
         }
 
         BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
@@ -107,19 +108,31 @@ public class DomibusApplicationInitializerHelper {
         return rootContext;
     }
 
-    private void registerHsmProviders(final DomibusPropertiesPropertySource propertySource) {
+    private void registerHsmProviders(final DomibusPropertiesPropertySource propertySource, boolean singleTenancy) {
         HsmInitializer hsmInitializer = new HsmInitializer();
-        //at this point of the initialization process the Domibus domains are not yet loaded and the DomibusPropertyProvider is not instantiated
-        //getting the domain names and domain specific properties
-        Arrays.stream(propertySource.getPropertyNames())
-                .filter(p -> p.matches("^[^/.]+." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME + "$"))
-                .map(p -> p.replace("." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, ""))
-                .forEachOrdered(domain -> {
-                    LOG.debug("Initializing security provider for domain [{}], unless it was already initialized in which case it will be reused", domain);
-                    String pkcs11ConfigPath = (String) propertySource.getProperty(domain + "." + DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
-                    String providerName = (String) propertySource.getProperty(domain + "." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
-                    hsmInitializer.register(providerName, pkcs11ConfigPath);
-                });
+        if (singleTenancy) {
+            LOG.debug("Initializing security provider from global properties, unless it was already initialized in which case it will be reused");
+            String pkcs11ConfigPath = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
+            String providerName = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
+            hsmInitializer.register(providerName, pkcs11ConfigPath);
+        } else {
+            //at this point of the initialization process the Domibus domains are not yet loaded and the DomibusPropertyProvider is not instantiated
+            //getting the domain names and domain specific properties
+            List<String> domainsWithPkcs11 = Arrays.stream(propertySource.getPropertyNames())
+                    .filter(p -> p.matches("^[^/.]+." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME + "$"))
+                    .map(p -> p.replace("." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, ""))
+                    .toList();
+            if (domainsWithPkcs11.isEmpty()) {
+                throw new DomibusPropertyException("Domibus is configured for multi-tenancy and PKCS#11 keystores but couldn't find "
+                        + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME + " in any of the domain domibus.properties");
+            }
+            domainsWithPkcs11.forEach(domain -> {
+                LOG.debug("Initializing security provider for domain [{}], unless it was already initialized in which case it will be reused", domain);
+                String pkcs11ConfigPath = (String) propertySource.getProperty(domain + "." + DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
+                String providerName = (String) propertySource.getProperty(domain + "." + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
+                hsmInitializer.register(providerName, pkcs11ConfigPath);
+            });
+        }
     }
 
     public String getPluginsConfigLocation() {
