@@ -2006,8 +2006,7 @@
                                 EUPL-1.2|
                             </includedLicenses>
                             <useMissingFile>false</useMissingFile>
-                            <!--  edelivery-vault-api & dynamic-discovery-client is ignored because of the SNAPSHOT version TODO 27/11/2024 5.2 : revert for release -->
-                            <excludedArtifacts>edelivery-vault-api|dynamic-discovery-client|spring-test|wiremock|mockito|junit-jupiter-api|cas-client-core</excludedArtifacts>
+                            <excludedArtifacts>spring-test|wiremock|mockito|junit-jupiter-api</excludedArtifacts>
                             <excludedLicenses>
                                 <excludedLicense>Unknown license</excludedLicense>
                             </excludedLicenses>
