@@ -224,7 +224,11 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
                 LOG.error("Error obtaining certificate alias for sender {}", sender, e);
             }
             try {
-                LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]",sender,alias, certificateChain);
+                if(StringUtils.isNotBlank(sender)) {
+                    LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]", sender, alias, certificateChain);
+                } else {
+                    LOG.debug("Validating sender certificate chain on receiving.  [certificateAlias:{}], [certificateChain:{}]", alias, certificateChain);
+                }
 
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
                     LOG.error("Cannot receive message: sender [{}] certificate [{}] is not valid or it has been revoked", sender, alias);
