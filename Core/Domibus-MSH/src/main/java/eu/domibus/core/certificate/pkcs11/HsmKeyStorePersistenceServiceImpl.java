@@ -15,14 +15,18 @@ import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 
+import javax.security.auth.login.FailedLoginException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.*;
 import java.security.cert.CertificateException;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
@@ -123,7 +127,11 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
                 ks.load(initStream, userPin);
                 return certificateHelper.createPkcs11KeyStoreContentInfo(provider.getName(), provider.getName(), ks, pin, ks.getType(), false);
             } catch (KeyStoreException | IOException | NoSuchAlgorithmException | CertificateException e) {
-                LOG.error("Couldn't load PKCS11 keyStore", e);
+                if (Stream.iterate(e.getCause(), Objects::nonNull, Throwable::getCause).anyMatch(FailedLoginException.class::isInstance)) {
+                    LOG.error("Login to PKCS11 keyStore has failed", e);
+                } else {
+                    LOG.error("Couldn't load PKCS11 keyStore", e);
+                }
                 throw new DomibusCertificateException("Couldn't load PKCS11 keyStore", e);
             }
         }
