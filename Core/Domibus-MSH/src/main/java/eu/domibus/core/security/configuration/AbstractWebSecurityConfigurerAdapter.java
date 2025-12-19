@@ -125,8 +125,6 @@ public abstract class AbstractWebSecurityConfigurerAdapter extends WebSecurityCo
                 .csrf().csrfTokenRepository(csrfTokenRepository()).requireCsrfProtectionMatcher(csrfURLMatcher)
                 .and()
                 .authorizeRequests()
-//                .antMatchers("/").permitAll()
-//                .antMatchers("/index.html").permitAll() // required by the initial redirection from /domibus to /domibus/console
                 .antMatchers("/console/**").permitAll()
 
                 .antMatchers("/rest/public/**").permitAll()
