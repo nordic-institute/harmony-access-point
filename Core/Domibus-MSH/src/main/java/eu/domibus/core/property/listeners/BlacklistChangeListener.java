@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_USER_INPUT_BLACK_LIST;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_USER_INPUT_WHITE_LIST;
 
 /**
  * @author Ion Perpegel
@@ -25,7 +24,7 @@ public class BlacklistChangeListener implements DomibusPropertyChangeListener {
 
     @Override
     public boolean handlesProperty(String propertyName) {
-        return Strings.CI.equalsAny(propertyName, DOMIBUS_USER_INPUT_BLACK_LIST, DOMIBUS_USER_INPUT_WHITE_LIST);
+        return Strings.CI.equalsAny(propertyName, DOMIBUS_USER_INPUT_BLACK_LIST);
     }
 
     @Override
