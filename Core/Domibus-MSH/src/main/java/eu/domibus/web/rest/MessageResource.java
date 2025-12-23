@@ -75,7 +75,7 @@ public class MessageResource {
         restoreService.resendEnqueuedFailedOrWaitingMessage(messageId);
     }
 
-    // TODO IB test in UI
+    // TODO IB add a message for UI
     @Operation(description = "Resend directly a list of failed messages")
     @PutMapping("/internal/admin/message/failed/restore/selected")
     public ResponseEntity<RestoreSelectedFailedMessagesResponseRO> restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) {
