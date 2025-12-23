@@ -96,7 +96,6 @@ public class MessageMonitoringExtResource {
       messageMonitorExtService.sendEnqueuedMessage(messageId);
     }
 
-    // TODO IB si de verificat ca daca bagam mesaje direct in tabela aia nu crapa
     @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval",
             description = "Resend all messages with SEND_FAILURE status within a certain time interval. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))

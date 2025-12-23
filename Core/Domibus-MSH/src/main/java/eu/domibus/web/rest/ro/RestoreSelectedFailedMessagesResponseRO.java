@@ -12,6 +12,7 @@ import java.util.Map;
 public class RestoreSelectedFailedMessagesResponseRO {
 
     private int totalSelected;
+    private String message;
     private final List<String> restoredMessageIds = new ArrayList<>();
     private final List<String> failedMessageIds = new ArrayList<>();
     private final Map<String, String> failureReasons = new HashMap<>();
@@ -33,6 +34,33 @@ public class RestoreSelectedFailedMessagesResponseRO {
 
     public int getFailedCount() {
         return failedMessageIds.size();
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    /**
+     * Compute and set the human friendly message based on the current totals and results.
+     */
+    public void computeMessage() {
+        int total = this.totalSelected;
+        int restored = getRestoredCount();
+        int failed = getFailedCount();
+
+        if (total == 0) {
+            this.message = "No messages selected.";
+        } else if (restored == total) {
+            this.message = "All " + total + " selected message(s) were successfully restored.";
+        } else if (restored == 0) {
+            this.message = "Failed to restore all " + total + " selected message(s).";
+        } else {
+            this.message = "Restored " + restored + " of " + total + " selected message(s). Failed " + failed + ".";
+        }
     }
 
     public List<String> getRestoredMessageIds() {

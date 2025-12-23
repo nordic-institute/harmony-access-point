@@ -30,7 +30,7 @@ public class MessageResendJob extends DomibusQuartzJobBean {
     @Autowired
     private UserMessageRestoreDao userMessageRestoreDao;
 
-    @Override // TODO IB is this really called?
+    @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("Executing job to resend messages in failed status..");
         List<Long> entityIds = userMessageRestoreDao.getMessagesToRestore();
