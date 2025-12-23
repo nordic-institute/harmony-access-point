@@ -4,6 +4,7 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatus;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.MessageDaoTestUtil;
@@ -11,15 +12,13 @@ import eu.domibus.core.jms.JMSManagerImpl;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.ext.domain.FailedMessagesCriteriaRO;
+import eu.domibus.ext.domain.RestoreFailedMessagesCriteriaRO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.lang3.StringUtils;
 import org.hamcrest.CoreMatchers;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,17 +31,19 @@ import javax.jms.Queue;
 import java.io.IOException;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * The complete rest endpoint integration tests
@@ -62,8 +63,10 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     public static final String TEST_ENDPOINT_FAILED = TEST_ENDPOINT_RESOURCE + "/failed";
     public static final String TEST_ENDPOINT_FAILED_DELETE = TEST_ENDPOINT_FAILED + "/{messageId}";
     public static final String TEST_ENDPOINT_FAILED_ELAPSED = TEST_ENDPOINT_FAILED + "/{messageId}/elapsedtime";
-    public static final String TEST_ENDPOINT_ENQUEUED_SEND = TEST_ENDPOINT_RESOURCE + "/enqueued/{messageId}/send";
-    public static final String TEST_ENDPOINT_RESTORE = TEST_ENDPOINT_RESOURCE + "/failed/restore";
+    public static final String TEST_ENDPOINT_ENQUEUED_RESEND = TEST_ENDPOINT_RESOURCE + "/enqueued/{messageId}/send";
+    public static final String TEST_ENDPOINT_WFR_RESEND = TEST_ENDPOINT_RESOURCE + "/waiting/{messageId}/send";
+    public static final String TEST_ENDPOINT_RESEND_INTERVAL = TEST_ENDPOINT_RESOURCE + "/failed/restore";
+    public static final String TEST_ENDPOINT_FAILED_RESEND = TEST_ENDPOINT_RESOURCE + "/failed/{messageId}/restore";
     public static final String TEST_ENDPOINT_ATTEMPTS = TEST_ENDPOINT_RESOURCE + "/{messageId}/attempts";
 
 
@@ -88,6 +91,9 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     UserMessageLog uml2_enqueued;
     UserMessageLog uml3_failed;
     UserMessageLog uml4_received;
+    UserMessageLog uml5_waiting_for_retry;
+    UserMessageLog uml6_pull_failed;
+    UserMessageLog uml7_deleted;
 
     @BeforeEach
     public void setUp() throws XmlProcessingException, IOException {
@@ -101,6 +107,12 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         uml2_enqueued = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant()), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
         uml3_failed = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.DEFAULT_MPC, null);
         uml4_received = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.RECEIVING, MessageStatus.RECEIVED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uml5_waiting_for_retry = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), currentDate, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        uml6_pull_failed = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), Calendar.getInstance().getTime(), MSHRole.SENDING, MessageStatus.SEND_FAILURE, true, MessageDaoTestUtil.PULL_MPC + "/#/PARTYID", null);
+        uml6_pull_failed.setProcessingType(ProcessingType.PULL);
+        userMessageLogDao.update(uml6_pull_failed);
+        uml7_deleted = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), Date.from(ZonedDateTime.now(ZoneOffset.UTC).minusDays(1).toInstant()), MSHRole.SENDING, MessageStatus.DELETED, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+
         uploadPMode(SERVICE_PORT);
     }
 
@@ -110,8 +122,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         uml1_failed.getUserMessage().setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
         userMessageLogDao.update(uml1_failed);
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_ATTEMPTS, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -129,7 +140,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -149,7 +160,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is4xxClientError())
@@ -164,7 +175,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is4xxClientError())
@@ -181,7 +192,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
+                        .with(csrfCookie())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(asJsonString(failedMessagesCriteriaRO)))
                 .andExpect(status().is2xxSuccessful())
@@ -195,7 +206,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FINAL_STATUS_DELETE_ID, uml4_received.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
 
@@ -205,70 +216,12 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    @Disabled
-    public void restoreFailedMessages_ok() throws Exception {
-        FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        uml1_failed.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
-        userMessageLogDao.update(uml1_failed);
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
-        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId()) + 1));
-        // when
-        MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(asJsonString(failedMessagesCriteriaRO)))
-                .andExpect(status().is2xxSuccessful())
-                .andReturn();
-        // then
-        String content = result.getResponse().getContentAsString();
-        List<String> resultList = objectMapper.readValue(content, List.class);
-        Assertions.assertEquals(2, resultList.size());
-        assertThat(resultList,
-                CoreMatchers.hasItems(
-                        uml1_failed.getUserMessage().getMessageId(),
-                        uml3_failed.getUserMessage().getMessageId()
-                ));
-    }
-
-    @Test
-    public void restoreFailedMessages_toDateTooEarly() throws Exception {
-        FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
-        failedMessagesCriteriaRO.setToDate("2000-01-01");
-        // when
-        mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(asJsonString(failedMessagesCriteriaRO)))
-                .andExpect(status().is4xxClientError())
-                .andReturn();
-    }
-
-    @Test
-    public void restoreFailedMessages_sameDate() throws Exception {
-        FailedMessagesCriteriaRO failedMessagesCriteriaRO = new FailedMessagesCriteriaRO();
-        failedMessagesCriteriaRO.setFromDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
-        failedMessagesCriteriaRO.setToDate(getDateFrom(uml1_failed.getEntityId(), getHour(uml1_failed.getEntityId())));
-        // when
-        mockMvc.perform(post(TEST_ENDPOINT_RESTORE)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(asJsonString(failedMessagesCriteriaRO)))
-                .andExpect(status().is4xxClientError())
-                .andReturn();
-
-    }
-
-    @Test
     public void failed_id_ok() throws Exception {
 
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, uml1_failed.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -283,14 +236,13 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient2")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
         List<String> resultList = objectMapper.readValue(content, List.class);
-        Assertions.assertEquals(2, resultList.size());
+        Assertions.assertEquals(3, resultList.size());
         assertThat(resultList, CoreMatchers.hasItems(uml1_failed.getUserMessage().getMessageId()));
     }
 
@@ -299,8 +251,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED_ELAPSED, uml1_failed.getUserMessage().getMessageId())
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -309,7 +260,113 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void enqueued_send_ok() throws Exception {
+    public void resend_failed_messages_within_interval_ok() throws Exception {
+        uml1_failed.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+        userMessageLogDao.update(uml1_failed);
+
+        DateTimeFormatter hourFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH'H'");
+        String startDate = ZonedDateTime.now(ZoneOffset.UTC).minusHours(2).format(hourFormatter);
+        String endDate = ZonedDateTime.now(ZoneOffset.UTC).plusHours(2).format(hourFormatter);
+
+        RestoreFailedMessagesCriteriaRO restoreFailedMessagesCriteriaRO = new RestoreFailedMessagesCriteriaRO();
+        restoreFailedMessagesCriteriaRO.setFromDate(startDate);
+        restoreFailedMessagesCriteriaRO.setToDate(endDate);
+
+        mockMvc.perform(post(TEST_ENDPOINT_RESEND_INTERVAL)
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(restoreFailedMessagesCriteriaRO)))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(jsonPath("$.message").value("3 messages marked for resent. Please wait before submitting another resend request."))
+                .andExpect(jsonPath("$.totalMessagesToResend").value(3))
+                .andExpect(jsonPath("$.markedCount").value(3))
+                .andExpect(jsonPath("$.failedCount").value(0))
+                .andExpect(jsonPath("$.moreThanMax").value(false))
+                .andExpect(jsonPath("$.jobTriggered").value(true))
+                .andReturn();
+    }
+
+    @Test
+    public void resend_failed_messages_within_interval_more_filters_ok() throws Exception {
+        uml1_failed.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+        userMessageLogDao.update(uml1_failed);
+
+        DateTimeFormatter hourFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH'H'");
+        String startDate = ZonedDateTime.now(ZoneOffset.UTC).minusHours(2).format(hourFormatter);
+        String endDate = ZonedDateTime.now(ZoneOffset.UTC).plusHours(2).format(hourFormatter);
+
+        RestoreFailedMessagesCriteriaRO restoreFailedMessagesCriteriaRO = new RestoreFailedMessagesCriteriaRO();
+        restoreFailedMessagesCriteriaRO.setFromDate(startDate);
+        restoreFailedMessagesCriteriaRO.setToDate(endDate);
+        restoreFailedMessagesCriteriaRO.setFromPartyId("domibus-blue");
+        restoreFailedMessagesCriteriaRO.setToPartyId("domibus-red");
+        restoreFailedMessagesCriteriaRO.setProcessingType("PUSH");
+
+        mockMvc.perform(post(TEST_ENDPOINT_RESEND_INTERVAL)
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(restoreFailedMessagesCriteriaRO)))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(jsonPath("$.message").value("2 messages marked for resent. Please wait before submitting another resend request."))
+                .andExpect(jsonPath("$.totalMessagesToResend").value(2))
+                .andExpect(jsonPath("$.markedCount").value(2))
+                .andExpect(jsonPath("$.failedCount").value(0))
+                .andExpect(jsonPath("$.moreThanMax").value(false))
+                .andExpect(jsonPath("$.jobTriggered").value(true))
+                .andReturn();
+    }
+
+    @Test
+    public void resend_failed_messages_within_interval_no_messages() throws Exception {
+        DateTimeFormatter hourFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH'H'");
+        String startDate = ZonedDateTime.now(ZoneOffset.UTC).plusHours(2).format(hourFormatter);
+        String endDate = ZonedDateTime.now(ZoneOffset.UTC).plusHours(4).format(hourFormatter);
+
+        RestoreFailedMessagesCriteriaRO restoreFailedMessagesCriteriaRO = new RestoreFailedMessagesCriteriaRO();
+        restoreFailedMessagesCriteriaRO.setFromDate(startDate);
+        restoreFailedMessagesCriteriaRO.setToDate(endDate);
+
+        mockMvc.perform(post(TEST_ENDPOINT_RESEND_INTERVAL)
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(restoreFailedMessagesCriteriaRO)))
+                .andExpect(status().is2xxSuccessful())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(jsonPath("$.message").value("No failed messages found to resend."))
+                .andExpect(jsonPath("$.totalMessagesToResend").value(0))
+                .andExpect(jsonPath("$.markedCount").value(0))
+                .andExpect(jsonPath("$.failedCount").value(0))
+                .andExpect(jsonPath("$.moreThanMax").value(false))
+                .andExpect(jsonPath("$.jobTriggered").value(false))
+                .andReturn();
+    }
+
+    @Test
+    public void resend_failed_messages_to_date_too_early() throws Exception {
+        RestoreFailedMessagesCriteriaRO restoreFailedMessagesCriteriaRO = new RestoreFailedMessagesCriteriaRO();
+        restoreFailedMessagesCriteriaRO.setFromDate("2005-01-01");
+        restoreFailedMessagesCriteriaRO.setToDate("2000-01-01");
+        // when
+        MvcResult result = mockMvc.perform(post(TEST_ENDPOINT_RESEND_INTERVAL)
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(asJsonString(restoreFailedMessagesCriteriaRO)))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
+
+        // then
+        String resultString = result.getResponse().getContentAsString();
+        assertTrue(resultString.matches(".*'From date' is after 'To date'.*"));
+    }
+
+    @Test
+    public void enqueued_resend_error() throws Exception {
         assertNull(uml2_enqueued.getNextAttempt());
         Object originalJmsManager = itTestsService.getOriginalJmsManager();
         itTestsService.setJmsManager(new JMSManagerImpl() {
@@ -319,16 +376,230 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
             }
         });
+
         // when
-        mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_SEND, uml2_enqueued.getUserMessage().getMessageId())
+        MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_RESEND, uml2_enqueued.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
-                .andExpect(status().is2xxSuccessful())
+                        .with(csrfCookie()))
+                .andExpect(status().is4xxClientError())
                 .andReturn();
+
         // then
-        assertNotNull(userMessageLogDao.findByMessageId(uml2_enqueued.getUserMessage().getMessageId()).getNextAttempt());
+        String resultString = result.getResponse().getContentAsString();
+        assertTrue(resultString.matches(".*You have to wait.*minutes before resending the message.*"));
 
         itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void enqueued_resend_ok() throws Exception {
+        assertNull(uml2_enqueued.getNextAttempt());
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+
+        Date initialScheduled = uml2_enqueued.getScheduled();
+        String previousDelayValue = domibusPropertyProvider.getProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
+        try {
+            // Delay is considered from the last modification, which is actually now
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, "0");
+
+            // when
+            MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_ENQUEUED_RESEND, uml2_enqueued.getUserMessage().getMessageId())
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrfCookie()))
+                    .andExpect(status().is2xxSuccessful())
+                    .andReturn();
+
+            // then
+            Date scheduled = userMessageLogDao.findByMessageId(uml2_enqueued.getUserMessage().getMessageId()).getScheduled();
+            assertNotNull(scheduled);
+            assertNotEquals(initialScheduled, scheduled);
+
+            itTestsService.resetBackJmsManager(originalJmsManager);
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, previousDelayValue);
+        }
+    }
+
+    @Test
+    public void waiting_for_retry_resend_ok() throws Exception {
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+
+        Date initialScheduled = uml5_waiting_for_retry.getScheduled();
+        String previousDelayValue = domibusPropertyProvider.getProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
+        try {
+            // Delay is considered from the last modification, which is actually now
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, "0");
+
+            // when
+            MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_WFR_RESEND, uml5_waiting_for_retry.getUserMessage().getMessageId())
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrfCookie()))
+                    .andExpect(status().is2xxSuccessful())
+                    .andReturn();
+
+            // then
+            Date scheduled = userMessageLogDao.findByMessageId(uml5_waiting_for_retry.getUserMessage().getMessageId()).getScheduled();
+            assertNotNull(scheduled);
+            assertNotEquals(initialScheduled, scheduled);
+
+            itTestsService.resetBackJmsManager(originalJmsManager);
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, previousDelayValue);
+        }
+    }
+
+
+    @Test
+    public void failed_resend_ok() throws Exception {
+        assertNull(uml1_failed.getNextAttempt());
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+
+        Date initialScheduled = uml1_failed.getScheduled();
+
+        // when
+        MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_FAILED_RESEND, uml1_failed.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie()))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn();
+
+        // then
+        Date scheduled = userMessageLogDao.findByMessageId(uml1_failed.getUserMessage().getMessageId()).getScheduled();
+        assertNotNull(scheduled);
+        assertNotEquals(initialScheduled, scheduled);
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void failed_resend_error() throws Exception {
+        assertNull(uml2_enqueued.getNextAttempt());
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+
+        // when
+        MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_FAILED_RESEND, uml2_enqueued.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie()))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
+
+        // then
+        String resultString = result.getResponse().getContentAsString();
+        String messageId = uml2_enqueued.getUserMessage().getMessageId();
+        assertTrue(resultString.matches(".*Message \\[" + messageId + "\\] status is not \\[" + MessageStatus.SEND_FAILURE + "\\].*"));
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void failed_resend_deleted_error() throws Exception {
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+
+        // when
+        MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_FAILED_RESEND, uml7_deleted.getUserMessage().getMessageId())
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie()))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
+
+        // then
+        String resultString = result.getResponse().getContentAsString();
+        String messageId = uml7_deleted.getUserMessage().getMessageId();
+        assertTrue(resultString.matches(".*Message \\[" + messageId + "\\] status is not \\[" + MessageStatus.SEND_FAILURE + "\\].*"));
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void failed_resend_not_found() throws Exception {
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+        String messageId = "notFound";
+
+        // when
+        MvcResult result = mockMvc.perform(put(TEST_ENDPOINT_FAILED_RESEND, messageId)
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .with(csrfCookie()))
+                .andExpect(status().is4xxClientError())
+                .andReturn();
+
+        // then
+        String resultString = result.getResponse().getContentAsString();
+        assertTrue(resultString.matches(".*Message \\[" + messageId + "\\]-\\[SENDING\\] does not exist.*"));
+
+        itTestsService.resetBackJmsManager(originalJmsManager);
+    }
+
+    @Test
+    public void failed_pull_message_resend_ok() throws Exception {
+        Object originalJmsManager = itTestsService.getOriginalJmsManager();
+        itTestsService.setJmsManager(new JMSManagerImpl() {
+            @Override
+            public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                LOG.info("Jms override [{}] [{}]", message, destination);
+
+            }
+        });
+        String prevPullMpcInitiatorSeparator = domibusPropertyProvider.getProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR);
+        try {
+            domibusPropertyProvider.setProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR, "#");
+            assertEquals(MessageStatus.SEND_FAILURE, uml6_pull_failed.getMessageStatus());
+
+            // when
+            mockMvc.perform(put(TEST_ENDPOINT_FAILED_RESEND, uml6_pull_failed.getUserMessage().getMessageId())
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrfCookie()))
+                    .andExpect(status().is2xxSuccessful())
+                    .andReturn();
+
+            // then
+            MessageStatus newStatus = userMessageLogDao.findByMessageId(uml6_pull_failed.getUserMessage().getMessageId()).getMessageStatus();
+            assertEquals(MessageStatus.READY_TO_PULL, newStatus);
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_PULL_MPC_INITIATOR_SEPARATOR, prevPullMpcInitiatorSeparator);
+            itTestsService.resetBackJmsManager(originalJmsManager);
+        }
     }
 
     @Test
@@ -337,7 +608,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         mockMvc.perform(delete(TEST_ENDPOINT_FAILED_DELETE, uml3_failed.getUserMessage().getMessageId())
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -350,8 +621,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
                         .param("finalRecipient", "finalRecipient3")
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
@@ -365,14 +635,13 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
         // when
         MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED)
-                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
         // then
         String content = result.getResponse().getContentAsString();
         List<String> resultList = objectMapper.readValue(content, List.class);
-        Assertions.assertEquals(2, resultList.size());
+        Assertions.assertEquals(3, resultList.size());
         assertThat(resultList, CoreMatchers.hasItems(uml1_failed.getUserMessage().getMessageId()));
     }
 
@@ -382,7 +651,7 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
         // when
         MvcResult result = mockMvc.perform(delete(TEST_ENDPOINT_DELETE_ID, "notFound")
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
-                        .with(csrf()))
+                        .with(csrfCookie()))
                 .andExpect(status().is4xxClientError())
                 .andReturn();
         // then
@@ -402,6 +671,4 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
     private Long getHour(long entityId) {
         return Long.parseLong(StringUtils.substring(String.valueOf(entityId), 6, 8));
     }
-
-
 }
