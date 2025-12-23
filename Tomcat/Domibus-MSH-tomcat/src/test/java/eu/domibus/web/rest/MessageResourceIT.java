@@ -20,7 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
-import jakarta.xml.soap.SOAPMessage;
+import javax.xml.soap.SOAPMessage;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
