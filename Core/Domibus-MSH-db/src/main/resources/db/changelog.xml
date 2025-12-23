@@ -748,6 +748,10 @@
             <column name="MESSAGE_STATE"/>
             <column name="NEXT_ATTEMPT"/>
         </createIndex>
+        <createIndex indexName="IDX_MESSAGE_LOCK_PARTIAL_SEARCH" tableName="TB_MESSAGING_LOCK">
+            <column name="MPC"/>
+            <column name="INITIATOR"/>
+        </createIndex>
         <createIndex indexName="IDX_MESSAGE_LOCK_INIT" tableName="TB_MESSAGING_LOCK">
             <column name="INITIATOR"/>
         </createIndex>
@@ -3225,8 +3229,8 @@
     <changeSet dbms="oracle" author="perpeio" id="EDELIVERY-14338">
         <sql endDelimiter="\n/">
             CREATE OR REPLACE PROCEDURE LOCK_MESSAGE_SKIP_BLOCKED (
-                p_MPC IN NVARCHAR2,
-                p_INITIATOR IN NVARCHAR2,
+                p_MPC IN VARCHAR2,
+                p_INITIATOR IN VARCHAR2,
                 p_CURRENT_TIMESTAMP IN DATE,
                 p_ROW OUT SYS_REFCURSOR
             ) IS
