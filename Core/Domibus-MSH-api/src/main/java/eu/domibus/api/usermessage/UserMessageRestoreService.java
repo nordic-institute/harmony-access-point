@@ -40,11 +40,16 @@ public interface UserMessageRestoreService {
     /**
      * @param failedStartDate date and time from which to restore failed messages
      * @param failedEndDate   date and time until which to restore failed messages
+     * @param fromPartyId     from party id of failed messages
+     * @param toPartyId       to party id of failed messages
+     * @param processingType  processing type of failed messages
      * @param finalRecipient  final recipient of failed message
      * @param originalUser    original user of failed message
-     * @return the status of the operation
+     * @return details about the messages marked for resend/restore and job triggering
      */
-    String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate, String finalRecipient, String originalUser) throws SchedulerException;
+    RestoreFailedMessagesResponse restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate,
+                                                                    String fromPartyId, String toPartyId, String processingType,
+                                                                    String finalRecipient, String originalUser);
 
     /**
      * Restore all failed messages with the given filter and message type with the help of the MessageResendJob
@@ -52,5 +57,5 @@ public interface UserMessageRestoreService {
      * @param filters       filter parameters
      * @param messageType   message type
      */
-    String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException;
+    RestoreFailedMessagesResponse restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType);
 }

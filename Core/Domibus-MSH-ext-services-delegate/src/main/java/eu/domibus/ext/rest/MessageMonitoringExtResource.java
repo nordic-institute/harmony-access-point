@@ -3,10 +3,7 @@ package eu.domibus.ext.rest;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusDateTimeException;
 import eu.domibus.common.MSHRole;
-import eu.domibus.ext.domain.ErrorDTO;
-import eu.domibus.ext.domain.FailedMessagesCriteriaRO;
-import eu.domibus.ext.domain.MessageAttemptDTO;
-import eu.domibus.ext.domain.PullRequestRO;
+import eu.domibus.ext.domain.*;
 import eu.domibus.ext.exceptions.DomibusDateTimeExtException;
 import eu.domibus.ext.exceptions.MessageMonitorExtException;
 import eu.domibus.ext.rest.error.ExtExceptionHelper;
@@ -99,13 +96,21 @@ public class MessageMonitoringExtResource {
       messageMonitorExtService.sendEnqueuedMessage(messageId);
     }
 
-    // TODO IB this should also return a class
+    // TODO IB si de verificat ca daca bagam mesaje direct in tabela aia nu crapa
+    // TODO IB test all changes in UI and adapt UI to use the new format
     @Operation(summary = "Resend all messages with SEND_FAILURE status within a certain time interval",
             description = "Resend all messages with SEND_FAILURE status within a certain time interval. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob",
             security = @SecurityRequirement(name = "DomibusBasicAuth"))
     @PostMapping(path = "/failed/restore")
-    public String restoreFailedMessages(@RequestBody FailedMessagesCriteriaRO failedMessagesCriteriaRO) {
-        return messageMonitorExtService.restoreFailedMessagesDuringPeriod(failedMessagesCriteriaRO.getFromDate(), failedMessagesCriteriaRO.getToDate());
+    public ResponseEntity<RestoreFailedMessagesResponseDTO> restoreFailedMessages(@RequestBody RestoreFailedMessagesCriteriaRO failedMessagesCriteriaRO) {
+        RestoreFailedMessagesResponseDTO result = messageMonitorExtService.restoreFailedMessagesDuringPeriod(
+                failedMessagesCriteriaRO.getFromDate(),
+                failedMessagesCriteriaRO.getToDate(),
+                failedMessagesCriteriaRO.getFromPartyId(),
+                failedMessagesCriteriaRO.getToPartyId(),
+                failedMessagesCriteriaRO.getProcessingType()
+        );
+        return ResponseEntity.ok(result);
     }
 
     @Operation(summary = "Trigger sending a pull request", description = "Sends a pull request to a party using a specific mpc",

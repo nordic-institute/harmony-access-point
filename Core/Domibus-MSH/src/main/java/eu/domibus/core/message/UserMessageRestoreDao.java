@@ -22,7 +22,6 @@ public class UserMessageRestoreDao extends BasicDao<MessageResendEntity> {
 
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-    // TODO IB test
     @Autowired
     public UserMessageRestoreDao(final DatabaseUtil databaseUtil,
                                  final DomibusPropertyProvider domibusPropertyProvider) {

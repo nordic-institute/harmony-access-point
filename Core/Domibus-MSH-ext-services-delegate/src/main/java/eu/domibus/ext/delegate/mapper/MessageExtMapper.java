@@ -2,8 +2,10 @@ package eu.domibus.ext.delegate.mapper;
 
 import eu.domibus.api.message.acknowledge.MessageAcknowledgement;
 import eu.domibus.api.message.attempt.MessageAttempt;
+import eu.domibus.api.usermessage.RestoreFailedMessagesResponse;
 import eu.domibus.ext.domain.MessageAcknowledgementDTO;
 import eu.domibus.ext.domain.MessageAttemptDTO;
+import eu.domibus.ext.domain.RestoreFailedMessagesResponseDTO;
 import org.mapstruct.Mapper;
 
 import java.util.List;
@@ -25,4 +27,6 @@ public interface MessageExtMapper {
     MessageAttempt messageAttemptDTOToMessageAttempt(MessageAttemptDTO messageAttemptDTO);
 
     List<MessageAttemptDTO> messageAttemptToMessageAttemptDTO(List<MessageAttempt> attemptsHistory);
+
+    RestoreFailedMessagesResponseDTO restoreFailedMessagesResponseToDTO(RestoreFailedMessagesResponse response);
 }

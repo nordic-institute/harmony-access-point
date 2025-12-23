@@ -1,6 +1,7 @@
 package eu.domibus.ext.delegate.services.message;
 
 import eu.domibus.api.exceptions.DomibusDateTimeException;
+import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
@@ -9,18 +10,19 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.pmode.PModeException;
 import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.AuthUtils;
+import eu.domibus.api.usermessage.RestoreFailedMessagesResponse;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.ext.delegate.mapper.MessageExtMapper;
 import eu.domibus.ext.domain.MessageAttemptDTO;
+import eu.domibus.ext.domain.RestoreFailedMessagesResponseDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
 import eu.domibus.ext.exceptions.DomibusDateTimeExtException;
 import eu.domibus.ext.exceptions.MessageMonitorExtException;
-import eu.domibus.ext.exceptions.SchedulerExtException;
+import eu.domibus.ext.exceptions.UserMessageExtException;
 import eu.domibus.ext.services.MessageMonitorExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -100,12 +102,15 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
     }
 
     @Override
-    public String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate) throws SchedulerExtException {
+    public RestoreFailedMessagesResponseDTO restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate,
+                                                                              String fromPartyId, String toPartyId, String processingType) {
         String originalUser = getOriginalUserOrNullIfAdmin();
         try {
-            return restoreService.restoreFailedMessagesDuringPeriod(failedStartDate, failedEndDate, null, originalUser);
-        } catch (SchedulerException e) {
-            throw new SchedulerExtException(e);
+            RestoreFailedMessagesResponse response = restoreService.restoreFailedMessagesDuringPeriod(
+                    failedStartDate, failedEndDate, fromPartyId, toPartyId, processingType, null, originalUser);
+            return messageExtMapper.restoreFailedMessagesResponseToDTO(response);
+        } catch (IllegalArgumentException e) {
+            throw new UserMessageExtException(e);
         } catch (DomibusDateTimeException e) {
             throw new DomibusDateTimeExtException("Invalid interval", e);
         }

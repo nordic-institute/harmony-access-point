@@ -27,7 +27,7 @@ public class MessageResendJob extends DomibusQuartzJobBean {
 
     private final UserMessageRestoreDao userMessageRestoreDao;
 
-    // TODO IB test
+    // TODO IB test in real app
     public MessageResendJob(UserMessageRestoreService restoreService,
                             UserMessageRestoreDao userMessageRestoreDao) {
         this.restoreService = restoreService;

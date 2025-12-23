@@ -5,9 +5,7 @@ import eu.domibus.api.exceptions.DomibusDateTimeException;
 import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pmode.PModeService;
-import eu.domibus.api.pmode.PModeServiceHelper;
-import eu.domibus.api.pmode.domain.LegConfiguration;
+import eu.domibus.api.usermessage.RestoreFailedMessagesResponse;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.audit.AuditService;
@@ -20,9 +18,9 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.StringUtils;
 import org.quartz.SchedulerException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.ZoneOffset;
@@ -52,21 +50,13 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final PullMessageService pullMessageService;
 
-    private final PModeService pModeService;
-
-    private final PModeServiceHelper pModeServiceHelper;
-
     private final UserMessageDefaultService userMessageService;
-
-    private final UserMessageDao userMessageDao;
 
     private final AuditService auditService;
 
     private final UserMessageRestoreDao userMessageRestoreDao;
 
     private final DomibusQuartzStarter domibusQuartzStarter;
-
-    private final PlatformTransactionManager transactionManager;
 
     private final MessagesLogService messagesLogService;
 
@@ -76,25 +66,21 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
+
+
     public UserMessageDefaultRestoreService(MessageExchangeService messageExchangeService, UserMessageLogDefaultService userMessageLogDefaultService,
-                                            PModeProvider pModeProvider, PullMessageService pullMessageService,
-                                            PModeService pModeService, PModeServiceHelper pModeServiceHelper, UserMessageDefaultService userMessageService,
-                                            UserMessageDao userMessageDao, AuditService auditService, UserMessageRestoreDao userMessageRestoreDao,
-                                            DomibusQuartzStarter domibusQuartzStarter, PlatformTransactionManager transactionManager,
+                                            PModeProvider pModeProvider, PullMessageService pullMessageService, UserMessageDefaultService userMessageService,
+                                            AuditService auditService, UserMessageRestoreDao userMessageRestoreDao, DomibusQuartzStarter domibusQuartzStarter,
                                             MessagesLogService messagesLogService, UserMessageLogDao userMessageLogDao, DateUtil dateUtil,
                                             DomibusPropertyProvider domibusPropertyProvider) {
         this.messageExchangeService = messageExchangeService;
         this.userMessageLogDefaultService = userMessageLogDefaultService;
         this.pModeProvider = pModeProvider;
         this.pullMessageService = pullMessageService;
-        this.pModeService = pModeService;
-        this.pModeServiceHelper = pModeServiceHelper;
         this.userMessageService = userMessageService;
-        this.userMessageDao = userMessageDao;
         this.auditService = auditService;
         this.userMessageRestoreDao = userMessageRestoreDao;
         this.domibusQuartzStarter = domibusQuartzStarter;
-        this.transactionManager = transactionManager;
         this.messagesLogService = messagesLogService;
         this.userMessageLogDao = userMessageLogDao;
         this.dateUtil = dateUtil;
@@ -192,23 +178,6 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         }
     }
 
-    protected Integer getMaxAttemptsConfiguration(final String legName) {
-        final LegConfiguration legConfiguration = pModeService.getLegConfiguration(legName);
-        Integer result = 1;
-        if (legConfiguration == null) {
-            LOG.warn("Could not get the leg configuration for leg with name [{}]. Using the default maxAttempts configuration [{}]", legName, result);
-        } else {
-            result = pModeServiceHelper.getMaxAttempts(legConfiguration);
-        }
-        return result;
-    }
-
-    protected Integer computeNewMaxAttempts(final UserMessageLog userMessageLog, final String legName) {
-        Integer maxAttemptsConfiguration = getMaxAttemptsConfiguration(legName);
-        // always increase maxAttempts (even when not reached by sendAttempts)
-        return userMessageLog.getSendAttemptsMax() + maxAttemptsConfiguration + 1; // max retries plus initial reattempt
-    }
-
     @Transactional
     @Override
     public void resendEnqueuedFailedOrWaitingMessage(String messageId) {
@@ -226,7 +195,9 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
     }
 
     @Override // TODO IB SchedulerException is too technical to bubble up at this level, it should be caught at lower levels and rethrown as Domibus exception
-    public String restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate, String finalRecipient, String originalUser) throws SchedulerException {
+    public RestoreFailedMessagesResponse restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate,
+                                                                           String fromPartyId, String toPartyId, String processingType,
+                                                                           String finalRecipient, String originalUser) {
         HashMap<String, Object> filters = new HashMap<>();
 
         Date startDate = dateUtil.convertFromLocalDateTime(dateUtil.getLocalDateTime(failedStartDate));
@@ -245,42 +216,70 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
         }
 
         filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_MESSAGE_STATUS, MessageStatus.SEND_FAILURE);
-        filters.put(eu.domibus.core.message.MessageLogInfoFilter.MIN_ENTITY_ID, startDate);
-        filters.put(eu.domibus.core.message.MessageLogInfoFilter.MAX_ENTITY_ID, endDate);
-        filters.put(eu.domibus.core.message.MessageLogInfoFilter.FINAL_RECIPIENT, finalRecipient);
-        filters.put(eu.domibus.core.message.MessageLogInfoFilter.ORIGINAL_SENDER, originalUser);
+        filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_MIN_ENTITY_ID, startDate);
+        filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_MAX_ENTITY_ID, endDate);
+        if (StringUtils.isNotEmpty(fromPartyId)) {
+            filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_FROM_PARTY_ID, fromPartyId);
+        }
+        if (StringUtils.isNotEmpty(toPartyId)) {
+            filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_TO_PARTY_ID, toPartyId);
+        }
+        if (StringUtils.isNotEmpty(processingType)) {
+            try {
+                filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_PROCESSING_TYPE,
+                        eu.domibus.api.model.ProcessingType.valueOf(processingType));
+            } catch (IllegalArgumentException ex) {
+                LOG.warn("Invalid processing type: {}. Filter will be ignored.", processingType);
+                throw new IllegalArgumentException("Invalid processing type: " + processingType, ex);
+            }
+        }
+        filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_FINAL_RECIPIENT, finalRecipient);
+        filters.put(eu.domibus.web.rest.MessageLogResource.PROPERTY_ORIGINAL_SENDER, originalUser);
 
         return restoreFailedMessagesWithJob(filters, MessageType.USER_MESSAGE);
     }
 
 
     @Override
-    public String restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) throws SchedulerException {
+    public RestoreFailedMessagesResponse restoreFailedMessagesWithJob(Map<String, Object> filters, MessageType messageType) {
         LOG.debug("Getting message entity IDs to restore");
 
+        RestoreFailedMessagesResponse response = new RestoreFailedMessagesResponse();
         final int resendMaxCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGE_RESEND_MAX_MESSAGE_COUNT);
+        response.setMaxLimit(resendMaxCount);
 
         // we load resendMaxCount + 1 message ids just to check if there are more than resendMaxCount messages
         List<Long> messageEntityIds = messagesLogService.findMessageEntityIds(messageType, filters, resendMaxCount + 1);
         if (messageEntityIds == null || messageEntityIds.isEmpty()) {
             LOG.debug("No failed messages found to resend");
-            return "No failed messages found to resend.";
+            response.setMessage("No failed messages found to resend.");
+            response.setMoreThanMax(false);
+            response.setTotalMessagesToResend(0);
+            response.setMarkedCount(0);
+            response.setFailedCount(0);
+            response.setJobTriggered(false);
+            return response;
         }
 
         boolean moreThanMax = messageEntityIds.size() > resendMaxCount;
+        response.setMoreThanMax(moreThanMax);
         if (moreThanMax) {
             messageEntityIds.removeLast();
         }
 
-        int markedForResendCount = triggerMessageResendJob(messageEntityIds);
+        response.setTotalMessagesToResend(messageEntityIds.size());
+
+        triggerMessageResendJob(messageEntityIds, response);
 
         if (moreThanMax) {
-            return "More than " + resendMaxCount + " failed messages found. " + markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
+            response.setMessage("More than " + resendMaxCount + " failed messages found. " + response.getMarkedCount() + " messages marked for resent. Please wait before submitting another resend request.");
+        } else {
+            response.setMessage(response.getMarkedCount() + " messages marked for resent. Please wait before submitting another resend request.");
         }
-        return markedForResendCount + " messages marked for resent. Please wait before submitting another resend request.";
+        return response;
     }
 
-    protected int triggerMessageResendJob(List<Long> messageEntityIds) throws SchedulerException {
+    protected void triggerMessageResendJob(List<Long> messageEntityIds, RestoreFailedMessagesResponse response) {
         int failedCount = 0;
         int markedForResendCount = 0;
         for (Long entityId : messageEntityIds) {
@@ -300,8 +299,15 @@ public class UserMessageDefaultRestoreService implements UserMessageRestoreServi
             LOG.info("All [{}] failed messages were enqueued for restoring successfully.", messageEntityIds.size());
         }
 
-        domibusQuartzStarter.triggerMessageResendJob();
+        response.setMarkedCount(markedForResendCount);
+        response.setFailedCount(failedCount);
 
-        return markedForResendCount;
+        try {
+            domibusQuartzStarter.triggerMessageResendJob();
+            response.setJobTriggered(true);
+        } catch (SchedulerException ex) {
+            LOG.error("Could not trigger message resend job", ex);
+            response.setJobTriggered(false);
+        }
     }
 }
