@@ -78,7 +78,10 @@ public class MessageResource {
     @Operation(description = "Resend directly a list of failed messages")
     @PutMapping("/internal/admin/message/failed/restore/selected")
     public ResponseEntity<RestoreSelectedFailedMessagesResponseRO> restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) {
-        int total = messageLogEntries == null ? 0 : messageLogEntries.size();
+        int total = 0;
+        if (messageLogEntries != null) {
+            total = messageLogEntries.size();
+        }
         LOG.info("Restoring [{}] Selected Failed Messages...", total);
 
         RestoreSelectedFailedMessagesResponseRO response = new RestoreSelectedFailedMessagesResponseRO();
