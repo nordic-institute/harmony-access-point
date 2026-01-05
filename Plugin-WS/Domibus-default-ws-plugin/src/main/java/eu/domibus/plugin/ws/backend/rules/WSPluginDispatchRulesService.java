@@ -3,6 +3,7 @@ package eu.domibus.plugin.ws.backend.rules;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.ws.backend.WSBackendMessageType;
 import eu.domibus.plugin.ws.backend.reliability.strategy.WSPluginRetryStrategyType;
 import eu.domibus.plugin.ws.exception.WSPluginException;
@@ -144,9 +145,11 @@ public class WSPluginDispatchRulesService {
      * @param ruleValue     recipient defined in the rule (if empty, sends to all recipient)
      * @return true if the {@param finalRecipient} matches the {@param recipientRule} or if {@param recipientRule} is empty
      */
-    private boolean isAMatch(String propertyValue, String ruleValue) {
-        return StringUtils.isBlank(ruleValue) ||
+    private boolean isAMatch(String propertyName, String propertyValue, String ruleValue) {
+        boolean isMatch = isBlank(ruleValue) ||
                 equalsIgnoreCase(propertyValue, ruleValue);
+        LOG.info("Matched propertyValue [{}] to ruleValue [{}] for property [{}]: [{}]", propertyValue, ruleValue, propertyName, isMatch ? "OK" : "KO");
+        return isMatch;
     }
 
     protected List<WSPluginDispatchRule> getRulesByName(String ruleName) {
@@ -182,10 +185,10 @@ public class WSPluginDispatchRulesService {
     public List<WSPluginDispatchRule> filterRulesByCriteria(WSPluginDispatchCriteria wsPluginDispatchCriteria) {
         return getRules()
                 .stream()
-                .filter(rule -> isAMatch(wsPluginDispatchCriteria.getRecipient(), rule.getRecipient()))
-                .filter(rule -> isAMatch(wsPluginDispatchCriteria.getAction(), rule.getAction()))
-                .filter(rule -> isAMatch(wsPluginDispatchCriteria.getServiceType(), rule.getServiceType()))
-                .filter(rule -> isAMatch(wsPluginDispatchCriteria.getServiceValue(), rule.getServiceValue()))
+                .filter(rule -> isAMatch(MessageConstants.FINAL_RECIPIENT, wsPluginDispatchCriteria.getRecipient(), rule.getRecipient()))
+                .filter(rule -> isAMatch(MessageConstants.ACTION, wsPluginDispatchCriteria.getAction(), rule.getAction()))
+                .filter(rule -> isAMatch(MessageConstants.SERVICE_TYPE, wsPluginDispatchCriteria.getServiceType(), rule.getServiceType()))
+                .filter(rule -> isAMatch(MessageConstants.SERVICE, wsPluginDispatchCriteria.getServiceValue(), rule.getServiceValue()))
                 .collect(Collectors.toList());
     }
 }
