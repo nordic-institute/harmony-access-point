@@ -10,7 +10,6 @@ import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.MessageExtException;
-import eu.domibus.ext.exceptions.SchedulerExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
@@ -18,8 +17,9 @@ import eu.domibus.web.rest.ro.ErrorRO;
 import eu.domibus.web.rest.ro.MessageLogFilterRequestRO;
 import eu.domibus.web.rest.ro.MessageLogRO;
 import io.swagger.v3.oas.annotations.Operation;
+import eu.domibus.web.rest.ro.RestoreSelectedFailedMessagesResponseRO;
+import eu.domibus.api.usermessage.RestoreFailedMessagesResponse;
 import org.apache.commons.lang3.ArrayUtils;
-import org.quartz.SchedulerException;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,7 +29,6 @@ import org.springframework.web.bind.annotation.*;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Created by musatmi on 10/05/2017.
@@ -78,26 +77,44 @@ public class MessageResource {
 
     @Operation(description = "Resend directly a list of failed messages")
     @PutMapping("/internal/admin/message/failed/restore/selected")
-    public void restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) throws SchedulerException {
-        LOG.info("Restoring [{}] Selected Failed Messages...", messageLogEntries.size());
+    public ResponseEntity<RestoreSelectedFailedMessagesResponseRO> restoreSelectedFailedMessages(@RequestBody List<MessageLogRO> messageLogEntries) {
+        int total = 0;
+        if (messageLogEntries != null) {
+            total = messageLogEntries.size();
+        }
+        LOG.info("Restoring [{}] Selected Failed Messages...", total);
+
+        RestoreSelectedFailedMessagesResponseRO response = new RestoreSelectedFailedMessagesResponseRO();
+        response.setTotalSelected(total);
+
+        if (total == 0) {
+            response.computeMessage();
+            return ResponseEntity.ok(response);
+        }
+
         List<String> messageIds = messageLogEntries.stream()
-                .map(messageLogRO -> messageLogRO.getMessageId())
-                .collect(Collectors.toList());
+                .map(MessageLogRO::getMessageId)
+                .toList();
 
         for (String messageId : messageIds) {
             try {
                 LOG.debug("Restoring message with ID [{}]", messageId);
                 restoreService.restoreFailedMessage(messageId);
+                response.addRestoredMessageId(messageId);
             } catch (Exception e) {
                 LOG.error("Failed to restore message [{}]", messageId, e);
+                response.addFailedMessage(messageId, e.getMessage());
             }
         }
+
+        response.computeMessage();
+
+        return ResponseEntity.ok(response);
     }
 
-
     @Operation(description = "Resend all failed messages using a filter. Uses TB_MESSAGES_TO_RESEND table and the MessageResendJob")
-    @PutMapping(value = "/internal/admin/message/failed/restore/filtered", produces = "text/plain")
-    public ResponseEntity<String> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) {
+    @PutMapping(value = "/internal/admin/message/failed/restore/filtered")
+    public ResponseEntity<RestoreFailedMessagesResponse> restoreFilteredFailedMessages(@RequestBody MessageLogFilterRequestRO request) {
         LOG.debug("Resend all failed messages with filter");
 
         HashMap<String, Object> filters = requestFilterUtils.createFilterMap(request);
@@ -111,14 +128,8 @@ public class MessageResource {
             throw new MessageExtException(DomibusErrorCode.DOM_001, "This feature works only for messages in SEND_FAILURE.");
         }
 
-        try {
-            String result = restoreService.restoreFailedMessagesWithJob(filters, request.getMessageType());
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType("text/plain"))
-                    .body(result);
-        } catch (SchedulerException ex) {
-            throw new SchedulerExtException(ex);
-        }
+        RestoreFailedMessagesResponse result = restoreService.restoreFailedMessagesWithJob(filters, request.getMessageType());
+        return ResponseEntity.ok(result);
     }
 
     @RequestMapping(value = "/internal/user/message/download")
