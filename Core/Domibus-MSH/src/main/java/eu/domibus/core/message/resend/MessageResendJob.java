@@ -35,6 +35,7 @@ public class MessageResendJob extends DomibusQuartzJobBean {
         LOG.debug("Executing job to resend messages in failed status..");
         List<Long> entityIds = userMessageRestoreDao.getMessagesToRestore();
         if (CollectionUtils.isEmpty(entityIds)) {
+            LOG.trace("No failed messages to restore");
             return;
         }
 
