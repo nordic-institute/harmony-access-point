@@ -58,6 +58,7 @@ public abstract class MessageLogInfoFilter {
     public static final String MAX_ENTITY_ID = "maxEntityId";
     public static final String RECEIVED_FROM = "receivedFrom";
     public static final String RECEIVED_TO = "receivedTo";
+    public static final String LOG_PROCESSING_TYPE = "log.processingType";
 
     Map<String, FilterParameterExtractor> parameterExtractors = new HashMap<>();
 
@@ -148,6 +149,8 @@ public abstract class MessageLogInfoFilter {
             case MESSAGE_SERVICE_TYPE:
             case MESSAGE_SERVICE_VALUE:
                 return MESSAGE_COLLABORATION_INFO_SERVICE;
+            case "processingType":
+                return LOG_PROCESSING_TYPE;
             default:
                 return "";
         }
