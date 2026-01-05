@@ -7,11 +7,13 @@ import eu.domibus.backendConnector.TestWSPluginPropertyManager;
 import eu.domibus.common.MessageSendFailedEvent;
 import eu.domibus.core.error.ErrorLogEntry;
 import eu.domibus.core.error.ErrorLogService;
+import eu.domibus.core.scheduler.DomibusQuartzStarter;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.test.AbstractIT;
 import eu.domibus.test.common.BackendConnectorMock;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Assertions;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,6 +55,11 @@ public class AbstractTomcatTestIT extends AbstractIT {
         @Bean
         public TestFSPluginMock testWSFsPluginMockPluginMock(TestFSPluginPropertyManager testPluginPropertyManager) {
             return new TestFSPluginMock(testPluginPropertyManager);
+        }
+
+        @Bean
+        public DomibusQuartzStarter domibusQuartzStarter() {
+            return Mockito.mock(DomibusQuartzStarter.class);
         }
     }
 
