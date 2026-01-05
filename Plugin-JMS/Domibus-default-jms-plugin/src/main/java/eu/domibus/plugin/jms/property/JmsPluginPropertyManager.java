@@ -74,7 +74,7 @@ public class JmsPluginPropertyManager extends DomibusPropertyExtServiceDelegateA
             new DomibusPropertyMetadataDTO(JMS_PLUGIN_PROPERTY_PREFIX + "." + JMSMessageConstants.ATTACHMENTS_REFERENCE_CONTEXT, Type.URI, Module.JMS_PLUGIN, Usage.DOMAIN, true),
             new DomibusPropertyMetadataDTO(JMS_PLUGIN_PROPERTY_PREFIX + "." + JMSMessageConstants.ATTACHMENTS_REFERENCE_URL, Type.URI, Module.JMS_PLUGIN, Usage.DOMAIN, true),
             new DomibusPropertyMetadataDTO(JMS_PLUGIN_PROPERTY_PREFIX + "." + SUBMISSION_PROCESSING_TYPE_DEFAULT, Type.STRING, Module.JMS_PLUGIN, Usage.DOMAIN, true),
-            new DomibusPropertyMetadataDTO(JMS_PLUGIN_PROPERTY_PREFIX + "." + SUBMISSION_PROCESSING_TYPE_RULES, Module.JMS_PLUGIN, true, Usage.DOMAIN, true, false, false, true /* isComposable */)
+            new DomibusPropertyMetadataDTO(JMS_PLUGIN_PROPERTY_PREFIX + "." + SUBMISSION_PROCESSING_TYPE_RULES, Module.JMS_PLUGIN, false, Usage.DOMAIN, true, false, false, true /* isComposable */)
             );
 
     @Override
