@@ -55,7 +55,7 @@
         <dom4j.version>2.1.5</dom4j.version>
         <tika.version>3.2.3</tika.version>
         <!--        <peppol.version>2.4.0</peppol.version>-->
-        <dynamic.discovery.client.version>2.4.1</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>2.5-SNAPSHOT</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
         <jaxws-rt.version>2.3.7</jaxws-rt.version>
