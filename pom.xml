@@ -30,7 +30,7 @@
         <activemq.version>5.19.1</activemq.version>
         <aspectj.version>1.9.25.1</aspectj.version>
         <slf4j.version>2.0.17</slf4j.version>
-        <logback.version>1.5.23</logback.version>
+        <logback.version>1.5.13</logback.version>
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.6</httpclient5.version>
         <httpcore5.version>5.4</httpcore5.version>
