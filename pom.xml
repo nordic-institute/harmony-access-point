@@ -54,7 +54,7 @@
         <jaxb-impl.version>2.3.9</jaxb-impl.version>
         <dom4j.version>2.1.5</dom4j.version>
         <tika.version>3.2.3</tika.version>
-<!--        <peppol.version>2.4.0</peppol.version>-->
+        <!--        <peppol.version>2.4.0</peppol.version>-->
         <dynamic.discovery.client.version>2.4.1</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
@@ -141,10 +141,10 @@
         <!--<sonar.web.javaAdditionalOpts>-Dhttp.proxyHost=158.169.9.13 -Dhttp.proxyPort=8012 -Dhttp.proxyUser=theuser -Dhttp.proxyPassword=thepassword -Dhttps.proxyHost=158.169.9.13 -Dhttps.proxyPort=8012 -Dhttps.proxyUser=theuser -Dhttps.proxyPassword=thepassword -Dhttps.nonProxyHosts=localhost -Dhttp.nonProxyHosts=localhost</sonar.web.javaAdditionalOpts>-->
         <!--IAM extension properties -->
         <!--Uumds properties-->
-        <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
-        <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
-        <guava.version>33.4.8-jre</guava.version>
-        <opencsv.version>5.10</opencsv.version>
+        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
+        <guava.version>33.5.0-jre</guava.version>
+        <opencsv.version>5.12.0</opencsv.version>
         <javaee-api.version>8.0.1</javaee-api.version>
         <awaitility.version>4.3.0</awaitility.version>
         <jmockit.version>1.50</jmockit.version>
@@ -174,18 +174,18 @@
         <javax.xml.soap-api.version>1.4.0</javax.xml.soap-api.version>
         <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
         <javax.persistence-api.version>2.2</javax.persistence-api.version>
-        <swagger-maven-plugin.version>2.2.37</swagger-maven-plugin.version>
-        <swagger-codegen-maven-plugin.version>3.0.73</swagger-codegen-maven-plugin.version>
-        <license-maven-plugin.version>2.6.0</license-maven-plugin.version>
+        <swagger-maven-plugin.version>2.2.41</swagger-maven-plugin.version>
+        <swagger-codegen-maven-plugin.version>3.0.75</swagger-codegen-maven-plugin.version>
+        <license-maven-plugin.version>2.7.0</license-maven-plugin.version>
 
         <!-- uploaded to Nexus, not available in Maven Central -->
         <commons-ip2.version>2.4.0</commons-ip2.version>
         <commons-compress.version>1.28.0</commons-compress.version>
-        <commons-configuration2.version>2.12.0</commons-configuration2.version>
+        <commons-configuration2.version>2.13.0</commons-configuration2.version>
         <httpmime.version>4.5.14</httpmime.version>
         <jdom2.version>2.0.6.1</jdom2.version>
         <xml-apis.version>1.4.01</xml-apis.version>
-        <hazelcast.version>5.5.0</hazelcast.version>
+        <hazelcast.version>5.6.0</hazelcast.version>
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>21</jdk.version>
@@ -194,10 +194,10 @@
         <project.scm.id>edelivery-scm</project.scm.id>
         <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
         <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
-        <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
-        <junit.version>5.13.4</junit.version>
-        <mockito.version>5.19.0</mockito.version>
-        <bytebuddy.version>1.17.7</bytebuddy.version>
+        <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
+        <junit.version>5.14.1</junit.version>
+        <mockito.version>5.21.0</mockito.version>
+        <bytebuddy.version>1.18.3</bytebuddy.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
