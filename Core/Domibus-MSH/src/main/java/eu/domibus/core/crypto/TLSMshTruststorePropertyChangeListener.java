@@ -36,7 +36,7 @@ public class TLSMshTruststorePropertyChangeListener implements DomibusPropertyCh
 
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
-        LOG.debug("Property [{}] value has changed: resetting TLS truststore cache.", propertyName);
+        LOG.debug("Property [{}] value has changed: resetting TLS caches for current domain.", propertyName);
 
         tlsMshCertificateManager.resetTLSTruststore();
     }
