@@ -49,36 +49,34 @@
         <jackson-databind.version>2.20.1</jackson-databind.version>
         <commons-test.version>4.3</commons-test.version>
         <freemarker.version>2.3.34</freemarker.version>
-        <jakarta.mail.version>2.1.4</jakarta.mail.version>
-        <jaxb-runtime.version>4.0.5</jaxb-runtime.version><!-- this is the Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime -->
-        <dom4j.version>2.1.5</dom4j.version>
+        <jakarta.mail.version>2.1.5</jakarta.mail.version>
+        <jaxb-runtime.version>4.0.6</jaxb-runtime.version><!-- this is the Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime -->
+        <dom4j.version>2.2.0</dom4j.version>
         <tika.version>3.2.3</tika.version>
         <peppol.version>2.4.0</peppol.version>
         <dynamic.discovery.client.version>3.1</dynamic.discovery.client.version>
         <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
-        <jakarta.ws.rs-api.version>3.1.0</jakarta.ws.rs-api.version>
-        <hibernate-validator.version>9.0.1.Final</hibernate-validator.version>
-        <!--        <glassfish.jakarta.el.version>4.0.2</glassfish.jakarta.el.version>-->
+        <jakarta.ws.rs-api.version>4.0.0</jakarta.ws.rs-api.version>
+        <hibernate-validator.version>9.1.0.Final</hibernate-validator.version>
         <jakarta.el-api.version>6.0.1</jakarta.el-api.version>
         <expressly.version>6.0.0</expressly.version>
-        <h2.version>2.3.232</h2.version>
-        <liquibase.version>4.33.0</liquibase.version>
-        <mysql.connector.java.version>9.4.0</mysql.connector.java.version>
-        <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
-        <wiremock.version>3.13.1</wiremock.version>
-        <handlebars.version>4.3.1</handlebars.version>
+        <h2.version>2.4.240</h2.version>
+        <liquibase.version>5.0.1</liquibase.version>
+        <mysql.connector.java.version>9.5.0</mysql.connector.java.version>
+        <wiremock.version>3.13.2</wiremock.version>
+        <handlebars.version>4.5.0</handlebars.version>
         <dropwizard.metrics.version>4.2.37</dropwizard.metrics.version>
-        <owasp.dependency.check.version>12.1.6</owasp.dependency.check.version>
-        <maven-dependency-plugin.version>3.8.1</maven-dependency-plugin.version>
+        <owasp.dependency.check.version>12.1.9</owasp.dependency.check.version>
+        <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
         <hikaricp.version>7.0.2</hikaricp.version>
 
         <tomcat-embed.version>10.1.50</tomcat-embed.version>
         <json-smart.version>2.6.0</json-smart.version>
-        <xbean-spring.version>4.27</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
+        <xbean-spring.version>4.29</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 
-        <maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
+        <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
         <maven-shade-plugin.version>3.6.1</maven-shade-plugin.version>
-        <maven-source-plugin.version>3.3.1</maven-source-plugin.version>
+        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
 
         <!-- Sonar properties -->
         <maven.test.argLine> -XX:+EnableDynamicAgentLoading </maven.test.argLine>
@@ -134,19 +132,17 @@
         <sonar.host.url>http://localhost:9000/sonar/</sonar.host.url>
         <sonar.language>java</sonar.language>
         <sonar.scanner.socketTimeout>300</sonar.scanner.socketTimeout>
-        <!-- downgrade JaCoCo due to condy(Dynamic class-file constants - introduced in Java 11) issue causing a JaCoCo conflict with JMockit on Java 11: https://github.com/jacoco/jacoco/issues/896 When JMockit-JaCoCo conflict issue is fixed, please upgrade both-->
-        <jacoco.maven.plugin.version>0.8.12</jacoco.maven.plugin.version>
-        <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
-        <maven-failsafe-plugin.version>3.5.3</maven-failsafe-plugin.version>
+        <jacoco.maven.plugin.version>0.8.14</jacoco.maven.plugin.version>
+        <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+        <maven-failsafe-plugin.version>3.5.4</maven-failsafe-plugin.version>
         <!--   Enable the proxy when running sonar from within the EC network -->
         <!--<sonar.web.javaAdditionalOpts>-Dhttp.proxyHost=158.169.9.13 -Dhttp.proxyPort=8012 -Dhttp.proxyUser=theuser -Dhttp.proxyPassword=thepassword -Dhttps.proxyHost=158.169.9.13 -Dhttps.proxyPort=8012 -Dhttps.proxyUser=theuser -Dhttps.proxyPassword=thepassword -Dhttps.nonProxyHosts=localhost -Dhttp.nonProxyHosts=localhost</sonar.web.javaAdditionalOpts>-->
         <!--IAM extension properties -->
         <!--Uumds properties-->
-        <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
-        <java-uuid-generator.version>5.1.0</java-uuid-generator.version>
-        <guava.version>33.4.8-jre</guava.version>
+        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
+        <guava.version>33.5.0-jre</guava.version>
         <opencsv.version>5.12.0</opencsv.version>
-        <jakartaee-api.version>8.0.1</jakartaee-api.version>
         <awaitility.version>4.3.0</awaitility.version>
         <jmockit.version>1.50</jmockit.version>
         <org.reflections.version>0.10.2</org.reflections.version>

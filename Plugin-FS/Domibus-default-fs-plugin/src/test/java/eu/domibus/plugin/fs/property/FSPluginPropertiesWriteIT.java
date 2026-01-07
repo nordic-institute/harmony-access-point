@@ -1,12 +1,12 @@
 package eu.domibus.plugin.fs.property;
 
-import com.github.jknack.handlebars.internal.lang3.StringUtils;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.core.property.DefaultDomibusConfigurationService;
 import eu.domibus.core.property.PropertyChangeManager;
 import eu.domibus.ext.domain.DomainDTO;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
