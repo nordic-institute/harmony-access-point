@@ -148,8 +148,10 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         await this.http.delete<void>(urlEvictCacheEntry).toPromise();
         this.removeFromEntryGrid(entry);
         this.alertService.success('The entry was successfully evicted from the cache');
+        await this.onSelectCache(this.selectedCache, this.selectedCache);
       } catch (error) {
         this.alertService.exception('Could not evict cache entry:', error);
+        await this.onSelectCache(this.selectedCache, this.selectedCache);
       }
     }
   }
