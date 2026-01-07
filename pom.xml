@@ -152,13 +152,12 @@
         <javax.annotation-api.version>1.3.2</javax.annotation-api.version> <!-- check if it can be removed -->
         <jakarta.jms-api.version>3.1.0</jakarta.jms-api.version>
         <httpcore.version>4.4.16</httpcore.version>
-        <infinispan.version>15.2.5.Final</infinispan.version>
+        <infinispan.version>15.2.6.Final</infinispan.version>
         <ehcache.version>3.11.1</ehcache.version>
         <commons-collections.version>3.2.2</commons-collections.version>
         <commons-net.version>3.12.0</commons-net.version>
         <jcifs.version>1.3.17</jcifs.version>
         <commons-vfs2.version>2.10.0</commons-vfs2.version>
-        <commons-lang.version>2.6</commons-lang.version> <!-- check if it can be replaced with the new commons-lang3 library - task EDELIVERY-15500 was added for this -->
         <jakarta.xml.bind-api.version>4.0.4</jakarta.xml.bind-api.version>
         <jakarta.activation-api.version>2.1.4</jakarta.activation-api.version>
         <geronimo-1.1_spec.version>1.1.1</geronimo-1.1_spec.version>
@@ -170,36 +169,36 @@
         <jakarta.persistence-api.version>3.1.0</jakarta.persistence-api.version>
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
-        <swagger-maven-plugin-jakarta.version>2.2.37</swagger-maven-plugin-jakarta.version>
-        <license-maven-plugin.version>2.7.0</license-maven-plugin.version>
+        <swagger-maven-plugin-jakarta.version>2.2.41</swagger-maven-plugin-jakarta.version>
+        <license-maven-plugin.version>2.7.1</license-maven-plugin.version>
         <commons-ip2.version>2.11.2</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
-        <commons-configuration2.version>2.12.0</commons-configuration2.version>
+        <commons-configuration2.version>2.13.0</commons-configuration2.version>
         <httpmime.version>4.5.14</httpmime.version>
         <jdom2.version>2.0.6.1</jdom2.version>
         <xml-apis.version>1.4.01</xml-apis.version>
-        <hazelcast.version>5.5.0</hazelcast.version>
+        <hazelcast.version>5.6.0</hazelcast.version>
 
         <!-- For increased readability, please leave these Java properties at the very end -->
         <jdk.version>21</jdk.version>
-        <enforcer-api.version>3.6.1</enforcer-api.version>
-        <maven-core.version>3.9.11</maven-core.version>
+        <enforcer-api.version>3.6.2</enforcer-api.version>
+        <maven-core.version>3.9.12</maven-core.version>
         <javassist.version>3.30.2-GA</javassist.version>
         <project.scm.id>edelivery-scm</project.scm.id>
         <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
         <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
-        <maven-release-plugin.version>3.1.1</maven-release-plugin.version>
-        <junit.version>5.13.4</junit.version>
-        <mockito.version>5.20.0</mockito.version>
-        <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
+        <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
+        <junit.version>5.14.1</junit.version>
+        <mockito.version>5.21.0</mockito.version>
+        <maven-resources-plugin.version>3.4.0</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
-        <maven-enforcer-plugin.version>3.6.1</maven-enforcer-plugin.version>
+        <maven-enforcer-plugin.version>3.6.2</maven-enforcer-plugin.version>
         <edelivery-vault.version>2.1</edelivery-vault.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <openapi-generator-maven-plugin.version>7.15.0</openapi-generator-maven-plugin.version>
+        <openapi-generator-maven-plugin.version>7.18.0</openapi-generator-maven-plugin.version>
         <jackson-annotations.version>2.20</jackson-annotations.version>
-        <jackson-databind-nullable.version>0.2.7</jackson-databind-nullable.version>
+        <jackson-databind-nullable.version>0.2.8</jackson-databind-nullable.version>
     </properties>
 
     <scm>
@@ -842,11 +841,6 @@
                         <artifactId>hadoop-hdfs-client</artifactId>
                     </exclusion>
                 </exclusions>
-            </dependency>
-            <dependency>
-                <groupId>commons-lang</groupId>
-                <artifactId>commons-lang</artifactId>
-                <version>${commons-lang.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.wss4j</groupId>
