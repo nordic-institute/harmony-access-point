@@ -1,9 +1,6 @@
 package eu.domibus.api.property;
 
-import eu.domibus.api.property.validators.CronValidator;
-import eu.domibus.api.property.validators.DomibusPropertyValidator;
-import eu.domibus.api.property.validators.PropertyValuePatternValidator;
-import eu.domibus.api.property.validators.RegexPropertyValidator;
+import eu.domibus.api.property.validators.*;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -375,6 +372,7 @@ public class DomibusPropertyMetadata {
         // added so that the default black-list validation is skipped and the type validation is properly done
         PASSWORD(".*"),
         REGEXP(new RegexPropertyValidator()),
+        COMMA_SEPARATED_REGEXP_LIST(new CommaSeparatedRegexListPropertyValidator()),
         URI("^[ a-zA-Z0-9._%+\\-:/\\\\?=&\\+~\\!@#$%\\^\\&\\(\\)_\\[\\]{}\\;\\'\\,`]*$"),
         CLASS("^[a-zA-Z0-9_\\.]*$"),
         JNDI("^[a-zA-Z0-9_!\\.\\/\\:]*$"),
