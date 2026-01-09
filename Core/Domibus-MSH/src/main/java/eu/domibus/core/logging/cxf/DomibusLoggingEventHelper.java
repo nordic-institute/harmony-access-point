@@ -12,5 +12,4 @@ public interface DomibusLoggingEventHelper {
 
     void stripPayload(LogEvent logEvent);
 
-    boolean checkIfOperationIsAllowed(LogEvent logEvent);
 }
