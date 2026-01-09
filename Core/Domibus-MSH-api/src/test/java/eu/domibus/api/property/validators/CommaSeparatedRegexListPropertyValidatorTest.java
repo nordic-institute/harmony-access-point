@@ -20,12 +20,13 @@ class CommaSeparatedRegexListPropertyValidatorTest {
         assertTrue(validator.isValid(null));
     }
 
-    public static Stream<Arguments> provideSplitTestValues() {
+    public static Stream<Arguments> provideSplitAndTrimTestValues() {
         return Stream.of(
                 Arguments.of("^.*$", List.of("^.*$")),
                 Arguments.of("^aaa.*,.*$", List.of("^aaa.*,.*$")),
                 Arguments.of("^[a-z]*$,^[A-Z]*$", Arrays.asList("^[a-z]*$", "^[A-Z]*$")),
-                Arguments.of("^[a-z]*$,^[A-Z]*$", Arrays.asList("^[a-z]*$", "^[A-Z]*$")),
+                Arguments.of("  ^[a-z]*$  ,  ^[A-Z]*$ ", Arrays.asList("^[a-z]*$", "^[A-Z]*$")),
+                Arguments.of("  ^[a-z]*$  ,  ^.*,$ ", Arrays.asList("^[a-z]*$", "^.*,$")),
                 Arguments.of(".*", List.of(".*")),
                 Arguments.of("$,", List.of("$")),
                 Arguments.of("^$,$", List.of("^$", "$")),
@@ -35,9 +36,9 @@ class CommaSeparatedRegexListPropertyValidatorTest {
     }
 
     @ParameterizedTest
-    @MethodSource("provideSplitTestValues")
-    void shouldSplitCorrectly(String testedValue, List<String> expectedTokens) {
-        List<String> split = Arrays.asList(validator.split(testedValue));
+    @MethodSource("provideSplitAndTrimTestValues")
+    void shouldSplitAndTrimCorrectly(String testedValue, List<String> expectedTokens) {
+        List<String> split = validator.splitAndTrim(testedValue);
         assertTrue(expectedTokens.containsAll(split) && split.containsAll(expectedTokens),
                 "The actual list of tokens " + split + " is different from the expected list " + expectedTokens);
     }

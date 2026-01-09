@@ -187,21 +187,19 @@ public class DefaultAuthorizationServiceSpiImpl implements AuthorizationServiceS
         }
 
         String subject = signingCertificate.getSubjectDN().getName();
-        String certSubjectExpression = trimToEmpty(domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION));
-        if (StringUtils.isEmpty(certSubjectExpression)) {
+        List<String> certSubjectExpressionList = domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+        if (certSubjectExpressionList == null || certSubjectExpressionList.isEmpty()) {
             LOG.debug("[{}] is empty, verification is disabled.", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
             return;
         }
 
-        List<String> certSubjectExpressionList = new ArrayList<>(Arrays.asList(certSubjectExpression.split("\\s*,\\s*")));
-
-        LOG.debug("Property [{}], value [{}]", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, certSubjectExpression);
+        LOG.debug("Property [{}], value [{}]", DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, certSubjectExpressionList);
 
         boolean noMatchedCertSubjectExpression = certSubjectExpressionList.stream()
                 .noneMatch(regex -> regexUtil.matches(regex, subject));
 
         if (noMatchedCertSubjectExpression) {
-            String excMessage = String.format("Certificate subject [%s] does not match the regular expression configured [%s]", subject, certSubjectExpression);
+            String excMessage = String.format("Certificate subject [%s] does not match the list of regular expressions configured [%s]", subject, certSubjectExpressionList);
             LOG.error(excMessage);
             throw new AuthorizationException(AuthorizationError.AUTHORIZATION_REJECTED, excMessage);
         }

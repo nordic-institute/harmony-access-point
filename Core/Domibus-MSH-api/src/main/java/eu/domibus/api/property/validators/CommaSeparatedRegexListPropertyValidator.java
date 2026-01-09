@@ -5,6 +5,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Validates the property contains a comma separated list of valid regular expression
@@ -21,16 +23,27 @@ public class CommaSeparatedRegexListPropertyValidator implements DomibusProperty
         if (StringUtils.isEmpty(propValue)) {
             return true;
         }
+        List<String> regexList = splitAndTrim(propValue);
+        if (!isValidList(regexList)) {
+            LOG.debug("The property value [{}] is invalid", propValue);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean isValidList(List<String> regexList) {
+        if (regexList == null) {
+            return true;
+        }
         RegexPropertyValidator regexPropertyValidator = new RegexPropertyValidator();
-        return Arrays.stream(split(propValue))
-                .map(String::trim)
+        return regexList.stream()
                 .allMatch(regex -> {
                     if (!regex.startsWith("^")) {
-                        LOG.debug("The property value [{}] contains the regular expression [{}] that doesn't start with ^", propValue, regex);
+                        LOG.debug("The property value contains the regular expression [{}] that doesn't start with ^", regex);
                         return false;
                     }
                     if (!regex.endsWith("$")) {
-                        LOG.debug("The property value [{}] contains the regular expression [{}] that doesn't end with $", propValue, regex);
+                        LOG.debug("The property value contains the regular expression [{}] that doesn't end with $", regex);
                         return false;
                     }
                     return regexPropertyValidator.isValid(regex);
@@ -41,10 +54,12 @@ public class CommaSeparatedRegexListPropertyValidator implements DomibusProperty
      * @param propValue the value to split in tokens
      * @return Split value in tokens at the comma ONLY if a $ precedes it
      */
-    String [] split(String propValue) {
+    public List<String> splitAndTrim(String propValue) {
         if (propValue == null) {
-            return new String[]{};
+            return Collections.emptyList();
         }
-        return propValue.split("(?<=\\$),");
+        return Arrays.stream(propValue.split("(?<=\\$) *,"))
+                .map(String::trim)
+                .toList();
     }
 }
