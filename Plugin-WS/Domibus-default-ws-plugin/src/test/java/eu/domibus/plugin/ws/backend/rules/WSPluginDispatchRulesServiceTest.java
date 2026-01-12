@@ -155,16 +155,6 @@ public class WSPluginDispatchRulesServiceTest {
     }
 
     @Test
-    public void getRulesByRecipient(@Injectable WSPluginDispatchRule wsPluginDispatchRule) {
-        new Expectations(rulesService) {{
-            rulesService.getRules();
-            result = Collections.singletonList(wsPluginDispatchRule);
-            times = 1;
-        }};
-        rulesService.getRulesByRecipient("recipient");
-    }
-
-    @Test
     public void getTypes_ok() {
         List<WSBackendMessageType> types = rulesService.getTypes("SEND_SUCCESS,RECEIVE_FAIL");
         assertThat(types, CoreMatchers.hasItems(WSBackendMessageType.SEND_SUCCESS, WSBackendMessageType.RECEIVE_FAIL));

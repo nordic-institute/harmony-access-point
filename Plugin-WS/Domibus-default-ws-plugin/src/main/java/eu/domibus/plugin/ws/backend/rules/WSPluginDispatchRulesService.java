@@ -130,17 +130,6 @@ public class WSPluginDispatchRulesService {
     }
 
     /**
-     * @param finalRecipient of a message
-     * @return order set of rules for a given {@param finalRecipient}
-     */
-    public List<WSPluginDispatchRule> getRulesByRecipient(String finalRecipient) {
-        return getRules()
-                .stream()
-                .filter(wsPluginDispatchRule -> isAMatch(finalRecipient, wsPluginDispatchRule.getRecipient()))
-                .collect(Collectors.toList());
-    }
-
-    /**
      * @param propertyValue recipient of the message.
      * @param ruleValue     recipient defined in the rule (if empty, sends to all recipient)
      * @return true if the {@param finalRecipient} matches the {@param recipientRule} or if {@param recipientRule} is empty
@@ -183,6 +172,7 @@ public class WSPluginDispatchRulesService {
     }
 
     public List<WSPluginDispatchRule> filterRulesByCriteria(WSPluginDispatchCriteria wsPluginDispatchCriteria) {
+        LOG.info("All push rules are: [{}]", getRules());
         return getRules()
                 .stream()
                 .filter(rule -> isAMatch(MessageConstants.FINAL_RECIPIENT, wsPluginDispatchCriteria.getRecipient(), rule.getRecipient()))
