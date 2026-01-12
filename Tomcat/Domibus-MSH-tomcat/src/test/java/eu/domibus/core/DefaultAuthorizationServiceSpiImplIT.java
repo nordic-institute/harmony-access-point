@@ -80,7 +80,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 
         PKIUtil pkiUtil = new PKIUtil();
 
-        domibusPropertyProvider.setProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, "CN=" + PARTY_NAME + " , CN=" + PARTY_NAME1);
+        domibusPropertyProvider.setProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, "^.*CN=" + PARTY_NAME + ".*$,^.*CN=" + PARTY_NAME1 + ".*$");
 
         final X509Certificate signingCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + PARTY_NAME);
 
