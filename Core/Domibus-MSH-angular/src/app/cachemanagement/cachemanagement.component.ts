@@ -7,20 +7,21 @@ import {
   TemplateRef,
   ViewChild
 } from '@angular/core';
-import {ComponentName} from "../common/component-name-decorator";
-import mix from "../common/mixins/mixin.utils";
-import BaseListComponent from "../common/mixins/base-list.component";
-import ModifiableListMixin from "../common/mixins/modifiable-list.mixin";
-import {ApplicationContextService} from "../common/application-context.service";
-import {HttpClient, HttpErrorResponse} from "@angular/common/http";
-import {AlertService} from "../common/alert/alert.service";
-import {DialogsService} from "../common/dialogs/dialogs.service";
-import {Cache} from "./support/cache";
-import {SortType} from "@swimlane/ngx-datatable";
-import FilterableListMixin from "../common/mixins/filterable-list.mixin";
-import {CacheEntry} from "./support/cacheentry";
-import {ClientPageableListMixin} from "../common/mixins/pageable-list.mixin";
-import {ClientSortableListMixin} from "../common/mixins/sortable-list.mixin";
+import {ComponentName} from '../common/component-name-decorator';
+import mix from '../common/mixins/mixin.utils';
+import BaseListComponent from '../common/mixins/base-list.component';
+import ModifiableListMixin from '../common/mixins/modifiable-list.mixin';
+import {ApplicationContextService} from '../common/application-context.service';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
+import {AlertService} from '../common/alert/alert.service';
+import {DialogsService} from '../common/dialogs/dialogs.service';
+import {Cache} from './support/cache';
+import {SortType} from '@swimlane/ngx-datatable';
+import FilterableListMixin from '../common/mixins/filterable-list.mixin';
+import {CacheEntry} from './support/cacheentry';
+import {ClientPageableListMixin} from '../common/mixins/pageable-list.mixin';
+import {ClientSortableListMixin} from '../common/mixins/sortable-list.mixin';
+import {Server} from '../security/Server';
 
 @Component({
   templateUrl: './cachemanagement.component.html',
@@ -123,7 +124,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
     }
     let urlCacheView = this.getUrlListCacheEntries(newSelection);
     return this.http.get<Array<CacheEntry>>(urlCacheView).toPromise().then((result: Array<CacheEntry>) => {
-      const newRows:CacheEntry[] = [];
+      const newRows: CacheEntry[] = [];
       if (result) {
         for (let cacheEntry of result) {
           newRows.push(new CacheEntry(cacheEntry.key, cacheEntry.value));
@@ -133,9 +134,11 @@ export class CacheManagementComponent extends mix(BaseListComponent)
       }
       return true;
     },
-    (reason) => {
-      this.alertService.error('Could not load cache entries for this selection (Reason: ' + reason.statusText + ')');
-      this.selectedCache = oldSelection;
+    (error: HttpErrorResponse) => {
+      if (!error || (error.status !== Server.HTTP_UNAUTHORIZED && error.status !== Server.HTTP_FORBIDDEN)) {
+        this.alertService.error('Could not load cache entries for this selection (Reason: ' + error.statusText + ')');
+        this.selectedCache = oldSelection;
+      }
       return false;
     });
   }
@@ -170,7 +173,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         this.alertService.success('Cache successfully evicted');
         await this.onSelectCache(this.selectedCache, undefined);
       } catch (error) {
-        this.alertService.exception('Could not evict cache:', error);
+        await this.alertService.exception('Could not evict cache:', error);
         await this.onSelectCache(this.selectedCache, undefined);
       }
     }
@@ -185,7 +188,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         this.alertService.success('All caches were successfully evicted');
         await this.onSelectCache(this.selectedCache, undefined);
       } catch (error) {
-        this.alertService.exception('Could not evict caches: ', error);
+        await this.alertService.exception('Could not evict caches: ', error);
         await this.onSelectCache(this.selectedCache, undefined);
       }
     }
@@ -199,7 +202,7 @@ export class CacheManagementComponent extends mix(BaseListComponent)
         await this.http.delete<void>(urlEvictTechnicalCaches).toPromise();
         this.alertService.success('The technical cache was successfully evicted');
       } catch (error) {
-        this.alertService.exception('Could not evict the technical cache: ', error);
+        await this.alertService.exception('Could not evict the technical cache: ', error);
       }
     }
   }
