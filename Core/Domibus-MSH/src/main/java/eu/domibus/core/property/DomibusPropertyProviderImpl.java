@@ -284,8 +284,7 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
         if (validator.isValid(propertyValue)) {
             return validator.splitAndTrim(propertyValue);
         }
-        LOG.warn("Could not parse the property [{}] custom value [{}] to a comma separated list of regular expressions", propertyName, propertyValue);
-        return Collections.emptyList();
+        throw new DomibusPropertyException(String.format("Could not parse the property [%s] custom value [%s] to a comma separated list of regular expressions", propertyName, propertyValue));
     }
 
     private String getSourceName(String configFile) {
