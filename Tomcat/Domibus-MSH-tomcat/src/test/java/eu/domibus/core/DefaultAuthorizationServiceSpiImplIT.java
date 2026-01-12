@@ -21,7 +21,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author Soumya Chandran
  * @since 5.2
  */public class DefaultAuthorizationServiceSpiImplIT extends AbstractTomcatTestIT {
-    String TRUST_EXP = ".*TEST.EU";
+    String TRUST_EXP = "^.*TEST.EU$";
     String certificateSubject = "C=EU, O=eDelivery, OU=Domibus, CN=domibus-blue";
     String PROPERTY_OLD_VALUE;
     String PARTY_NAME = "domibus-blue";

@@ -10,8 +10,7 @@ import java.util.List;
 
 /**
  * Validates the property contains a comma separated list of valid regular expression
- * - if there are multiple regular expressions each regular expression must start with ^ and end with $, the split is done only when a comma is preceded by a $
- * - if there is only one regular expression it is not mandatory that it starts with ^ and ends with $
+ * - each regular expression must start with ^ and end with $, the split is done only when a comma is preceded by a $
  *
  * @author maierga
  * @since 5.2
@@ -60,11 +59,8 @@ public class CommaSeparatedRegexListPropertyValidator implements DomibusProperty
             return Collections.emptyList();
         }
         propValue = propValue.trim();
-        if (propValue.startsWith("^") && propValue.endsWith("$")) {
-            return Arrays.stream(propValue.split("(?<=\\$) *,"))
-                    .map(String::trim)
-                    .toList();
-        }
-        return List.of(propValue);
+        return Arrays.stream(propValue.split("(?<=\\$) *,"))
+                .map(String::trim)
+                .toList();
     }
 }
