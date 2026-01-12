@@ -62,6 +62,7 @@ public class WSPluginBackendService {
             return false;
         }
 
+        LOG.info("Message event=[{}]", messageEvent);
         WSPluginDispatchCriteria dispatchCriteria = WSPluginDispatchCriteria.from(messageEvent);
         List<WSPluginDispatchRule> rules = wsBackendRulesService.filterRulesByCriteria(dispatchCriteria);
         LOG.info("Rules found for criteria=[{}]: [{}]", dispatchCriteria, rules);
