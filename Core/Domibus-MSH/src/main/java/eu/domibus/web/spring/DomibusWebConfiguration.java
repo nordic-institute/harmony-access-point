@@ -49,8 +49,13 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/console/index.html");
-        registry.addViewController("/console").setViewName("forward:/console/index.html");
+        // server forwarding doesn't update the URL in the client so we use client redirection instead (i.e. HTTP 302 Found redirection response status code)
+        registry.addRedirectViewController("/", "/console/index.html")
+                .setKeepQueryParams(true)
+                .setStatusCode(org.springframework.http.HttpStatus.FOUND);
+        registry.addRedirectViewController("/console", "/console/index.html")
+                .setKeepQueryParams(true)
+                .setStatusCode(org.springframework.http.HttpStatus.FOUND);
     }
 
     @Override
