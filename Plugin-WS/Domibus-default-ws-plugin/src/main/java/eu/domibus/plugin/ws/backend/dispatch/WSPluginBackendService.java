@@ -62,10 +62,10 @@ public class WSPluginBackendService {
             return false;
         }
 
-        LOG.info("Message event=[{}]", messageEvent);
+        LOG.debug("Message event=[{}]", messageEvent);
         WSPluginDispatchCriteria dispatchCriteria = WSPluginDispatchCriteria.from(messageEvent);
         List<WSPluginDispatchRule> rules = wsBackendRulesService.filterRulesByCriteria(dispatchCriteria);
-        LOG.info("Rules found for criteria=[{}]: [{}]", dispatchCriteria, rules);
+        LOG.debug("Rules found for criteria=[{}]: [{}]", dispatchCriteria, rules);
         if (isEmpty(rules)) {
             LOG.warn("No rules found for properties: [{}]", dispatchCriteria);
             return false;

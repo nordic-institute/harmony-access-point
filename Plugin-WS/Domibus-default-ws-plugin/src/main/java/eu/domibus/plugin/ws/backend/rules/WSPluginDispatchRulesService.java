@@ -137,7 +137,7 @@ public class WSPluginDispatchRulesService {
     private boolean isAMatch(String propertyName, String propertyValue, String ruleValue) {
         boolean isMatch = isBlank(ruleValue) ||
                 equalsIgnoreCase(propertyValue, ruleValue);
-        LOG.info("Matched propertyValue [{}] to ruleValue [{}] for property [{}]: [{}]", propertyValue, ruleValue, propertyName, isMatch ? "OK" : "KO");
+        LOG.debug("Matched propertyValue [{}] to ruleValue [{}] for property [{}]: [{}]", propertyValue, ruleValue, propertyName, isMatch ? "OK" : "KO");
         return isMatch;
     }
 
@@ -172,8 +172,9 @@ public class WSPluginDispatchRulesService {
     }
 
     public List<WSPluginDispatchRule> filterRulesByCriteria(WSPluginDispatchCriteria wsPluginDispatchCriteria) {
-        LOG.info("All push rules are: [{}]", getRules());
-        return getRules()
+        List<WSPluginDispatchRule> dispatchRules = getRules();
+        LOG.debug("All push rules are: [{}]", dispatchRules);
+        return dispatchRules
                 .stream()
                 .filter(rule -> isAMatch(MessageConstants.FINAL_RECIPIENT, wsPluginDispatchCriteria.getRecipient(), rule.getRecipient()))
                 .filter(rule -> isAMatch(MessageConstants.ACTION, wsPluginDispatchCriteria.getAction(), rule.getAction()))
