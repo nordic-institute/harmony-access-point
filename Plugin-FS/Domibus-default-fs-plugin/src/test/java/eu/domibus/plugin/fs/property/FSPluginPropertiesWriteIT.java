@@ -1,6 +1,7 @@
 package eu.domibus.plugin.fs.property;
 
-import com.github.jknack.handlebars.internal.lang3.StringUtils;
+import org.apache.commons.lang3.StringUtils;
+
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.core.property.DefaultDomibusConfigurationService;
 import eu.domibus.core.property.PropertyChangeManager;

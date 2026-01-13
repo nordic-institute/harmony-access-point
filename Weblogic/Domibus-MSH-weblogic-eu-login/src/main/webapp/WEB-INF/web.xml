@@ -94,4 +94,8 @@
             <form-error-page>/whatever</form-error-page>
         </form-login-config>
     </login-config>
+
+    <welcome-file-list>
+        <welcome-file>/console/index.html</welcome-file>
+    </welcome-file-list>
 </web-app>
