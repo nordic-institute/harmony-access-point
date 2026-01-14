@@ -53,7 +53,7 @@
         <jaxb-api.version>2.3.1</jaxb-api.version>
         <jaxb-impl.version>2.3.8</jaxb-impl.version>
         <dom4j.version>2.1.4</dom4j.version>
-        <tika.version>2.7.0</tika.version>
+        <tika.version>3.2.3</tika.version>
         <peppol.version>2.4.0</peppol.version>
         <dynamic.discovery.client.version>2.5-SNAPSHOT</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
