@@ -1168,5 +1168,6 @@
         <packageUrl regex="true">^pkg:maven/org\.apache\.tika/tika-core@.*$</packageUrl>
         <!-- Domibus uses tika just for MIME type detection, not document parsing and the vulnerability manifests in the pdf parsing modules -->
         <cve>CVE-2025-54988</cve>
+        <cve>CVE-2025-66516</cve>
     </suppress>
 </suppressions>
