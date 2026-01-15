@@ -43,15 +43,12 @@ public class DomibusPropertyResource extends BaseResource {
 
     private final ErrorHandlerService errorHandlerService;
 
-    private final SecurityUtilImpl securityUtil;
-
     public DomibusPropertyResource(DomibusPropertyResourceHelper domibusPropertyResourceHelper,
                                    DomibusPropertyMetadataMapper domibusPropertyMetadataMapper,
                                    ErrorHandlerService errorHandlerService, SecurityUtilImpl securityUtil) {
         this.domibusPropertyResourceHelper = domibusPropertyResourceHelper;
         this.domibusPropertyMetadataMapper = domibusPropertyMetadataMapper;
         this.errorHandlerService = errorHandlerService;
-        this.securityUtil = securityUtil;
     }
 
     @ExceptionHandler({DomibusPropertyException.class})
