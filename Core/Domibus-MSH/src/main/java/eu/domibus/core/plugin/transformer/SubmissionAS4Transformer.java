@@ -5,6 +5,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.MessageTransformer;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.Submission;
@@ -55,6 +56,9 @@ public class SubmissionAS4Transformer implements MessageTransformer<Submission> 
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    protected BackendMessageValidator backendMessageValidator;
 
     public UserMessage transformFromSubmission(final Submission submission) {
         final UserMessage result = new UserMessage();
@@ -254,7 +258,8 @@ public class SubmissionAS4Transformer implements MessageTransformer<Submission> 
     }
 
     @Override
-    public UserMessage transformFrom(Submission submission) {
+    public UserMessage transformFrom(Submission submission) throws Exception {
+        backendMessageValidator.validateSubmissionSending(submission);
         return transformFromSubmission(submission);
     }
 
