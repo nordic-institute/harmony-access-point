@@ -70,12 +70,16 @@ public class StaticDictionaryServiceImpl implements StaticDictionaryService {
     }
 
     private void createEntries(List<Domain> domains) {
+        LOG.info("Start checking and creating static dictionary entries in multi tenancy mode for domains: {}", domains);
+
         Runnable createEntriesCall = createEntriesCall();
         for (Domain domain : domains) {
             LOG.info("Start checking and creating static dictionary entries for domain [{}]", domain);
             domainTaskExecutor.submit(createEntriesCall, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
             LOG.info("Finished checking and creating static dictionary entries for domain [{}]", domain);
         }
+
+        LOG.info("Finished checking and creating static dictionary entries in multi tenancy mode for domains");
     }
 
     private Runnable createEntriesCall() {
