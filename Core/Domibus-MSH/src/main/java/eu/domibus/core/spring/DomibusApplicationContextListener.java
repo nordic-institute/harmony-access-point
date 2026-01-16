@@ -172,6 +172,8 @@ public class DomibusApplicationContextListener {
      * Add code that needs to be executed with regard to other nodes in the cluster
      */
     protected void executeSynchronized(boolean completeInitialization) {
+        LOG.info("Executing in synchronized mode");
+
         messageDictionaryService.createStaticDictionaryEntries();
         encryptionService.handleEncryption();
         getUserService().createDefaultUserIfApplicable();
@@ -183,17 +185,25 @@ public class DomibusApplicationContextListener {
         }
 
         initializePluginsWithLockIfNeeded();
+
+        LOG.info("Finished executing in synchronized mode");
     }
 
     private void initializePluginsWithLockIfNeeded() {
+        LOG.info("Initializing plugins in synchronized mode");
+
         final List<PluginInitializer> pluginInitializers = pluginInitializerProvider.getPluginInitializersForEnabledPlugins();
         for (PluginInitializer pluginInitializer : pluginInitializers) {
             try {
+                LOG.info("Initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
                 pluginInitializer.initializeWithLockIfNeeded();
+                LOG.info("Finished initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
             } catch (Exception e) {
                 LOG.error("Error executing plugin initializer [{}] with lock", pluginInitializer.getName(), e);
             }
         }
+
+        LOG.info("Finished initializing plugins in synchronized mode");
     }
 
     /**
@@ -201,6 +211,8 @@ public class DomibusApplicationContextListener {
      * Add code that does not need to be executed with regard to other nodes in the cluster
      */
     protected void executeNonSynchronized(boolean completeInitialization) {
+        LOG.info("Executing in non-synchronized mode");
+
         domibusPropertyValidatorService.enforceValidation();
         routingService.initialize();
         gatewayConfigurationValidator.validateConfiguration();
@@ -211,15 +223,17 @@ public class DomibusApplicationContextListener {
 
         eArchiveFileStorageProvider.initialize();
 
+        initializePluginsNonSynchronized();
+
         if (completeInitialization) {
             messageListenerContainerInitializer.initialize();
             //this is added on purpose in the non-synchronized area; the initialize method has a more complex logic to decide if it executes in synchronized way
             domibusQuartzStarter.initialize();
         }
 
-        initializePluginsNonSynchronized();
-
         publishMshEndpoint();
+
+        LOG.info("Finished executing in non-synchronized mode");
     }
 
     protected void publishMshEndpoint() {
@@ -233,14 +247,20 @@ public class DomibusApplicationContextListener {
     }
 
     private void initializePluginsNonSynchronized() {
+        LOG.info("Initializing plugins in non-synchronized mode");
+
         final List<PluginInitializer> pluginInitializers = pluginInitializerProvider.getPluginInitializersForEnabledPlugins();
         for (PluginInitializer pluginInitializer : pluginInitializers) {
             try {
+                LOG.info("Initializing plugin [{}] in non-synchronized mode", pluginInitializer.getName());
                 pluginInitializer.initializeNonSynchronized();
+                LOG.info("Finished initializing plugin [{}] in non-synchronized mode", pluginInitializer.getName());
             } catch (Exception e) {
                 LOG.error("Error executing plugin initializer [{}]", pluginInitializer.getName(), e);
             }
         }
+
+        LOG.info("Finished initializing plugins in non-synchronized mode");
     }
 
     // TODO: below code to be moved to a separate service EDELIVERY-7462.

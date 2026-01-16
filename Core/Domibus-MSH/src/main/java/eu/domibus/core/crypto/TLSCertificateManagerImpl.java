@@ -126,8 +126,12 @@ public class TLSCertificateManagerImpl implements TLSCertificateManager {
 
     @Override
     public void saveStoresFromDBToDisk() {
+        LOG.info("Saving TLS truststores from database to disk.");
+
         final List<Domain> domains = domainService.getDomains();
         persistStores(domains);
+
+        LOG.info("Finished saving TLS truststores from database to disk.");
     }
 
     @Override

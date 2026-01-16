@@ -44,11 +44,13 @@ public class EncryptionServiceImpl implements EncryptionService {
             LOG.info("Encryption is not active; exiting");
             return;
         }
-        LOG.debug("Handling encryption");
+
         doHandleEncryption();
     }
 
     protected void doHandleEncryption() {
+        LOG.info("Handling encryption");
+
         try {
             payloadEncryptionService.createPayloadEncryptionKeyForAllDomainsIfNotExists();
         } catch (Exception e) {
@@ -60,6 +62,8 @@ public class EncryptionServiceImpl implements EncryptionService {
         } catch (Exception e) {
             LOG.error("Error encrypting passwords", e);
         }
+
+        LOG.info("Finished handling encryption");
     }
 
     protected boolean isAnyEncryptionActive() {
