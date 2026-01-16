@@ -101,6 +101,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
                 domainContextProvider.clearCurrentDomain();
             }
         }
+
+        LOG.info("Finished checking gateway configuration.");
     }
 
     private void validateCerts(Domain domain) {

@@ -1,6 +1,7 @@
 package eu.domibus.core.scheduler;
 
 import eu.domibus.api.multitenancy.Domain;
+import org.apache.commons.lang3.builder.ToStringBuilder;
 
 /**
  * Encapsulates Domibus domain and a Quartz job
@@ -31,5 +32,13 @@ public class DomibusDomainQuartzJob {
 
     public void setQuartzJob(String quartzJob) {
         this.quartzJob = quartzJob;
+    }
+
+    @Override
+    public String toString() {
+        return new ToStringBuilder(this)
+                .append("domain", domain)
+                .append("quartzJob", quartzJob)
+                .toString();
     }
 }
