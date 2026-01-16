@@ -43,6 +43,7 @@ export class PartyComponent extends mix(BaseListComponent)
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
   @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
   @ViewChild('partyTypeTpl') public partyTypeTpl: TemplateRef<any>;
+  @ViewChild('securityProfileTpl') public securityProfileTpl: TemplateRef<any>;
 
   allRows: PartyResponseRo[];
 
@@ -159,6 +160,7 @@ export class PartyComponent extends mix(BaseListComponent)
       {
         name: 'Security Profile',
         prop: 'securityProfile',
+        cellTemplate: this.securityProfileTpl,
         width: 120,
         minWidth: 120,
       },
@@ -173,7 +175,7 @@ export class PartyComponent extends mix(BaseListComponent)
       }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses','securityProfile', 'actions']
+      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'securityProfile', 'actions']
         .indexOf(col.prop) !== -1
     })
   }
@@ -289,6 +291,11 @@ export class PartyComponent extends mix(BaseListComponent)
       // just for the sake of comparison
       rowCopy.processesWithPartyAsInitiator.forEach(el => el.entityId = 0);
       rowCopy.processesWithPartyAsResponder.forEach(el => el.entityId = 0);
+
+      // normalize securityProfile for comparison: treat '' and null as equivalent
+      const normalizeSecurityProfile = (sp: any) => (sp === '' || sp === undefined) ? null : sp;
+      rowCopy.securityProfile = normalizeSecurityProfile(rowCopy.securityProfile);
+      edited.securityProfile = normalizeSecurityProfile(edited.securityProfile);
 
       if (JSON.stringify(rowCopy) === JSON.stringify(edited)) {
         // nothing changed
