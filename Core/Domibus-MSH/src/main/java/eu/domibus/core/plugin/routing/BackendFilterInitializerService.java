@@ -80,21 +80,22 @@ public class BackendFilterInitializerService implements DomainsAware {
     }
 
     protected void createBackendFilters(List<Domain> domains) {
-        LOG.debug("Checking and updating the configured plugins for all the domains in MultiTenancy environment");
+        LOG.info("Checking and updating the configured plugins for all the domains in MultiTenancy environment");
         for (Domain domain : domains) {
             createBackendFilters(domain);
         }
+        LOG.info("Finished checking and updating the configured plugins for all the domains in MultiTenancy environment");
     }
 
     protected void createBackendFilters(Domain domain) {
-        LOG.debug("Checking and updating the configured plugins for domain [{}]", domain);
+        LOG.info("Checking and updating the configured plugins for domain [{}]", domain);
 
         Runnable wrappedCreateBackendFilters = () -> authUtils.runWithDomibusSecurityContext(routingService::createBackendFilters, AuthRole.ROLE_AP_ADMIN, true);
         //wait 3 minutes to complete the task; the actual execution of the business logic is fast but
         //sometime at server startup it might take a while to have enough threads available
         domainTaskExecutor.submit(wrappedCreateBackendFilters, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
 
-        LOG.debug("Finished checking and updating the configured plugins for domain [{}]", domain);
+        LOG.info("Finished checking and updating the configured plugins for domain [{}]", domain);
     }
 
     protected void removeBackendFilters(Domain domain) {

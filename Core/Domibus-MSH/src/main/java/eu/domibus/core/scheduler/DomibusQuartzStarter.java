@@ -190,7 +190,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     @PreDestroy
     @Override
     public void stopAllQuartzSchedulers() {
-        LOG.debug("Putting all Quartz Schedulers in standby. This will signal all running jobs to stop their loops.");
+        LOG.info("Putting all Quartz Schedulers in standby. This will signal all running jobs to stop their loops.");
 
         // General Schedulers
         for (Scheduler scheduler : generalSchedulers) {
@@ -217,6 +217,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
 
         schedulers.clear();
         generalSchedulers.clear();
+
+        LOG.info("Finished putting all Quartz Schedulers in standby. This will signal all running jobs to stop their loops.");
     }
 
     /**
@@ -228,7 +230,7 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     protected void checkJobsAndStartScheduler(Domain domain) throws SchedulerException {
         domainContextProvider.setCurrentDomain(domain);
 
-        LOG.debug("Starting quartz scheduler for domain [{}]", domain);
+        LOG.info("Starting quartz scheduler for domain [{}]", domain);
         Scheduler scheduler = domibusSchedulerFactory.createScheduler(domain);
 
         //check Quartz scheduler jobs first
@@ -433,17 +435,21 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     private boolean initQuartzSchedulers(List<Domain> domains) {
-        LOG.info("Initializing Quartz jobs for domains");
+        LOG.info("Initializing Quartz Schedulers for domains: [{}]", domains);
 
         boolean initialized = true;
         for (Domain domain : domains) {
             try {
+                LOG.info("Starting quartz scheduler for domain [{}]", domain);
                 checkJobsAndStartScheduler(domain);
+                LOG.info("Finished starting quartz scheduler for domain [{}]", domain);
             } catch (SchedulerException e) {
                 initialized = false;
                 LOG.error("Could not initialize the Quartz Scheduler for domain [{}]", domain, e);
             }
         }
+
+        LOG.info("Finished initializing Quartz Schedulers for domains");
 
         removeMarkedForDeletionJobs();
 
@@ -452,6 +458,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     private void pauseJobsForDisabledPlugins(Domain domain) {
+        LOG.info("Pausing marked cron jobs for domain [{}]", domain);
+
         List<EnableAware> plugins = backendConnectorProvider.getEnableAwares();
         plugins.forEach(plugin -> {
             boolean enabled = plugin.isEnabled(domain.getCode());
@@ -461,6 +469,8 @@ public class DomibusQuartzStarter implements DomibusScheduler {
                 jobsInfo.forEach(jobInfo -> markJobForPausingByDomain(domain, jobInfo.getName()));
             }
         });
+
+        LOG.info("Finished pausing marked cron jobs for domain [{}]", domain);
     }
 
     private void removeScheduler(Domain domain) {
@@ -479,7 +489,9 @@ public class DomibusQuartzStarter implements DomibusScheduler {
     }
 
     protected void removeMarkedForDeletionJobs() {
+        LOG.info("Removing marked for deletion jobs: [{}]", jobsToDelete);
         jobsToDelete.forEach(domibusDomainQuartzJob -> deleteJobByDomain(domibusDomainQuartzJob.getDomain(), domibusDomainQuartzJob.getQuartzJob()));
+        LOG.info("Finished removing marked for deletion jobs");
     }
 
     protected void pauseJobsForCurrentDomain() throws DomibusSchedulerException {

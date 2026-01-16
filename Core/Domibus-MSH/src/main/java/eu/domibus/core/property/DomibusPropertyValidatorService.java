@@ -44,6 +44,8 @@ public class DomibusPropertyValidatorService {
     }
 
     public void enforceValidation() {
+        LOG.info("Start validating Domibus configuration");
+
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
@@ -52,6 +54,8 @@ public class DomibusPropertyValidatorService {
             validationEArchiveAndRetention();
         }
         validatePropertiesPasswordPolicy();
+
+        LOG.info("Finished validating Domibus configuration");
     }
 
     private void validationEArchiveAndRetentionForAllDomains() {
