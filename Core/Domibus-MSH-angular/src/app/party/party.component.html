@@ -68,6 +68,10 @@
     <span class="text-select">{{value == true ? 'DYNAMIC' : 'STATIC'}}</span>
   </ng-template>
 
+  <ng-template #securityProfileTpl let-row="row" let-value="value" ngx-datatable-cell-template>
+    <span class="text-select">{{ value ? value : 'No security profile' }}</span>
+  </ng-template>
+
     <ng-template #rowActions let-row="row" let-value="value" ngx-datatable-cell-template>
       <button mat-icon-button (click)="edit(row)" [disabled]="!canEditRow(row)"
               color="primary" matTooltip="Edit" button-click-behaviour>

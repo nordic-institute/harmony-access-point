@@ -1,4 +1,4 @@
-import {AfterViewInit, ChangeDetectorRef, Component, Inject, OnInit, ViewChild} from '@angular/core';
+import {AfterViewInit, ChangeDetectorRef, Component, Inject, OnInit, ViewChild, OnDestroy} from '@angular/core';
 import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {ColumnPickerBase} from 'app/common/column-picker/column-picker-base';
 import {IdentifierRo, PartyResponseRo, ProcessInfoRo} from '../support/party';
@@ -16,7 +16,7 @@ import {TrustStoreService} from '../../truststore/support/trustore.service';
   templateUrl: './party-details.component.html',
   styleUrls: ['./party-details.component.css']
 })
-export class PartyDetailsComponent extends EditPopupBaseComponent implements OnInit, AfterViewInit {
+export class PartyDetailsComponent extends EditPopupBaseComponent implements OnInit, AfterViewInit, OnDestroy {
 
   processesRows: ProcessInfoRo[] = [];
   allProcesses: string[];
@@ -37,6 +37,9 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   securityProfiles: string[];
 
+  // the placeholder constant for 'No Security Profile' only inside this component
+  noSecurityProfile = 'NO_SECURITY_PROFILE';
+
   constructor(public dialogRef: MatDialogRef<PartyDetailsComponent>, @Inject(MAT_DIALOG_DATA) public data: any,
               private dialogsService: DialogsService, public partyService: PartyService, public alertService: AlertService,
               private cdr: ChangeDetectorRef, private trustStoreService: TrustStoreService) {
@@ -53,6 +56,11 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   async ngOnInit() {
     this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
+    // normalize securityProfile for edit: replace null/undefined/empty string with placeholder constant
+    const sp = this.party?.securityProfile;
+    if (sp === null || sp === undefined || (typeof sp === 'string' && sp.trim() === '')) {
+      this.party.securityProfile = this.noSecurityProfile;
+    }
     this.initColumns();
   }
 
@@ -222,6 +230,10 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   onSubmitForm() {
     this.persistProcesses();
     this.party.joinedIdentifiers = this.party.identifiers.map(el => el.partyId).join(', ');
+    // on exit with OK: restore placeholder constant to null for persistence
+    if (this.party && this.party.securityProfile === this.noSecurityProfile) {
+      this.party.securityProfile = null;
+    }
   }
 
   persistProcesses() {
@@ -275,6 +287,13 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   onImportClicked($event: MouseEvent) {
     if (!this.party.name) {
       $event.preventDefault();
+    }
+  }
+
+  ngOnDestroy(): void {
+    // on any exit (OK or Cancel) ensure the placeholder constant is not left on the model
+    if (this.party && this.party.securityProfile === this.noSecurityProfile) {
+      this.party.securityProfile = null;
     }
   }
 }
