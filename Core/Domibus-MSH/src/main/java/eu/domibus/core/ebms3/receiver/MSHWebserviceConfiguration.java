@@ -28,6 +28,7 @@ import jakarta.xml.ws.Endpoint;
 import java.util.*;
 import java.util.concurrent.Executor;
 
+import static eu.domibus.common.TaskExecutorConstants.DOMIBUS_MSH_TASK_EXECUTOR_BEAN_NAME;
 import static eu.domibus.common.TaskExecutorConstants.DOMIBUS_TASK_EXECUTOR_BEAN_NAME;
 
 /**
@@ -45,7 +46,7 @@ public class MSHWebserviceConfiguration {
                         MSHWebservice mshWebservice,
                         @Qualifier("loggingFeature") LoggingFeature loggingFeature,
                         @Qualifier("ehCacheTokenStore") EHCacheTokenStore ehCacheTokenStore,
-                        @Qualifier(DOMIBUS_TASK_EXECUTOR_BEAN_NAME) Executor executor,
+                        @Qualifier(DOMIBUS_MSH_TASK_EXECUTOR_BEAN_NAME) Executor executor,
                         SimpleKeystorePasswordCallback simpleKeystorePasswordCallback,
                         Wss4JMultiDomainCryptoProvider wss4JMultiDomainCryptoProvider,
                         DomibusReadyInterceptor domibusReadyInterceptor,
