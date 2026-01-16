@@ -35,6 +35,7 @@ import java.math.BigInteger;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -169,8 +170,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
         String TRUST_EXP1 = ".*TEST.EU.*";
         String TRUST_EXP2 = ".*TEST1.EU";
         new Expectations() {{
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = TRUST_EXP1;
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = List.of(TRUST_EXP1);
 
             signingCertificate.getSubjectDN().getName();
             result = TRUST_EXP2;
@@ -185,8 +186,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
         String TRUST_EXP1 = ".*TEST.EU";
         String TRUST_EXP2 = ".*TEST1.EU";
         new Expectations() {{
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = TRUST_EXP1 + " , " + TRUST_EXP2;
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = List.of(TRUST_EXP1, TRUST_EXP2);
 
             signingCertificate.getSubjectDN().getName();
             result = TRUST_EXP1;
@@ -300,7 +301,7 @@ public class DefaultAuthorizationServiceSpiImplTest {
 
         defaultAuthorizationServiceSpi.authorizeAgainstCertificateSubjectExpression(signingCertificate);
         new Verifications() {{
-            domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
             times = 0;
         }};
 
@@ -310,8 +311,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
     void authorizeAgainstCertificateSubjectExpressionTestException() {
         X509Certificate signingCertificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_CN_AVAILABLE, TEST_KEYSTORE_PASSWORD);
         new Expectations() {{
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = "TEST.EU";
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = List.of("TEST.EU");
         }};
 
         AuthorizationException exception = assertThrows(AuthorizationException.class,
@@ -323,8 +324,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
     public void authorizeAgainstCertificateSubjectExpressionTestDisable() {
         X509Certificate signingCertificate = loadCertificateFromJKSFile(RESOURCE_PATH + TEST_KEYSTORE, ALIAS_CN_AVAILABLE, TEST_KEYSTORE_PASSWORD);
         new Expectations() {{
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = "";
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = Collections.emptyList();
         }};
 
         defaultAuthorizationServiceSpi.authorizeAgainstCertificateSubjectExpression(signingCertificate);
@@ -423,8 +424,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations() {{
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_TRUST_VALIDATION_TRUSTSTORE_ALIAS);
             result = false;
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = "";
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = Collections.emptyList();
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_SUBJECT_CHECK);
             result = false;
         }};
@@ -448,8 +449,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations() {{
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_TRUST_VALIDATION_TRUSTSTORE_ALIAS);
             result = false;
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = "";
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = Collections.emptyList();
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_SUBJECT_CHECK);
             result = false;
         }};
@@ -483,8 +484,8 @@ public class DefaultAuthorizationServiceSpiImplTest {
         new Expectations() {{
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_TRUST_VALIDATION_TRUSTSTORE_ALIAS);
             result = false;
-            domibusPropertyProvider.getProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
-            result = "";
+            domibusPropertyProvider.getRegexCommaSeparatedProperty(DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION);
+            result = Collections.emptyList();
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_SUBJECT_CHECK);
             result = false;
             messageExchangeService.extractPullContextByMpc(testQualifiedMpc, (SecurityProfile) any);

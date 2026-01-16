@@ -8,6 +8,7 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
+import eu.domibus.api.property.validators.CommaSeparatedRegexListPropertyValidator;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -20,10 +21,7 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Properties;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -271,6 +269,22 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
                 .map(StringUtils::trimToEmpty)
                 .filter(StringUtils::isNotBlank)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<String> getRegexCommaSeparatedProperty(String propertyName) {
+        DomibusPropertyMetadata.Type propertyType = getPropertyType(propertyName);
+        if (propertyType != DomibusPropertyMetadata.Type.COMMA_SEPARATED_REGEXP_LIST) {
+            LOG.debug("Cannot get the individual parts for property [{}] because its type [{}] is not a comma separated regexp list", propertyName, propertyType);
+            throw new DomibusPropertyException("Cannot get the individual parts for property " + propertyName
+                    + " because its type " + propertyType + " is not a comma separated regexp list");
+        }
+        String propertyValue = getProperty(propertyName);
+        CommaSeparatedRegexListPropertyValidator validator = new CommaSeparatedRegexListPropertyValidator();
+        if (validator.isValid(propertyValue)) {
+            return validator.splitAndTrim(propertyValue);
+        }
+        throw new DomibusPropertyException(String.format("Could not parse the property [%s] custom value [%s] to a comma separated list of regular expressions", propertyName, propertyValue));
     }
 
     private String getSourceName(String configFile) {

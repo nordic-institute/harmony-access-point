@@ -21,7 +21,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author Soumya Chandran
  * @since 5.2
  */public class DefaultAuthorizationServiceSpiImplIT extends AbstractTomcatTestIT {
-    String TRUST_EXP = ".*TEST.EU";
+    String TRUST_EXP = "^.*TEST.EU$";
     String certificateSubject = "C=EU, O=eDelivery, OU=Domibus, CN=domibus-blue";
     String PROPERTY_OLD_VALUE;
     String PARTY_NAME = "domibus-blue";
@@ -80,7 +80,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 
         PKIUtil pkiUtil = new PKIUtil();
 
-        domibusPropertyProvider.setProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, "CN=" + PARTY_NAME + " , CN=" + PARTY_NAME1);
+        domibusPropertyProvider.setProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_SENDER_TRUST_VALIDATION_EXPRESSION, "^.*CN=" + PARTY_NAME + ".*$,^.*CN=" + PARTY_NAME1 + ".*$");
 
         final X509Certificate signingCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + PARTY_NAME);
 

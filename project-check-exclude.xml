@@ -1157,4 +1157,37 @@
         <vulnerabilityName>CVE-2025-5889</vulnerabilityName>
         <vulnerabilityName>GHSA-v6h2-p8h4-qcjw</vulnerabilityName>
     </suppress>
+
+    <suppress>
+        <notes><![CDATA[
+   file name: log4j-api-2.17.2.jar
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j-api@.*$</packageUrl>
+        <!-- Used in testing environment -->
+        <cve>CVE-2025-68161</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: @angular/compiler:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fcompiler@.*$</packageUrl>
+        <!-- Domibus does not use SVG Script Attributes -->
+        <vulnerabilityName>GHSA-jrmj-c5cx-3cw6</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: @angular/compiler:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fcompiler@.*$</packageUrl>
+        <!-- Domibus does not use SVG Animation, SVG URL and MathML Attributes -->
+        <vulnerabilityName>GHSA-v4hv-rgfq-gp49</vulnerabilityName>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: @angular/core:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fcore@.*$</packageUrl>
+        <!-- Domibus does not use SVG Script Attributes -->
+        <vulnerabilityName>GHSA-jrmj-c5cx-3cw6</vulnerabilityName>
+    </suppress>
 </suppressions>
