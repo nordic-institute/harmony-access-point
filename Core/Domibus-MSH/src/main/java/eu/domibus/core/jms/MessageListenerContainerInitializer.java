@@ -83,8 +83,10 @@ public class MessageListenerContainerInitializer implements DomainsAware {
     }
 
     public void initialize() {
+        LOG.info("Initializing MessageListenerContainer instances for all domains");
         final List<Domain> domains = domainService.getDomains();
         createInstancesFor(domains);
+        LOG.info("Finished initializing MessageListenerContainer instances for all domains");
     }
 
     @PreDestroy
@@ -162,6 +164,7 @@ public class MessageListenerContainerInitializer implements DomainsAware {
     }
 
     private void createInstancesFor(Domain domain) {
+        LOG.info("Creating MessageListenerContainer instances for domain [{}]", domain);
         createSendMessageListenerContainers(domain);
         createSendLargeMessageListenerContainer(domain);
         createSplitAndJoinListenerContainer(domain);
@@ -170,6 +173,7 @@ public class MessageListenerContainerInitializer implements DomainsAware {
         createEArchiveMessageListenerContainer(domain);
         createRetentionListenerContainer(domain);
         createMessageListenersForPlugins(domain);
+        LOG.info("Finished creating MessageListenerContainer instances for domain [{}]", domain);
     }
 
     /**

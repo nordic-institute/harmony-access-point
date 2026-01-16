@@ -42,8 +42,12 @@ public class PayloadFileStorageProviderImpl implements PayloadFileStorageProvide
 
     @Override
     public void initialize() {
+        LOG.info("Initializing PayloadFileStorage for all domains");
+
         final List<Domain> domains = domainService.getDomains();
         createStorage(domains);
+
+        LOG.info("Initialized PayloadFileStorage for all domains");
     }
 
     @Override

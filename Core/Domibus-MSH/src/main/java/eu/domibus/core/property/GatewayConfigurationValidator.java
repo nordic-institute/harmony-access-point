@@ -66,6 +66,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
         } catch (Exception e) {
             LOG.warn("Could not verify the configuration file hash", e);
         }
+
+        LOG.info("Finished checking gateway configuration.");
     }
 
     @Override

@@ -261,8 +261,12 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
 
     @Override
     public void saveStoresFromDBToDisk() {
+        LOG.info("Saving keystores from DB to disk for all domains");
+
         final List<Domain> domains = domainService.getDomains();
         saveStoresFromDBToDisk(domains);
+
+        LOG.info("Finished saving keystores from DB to disk for all domains");
     }
 
     @Override
