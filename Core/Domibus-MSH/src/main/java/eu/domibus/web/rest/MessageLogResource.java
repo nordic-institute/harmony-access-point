@@ -41,7 +41,7 @@ public class MessageLogResource extends BaseResource {
     private static final String MODULE_NAME_MESSAGES = "messages";
 
     static final String PROPERTY_CONVERSATION_ID = "conversationId";
-    static final String PROPERTY_FINAL_RECIPIENT = "finalRecipient";
+    public static final String PROPERTY_FINAL_RECIPIENT = "finalRecipient";
     public static final String PROPERTY_FROM_PARTY_ID = "fromPartyId";
     public static final String PROPERTY_TO_PARTY_ID = "toPartyId";
     public static final String PROPERTY_MESSAGE_FRAGMENT = "messageFragment";
@@ -52,11 +52,11 @@ public class MessageLogResource extends BaseResource {
     public static final String PROPERTY_PROCESSING_TYPE = "processingType";
     public static final String PROPERTY_MSH_ROLE = "mshRole";
     public static final String PROPERTY_NOTIFICATION_STATUS = "notificationStatus";
-    static final String PROPERTY_ORIGINAL_SENDER = "originalSender";
+    public static final String PROPERTY_ORIGINAL_SENDER = "originalSender";
     static final String PROPERTY_RECEIVED_FROM = "receivedFrom";
     static final String PROPERTY_RECEIVED_TO = "receivedTo";
-    static final String PROPERTY_MIN_ENTITY_ID = "minEntityId";
-    static final String PROPERTY_MAX_ENTITY_ID = "maxEntityId";
+    public static final String PROPERTY_MIN_ENTITY_ID = "minEntityId";
+    public static final String PROPERTY_MAX_ENTITY_ID = "maxEntityId";
     static final String PROPERTY_REF_TO_MESSAGE_ID = "refToMessageId";
     private static final String PROPERTY_SOURCE_MESSAGE = "sourceMessage";
     public static final String PROPERTY_NEXT_ATTEMPT_TIMEZONEID = "nextAttemptTimezoneId";

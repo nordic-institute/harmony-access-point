@@ -23,4 +23,8 @@
         <res-auth>Container</res-auth>
         <res-sharing-scope>Unshareable</res-sharing-scope>
     </resource-ref>
+    
+    <welcome-file-list>
+        <welcome-file>/console/index.html</welcome-file>
+    </welcome-file-list>
 </web-app>

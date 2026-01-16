@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 public class DomibusLineOfCallerConverterTest {
     private static final String DOMIBUS_LINE_OF_CALLER_CLASS_NAME = DomibusLineOfCallerConverter.class.getName();
-    private static final String PATTERN_RULE_REGISTRY = "PATTERN_RULE_REGISTRY";
+    private static final String PATTERN_RULE_REGISTRY = "PATTERN_RULE_REGISTRY_FOR_SUPPLIERS";
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusLineOfCallerConverterTest.class);
 
     /**

@@ -9,6 +9,7 @@ import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.core.crypto.dto.ValidationCertificateInfo;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
+import static java.lang.String.format;
 
 /**
  * Validates keystore and truststore certificates
@@ -100,13 +102,13 @@ public class SecurityProfileValidatorService {
         try {
             certificate = (X509Certificate) store.getCertificate(signatureAlias);
         } catch (KeyStoreException e) {
-            String exceptionMessage = String.format("Error getting alias [%s] from keystore with type [%s]: exception: %s", signatureAlias, storeType, e.getMessage());
+            String exceptionMessage = format("Error getting alias [%s] from keystore with type [%s]: exception: %s", signatureAlias, storeType, e.getMessage());
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
 
         List<ValidationIssue> issues = new ArrayList<>();
         if (certificate == null) {
-            String exceptionMessage = String.format("Alias [%s] which is defined in the properties file does not exist in the [%s]", signatureAlias, storeType);
+            String exceptionMessage = format("Alias [%s] which is defined in the properties file does not exist in the [%s]", signatureAlias, storeType);
             addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.WARNING);
             return issues;
         }
@@ -134,19 +136,19 @@ public class SecurityProfileValidatorService {
         }
         CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
         if (certificatePurpose == null) {
-            String exceptionMessage = String.format("Could not extract certificate purpose from alias [%s]. Available purposes are sign, encrypt, decrypt", alias);
+            String exceptionMessage = format("Could not extract certificate purpose from alias [%s]. Available purposes are sign, encrypt, decrypt", alias);
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, exceptionMessage);
         }
         return certificatePurpose;
     }
 
-    private List<ValidationIssue> validateCertificateType(String alias, X509Certificate certificate, SecurityProfile securityProfile, StoreType storeType) {
+    protected List<ValidationIssue> validateCertificateType(String alias, X509Certificate certificate, SecurityProfile securityProfile, StoreType storeType) {
         List<ValidationIssue> issues = new ArrayList<>();
 
         final String publicKeyAlgorithm = certificate.getPublicKey().getAlgorithm().toUpperCase();
         String certificateAlgorithm = CertificateAlgoType.lookupAlgoIdByAlgoName(publicKeyAlgorithm).getCertificateAlgoType();
         if (certificateAlgorithm == null) {
-            String exceptionMessage = String.format("Algorithm for certificate with alias [%s] in [%s] used in security profile: [%s] is null",
+            String exceptionMessage = format("Algorithm for certificate with alias [%s] in [%s] used in security profile: [%s] is null",
                     alias, storeType, securityProfile);
             addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
             return issues;
@@ -158,14 +160,16 @@ public class SecurityProfileValidatorService {
             return issues;
         }
 
+        ValidationCertificateInfo validationCertificateInfo = new ValidationCertificateInfo(securityProfile, certificateAlgorithm, certificatePurpose, alias, storeType);
+
         switch (certificatePurpose) {
             case ENCRYPT:
             case DECRYPT:
-                return validateDecryptionCertificateType(securityProfile, certificateAlgorithm, certificatePurpose, alias, storeType);
+                return validateDecryptionCertificateType(validationCertificateInfo);
             case SIGN:
-                return validateSigningCertificateType(securityProfile, certificateAlgorithm, certificatePurpose, alias, storeType);
+                return validateSigningCertificateType(validationCertificateInfo);
             default:
-                String exceptionMessage = String.format("Invalid naming of alias [%s], it should end with sign or decrypt", alias);
+                String exceptionMessage = format("Invalid naming of alias [%s], it should end with sign or decrypt", alias);
                 addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
                 return issues;
         }
@@ -174,56 +178,65 @@ public class SecurityProfileValidatorService {
     private List<ValidationIssue> validateLegacyAliasCertificateType(String certificateAlgorithm, String alias, StoreType storeType) {
         List<ValidationIssue> issues = new ArrayList<>();
         if (!securityProfileHelper.areSecurityProfilesDisabled()) {
-            String exceptionMessage = String.format("Legacy keystore alias [%s] is not defined in [%s]", alias, storeType);
+            String exceptionMessage = format("Legacy keystore alias [%s] is not defined in [%s]", alias, storeType);
             addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.WARNING);
         }
         if (!certificateAlgorithm.equalsIgnoreCase(CertificateAlgoType.RSA.getCertificateAlgoType())) {
-            String exceptionMessage = String.format("Invalid certificate type with alias: [%s] defined in [%s]", alias, storeType);
+            String exceptionMessage = format("Invalid certificate type with alias: [%s] defined in [%s]", alias, storeType);
             addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.WARNING);
         }
         return issues;
     }
 
-    private List<ValidationIssue> validateDecryptionCertificateType(SecurityProfile securityProfile, String certificateAlgorithm,
-                                                   CertificatePurpose certificatePurpose, String alias, StoreType storeType) {
+    private List<ValidationIssue> validateDecryptionCertificateType(ValidationCertificateInfo validationCertificateInfo) {
         List<String> acceptedCertificateAlgorithms = new ArrayList<>();
 
-        String propertyNameCertificateDecryptType = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "key.private.decrypt.type");
+        String propertyNameCertificateDecryptType = securityProfileHelper.getSecurityProfilePropertyName(validationCertificateInfo.getSecurityProfile().getCode(), "key.private.decrypt.type");
         final String decryptTypeCommaSeparated = domibusPropertyProvider.getProperty(propertyNameCertificateDecryptType);
         if (StringUtils.isEmpty(decryptTypeCommaSeparated)) {
-            LOG.debug("No decrypt certificate types are defined for profile [{}], skipping validation", securityProfile.getCode());
+            LOG.debug("No decrypt certificate types are defined for profile [{}], skipping validation", validationCertificateInfo.getSecurityProfile().getCode());
             return List.of();
         }
+        validationCertificateInfo.setPropertyName(propertyNameCertificateDecryptType);
         acceptedCertificateAlgorithms.addAll(Arrays.asList(StringUtils.split(decryptTypeCommaSeparated, ",")));
-        return checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);
+        return checkCertificateType(acceptedCertificateAlgorithms, validationCertificateInfo);
     }
 
-    private List<ValidationIssue> validateSigningCertificateType(SecurityProfile securityProfile, String certificateAlgorithm,
-                                                CertificatePurpose certificatePurpose, String alias, StoreType storeType) {
+    private List<ValidationIssue> validateSigningCertificateType(ValidationCertificateInfo validationCertificateInfo) {
         List<String> acceptedCertificateAlgorithms = new ArrayList<>();
 
-        String propertyNameCertificateSignType = securityProfileHelper.getSecurityProfilePropertyName(securityProfile.getCode(), "key.private.sign.type");
+        String propertyNameCertificateSignType = securityProfileHelper.getSecurityProfilePropertyName(validationCertificateInfo.getSecurityProfile().getCode(), "key.private.sign.type");
         final String signTypeCommaSeparated = domibusPropertyProvider.getProperty(propertyNameCertificateSignType);
         if (StringUtils.isEmpty(signTypeCommaSeparated)) {
-            LOG.debug("No signature certificate types are defined for profile [{}], skipping validation", securityProfile.getCode());
+            LOG.debug("No signature certificate types are defined for profile [{}], skipping validation", validationCertificateInfo.getSecurityProfile().getCode());
             return List.of();
         }
         acceptedCertificateAlgorithms.addAll(Arrays.asList(StringUtils.split(signTypeCommaSeparated, ",")));
-        return checkCertificateType(acceptedCertificateAlgorithms, certificateAlgorithm, certificatePurpose, alias, securityProfile, storeType);
+        return checkCertificateType(acceptedCertificateAlgorithms, validationCertificateInfo);
     }
 
-    private List<ValidationIssue> checkCertificateType(List<String> acceptedCertificateAlgorithms, String certificateAlgorithm, CertificatePurpose certificatePurpose,
-                                      String alias, SecurityProfile securityProfile, StoreType storeType) {
+    private List<ValidationIssue> checkCertificateType(
+            List<String> acceptedCertificateAlgorithms,
+            ValidationCertificateInfo validationCertificateInfo) {
         List<ValidationIssue> issues = new ArrayList<>();
-        if (certificateAlgorithm == null) {
-            String exceptionMessage = String.format("Certificate algorithm in [%s] for alias: [%s] used in security profile: [%s] is null",
-                    storeType, alias, securityProfile);
+        if (validationCertificateInfo.getCertificateAlgorithm() == null) {
+            String exceptionMessage = format("Certificate algorithm in [%s] for alias: [%s] used in security profile: [%s] is null. Property name: [%s], Algorithms allowed: [%s]",
+                    validationCertificateInfo.getStoreType(),
+                    validationCertificateInfo.getAlias(),
+                    validationCertificateInfo.getSecurityProfile(),
+                    validationCertificateInfo.getPropertyName(),
+                    acceptedCertificateAlgorithms);
             addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
         }
-        boolean certificateTypeIsAccepted = acceptedCertificateAlgorithms.stream().anyMatch(certificateAlgorithm::equalsIgnoreCase);
+        boolean certificateTypeIsAccepted = acceptedCertificateAlgorithms.stream().anyMatch(validationCertificateInfo.getCertificateAlgorithm()::equalsIgnoreCase);
         if (!certificateTypeIsAccepted) {
-            String exceptionMessage = String.format("Invalid [%s] certificate type in [%s] with alias: [%s] used in security profile: [%s]",
-                    certificatePurpose, storeType, alias, securityProfile);
+            String exceptionMessage = format("Invalid [%s] certificate type in [%s] with alias: [%s] used in security profile: [%s]. Property name: [%s], Algorithms allowed: [%s]",
+                    validationCertificateInfo.getCertificatePurpose(),
+                    validationCertificateInfo.getStoreType(),
+                    validationCertificateInfo.getAlias(),
+                    validationCertificateInfo.getSecurityProfile(),
+                    validationCertificateInfo.getPropertyName(),
+                    acceptedCertificateAlgorithms);
             addValidationIssue(issues, exceptionMessage, ValidationIssue.Level.ERROR);
         }
         return issues;

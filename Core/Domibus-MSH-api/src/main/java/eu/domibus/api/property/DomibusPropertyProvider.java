@@ -197,6 +197,18 @@ public interface DomibusPropertyProvider {
      */
     Map<String, String> getSemicolonSeparatedPropertyValuesMap(String propertyName);
 
+    /**
+     * Looks up a comma-separated regex list property value and
+     * validates the list of its individual regex obtained by splitting it
+     *
+     * @see eu.domibus.api.property.validators.CommaSeparatedRegexListPropertyValidator
+     *
+     * @param propertyName - the name of the CSV property
+     * @return if the property value is valid and each individual regex is valid then it returns the list of trimmed regex expressions;
+     * if the property value or any of the regex is invalid then it returns an empty list
+     */
+    List<String> getRegexCommaSeparatedProperty(String propertyName);
+
     boolean isMultiTenantAware();
 
     boolean isSingleTenantAware();

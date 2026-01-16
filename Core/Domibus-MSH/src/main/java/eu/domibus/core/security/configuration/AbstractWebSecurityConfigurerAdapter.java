@@ -112,6 +112,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
 
         httpSecurity
                 .authorizeHttpRequests(authorizeHttpRequests -> authorizeHttpRequests
+                        .requestMatchers("/index.html").permitAll() // required by the initial redirection from /domibus to /domibus/console
                         .requestMatchers("/console/**").permitAll()
                         .requestMatchers("/rest/public/**").permitAll()
                         .requestMatchers("/rest/internal/user/**").authenticated()
