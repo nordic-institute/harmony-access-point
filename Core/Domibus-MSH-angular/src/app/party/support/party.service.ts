@@ -103,6 +103,7 @@ export class PartyService {
     newParty.processesWithPartyAsInitiator = [];
     newParty.processesWithPartyAsResponder = [];
     newParty.identifiers = [];
+    newParty.securityProfile = null;
     return newParty;
   }
 
