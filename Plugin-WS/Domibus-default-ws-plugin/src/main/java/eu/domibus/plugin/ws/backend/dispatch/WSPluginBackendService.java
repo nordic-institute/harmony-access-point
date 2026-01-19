@@ -62,8 +62,10 @@ public class WSPluginBackendService {
             return false;
         }
 
+        LOG.debug("Message event=[{}]", messageEvent);
         WSPluginDispatchCriteria dispatchCriteria = WSPluginDispatchCriteria.from(messageEvent);
         List<WSPluginDispatchRule> rules = wsBackendRulesService.filterRulesByCriteria(dispatchCriteria);
+        LOG.debug("Rules found for criteria=[{}]: [{}]", dispatchCriteria, rules);
         if (isEmpty(rules)) {
             LOG.warn("No rules found for properties: [{}]", dispatchCriteria);
             return false;
@@ -74,7 +76,7 @@ public class WSPluginBackendService {
         boolean isMatchingAnyRule = false;
         for (WSPluginDispatchRule rule : rules) {
             if (rule.getTypes().contains(messageType)) {
-                LOG.debug("Rule [{}] found for messageType [{}] and properties [{}]", rule.getRuleName(), messageType, dispatchCriteria);
+                LOG.info("Rule [{}] found for messageType [{}] and properties [{}]", rule.getRuleName(), messageType, dispatchCriteria);
                 scheduleService.schedule(messageId, messageEntityId, messageEvent.getProps(), rule, messageType);
                 isMatchingAnyRule = true;
             }

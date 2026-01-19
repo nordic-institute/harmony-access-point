@@ -75,9 +75,12 @@ public class EArchiveFileStorageProviderImpl implements EArchiveFileStorageProvi
     }
 
     private void createStorages() {
+        LOG.info("Initializing eArchiving File Storage for all domains");
+
         for (Domain domain : domainService.getDomains()) {
             createStorage(domain);
         }
+        LOG.info("Finished initializing eArchiving File Storage for all domains");
     }
 
     private void createStorage(Domain domain) {

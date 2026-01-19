@@ -50,6 +50,8 @@ public class DomibusPropertyValidatorService {
     }
 
     public void enforceValidation() {
+        LOG.info("Start validating Domibus configuration");
+
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
 
@@ -59,6 +61,7 @@ public class DomibusPropertyValidatorService {
         }
         validatePropertiesPasswordPolicy();
         validateSmartRetry();
+        LOG.info("Finished validating Domibus configuration");
     }
 
     private void validateSmartRetry() {

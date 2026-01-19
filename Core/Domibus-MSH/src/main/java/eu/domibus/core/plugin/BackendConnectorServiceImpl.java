@@ -117,6 +117,8 @@ public class BackendConnectorServiceImpl implements BackendConnectorService {
 
     @Override
     public boolean shouldCoreManageResources(String backendName) {
+        LOG.info("Checking if core should manage resources for backend connector [{}]", backendName);
+
         if (StringUtils.equals(backendName, TestService.BACKEND_NAME)) {
             LOG.debug("Test Backend connector; returning false; ");
             return false;
@@ -128,7 +130,10 @@ public class BackendConnectorServiceImpl implements BackendConnectorService {
         }
 
         EnableAware enableAware = (EnableAware) plugin;
-        return enableAware.shouldCoreManageResources();
+        LOG.info("Checking if core should manage resources for EnableAware [{}]", enableAware.getName());
+        final boolean result = enableAware.shouldCoreManageResources();
+        LOG.info("Finished checking if core should manage resources for backend connector [{}]: [{}]", backendName, result);
+        return result;
     }
 
     @Override
