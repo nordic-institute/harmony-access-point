@@ -9,6 +9,7 @@ import {ComponentName} from '../common/component-name-decorator';
 import {BaseTruststoreComponent} from './base-truststore.component';
 import {FileUploadValidatorService} from '../common/file-upload-validator.service';
 import {DialogsService} from '../common/dialogs/dialogs.service';
+import {PropertiesService} from '../properties/support/properties.service';
 
 @Component({
   selector: 'app-truststore',
@@ -18,10 +19,12 @@ import {DialogsService} from '../common/dialogs/dialogs.service';
 @ComponentName('TrustStore')
 export class TruststoreComponent extends BaseTruststoreComponent implements OnInit {
   protected LEGACY_ADD_CERTIFICATE_URL: string;
+  private securityProfilesActive = false;
 
   constructor(applicationService: ApplicationContextService, http: HttpClient, trustStoreService: TrustStoreService,
               alertService: AlertService, changeDetector: ChangeDetectorRef,
-              fileUploadValidatorService: FileUploadValidatorService, dialogsService: DialogsService) {
+              fileUploadValidatorService: FileUploadValidatorService, dialogsService: DialogsService,
+              private propertiesService: PropertiesService) {
     super(applicationService, http, trustStoreService, alertService, changeDetector, fileUploadValidatorService, trustStoreService, dialogsService);
 
     this.BASE_URL = 'rest/internal/admin/truststore';
@@ -41,6 +44,8 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
     super.ngOnInit();
 
     this.checkModifiedOnDisk();
+    this.propertiesService.isSecurityProfilesActive()
+      .then(active => this.securityProfilesActive = active);
   }
 
   protected getAddCertificateUrl(params: Object) {
@@ -52,6 +57,9 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
   }
 
   protected getUploadDialogParams() {
-    return {legacy: true, legacyVisible: true, title: 'Upload truststore', description: ''};
+    if (this.securityProfilesActive) {
+      return {legacy: false, legacyVisible: true, title: 'Upload truststore', description: ''};
+    }
+    return {legacy: true, legacyVisible: false, title: 'Upload truststore', description: ''};
   }
 }
