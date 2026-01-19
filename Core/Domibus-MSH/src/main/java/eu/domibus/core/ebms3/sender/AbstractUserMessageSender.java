@@ -39,6 +39,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.soap.SOAPFaultException;
@@ -100,6 +101,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     protected UserMessageServiceHelper userMessageServiceHelper;
 
     @Autowired
+    @Lazy
     SmartRetryService smartRetryService;
 
     @Autowired

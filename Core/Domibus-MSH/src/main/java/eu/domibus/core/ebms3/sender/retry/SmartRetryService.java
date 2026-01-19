@@ -138,13 +138,10 @@ public class SmartRetryService {
         List<String> monitorEnabledParties = getMonitorEnabledParties();
         List<String> smartRetryEnabledParties = getSmartRetryEnabledParties(smartRetryPropVal);
 
-        List<ErrorDTO> errors = new ArrayList<>();
-        for (String partyName : smartRetryEnabledParties) {
-            if (!monitorEnabledParties.contains(partyName)) {
-                errors.add(new ErrorDTO(partyName));
-            }
-        }
-        return errors;
+        return smartRetryEnabledParties.stream()
+                .filter(partyName -> !monitorEnabledParties.contains(partyName))
+                .map(ErrorDTO::new)
+                .toList();
     }
     /**
      * Update the connectivity status of a remote party
