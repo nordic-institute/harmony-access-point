@@ -276,7 +276,7 @@ public class DynamicDiscoveryPModeProviderTest {
             classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
             fail();
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, ex.getEbMS3ErrorCode());
             assertEquals(("Sender party could not be found for the value  " + partyId), ex.getErrorDetail());
         }
 
@@ -286,7 +286,7 @@ public class DynamicDiscoveryPModeProviderTest {
             classUnderTest.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, false, null);
             fail();
         } catch (EbMS3Exception ex) {
-            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getErrorCode());
+            assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ex.getEbMS3ErrorCode());
             assertEquals("No matching dynamic discovery processes found for message.", ex.getErrorDetail());
         }
     }
