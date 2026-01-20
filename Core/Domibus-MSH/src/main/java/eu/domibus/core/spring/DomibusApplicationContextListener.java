@@ -212,9 +212,9 @@ public class DomibusApplicationContextListener {
         final List<PluginInitializer> pluginInitializers = pluginInitializerProvider.getPluginInitializersForEnabledPlugins();
         for (PluginInitializer pluginInitializer : pluginInitializers) {
             try {
-                LOG.info("Initializing plugin [{}]", pluginInitializer.getName());
+                LOG.info("Initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
                 pluginInitializer.initializeWithLockIfNeeded();
-                LOG.info("Finished initializing plugin [{}]", pluginInitializer.getName());
+                LOG.info("Finished initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
             } catch (Exception e) {
                 LOG.error("Error executing plugin initializer [{}] with lock", pluginInitializer.getName(), e);
             }
@@ -240,13 +240,13 @@ public class DomibusApplicationContextListener {
 
         eArchiveFileStorageProvider.initialize();
 
+        initializePluginsNonSynchronized();
+
         if (completeInitialization) {
             messageListenerContainerInitializer.initialize();
             //this is added on purpose in the non-synchronized area; the initialize method has a more complex logic to decide if it executes in synchronized way
             domibusQuartzStarter.initialize();
         }
-
-        initializePluginsNonSynchronized();
 
         publishMshEndpoint();
 

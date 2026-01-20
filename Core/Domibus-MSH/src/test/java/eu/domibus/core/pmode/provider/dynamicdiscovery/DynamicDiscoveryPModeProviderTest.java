@@ -511,7 +511,6 @@ public class DynamicDiscoveryPModeProviderTest {
         return new EndpointInfo("", address, certificates);
     }
 
-
     /**
      * Calls private method {@code Configuration#preparePersist} in order to initialize the configuration object properly
      */
