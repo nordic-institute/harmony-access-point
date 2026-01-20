@@ -30,7 +30,7 @@
                 <mat-form-field style="width: 100%;">
                   <mat-label>Security Profile</mat-label>
                   <mat-select [(ngModel)]="party.securityProfile"
-                              name="securityProfile" id="securityProfile_id" required="true">
+                              name="securityProfile" id="securityProfile_id">
                     <mat-select-trigger>
                       {{ party.securityProfile == noSecurityProfile ? 'No security profile' : party.securityProfile }}
                     </mat-select-trigger>

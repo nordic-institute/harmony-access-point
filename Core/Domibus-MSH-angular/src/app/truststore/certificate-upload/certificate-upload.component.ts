@@ -35,7 +35,8 @@ export class CertificateUploadComponent implements OnInit {
 
   async ngOnInit() {
     this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
-    this.certificatePurposes = await this.trustStoreService.getCertificatePurposes();
+    this.certificatePurposes = (await this.trustStoreService.getCertificatePurposes())
+      .filter(purpose => purpose !== 'DECRYPT');
   }
 
   public isFormValid(): boolean {
