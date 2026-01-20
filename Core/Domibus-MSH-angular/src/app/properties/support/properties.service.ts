@@ -101,6 +101,17 @@ export class PropertiesService {
     return this.getProperty('domibus.ui.resend.action.enabled.delay.minutes');
   }
 
+  async isSecurityProfilesActive(): Promise<boolean> {
+    try {
+      const prop = await this.getProperty('domibus.security.profiles.active');
+      const val = prop && prop.value ? prop.value.toString().toLowerCase() : 'false';
+      return val === 'true';
+    } catch (ex) {
+      console.log('Error reading domibus.security.profiles.active property', ex);
+      return false;
+    }
+  }
+
   private async isPropertyValidationEnabled(): Promise<boolean> {
     let enabledProp = await this.getProperty('domibus.property.validation.enabled');
     return enabledProp && enabledProp.value && enabledProp.value.toLowerCase() == 'true';
