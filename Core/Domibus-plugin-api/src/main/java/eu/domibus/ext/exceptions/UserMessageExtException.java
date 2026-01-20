@@ -1,5 +1,7 @@
 package eu.domibus.ext.exceptions;
 
+import eu.domibus.common.Ebms3ErrorExt;
+
 /**
  * Raised in case an exception occurs when dealing with User Messages
  *
@@ -7,6 +9,13 @@ package eu.domibus.ext.exceptions;
  * @since 4.0
  */
 public class UserMessageExtException extends DomibusServiceExtException {
+
+    protected UserMessageExceptionTypeEnum exceptionTypeEnum = UserMessageExceptionTypeEnum.EBMS3;
+
+    /**
+     * The details of the ebms3 error
+     */
+    protected Ebms3ErrorExt ebmsError;
 
     /**
      * Constructs a new instance with a specific error code and message.
@@ -36,5 +45,21 @@ public class UserMessageExtException extends DomibusServiceExtException {
      */
     public UserMessageExtException(Throwable cause) {
         super(DomibusErrorCode.DOM_001, cause.getMessage(), cause);
+    }
+
+    public Ebms3ErrorExt getEbmsError() {
+        return ebmsError;
+    }
+
+    public void setEbmsError(Ebms3ErrorExt ebmsError) {
+        this.ebmsError = ebmsError;
+    }
+
+    public UserMessageExceptionTypeEnum getExceptionTypeEnum() {
+        return exceptionTypeEnum;
+    }
+
+    public void setExceptionTypeEnum(UserMessageExceptionTypeEnum exceptionTypeEnum) {
+        this.exceptionTypeEnum = exceptionTypeEnum;
     }
 }

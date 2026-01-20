@@ -1,13 +1,17 @@
-package eu.domibus.core.ebms3;
+package eu.domibus.core.ebms3.receiver;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.cxf.CxfCurrentMessageService;
-import eu.domibus.core.ebms3.receiver.FaultInHandler;
 import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.property.PropertyProviderHelper;
+import eu.domibus.ext.exceptions.DomibusErrorCode;
+import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
+import eu.domibus.ext.exceptions.UserMessageExtException;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.test.AbstractIT;
 import org.apache.cxf.message.Exchange;
 import org.apache.cxf.message.Message;
@@ -19,10 +23,13 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import javax.xml.ws.handler.soap.SOAPMessageContext;
 
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.ArgumentMatchers.isNull;
 
 public class FaultInHandlerTestIT extends AbstractIT {
+
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FaultInHandlerTestIT.class);
 
     @Autowired
     FaultInHandler faultInHandler;
@@ -73,6 +80,21 @@ public class FaultInHandlerTestIT extends AbstractIT {
             //we put back the old values
             ReflectionTestUtils.setField(propertyProviderHelper, "isMultiTenantAware", saveIsMultiTenantAwareField);
             ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", saveCxfCurrentMessageServiceField);
+        }
+    }
+
+    @Test
+    public void getEBMS3ExceptionWithUserMessageExtExceptionThrowingSoapFaultException() {
+        UserMessageExtException userMessageExtException = new UserMessageExtException(DomibusErrorCode.DOM_001, "my UserMessageExtException detail");
+        userMessageExtException.setExceptionTypeEnum(UserMessageExceptionTypeEnum.SOAP_FAULT);
+        Exception myException = new Exception(userMessageExtException);
+        String messageId = null;
+
+        try {
+            faultInHandler.getEBMS3Exception(myException, messageId);
+            fail("Should have thrown UserMessageExtException");
+        } catch (UserMessageExtException e) {
+            LOG.debug("Expected UserMessageExtException", e);
         }
     }
 }
