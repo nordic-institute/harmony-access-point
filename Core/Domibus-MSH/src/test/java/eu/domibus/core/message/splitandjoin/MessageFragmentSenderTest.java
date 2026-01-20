@@ -13,6 +13,7 @@ import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.MessageSenderService;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.ebms3.ws.policy.PolicyService;
 import eu.domibus.core.error.ErrorLogDao;
 import eu.domibus.core.error.ErrorLogService;
@@ -126,6 +127,9 @@ public class MessageFragmentSenderTest {
 
     @Injectable
     SecurityProfileProviderImpl securityProfileProvider;
+
+    @Injectable
+    SmartRetryService smartRetryService;
 
     @Test
     public void validateBeforeSendingSuccessful() {

@@ -32,26 +32,4 @@ public interface ReliabilityService {
      */
     void handleReliability(ReliabilityDTO reliabilityDTO);
 
-
-
-    /**
-     * Update the connectivity status of a remote party
-     * @param status - the state of connectivity
-     * @param partyName - the name of the party
-     */
-    void updatePartyState(String status, String partyName);
-
-    /**
-     * Retrieve the connectivity status of a party
-     * @param partyName - the name of the party
-     * @return true if party is reachable (the connectivity status = SUCCESS)
-     */
-    boolean isPartyReachable(String partyName);
-
-    /**
-     * Check if the smart retry feature is configured
-     * @param partyName
-     * @return true if smart retry feature is active
-     */
-    boolean isSmartRetryEnabledForParty(String partyName);
 }

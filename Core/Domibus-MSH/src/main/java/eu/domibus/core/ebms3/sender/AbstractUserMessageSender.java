@@ -1,6 +1,5 @@
 package eu.domibus.core.ebms3.sender;
 
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.message.UserMessageSoapEnvelopeSpiDelegate;
@@ -28,6 +27,7 @@ import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.message.reliability.ReliabilityDTOBuilder;
 import eu.domibus.core.message.reliability.ReliabilityService;
+import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -39,6 +39,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 import org.apache.cxf.interceptor.Fault;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 
 import javax.xml.soap.SOAPMessage;
 import javax.xml.ws.soap.SOAPFaultException;
@@ -46,7 +47,6 @@ import java.sql.Timestamp;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_LOOKUP_SOURCE;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY;
-import static eu.domibus.core.message.reliability.ReliabilityServiceImpl.SUCCESS;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED_FAILED;
 import static eu.domibus.logging.DomibusMessageCode.BUS_MESSAGE_RECEIPT_RECEIVED_SUCCESS;
 
@@ -101,7 +101,8 @@ public abstract class AbstractUserMessageSender implements MessageSender {
     protected UserMessageServiceHelper userMessageServiceHelper;
 
     @Autowired
-    MessageSenderService messageSenderService;
+    @Lazy
+    SmartRetryService smartRetryService;
 
     @Autowired
     SignalMessageSoapEnvelopeSpiDelegate signalMessageSoapEnvelopeSpiDelegate;
@@ -149,7 +150,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             legConfiguration = pModeProvider.getLegConfigurationByName(messageExchangeConfiguration.getLeg());
 
             try {
-                smartCheckDestinationParty(userMessage, userMessageLog);
+                smartRetryService.smartCheckDestinationParty(userMessage, userMessageLog);
             } catch (PartyNotReachableException e) {
                 getLog().debug("Retry attempt for message [{}] skipped because destination party [{}] is not yet reachable. Calculating the next attempt ...", userMessage.getMessageId(), userMessage.getPartyInfo().getToParty());
                 attempt.setError("Destination party not reachable");
@@ -236,8 +237,8 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             final Boolean isTestMessage = userMessage.isTestMessage();
             if (isTestMessage) {
                 String destinationParty = userMessage.getPartyInfo().getToParty();
-                if (reliabilityService.isSmartRetryEnabledForParty(destinationParty)) {
-                    reliabilityService.updatePartyState(attempt.getStatus().name(), destinationParty);
+                if (smartRetryService.isSmartRetryEnabledForParty(destinationParty)) {
+                    smartRetryService.updatePartyState(attempt.getStatus().name(), destinationParty);
                 }
             }
             reliabilityDTOBuilder
@@ -304,30 +305,6 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
     protected void validateBeforeSending(final UserMessage userMessage) {
         //can be overridden by child implementations
-    }
-
-    /**
-     * If smart retry feature is activated then check the reachability of the destination party and
-     * if not reachable avoid sending the user message.
-     *
-     * @param userMessage
-     * @throws PartyNotReachableException if destination party connectivity status is not SUCCESS (set by monitoring feature)
-     */
-    protected void smartCheckDestinationParty(final UserMessage userMessage, final UserMessageLog userMessageLog) {
-        String destinationPartyName = userMessage.getPartyInfo().getToParty();
-        if (reliabilityService.isSmartRetryEnabledForParty(destinationPartyName)) {
-            MessageStatus messageStatus = messageSenderService.getMessageStatus(userMessageLog);
-            if (MessageStatus.WAITING_FOR_RETRY == messageStatus) {
-                // check if the destination is available. If not, then don't do the retry (see EDELIVERY-9563, EDELIVERY-9084)
-                if (!reliabilityService.isPartyReachable(destinationPartyName)) {
-                    getLog().debug("Destination party [{}] is not reachable (connectivity status: [{}])",
-                            destinationPartyName, messageStatus.name());
-                    throw new PartyNotReachableException(DomibusCoreErrorCode.DOM_010, messageStatus.name());
-                } else {
-                    getLog().info("Monitored party [{}] connectivity status is: [{}]", destinationPartyName, SUCCESS);
-                }
-            }
-        }
     }
 
     protected abstract SOAPMessage createSOAPMessage(final UserMessage userMessage, LegConfiguration legConfiguration) throws EbMS3Exception;
