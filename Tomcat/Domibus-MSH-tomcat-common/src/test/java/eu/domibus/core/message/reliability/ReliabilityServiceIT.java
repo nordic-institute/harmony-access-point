@@ -1,6 +1,7 @@
 package eu.domibus.core.message.reliability;
 
 import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.property.DomibusPropertyResourceHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -22,6 +23,9 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
     private ReliabilityService reliabilityService;
 
     @Autowired
+    SmartRetryService smartRetryService;
+
+    @Autowired
     private PartyStatusDao partyStatusDao;
 
     @Autowired
@@ -38,7 +42,7 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
         PartyStatusEntity success = createPartyStatus(testedPartyName, "SUCCESS");
 
         assertNotNull(partyStatusDao.findByName(testedPartyName));
-        assertTrue(reliabilityService.isPartyReachable(testedPartyName));
+        assertTrue(smartRetryService.isPartyReachable(testedPartyName));
 
         deleteParty(success);
     }
@@ -49,7 +53,7 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
         PartyStatusEntity error = createPartyStatus(testedPartyName, "ERROR");
 
         assertNotNull(partyStatusDao.findByName(testedPartyName));
-        assertFalse(reliabilityService.isPartyReachable(testedPartyName));
+        assertFalse(smartRetryService.isPartyReachable(testedPartyName));
 
         deleteParty(error);
     }
@@ -59,7 +63,7 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
         String testedPartyName = "one";
 
         assertNull(partyStatusDao.findByName(testedPartyName)); //does not exist
-        assertTrue(reliabilityService.isPartyReachable(testedPartyName)); //assume it's reachable if status entry doesn't exist yet (optimistic retry)
+        assertTrue(smartRetryService.isPartyReachable(testedPartyName)); //assume it's reachable if status entry doesn't exist yet (optimistic retry)
     }
 
     @Test
@@ -68,8 +72,8 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
         String testedPartyBlue = "domibus-blue";
         domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, testedPartyRed);
 
-        assertTrue(reliabilityService.isSmartRetryEnabledForParty(testedPartyRed));
-        assertFalse(reliabilityService.isSmartRetryEnabledForParty(testedPartyBlue));
+        assertTrue(smartRetryService.isSmartRetryEnabledForParty(testedPartyRed));
+        assertFalse(smartRetryService.isSmartRetryEnabledForParty(testedPartyBlue));
     }
 
     @Test
@@ -81,9 +85,9 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
                 testedPartyRed, "", "", testedPartyBlue);
         domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, longListOfPartiesWithDuplicates.toString());
 
-        assertTrue(reliabilityService.isSmartRetryEnabledForParty(testedPartyRed));
-        assertTrue(reliabilityService.isSmartRetryEnabledForParty(testedPartyBlue));
-        assertFalse(reliabilityService.isSmartRetryEnabledForParty("random"));
+        assertTrue(smartRetryService.isSmartRetryEnabledForParty(testedPartyRed));
+        assertTrue(smartRetryService.isSmartRetryEnabledForParty(testedPartyBlue));
+        assertFalse(smartRetryService.isSmartRetryEnabledForParty("random"));
     }
 
     private PartyStatusEntity createPartyStatus(String partyName, String status) {
