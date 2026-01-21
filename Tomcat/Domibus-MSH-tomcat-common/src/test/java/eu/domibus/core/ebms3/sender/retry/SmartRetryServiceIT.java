@@ -1,25 +1,25 @@
-package eu.domibus.core.message.reliability;
+package eu.domibus.core.ebms3.sender.retry;
 
-import eu.domibus.AbstractTomcatTestIT;
+import eu.domibus.core.message.reliability.PartyStatusDao;
+import eu.domibus.core.message.reliability.PartyStatusEntity;
+import eu.domibus.core.monitoring.ConnectionMonitoringHelper;
 import eu.domibus.core.property.DomibusPropertyResourceHelper;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MONITORING_CONNECTION_PARTY_ENABLED;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SMART_RETRY_ENABLED;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class ReliabilityServiceIT extends AbstractTomcatTestIT {
-
-    private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(ReliabilityServiceIT.class);
+public class SmartRetryServiceIT extends eu.domibus.AbstractTomcatTestIT {
 
     @Autowired
-    private ReliabilityService reliabilityService;
+    private SmartRetryService reliabilityService;
 
     @Autowired
     private PartyStatusDao partyStatusDao;
@@ -30,6 +30,12 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
         uploadPMode(18001);
+    }
+
+    @AfterEach
+    void tearDown() {
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, "");
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_MONITORING_CONNECTION_PARTY_ENABLED, true, "");
     }
 
     @Test
@@ -63,13 +69,20 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
     }
 
     @Test
-    public void isSmartRetryEnabledForParty() {
+    public void isSmartRetryEnabledForParty_true() {
         String testedPartyRed = "domibus-red";
-        String testedPartyBlue = "domibus-blue";
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_MONITORING_CONNECTION_PARTY_ENABLED, true, ConnectionMonitoringHelper.ALL_PARTIES);
         domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, testedPartyRed);
 
         assertTrue(reliabilityService.isSmartRetryEnabledForParty(testedPartyRed));
-        assertFalse(reliabilityService.isSmartRetryEnabledForParty(testedPartyBlue));
+    }
+
+    @Test
+    public void isSmartRetryEnabledForParty_false_NoSmartRetry() {
+        String testedPartyRed = "domibus-red";
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, "");
+
+        assertFalse(reliabilityService.isSmartRetryEnabledForParty(testedPartyRed));
     }
 
     @Test
@@ -79,7 +92,8 @@ public class ReliabilityServiceIT extends AbstractTomcatTestIT {
         String longListOfPartiesWithDuplicates = String.join(",", testedPartyRed, testedPartyBlue,
                 testedPartyRed, testedPartyBlue,
                 testedPartyRed, "", "", testedPartyBlue);
-        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, longListOfPartiesWithDuplicates.toString());
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_MONITORING_CONNECTION_PARTY_ENABLED, true, ConnectionMonitoringHelper.ALL_PARTIES);
+        domibusPropertyResourceHelper.setPropertyValue(DOMIBUS_SMART_RETRY_ENABLED, true, longListOfPartiesWithDuplicates);
 
         assertTrue(reliabilityService.isSmartRetryEnabledForParty(testedPartyRed));
         assertTrue(reliabilityService.isSmartRetryEnabledForParty(testedPartyBlue));
