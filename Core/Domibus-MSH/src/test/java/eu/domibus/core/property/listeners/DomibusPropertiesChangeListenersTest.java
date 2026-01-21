@@ -12,6 +12,7 @@ import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.scheduler.DomibusScheduler;
+import eu.domibus.core.crypto.TLSMshTruststorePropertyChangeListener;
 import eu.domibus.common.model.configuration.Identifier;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.TLSMshTruststorePropertyChangeListener;

@@ -64,7 +64,7 @@ export class PluginUserService {
     const pattern = await this.propertiesService.getPublicProperty('domibus.plugin.certificate.pattern');
     return {
       pattern: pattern?.value,
-      validationMessage: PluginUserService.certificateIdMessage, 
+      validationMessage: PluginUserService.certificateIdMessage,
     };
   }
 

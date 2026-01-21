@@ -212,9 +212,9 @@ public class DomibusApplicationContextListener {
         final List<PluginInitializer> pluginInitializers = pluginInitializerProvider.getPluginInitializersForEnabledPlugins();
         for (PluginInitializer pluginInitializer : pluginInitializers) {
             try {
-                LOG.info("Initializing plugin [{}]", pluginInitializer.getName());
+                LOG.info("Initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
                 pluginInitializer.initializeWithLockIfNeeded();
-                LOG.info("Finished initializing plugin [{}]", pluginInitializer.getName());
+                LOG.info("Finished initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
             } catch (Exception e) {
                 LOG.error("Error executing plugin initializer [{}] with lock", pluginInitializer.getName(), e);
             }
