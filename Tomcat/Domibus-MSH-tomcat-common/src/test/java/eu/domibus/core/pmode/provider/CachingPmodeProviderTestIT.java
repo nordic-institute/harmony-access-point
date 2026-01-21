@@ -71,11 +71,13 @@ public class CachingPmodeProviderTestIT extends AbstractTomcatTestIT {
         final CachingPModeProvider pmodeProvider = (CachingPModeProvider) pModeProviderFactory.createDomainPModeProvider(domainContextProvider.getCurrentDomain());
 
         List<String> list = pModeProvider.findPartiesByInitiatorServiceAndAction("domibus-blue", Ebms3Constants.TEST_SERVICE, Ebms3Constants.TEST_ACTION, getPushMeps());
-        Assertions.assertEquals(1, list.size());
+        Assertions.assertEquals(2, list.size());
         Assertions.assertTrue(list.contains("domibus-red"));
+        Assertions.assertTrue(list.contains("domibus-blue"));
 
         List<String> list2 = pModeProvider.findPartiesByResponderServiceAndAction("domibus-red", Ebms3Constants.TEST_SERVICE, Ebms3Constants.TEST_ACTION, getPushMeps());
-        Assertions.assertEquals(1, list2.size());
+        Assertions.assertEquals(2, list2.size());
+        Assertions.assertTrue(list2.contains("domibus-red"));
         Assertions.assertTrue(list2.contains("domibus-blue"));
     }
 
