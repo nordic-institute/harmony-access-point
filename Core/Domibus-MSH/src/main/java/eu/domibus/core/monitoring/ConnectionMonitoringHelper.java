@@ -10,6 +10,7 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -101,14 +102,14 @@ public class ConnectionMonitoringHelper {
             return;
         }
 
-        if (StringUtils.equalsIgnoreCase(propValue, ALL_PARTIES)) {
+        if (Strings.CI.equals(propValue, ALL_PARTIES)) {
             LOG.trace("Property [{}] has [{}] value so no correcting", propertyName, ALL_PARTIES);
             return;
         }
 
         List<String> monitoredParties = domibusPropertyProvider.getCommaSeparatedPropertyValues(propertyName);
         String newValue = fixParties(monitoredParties);
-        if (StringUtils.equals(propValue, newValue)) {
+        if (Strings.CS.equals(propValue, newValue)) {
             LOG.debug("Nothing to fix for property [{}]", propertyName);
             return;
         }
@@ -155,7 +156,7 @@ public class ConnectionMonitoringHelper {
             return;
         }
 
-        if (StringUtils.equalsIgnoreCase(propertyValue, ALL_PARTIES)) {
+        if (Strings.CI.equals(propertyValue, ALL_PARTIES)) {
             LOG.trace("Property has [{}] value so no correcting", ALL_PARTIES);
             return;
         }
@@ -184,16 +185,16 @@ public class ConnectionMonitoringHelper {
     }
 
     private void checkDestinationParty(List<String> testablePartyIds, String partyId) {
-        LOG.trace("Checking that [{}] is a known testable party", partyId);
-        if (testablePartyIds.stream().noneMatch(testablePartyId -> StringUtils.equalsIgnoreCase(testablePartyId, partyId))) {
+        LOG.trace("Checking that [{}] is a known testable destination party", partyId);
+        if (testablePartyIds.stream().noneMatch(testablePartyId -> Strings.CI.equals(testablePartyId, partyId))) {
             throw new DomibusPropertyException("Invalid list of monitoring parties: "
                     + partyId + " is not configured to receive test messages in pMode");
         }
     }
 
     private void checkSenderParty(List<String> senderPartyIds, String partyId) {
-        LOG.trace("Checking that [{}] is a known testable party", partyId);
-        if (senderPartyIds.stream().noneMatch(testablePartyId -> StringUtils.equalsIgnoreCase(testablePartyId, partyId))) {
+        LOG.trace("Checking that [{}] is a known testable sender party", partyId);
+        if (senderPartyIds.stream().noneMatch(testablePartyId -> Strings.CI.equals(testablePartyId, partyId))) {
             throw new DomibusPropertyException("Invalid list of monitoring parties: "
                     + partyId + " is not configured to send test messages in pMode");
         }
@@ -220,14 +221,14 @@ public class ConnectionMonitoringHelper {
     private String getElementFromPair(String pair, int index) {
         String[] pairValues = pair.split(SENDER_RECEIVER_SEPARATOR);
         if (pairValues.length < 2) {
-            LOG.info("Value [{}] is not a pair", pairValues);
+            LOG.info("Value [{}] is not a pair", Arrays.toString(pairValues));
             return StringUtils.EMPTY;
         }
         return pairValues[index];
     }
 
     private List<String> getCleanEnabledProperty(String propertyName) {
-        if (StringUtils.containsIgnoreCase(domibusPropertyProvider.getProperty(propertyName), ALL_PARTIES)) {
+        if (Strings.CI.contains(domibusPropertyProvider.getProperty(propertyName), ALL_PARTIES)) {
             return getTestableParties();
         }
         ensureCorrectValueForProperty(propertyName);

@@ -4,7 +4,6 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.pki.SecurityProfileService;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
@@ -22,12 +21,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SMART_RETRY_ENABLED;
 
 /**
  * @author Thomas Dussart
@@ -57,9 +50,6 @@ public class ReliabilityServiceImpl implements ReliabilityService {
     private UserMessageLogDao userMessageLogDao;
 
     @Autowired
-    private PartyStatusDao partyStatusDao;
-
-    @Autowired
     protected UserMessageService userMessageService;
 
     @Autowired
@@ -69,10 +59,7 @@ public class ReliabilityServiceImpl implements ReliabilityService {
     protected ResponseHandler responseHandler;
 
     @Autowired
-    DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    MessageRetentionDefaultService messageRetentionService;
+    protected MessageRetentionDefaultService messageRetentionService;
 
     @Autowired
     protected NonRepudiationService nonRepudiationService;
@@ -92,10 +79,10 @@ public class ReliabilityServiceImpl implements ReliabilityService {
 
         switch (reliabilityDTO.getReliabilityCheck()) {
             case OK:
-                if(StringUtils.isNotBlank(reliabilityDTO.getRequestRawXMLMessage())) {
+                if (StringUtils.isNotBlank(reliabilityDTO.getRequestRawXMLMessage())) {
                     nonRepudiationService.saveUserMessageRawEnvelope(reliabilityDTO.getRequestRawXMLMessage(), userMessage.getEntityId());
                 }
-                responseHandler.saveResponse(reliabilityDTO.getResponseSoapMessage(), userMessage,reliabilityDTO.getResponseResult().getResponseMessaging());
+                responseHandler.saveResponse(reliabilityDTO.getResponseSoapMessage(), userMessage, reliabilityDTO.getResponseResult().getResponseMessaging());
 
                 ResponseHandler.ResponseStatus responseStatus = reliabilityDTO.getResponseResult().getResponseStatus();
                 switch (responseStatus) {
@@ -138,46 +125,4 @@ public class ReliabilityServiceImpl implements ReliabilityService {
 
         LOG.debug("Finished handling reliability");
     }
-
-    @Override
-    public void updatePartyState(String status, String partyName) {
-        if (!partyStatusDao.existsWithName(partyName)) {
-            PartyStatusEntity newPs = new PartyStatusEntity();
-            newPs.setConnectivityStatus(status);
-            newPs.setPartyName(partyName);
-            partyStatusDao.create(newPs);
-            LOG.debug("Connectivity status entry created for party [{}] with value: [{}]", partyName, status);
-        } else {
-            PartyStatusEntity existingPs = partyStatusDao.findByName(partyName);
-            if (!existingPs.getConnectivityStatus().equals(status)) {
-                existingPs.setConnectivityStatus(status);
-                partyStatusDao.update(existingPs);
-                LOG.debug("Connectivity status for party [{}] is now: [{}]", partyName, status);
-            }
-        }
-    }
-
-    @Override
-    public boolean isPartyReachable(String partyName) {
-        PartyStatusEntity existingPs = partyStatusDao.findByName(partyName);
-        if (existingPs!=null) {
-            return SUCCESS.equals(existingPs.getConnectivityStatus());
-        }
-        return true; //if no entry exists for the party in the status table, let the send attempt to execute for the first time
-    }
-
-    @Override
-    public boolean isSmartRetryEnabledForParty(String partyName) {
-        String smartRetryPropVal = domibusPropertyProvider.getProperty(DOMIBUS_SMART_RETRY_ENABLED);
-        if (StringUtils.isBlank(smartRetryPropVal)) {
-            return false;
-        }
-        List<String> smartRetryEnabledParties = Arrays.asList(smartRetryPropVal.split(","));
-        smartRetryEnabledParties = smartRetryEnabledParties.stream()
-                .map(enabledPartyId -> StringUtils.trim(enabledPartyId))
-                .collect(Collectors.toList());
-        return smartRetryEnabledParties.contains(partyName);
-    }
-
-
 }
