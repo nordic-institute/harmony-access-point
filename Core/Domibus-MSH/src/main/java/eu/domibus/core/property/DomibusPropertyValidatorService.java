@@ -6,17 +6,20 @@ import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.util.WarningUtil;
+import eu.domibus.ext.domain.ErrorDTO;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
@@ -33,14 +36,17 @@ public class DomibusPropertyValidatorService {
     private final DomainService domainService;
     private final DomibusTaskExecutor domibusTaskExecutor;
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
+    private final SmartRetryService smartRetryService;
 
     public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider,
                                            DomainService domainService, DomibusTaskExecutor domibusTaskExecutor,
-                                           GlobalPropertyMetadataManager globalPropertyMetadataManager) {
+                                           GlobalPropertyMetadataManager globalPropertyMetadataManager,
+                                           SmartRetryService smartRetryService) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainService = domainService;
         this.domibusTaskExecutor = domibusTaskExecutor;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
+        this.smartRetryService = smartRetryService;
     }
 
     public void enforceValidation() {
@@ -48,20 +54,39 @@ public class DomibusPropertyValidatorService {
 
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
+            validationSmartRetryForAllDomains();
 
             validateUnsecureLoginAllowed();
         } else {
             validationEArchiveAndRetention();
+            validateSmartRetry();
         }
         validatePropertiesPasswordPolicy();
-
         LOG.info("Finished validating Domibus configuration");
+    }
+
+    private void validateSmartRetry() {
+        LOG.debug("Validating smart retry properties with Monitoring.");
+        List<ErrorDTO> errorDTOS = smartRetryService.validateSmartRetryProperties();
+        if(CollectionUtils.isNotEmpty(errorDTOS)) {
+            LOG.warn("Invalid configuration for [{}]: smart retry [{}] requires connection monitoring [{}] to be enabled.",
+                    StringUtils.join(errorDTOS.stream().map(ErrorDTO::getMessage)),
+                            DOMIBUS_SMART_RETRY_ENABLED,
+                            DOMIBUS_MONITORING_CONNECTION_PARTY_ENABLED);
+        }
     }
 
     private void validationEArchiveAndRetentionForAllDomains() {
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
             domibusTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
+        }
+    }
+
+    private void validationSmartRetryForAllDomains() {
+        final List<Domain> domains = domainService.getDomains();
+        for (Domain domain : domains) {
+            domibusTaskExecutor.submit(this::validateSmartRetry, domain);
         }
     }
 
@@ -89,8 +114,8 @@ public class DomibusPropertyValidatorService {
 
         final Map<String, DomibusPropertyMetadata> allProperties = globalPropertyMetadataManager.getAllProperties();
         final List<DomibusPropertyMetadata> allPasswordProperties = allProperties.values().stream()
-                .filter(prop -> StringUtils.equals(prop.getType(), DomibusPropertyMetadata.Type.PASSWORD.name()))
-                .collect(Collectors.toList());
+                .filter(prop -> Strings.CS.equals(prop.getType(), DomibusPropertyMetadata.Type.PASSWORD.name()))
+                .toList();
 
         boolean problemsFound = false;
         for (DomibusPropertyMetadata property : allPasswordProperties) {

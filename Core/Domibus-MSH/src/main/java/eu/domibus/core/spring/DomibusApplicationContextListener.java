@@ -240,13 +240,13 @@ public class DomibusApplicationContextListener {
 
         eArchiveFileStorageProvider.initialize();
 
+        initializePluginsNonSynchronized();
+
         if (completeInitialization) {
             messageListenerContainerInitializer.initialize();
             //this is added on purpose in the non-synchronized area; the initialize method has a more complex logic to decide if it executes in synchronized way
             domibusQuartzStarter.initialize();
         }
-
-        initializePluginsNonSynchronized();
 
         publishMshEndpoint();
 

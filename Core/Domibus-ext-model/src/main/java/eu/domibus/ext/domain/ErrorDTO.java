@@ -24,4 +24,10 @@ public class ErrorDTO {
         this.message = message;
     }
 
+    @Override
+    public String toString() {
+        return "ErrorDTO{" +
+                "message='" + message + '\'' +
+                '}';
+    }
 }
