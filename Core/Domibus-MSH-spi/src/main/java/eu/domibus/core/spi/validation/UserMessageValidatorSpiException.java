@@ -17,13 +17,6 @@ public class UserMessageValidatorSpiException extends DomibusSpiException {
      */
     protected Ebms3ErrorSpi ebms3ErrorCode;
 
-    protected UserMessageValidatorExceptionTypeEnum exceptionType = UserMessageValidatorExceptionTypeEnum.EBMS3;
-
-    /**
-     * We use a string so that we can throw custom ebMS3 exceptions
-     */
-    protected Ebms3ErrorSpi ebms3ErrorCode;
-
     public UserMessageValidatorSpiException() {
     }
 
