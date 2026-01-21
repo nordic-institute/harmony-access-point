@@ -13,6 +13,10 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxyService;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.crypto.TLSMshTruststorePropertyChangeListener;
+import eu.domibus.common.model.configuration.Identifier;
+import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.TLSMshTruststorePropertyChangeListener;
+import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.email.EmailDefaultService;
 import eu.domibus.core.alerts.configuration.account.AccountDisabledModuleConfiguration;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
@@ -30,10 +34,12 @@ import eu.domibus.core.property.CorePropertyMetadataManagerImpl;
 import eu.domibus.core.property.GatewayConfigurationValidator;
 import eu.domibus.core.rest.validators.*;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
+import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
+import org.apache.commons.lang3.Strings;
 import org.apache.cxf.ext.logging.LoggingFeature;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -52,6 +58,7 @@ import java.util.Map;
 @ExtendWith(JMockitExtension.class)
 public class DomibusPropertiesChangeListenersTest {
 
+    public static final String DEFAULT_PARTY_ID = "domibus-blue";
     BlacklistChangeListener blacklistChangeListener;
 
     @Tested
@@ -92,6 +99,12 @@ public class DomibusPropertiesChangeListenersTest {
 
     @Tested
     PullConfigurationChangeListener pullConfigurationChangeListener;
+
+    @Tested
+    SmartRetryMonitoringListener smartRetryMonitoringListener;
+
+    @Tested
+    SmartRetryChangeListener smartRetryChangeListener;
 
     @Tested
     StorageChangeListener storageChangeListener;
@@ -190,6 +203,9 @@ public class DomibusPropertiesChangeListenersTest {
     @Injectable
     TLSMshCertificateManager tlsMshCertificateManager;
 
+    @Injectable
+    SmartRetryService smartRetryService;
+
     @Tested
     TLSMshTruststorePropertyChangeListener tlsMshTruststorePropertyChangeListener;
 
@@ -216,6 +232,8 @@ public class DomibusPropertiesChangeListenersTest {
                 payloadEncryptionChangeListener,
                 proxyChangeListener,
                 pullConfigurationChangeListener,
+                smartRetryMonitoringListener,
+                smartRetryChangeListener,
                 storageChangeListener,
                 crlChangeListener,
                 loggingApacheCXFChangeListener,
@@ -225,6 +243,10 @@ public class DomibusPropertiesChangeListenersTest {
                 tlsMshTruststorePropertyChangeListener,
         };
 
+        new Expectations() {{
+            pModeProvider.findAllParties();
+            result = List.of(getParty());
+        }};
 
         Map<String, DomibusPropertyMetadata> properties = corePropertyMetadataManager.getKnownProperties();
 
@@ -266,7 +288,18 @@ public class DomibusPropertiesChangeListenersTest {
         }};
     }
 
+    private Party getParty() {
+        Party party = new Party();
+        Identifier identifier = new Identifier();
+        identifier.setPartyId(DEFAULT_PARTY_ID);
+        party.setIdentifiers(List.of(identifier));
+        return party;
+    }
+
     private String testPropertyValue(String propertyName) {
+        if(Strings.CI.endsWith(propertyName, "smart.retry.enabled")){
+            return DEFAULT_PARTY_ID;
+        }
         if (propertyName.endsWith("active") || propertyName.endsWith("enabled")) {
             return "true";
         } else if (propertyName.contains(".cron")) {

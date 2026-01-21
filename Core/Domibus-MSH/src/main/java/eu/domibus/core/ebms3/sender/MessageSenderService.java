@@ -78,7 +78,7 @@ public class MessageSenderService {
         messageSender.sendMessage(userMessage, userMessageLog);
     }
 
-    protected MessageStatus getMessageStatus(final UserMessageLog userMessageLog) {
+    public MessageStatus getMessageStatus(final UserMessageLog userMessageLog) {
         if (userMessageLog == null) {
             return MessageStatus.NOT_FOUND;
         }

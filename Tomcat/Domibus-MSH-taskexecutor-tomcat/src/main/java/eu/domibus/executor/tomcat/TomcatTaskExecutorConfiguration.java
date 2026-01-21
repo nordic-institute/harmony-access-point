@@ -24,7 +24,7 @@ public class TomcatTaskExecutorConfiguration {
         SimpleThreadPoolTaskExecutor poolTaskExecutor = new SimpleThreadPoolTaskExecutor();
 
         Integer threadCount = domibusPropertyProvider.getIntegerProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_TASK_EXECUTOR_THREAD_COUNT);
-        LOGGER.debug("Configured property [{}] with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_TASK_EXECUTOR_THREAD_COUNT, threadCount);
+        LOGGER.info("Configured property [{}] with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_TASK_EXECUTOR_THREAD_COUNT, threadCount);
 
         poolTaskExecutor.setThreadCount(threadCount);
         return poolTaskExecutor;
@@ -35,7 +35,7 @@ public class TomcatTaskExecutorConfiguration {
         SimpleThreadPoolTaskExecutor poolTaskExecutor = new SimpleThreadPoolTaskExecutor();
 
         Integer threadCount = domibusPropertyProvider.getIntegerProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_TASK_EXECUTOR_THREAD_COUNT);
-        LOGGER.debug("Configured property [{}] with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_TASK_EXECUTOR_THREAD_COUNT, threadCount);
+        LOGGER.info("Configured property [{}] with [{}]", DomibusPropertyMetadataManagerSPI.DOMIBUS_MSH_TASK_EXECUTOR_THREAD_COUNT, threadCount);
 
         poolTaskExecutor.setThreadCount(threadCount);
         return poolTaskExecutor;

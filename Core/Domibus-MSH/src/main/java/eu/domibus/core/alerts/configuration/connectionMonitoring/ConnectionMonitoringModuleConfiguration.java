@@ -3,7 +3,7 @@ package eu.domibus.core.alerts.configuration.connectionMonitoring;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.core.alerts.configuration.generic.FrequencyAlertConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
-import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 
 import java.util.List;
 
@@ -24,7 +24,7 @@ public class ConnectionMonitoringModuleConfiguration extends FrequencyAlertConfi
     public boolean shouldGenerateAlert(MessageStatus messageStatus, String toParty) {
         return isActive()
                 && MessageStatus.getUnsuccessfulStates().contains(messageStatus)
-                && (enabledParties.stream().anyMatch(party -> StringUtils.equalsAnyIgnoreCase(party, toParty, ALL_PARTIES)));
+                && (enabledParties.stream().anyMatch(party -> Strings.CI.equalsAny(party, toParty, ALL_PARTIES)));
     }
 
     public void setEnabledParties(List<String> enabledParties) {
