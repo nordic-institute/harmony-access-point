@@ -101,7 +101,7 @@ public class ResponseHandlerTest {
             responseHandler.verifyResponse(soapMessage, MESSAGE_ID);
             Assert.fail();
         } catch (EbMS3Exception e) {
-           Assert.assertThat(e.getErrorCode(), is(ErrorCode.EbMS3ErrorCode.EBMS_0004));
+           Assert.assertThat(e.getEbMS3ErrorCode(), is(ErrorCode.EbMS3ErrorCode.EBMS_0004));
            Assert.assertThat(e.getErrorDetail(), is(DETAIL));
            Assert.assertThat(e.getRefToMessageId(), is(MESSAGE_ID));
            Assert.assertThat(e.getMshRole(), is(MSHRole.SENDING));

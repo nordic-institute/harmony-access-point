@@ -166,7 +166,7 @@ public class PullRequestHandlerImplTest {
 
             EbMS3Exception exception;
             messageBuilder.getSoapMessage(exception = withCapture());
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0006, exception.getErrorCode());
+            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0006, exception.getEbMS3ErrorCode());
         }};
     }
 
@@ -192,7 +192,7 @@ public class PullRequestHandlerImplTest {
             EbMS3Exception e;
             reliabilityChecker.handleEbms3Exception(e = withCapture(), userMessage);
             times = 1;
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0101, e.getErrorCode());
+            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0101, e.getEbMS3ErrorCode());
             Ebms3Error faultInfo;
             messageBuilder.buildSOAPFaultMessage(faultInfo = withCapture());
             times = 1;
@@ -226,7 +226,7 @@ public class PullRequestHandlerImplTest {
             EbMS3Exception e;
             reliabilityChecker.handleEbms3Exception(e = withCapture(), userMessage);
             times = 1;
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, e.getErrorCode());
+            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, e.getEbMS3ErrorCode());
             Ebms3Error faultInfo;
             messageBuilder.buildSOAPFaultMessage(faultInfo = withCapture());
             times = 1;

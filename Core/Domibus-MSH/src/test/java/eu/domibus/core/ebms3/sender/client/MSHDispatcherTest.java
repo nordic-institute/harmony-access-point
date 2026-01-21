@@ -207,7 +207,7 @@ public class MSHDispatcherTest {
             Assert.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assert.assertTrue(e instanceof EbMS3Exception);
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0005, ((EbMS3Exception) e).getErrorCode());
+            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0005, ((EbMS3Exception) e).getEbMS3ErrorCode());
         }
 
     }

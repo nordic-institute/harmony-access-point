@@ -111,7 +111,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateMessageId(messageId2, MSHRole.SENDING);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0009", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0009", e2.getErrorCode());
         }
         /*Message Id with leading and/or trailing whitespaces should throw error*/
 
@@ -122,7 +122,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateMessageId(messageId4, MSHRole.SENDING);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0009", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0009", e2.getErrorCode());
         }
         /*Message Id containing non printable control characters should result in error*/
 
@@ -132,7 +132,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateMessageId(messageId5, MSHRole.SENDING);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0009", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0009", e2.getErrorCode());
         }
 
         /*Message Id containing non printable control characters should result in error*/
@@ -149,7 +149,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateMessageId(messageId6, MSHRole.SENDING);
             Assert.fail("Expected exception EBMS_0003 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0003", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0003", e2.getErrorCode());
         }
         /*Message id more than 255 characters long should result in error*/
     }
@@ -192,7 +192,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateRefToMessageId(refTomessageId2);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0009", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0009", e2.getErrorCode());
         }
         /*Message Id with leading and/or trailing whitespaces should throw error*/
 
@@ -203,7 +203,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateRefToMessageId(refTomessageId4);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0009", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0009", e2.getErrorCode());
         }
         /*Message Id containing non printable control characters should result in error*/
 
@@ -218,7 +218,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateRefToMessageId(refTomessageId5);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0003", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0003", e2.getErrorCode());
         }
         /*Message Id containing non printable control characters should result in error*/
 
@@ -234,7 +234,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateRefToMessageId(refTomessageId6);
             Assert.fail("Expected exception EBMS_0009 was not raised!");
         } catch (EbMS3Exception e2) {
-            Assert.assertEquals("EBMS:0003", e2.getErrorCode().getCode().getErrorCode().getErrorCodeName());
+            Assert.assertEquals("EBMS:0003", e2.getErrorCode());
         }
         /*Message id more than 255 characters long should result in error*/
 
@@ -348,7 +348,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validateInitiatorParty(gatewayParty, from);
             Assert.fail("It should throw " + EbMS3Exception.class.getCanonicalName());
         } catch (EbMS3Exception ex) {
-            assert (ex.getErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
+            assert (ex.getEbMS3ErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
             assert (ex.getErrorDetail().contains("does not correspond to the access point's name"));
             assert (ex.getMshRole().equals(MSHRole.SENDING));
         }
@@ -422,7 +422,7 @@ public class BackendMessageValidatorTest {
             backendMessageValidatorObj.validatePartiesRoles(fromRole, toRole);
             Assert.fail("It should throw " + EbMS3Exception.class.getCanonicalName());
         } catch (EbMS3Exception ex) {
-            assert (ex.getErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
+            assert (ex.getEbMS3ErrorCode().equals(ErrorCode.EbMS3ErrorCode.EBMS_0010));
             assert (ex.getErrorDetail().contains("The initiator party's role is the same as the responder party's one"));
         }
 

@@ -6,6 +6,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.common.Ebms3ErrorExt;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.ErrorHandling;
 import eu.domibus.common.model.configuration.LegConfiguration;
@@ -26,6 +27,8 @@ import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.NoMatchingPModeFoundException;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
+import eu.domibus.ext.exceptions.UserMessageExceptionTypeEnum;
+import eu.domibus.ext.exceptions.UserMessageExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -147,7 +150,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         return true;
     }
 
-    private EbMS3Exception getEBMS3Exception(Exception exception, String messageId) {
+    EbMS3Exception getEBMS3Exception(Exception exception, String messageId) {
         EbMS3Exception ebMS3Exception = null;
 
         Throwable cause = exception.getCause();
@@ -188,6 +191,42 @@ public class FaultInHandler extends AbstractFaultHandler {
                             .cause(cause)
                             .mshRole(MSHRole.RECEIVING)
                             .build();
+                } else if (cause instanceof UserMessageExtException) {
+                    final UserMessageExtException messageExtException = (UserMessageExtException) cause;
+                    if (UserMessageExceptionTypeEnum.SOAP_FAULT == messageExtException.getExceptionTypeEnum()) {
+                        LOG.debug("Rethrowing exception", messageExtException);
+
+                        //this will generate a Soap Fault
+                        throw messageExtException;
+                    }
+
+
+                    final UserMessageExtException userMessageExtException = messageExtException;
+                    Ebms3ErrorExt ebmsError = userMessageExtException.getEbmsError();
+                    if (ebmsError == null) {
+                        LOG.debug("Creating ebms3 exception with EBMS_0004 code");
+                        ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
+                                .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                                .message(UNKNOWN_ERROR_OCCURRED)
+                                .refToMessageId(messageId)
+                                .cause(cause)
+                                .mshRole(MSHRole.RECEIVING)
+                                .build();
+                    } else {
+                        LOG.debug("Creating ebms3 exception with [{}] specific code", ebmsError.getErrorCode());
+
+                        ebMS3Exception = EbMS3ExceptionBuilder.getInstance()
+                                .origin(ebmsError.getOrigin())
+                                .errorCode(ebmsError.getErrorCode())
+                                .message(ebmsError.getErrorDetail())
+                                .severity(ebmsError.getSeverity())
+                                .category(ebmsError.getCategory())
+                                .shortDescription(ebmsError.getShortDescription())
+                                .refToMessageId(messageId)
+                                .cause(cause)
+                                .mshRole(MSHRole.RECEIVING)
+                                .build();
+                    }
                 } else if (cause instanceof WSSecurityException) {
                     WSSecurityException wsSecurityException = (WSSecurityException) cause;
                     ErrorCode.EbMS3ErrorCode ebMS3ErrorCode;
@@ -324,7 +363,7 @@ public class FaultInHandler extends AbstractFaultHandler {
         UserMessageDefaultService.setMDCContext(userMessage);
         final Map<String, String> properties = new HashMap<>();
         if (faultCause.getErrorCode() != null) {
-            properties.put(MessageConstants.ERROR_CODE, faultCause.getErrorCode().name());
+            properties.put(MessageConstants.ERROR_CODE, faultCause.getErrorCode());
         }
         properties.put(MessageConstants.ERROR_DETAIL, faultCause.getErrorDetail());
         backendNotificationService.fillEventProperties(userMessage, properties);

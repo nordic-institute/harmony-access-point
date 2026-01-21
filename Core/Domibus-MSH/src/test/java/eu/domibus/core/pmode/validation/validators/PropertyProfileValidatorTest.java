@@ -148,7 +148,7 @@ public class PropertyProfileValidatorTest {
             propertyProfileValidator.checkDuplicateMessageProperties(modifiablePropertyList, messagePropertiesSet);
             Assert.fail();
         } catch (EbMS3Exception e) {
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0052, e.getErrorCode());
+            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0052, e.getEbMS3ErrorCode());
             Assert.assertEquals("Duplicate Message property found for property name [originalSender]", e.getMessage());
         }
 
