@@ -54,13 +54,14 @@ public class DomibusPropertyValidatorService {
 
         if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
+            validationSmartRetryForAllDomains();
 
             validateUnsecureLoginAllowed();
         } else {
             validationEArchiveAndRetention();
+            validateSmartRetry();
         }
         validatePropertiesPasswordPolicy();
-        validateSmartRetry();
         LOG.info("Finished validating Domibus configuration");
     }
 
@@ -79,6 +80,13 @@ public class DomibusPropertyValidatorService {
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
             domibusTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
+        }
+    }
+
+    private void validationSmartRetryForAllDomains() {
+        final List<Domain> domains = domainService.getDomains();
+        for (Domain domain : domains) {
+            domibusTaskExecutor.submit(this::validateSmartRetry, domain);
         }
     }
 
