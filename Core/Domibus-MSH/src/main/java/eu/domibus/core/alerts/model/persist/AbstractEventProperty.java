@@ -19,7 +19,12 @@ import jakarta.validation.constraints.NotNull;
         @NamedQuery(name = "AbstractEventProperty.findWithTypeAndPropertyValue",
                 query = "SELECT ep.event FROM AbstractEventProperty ep where ep.eventType=:TYPE and ep.key=:PROPERTY and ep.stringValue=:VALUE"),
         @NamedQuery(name = "AbstractEventProperty.deleteEventProperties",
-                query = "DELETE FROM AbstractEventProperty ep where ep.event.creationTime<:EVENT_LIMIT_DATE")
+                query = "DELETE FROM AbstractEventProperty                      " +
+                        "        WHERE event.id IN (                            " +
+                        "            SELECT e.id                                " +
+                        "            FROM Event e                               " +
+                        "            WHERE e.creationTime < :EVENT_LIMIT_DATE   " +
+                        "        )                                              ")
 })
 
 public abstract class AbstractEventProperty<T> extends AbstractBaseEntity {
