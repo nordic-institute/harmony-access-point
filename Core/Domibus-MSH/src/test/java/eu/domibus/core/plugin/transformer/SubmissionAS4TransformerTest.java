@@ -7,6 +7,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.plugin.Submission;
 import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
@@ -58,6 +59,9 @@ public class SubmissionAS4TransformerTest {
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    private BackendMessageValidator backendMessageValidator;
 
     @Tested
     private SubmissionAS4Transformer submissionAS4Transformer;
