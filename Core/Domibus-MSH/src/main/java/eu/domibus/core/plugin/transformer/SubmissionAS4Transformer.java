@@ -1,10 +1,13 @@
 package eu.domibus.core.plugin.transformer;
 
+import eu.domibus.api.jms.DomibusJMSException;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.MessageTransformer;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.Submission;
@@ -55,6 +58,9 @@ public class SubmissionAS4Transformer implements MessageTransformer<Submission> 
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    protected BackendMessageValidator backendMessageValidator;
 
     public UserMessage transformFromSubmission(final Submission submission) {
         final UserMessage result = new UserMessage();
@@ -255,6 +261,11 @@ public class SubmissionAS4Transformer implements MessageTransformer<Submission> 
 
     @Override
     public UserMessage transformFrom(Submission submission) {
+        try {
+            backendMessageValidator.validateSubmissionSending(submission);
+        } catch (EbMS3Exception e) {
+            throw new DomibusJMSException(e);
+        }
         return transformFromSubmission(submission);
     }
 

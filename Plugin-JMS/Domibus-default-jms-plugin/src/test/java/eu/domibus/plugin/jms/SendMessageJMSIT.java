@@ -14,6 +14,7 @@ import eu.domibus.test.PModeUtil;
 import eu.domibus.test.common.JMSMessageUtil;
 import eu.domibus.test.common.SubmissionUtil;
 import org.apache.activemq.command.ActiveMQMapMessage;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -121,6 +122,25 @@ public class SendMessageJMSIT extends AbstractJMSPluginTestIT {
         assertEquals(MESSAGE_TYPE_SEND_SUCCESS, sentMessage.getStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY));
         assertEquals("domibus.backend.jms.replyQueue", sentMessage.getStringProperty("originalQueue"));
         assertNull(sentMessage.getStringProperty("ErrorMessage"));
+    }
+
+    @Test
+    public void testSendMessageFailureTooLongProperty() throws Exception {
+        //we save the JMS manager to restore it later
+        Object savedJmsManagerField = itTestsService.prepareMocksForSendingMessage("validAS4Response.xml", "123", ReliabilityChecker.CheckResult.OK);
+
+        final MapMessage mapMessage = createJMSMessageForReceive();
+
+        LOG.debug("Submitting MapMessage: " + mapMessage);
+        String messageId = UUID.randomUUID().toString();
+        mapMessage.setStringProperty(MESSAGE_ID, messageId); // Cleaning the message ID since it is supposed to submit a new message.
+        mapMessage.setStringProperty(JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, MESSAGE_TYPE_SUBMIT);
+        mapMessage.setStringProperty(PROPERTY_ORIGINAL_SENDER, StringUtils.leftPad("", 1025, 'a'));
+
+        assertThrows(DefaultJmsPluginException.class, () -> jmsPlugin.receiveMessage(mapMessage));
+
+        //put the real manager back
+        itTestsService.resetBackJmsManager(savedJmsManagerField);
     }
 
     @Test
