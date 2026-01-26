@@ -8,6 +8,8 @@ import org.apache.commons.lang3.builder.ToStringBuilder;
 import java.util.Arrays;
 import java.util.EnumSet;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILE;
+
 /**
  * @author Ion Perpegel
  * @since 4.1.1
@@ -272,12 +274,19 @@ public class DomibusPropertyMetadata {
         this.writable = writable;
     }
 
+    // TODO remove with EDELIVERY-16087
     public boolean isEncrypted() {
         return encrypted;
     }
 
     public void setEncrypted(boolean encrypted) {
         this.encrypted = encrypted;
+    }
+
+    // TODO remove quickfix with EDELIVERY-16087
+    public boolean isNestedPasswordProperty() {
+        return name.startsWith(DOMIBUS_SECURITY_PROFILE) &&
+            (name.endsWith(".key.private.sign.password") || name.endsWith(".key.private.decrypt.password"));
     }
 
     public boolean isStoredGlobally() {
