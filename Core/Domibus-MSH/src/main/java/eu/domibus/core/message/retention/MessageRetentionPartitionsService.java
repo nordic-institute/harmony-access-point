@@ -145,28 +145,33 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                 continue;
             }
 
-            // Verify if all messages were archived
-            boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
-            if (toDelete == false) {
-                LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
-                enqueuePartitionCheckEvent(partitionName);
-                continue;
-            }
+            try {
+                // Verify if all messages were archived
+                boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
+                if (toDelete == false) {
+                    LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
+                    enqueuePartitionCheckEvent(partitionName);
+                    continue;
+                }
 
-            // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
-            // Verify if all messages expired
-            toDelete = verifyIfAllMessagesAreExpired(partitionName);
-            if (toDelete == false) {
-                LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
-                enqueuePartitionCheckEvent(partitionName);
-                continue;
-            }
+                // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
+                // Verify if all messages expired
+                toDelete = verifyIfAllMessagesAreExpired(partitionName);
+                if (toDelete == false) {
+                    LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
+                    enqueuePartitionCheckEvent(partitionName);
+                    continue;
+                }
 
-            toDeletePartitionNames.add(partition);
-            LOG.info("Found expired partition to delete [{}].", partitionName);
-            if (toDeletePartitionNames.size() >= maxPartitionsDrop) {
-                LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
-                break;
+                toDeletePartitionNames.add(partition);
+                LOG.info("Found expired partition to delete [{}].", partitionName);
+                if (toDeletePartitionNames.size() >= maxPartitionsDrop) {
+                    LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
+                    break;
+                }
+            } catch (Exception ex) {
+                LOG.error("Error while verifying partition [{}]. Skipping it and continuing with the next one.", partitionName, ex);
+                enqueuePartitionCheckEvent(partitionName); // continue automatically goes to next partition
             }
         }
         return toDeletePartitionNames;
