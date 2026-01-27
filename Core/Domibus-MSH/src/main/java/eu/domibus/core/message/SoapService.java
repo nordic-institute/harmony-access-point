@@ -5,6 +5,8 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import org.apache.cxf.binding.soap.SoapMessage;
 
 import jakarta.xml.bind.JAXBException;
+import org.w3c.dom.Element;
+
 import javax.xml.transform.TransformerException;
 import java.io.IOException;
 
@@ -15,7 +17,11 @@ import java.io.IOException;
 
 public interface SoapService {
 
-    Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final SoapMessage message) throws IOException, JAXBException, EbMS3Exception;
+    Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final Element soapEnvelope) throws IOException, JAXBException, EbMS3Exception;
 
     String getMessagingAsRAWXml(final SoapMessage message) throws IOException, EbMS3Exception, TransformerException;
+
+    Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception;
+
+    boolean isSoapBodyEmpty(Element soapEnvelope);
 }

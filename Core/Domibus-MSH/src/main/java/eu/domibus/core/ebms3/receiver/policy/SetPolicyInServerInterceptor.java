@@ -6,6 +6,7 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -30,7 +31,9 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
+import jakarta.xml.bind.JAXBException;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.PhaseInterceptorChain;
@@ -38,8 +41,8 @@ import org.apache.cxf.ws.security.wss4j.WSS4JInInterceptor;
 import org.apache.neethi.builders.converters.ConverterException;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
+import org.w3c.dom.Element;
 
-import jakarta.xml.bind.JAXBException;
 import javax.xml.transform.TransformerException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -110,9 +113,13 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         Ebms3Messaging ebms3Messaging = null;
 
         try {
-            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(message);
+            final Element soapEnvelopeElement = soapService.getSoapEnvelope(message);
 
+            Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapEnvelopeElement);
             ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
+
+            //validate Soap Body
+            validateSoapBody(soapEnvelopeElement, ebms3Messaging != null ? messageId : "unknown");
 
             message.getExchange().put(MessageConstants.EMBS3_MESSAGING_OBJECT, ebms3Messaging);
             message.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, ebms3MessagingWithSecurityProfileMetadata);
@@ -129,7 +136,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             }
 
             //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
-           legConfigurationExtractor.extractMessageConfiguration(securityProfile);
+            legConfigurationExtractor.extractMessageConfiguration(securityProfile);
 
             LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_INCOMING_USE, securityProfile);
 
@@ -175,6 +182,24 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         }
     }
 
+    protected void validateSoapBody(Element soapEnvelopeElement, String messageId) {
+        final Boolean isSoapBodyCheckEnabled = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_EBMS3_SOAP_BODY_VALIDATION_ENABLED);
+        if (BooleanUtils.isFalse(isSoapBodyCheckEnabled)) {
+            LOG.debug("SOAP Body validation is disabled, skipping the check");
+            return;
+        }
+        final boolean soapBodyEmpty = soapService.isSoapBodyEmpty(soapEnvelopeElement);
+        if (!soapBodyEmpty) {
+            LOG.error("Validation failed: SOAP Body should be empty");
+            throw new Fault(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("SOAP Body must be empty according to the AS4 profile; payloads must be carried as separate MIME parts.")
+                    .refToMessageId(messageId)
+                    .mshRole(MSHRole.RECEIVING)
+                    .build());
+        }
+
+    }
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
         SecurityProfileMetadata securityProfileMetadata = ebms3MessagingWithSecurityProfileMetadata.getSecurityProfileMetadata();

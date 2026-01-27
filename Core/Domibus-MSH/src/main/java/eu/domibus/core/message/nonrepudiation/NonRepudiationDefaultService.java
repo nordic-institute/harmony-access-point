@@ -11,7 +11,6 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.audit.envers.ModificationType;
 import eu.domibus.core.ebms3.receiver.policy.SetPolicyInClientInterceptor;
-import eu.domibus.core.ebms3.receiver.policy.SetPolicyInServerInterceptor;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
