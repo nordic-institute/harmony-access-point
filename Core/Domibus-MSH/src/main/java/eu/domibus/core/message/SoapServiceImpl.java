@@ -10,6 +10,7 @@ import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.xml.soap.SOAPException;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.StaxInInterceptor;
 import org.apache.neethi.builders.converters.ConverterException;
@@ -19,10 +20,10 @@ import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-import jakarta.xml.soap.SOAPException;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.TransformerException;
@@ -54,8 +55,7 @@ public class SoapServiceImpl implements SoapService {
     protected XMLUtil xmlUtil;
 
 
-    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final SoapMessage message) throws IOException, EbMS3Exception {
-        final Element soapEnvelope = getSoapEnvelope(message);
+    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(Element soapEnvelope) throws IOException, EbMS3Exception {
         final Node messagingNode = getMessagingNode(soapEnvelope);
 
         if (messagingNode == null) {
@@ -92,7 +92,8 @@ public class SoapServiceImpl implements SoapService {
         return soapEnvelope.getElementsByTagNameNS(ObjectFactory._Messaging_QNAME.getNamespaceURI(), ObjectFactory._Messaging_QNAME.getLocalPart()).item(0);
     }
 
-    private Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception {
+    @Override
+    public Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception {
         final InputStream inputStream = message.getContent(InputStream.class);
         final ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
         //we use apache cxf IOUtils.copy intentionally here - do not replace it with other libraries
@@ -122,6 +123,38 @@ public class SoapServiceImpl implements SoapService {
         } catch (ParserConfigurationException | XMLStreamException ex) {
             throw new ConverterException(ex);
         }
+    }
+
+    @Override
+    public boolean isSoapBodyEmpty(final Element soapEnvelope) {
+        final NodeList nodeList = soapEnvelope.getElementsByTagNameNS("http://www.w3.org/2003/05/soap-envelope", "Body");
+        if (nodeList == null || nodeList.getLength() == 0) {
+            LOG.debug("No SOAP Body element found");
+            return false;
+        }
+        final Node itemBody = nodeList.item(0);
+
+        boolean soapBodyEmpty = true;
+        if (itemBody == null) {
+            LOG.debug("SOAP Body element is null");
+            return false;
+        }
+        for (Node node = itemBody.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node.getNodeType() == Node.ELEMENT_NODE) {
+                soapBodyEmpty = false;
+                LOG.debug("SOAP Body element has child element: [{}]", node.getLocalName());
+                break;
+            }
+            if (node.getNodeType() == Node.TEXT_NODE
+                    && node.getTextContent() != null
+                    && !node.getTextContent().trim().isEmpty()) {
+                soapBodyEmpty = false;
+                LOG.debug("SOAP Body element has text content");
+                break;
+            }
+        }
+
+        return soapBodyEmpty;
     }
 }
 

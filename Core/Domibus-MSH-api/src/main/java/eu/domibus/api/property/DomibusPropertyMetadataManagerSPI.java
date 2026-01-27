@@ -167,6 +167,7 @@ public interface DomibusPropertyMetadataManagerSPI {
     String DOMIBUS_DYNAMICDISCOVERY_SMP_CERTIFICATE_TYPE_SIGNATURE = "domibus.dynamicdiscovery.smp.certificate.type.signature";
 
 
+    String DOMIBUS_EBMS3_SOAP_BODY_VALIDATION_ENABLED = "domibus.ebms3.validation.soap.body.emptyCheck.enabled";
     String DOMIBUS_LIST_PENDING_MESSAGES_MAX_COUNT = "domibus.listPendingMessages.maxCount";
     String DOMIBUS_JMS_CONNECTION_FACTORY_SESSION_CACHE_SIZE = "domibus.jms.connectionFactory.session.cache.size";
     String DOMIBUS_JMS_QUEUE_MAX_BROWSE_SIZE = "domibus.jms.queue.maxBrowseSize";
