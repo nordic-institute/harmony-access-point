@@ -61,7 +61,7 @@ public class ErrorServiceImplTest {
 
         new FullVerifications() {{
             int daysActual, batchSizeActual;
-            errorLogDao.deleteErrorLogsWithoutMessageIdOlderThan(daysActual = withCapture(), batchSizeActual = withCapture());
+            errorLogDao.deleteErrorLogsWithoutUserMessageOlderThan(daysActual = withCapture(), batchSizeActual = withCapture());
             Assertions.assertEquals(days, daysActual);
             Assertions.assertEquals(batchSize, batchSizeActual);
         }};

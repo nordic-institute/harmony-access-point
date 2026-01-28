@@ -120,7 +120,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
         return result;
     }
 
-    public int deleteErrorLogsWithoutMessageIdOlderThan(int days, int batchSize) {
+    public int deleteErrorLogsWithoutUserMessageOlderThan(int days, int batchSize) {
         int result = 0;
         LOG.debug("Going to delete ErrorLogs without messageIds older than [{}] in a batch size of [{}]", days, batchSize);
         Date deletionTime = DateUtils.addDays(new Date(), -days);
