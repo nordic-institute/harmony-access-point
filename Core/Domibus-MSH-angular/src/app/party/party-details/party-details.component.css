@@ -52,3 +52,15 @@
 .edit-form-buttons {
   margin-top: 10px;
 }
+
+.no-security-profiles {
+  color: red;
+  margin-left: 10px;
+  font-size: 80%;
+}
+
+.security-profiles-not-active {
+  color: black;
+  margin-left: 10px;
+  font-size: 80%;
+}

@@ -101,7 +101,7 @@ export class PropertiesService {
     return this.getProperty('domibus.ui.resend.action.enabled.delay.minutes');
   }
 
-  async isSecurityProfilesActive(): Promise<boolean> {
+  async areSecurityProfilesActive(): Promise<boolean> {
     try {
       const prop = await this.getProperty('domibus.security.profiles.active');
       const val = prop && prop.value ? prop.value.toString().toLowerCase() : 'false';

@@ -27,7 +27,14 @@
                   </span>
                 </mat-form-field>
 
-                <mat-form-field style="width: 100%;">
+                <div *ngIf="!securityProfilesActive" class="security-profiles-not-active">
+                  Security profiles are not active.
+                </div>
+                <div *ngIf="securityProfilesActive && securityProfiles?.length === 0" class="no-security-profiles">
+                  No security profiles defined.
+                </div>
+
+                <mat-form-field style="width: 100%;" *ngIf="securityProfilesActive">
                   <mat-label>Security Profile</mat-label>
                   <mat-select [(ngModel)]="party.securityProfile"
                               name="securityProfile" id="securityProfile_id">
