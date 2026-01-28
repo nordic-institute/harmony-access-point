@@ -87,7 +87,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private static final String JAVA_CHANGE_LOCK = "changeLock";
 
     private static final String DB_SYNC_LOCK_KEY = "keystore-synchronization.lock";
-    private static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
+    public static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
 
     protected Domain domain;
 
