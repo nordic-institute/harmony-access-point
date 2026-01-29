@@ -85,7 +85,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         Map<String, Object> verifyFilters = new HashMap<>();
         verifyFilters.put("errorDetail", "old error to delete");
         List<ErrorLogEntry> beforeDelete = errorLogDao.findPaged(0, 10, "timestamp", false, verifyFilters);
-        Assertions.assertEquals(1, beforeDelete.size(), "Expected to find ErrorLogEntry with errorDetail 'error test 3' before deletion");
+        Assertions.assertEquals(2, beforeDelete.size(), "Expected to find ErrorLogEntry with errorDetail 'old error to delete' before deletion");
 
         // This is the entity that will be deleted by the method call below
         ErrorLogEntry entryToDelete = logEntries.stream()
