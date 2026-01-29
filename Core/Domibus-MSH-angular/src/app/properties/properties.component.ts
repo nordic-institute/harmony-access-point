@@ -191,7 +191,12 @@ export class PropertiesComponent extends mix(BaseListComponent)
       row.currentValue = row.value;
       await this.propertiesService.updateProperty(row, this.filter.showDomain);
       row.originalValue = row.usedValue;
-      this.alertService.success('Successfully updated the property ' + row.name);
+      const isSecurityProfilesActiveProperty = row?.name === PropertiesService.SECURITY_PROFILES_ACTIVE;
+      if (isSecurityProfilesActiveProperty) {
+        this.alertService.success('Successfully updated the property ' + row.name + '. Please check the PMode and Parties configurations.');
+      } else {
+        this.alertService.success('Successfully updated the property ' + row.name);
+      }
     } catch (ex) {
       row.currentValue = row.oldValue;
       this.revertProperty(row);
