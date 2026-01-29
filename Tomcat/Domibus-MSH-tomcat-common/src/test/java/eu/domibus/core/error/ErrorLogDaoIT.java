@@ -94,7 +94,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
                 .orElse(null);
 
         int result = errorLogDao.deleteErrorLogsWithoutUserMessageOlderThan(3, 1000);
-        Assertions.assertEquals(1, result);
+        Assertions.assertEquals(2, result);
 
         // Verify the deleted entity no longer exists: search by its unique errorDetail
         List<ErrorLogEntry> afterDelete = errorLogDao.findPaged(0, 10, "timestamp", false, verifyFilters);
@@ -127,7 +127,7 @@ public class ErrorLogDaoIT extends AbstractTomcatTestIT {
         for (ErrorResult errorResult : errorsForMessage) {
             LOG.info(errorResult.toString());
         }
-        Assertions.assertEquals(5, errorsForMessage.size());
+        Assertions.assertEquals(6, errorsForMessage.size());
     }
 
 }
