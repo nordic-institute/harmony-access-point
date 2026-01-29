@@ -6,6 +6,7 @@ import {Injectable} from '@angular/core';
 export class PropertiesService {
   static readonly PROPERTIES_URL: string = 'rest/internal/admin/configuration/properties';
   static readonly PUBLIC_PROPERTIES_URL: string = 'rest/internal/user/configuration/properties';
+  static readonly SECURITY_PROFILES_ACTIVE: string = 'domibus.security.profiles.active';
 
   regularExpressions: Map<string, RegExp> = new Map<string, RegExp>();
 
@@ -103,11 +104,11 @@ export class PropertiesService {
 
   async areSecurityProfilesActive(): Promise<boolean> {
     try {
-      const prop = await this.getProperty('domibus.security.profiles.active');
+      const prop = await this.getProperty(PropertiesService.SECURITY_PROFILES_ACTIVE);
       const val = prop && prop.value ? prop.value.toString().toLowerCase() : 'false';
       return val === 'true';
     } catch (ex) {
-      console.log('Error reading domibus.security.profiles.active property', ex);
+      console.log('Error reading ' + PropertiesService.SECURITY_PROFILES_ACTIVE + ' property', ex);
       return false;
     }
   }

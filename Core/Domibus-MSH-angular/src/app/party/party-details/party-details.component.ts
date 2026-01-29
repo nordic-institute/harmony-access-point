@@ -66,7 +66,6 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   async ngOnInit() {
     await this.initSecurityProfile();
-    console.log('securityProfile at load =', this.party.securityProfile);
     this.initColumns();
   }
 
@@ -140,7 +139,6 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     if (!profileFound) {
       this.party.securityProfile = this.noSecurityProfile;
       this.markDirty();
-      console.log('securityProfile was reset to ', this.party.securityProfile);
       this.alertService.warning(``, `Security profile "${sp}" is not available anymore and was reset.`);
     }
   }
@@ -270,7 +268,6 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     if (this.party && this.party.securityProfile === this.noSecurityProfile) {
       this.party.securityProfile = null;
     }
-    console.log('securityProfile at submit =', this.party.securityProfile);
   }
 
   persistProcesses() {
@@ -332,6 +329,5 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     if (this.party && this.party.securityProfile === this.noSecurityProfile) {
       this.party.securityProfile = null;
     }
-    console.log('securityProfile at destroy =', this.party.securityProfile);
   }
 }
