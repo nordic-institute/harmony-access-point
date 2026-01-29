@@ -44,7 +44,7 @@ export class TruststoreComponent extends BaseTruststoreComponent implements OnIn
     super.ngOnInit();
 
     this.checkModifiedOnDisk();
-    this.propertiesService.isSecurityProfilesActive()
+    this.propertiesService.areSecurityProfilesActive()
       .then(active => this.securityProfilesActive = active);
   }
 
