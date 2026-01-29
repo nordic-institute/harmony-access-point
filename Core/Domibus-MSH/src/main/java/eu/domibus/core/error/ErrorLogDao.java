@@ -2,6 +2,7 @@ package eu.domibus.core.error;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MSHRoleEntity;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.dao.ListDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -119,18 +120,19 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
         return result;
     }
 
-    public int deleteErrorLogsWithoutMessageIdOlderThan(int days, int batchSize) {
+    public int deleteErrorLogsWithoutUserMessageOlderThan(int days, int batchSize) {
         int result = 0;
         LOG.debug("Going to delete ErrorLogs without messageIds older than [{}] in a batch size of [{}]", days, batchSize);
         Date deletionTime = DateUtils.addDays(new Date(), -days);
 
         //search the entries
-        final Query selectQuery = em.createNamedQuery("ErrorLogEntry.findErrorsWithoutMessageIds");
+        final Query selectQuery = em.createNamedQuery("ErrorLogEntry.findErrorsWithoutUserMessage");
         selectQuery.setFirstResult(0);
         if (batchSize > 0) {
             selectQuery.setMaxResults(batchSize);
         }
         selectQuery.setParameter("DELETION_DATE", deletionTime);
+        selectQuery.setParameter("DEFAULT_USER_MESSAGE_ENTITY_ID", UserMessage.DEFAULT_USER_MESSAGE_ID_PK);
         List<Long> errorLogEntriesEntityIds = selectQuery.getResultList();
         LOG.debug("[{}] ErrorLogs found", errorLogEntriesEntityIds.size());
 
