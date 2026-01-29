@@ -27,17 +27,12 @@
                   </span>
                 </mat-form-field>
 
-                <div *ngIf="!securityProfilesActive" class="security-profiles-not-active">
-                  Security profiles are not active.
-                </div>
-                <div *ngIf="securityProfilesActive && securityProfiles?.length === 0" class="no-security-profiles">
-                  No security profiles defined.
-                </div>
-
-                <mat-form-field style="width: 100%;" *ngIf="securityProfilesActive">
+                <mat-form-field style="width: 100%;">
                   <mat-label>Security Profile</mat-label>
                   <mat-select [(ngModel)]="party.securityProfile"
-                              name="securityProfile" id="securityProfile_id">
+                              name="securityProfile" id="securityProfile_id"
+                              [disabled]="readOnly || !securityProfilesActive || profilesActiveButNoSecurityProfiles"
+                              [errorStateMatcher]="securityProfilesErrorMatcher">
                     <mat-select-trigger>
                       {{ party.securityProfile == noSecurityProfile ? 'No security profile' : party.securityProfile }}
                     </mat-select-trigger>
@@ -46,6 +41,8 @@
                       {{securityProfile}}
                     </mat-option>
                   </mat-select>
+                  <mat-error *ngIf="!securityProfilesActive">Security profiles are not active.</mat-error>
+                  <mat-error *ngIf="securityProfilesActive && profilesActiveButNoSecurityProfiles">No security profiles defined.</mat-error>
                 </mat-form-field>
               </div>
             </mat-card-content>

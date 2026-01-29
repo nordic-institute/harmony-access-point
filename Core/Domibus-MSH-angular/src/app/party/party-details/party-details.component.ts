@@ -6,7 +6,8 @@ import {PartyIdentifierDetailsComponent} from '../party-identifier-details/party
 import {PartyService} from '../support/party.service';
 import {AlertService} from '../../common/alert/alert.service';
 import {EditPopupBaseComponent} from '../../common/edit-popup-base.component';
-import {UntypedFormGroup} from '@angular/forms';
+import {UntypedFormGroup, FormControl, FormGroupDirective, NgForm} from '@angular/forms';
+import {ErrorStateMatcher} from '@angular/material/core';
 import {DialogsService} from '../../common/dialogs/dialogs.service';
 import {TrustStoreService} from '../../truststore/support/trustore.service';
 import {PropertiesService} from '../../properties/support/properties.service';
@@ -38,9 +39,16 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   securityProfiles: string[];
   securityProfilesActive = false;
+  profilesActiveButNoSecurityProfiles = false;
 
   // the placeholder constant for 'No Security Profile' only inside this component
   noSecurityProfile = 'NO_SECURITY_PROFILE';
+
+  securityProfilesErrorMatcher: ErrorStateMatcher = {
+    isErrorState: (control: FormControl | null, form: FormGroupDirective | NgForm | null): boolean => {
+      return (this.securityProfilesActive === false) || (this.profilesActiveButNoSecurityProfiles === true);
+    }
+  };
 
   constructor(public dialogRef: MatDialogRef<PartyDetailsComponent>, @Inject(MAT_DIALOG_DATA) public data: any,
               private dialogsService: DialogsService, public partyService: PartyService, public alertService: AlertService,
@@ -112,6 +120,9 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     this.securityProfilesActive = await this.propertiesService.areSecurityProfilesActive();
     if (this.securityProfilesActive) {
       this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
+      if (this.securityProfiles?.length === 0) {
+        this.profilesActiveButNoSecurityProfiles = true;
+      }
     } else {
       this.securityProfiles = [];
     }
