@@ -246,6 +246,12 @@ public class GlobalPropertyMetadataManagerImpl implements GlobalPropertyMetadata
         // so we set the whole property name here to be correctly used down the stream. Not beautiful
         newPropMeta.setName(propertyName);
 
+        // TODO remove with EDELIVERY-16087
+        if (newPropMeta.isNestedPasswordProperty()) {
+            newPropMeta.setType(DomibusPropertyMetadata.Type.PASSWORD.name());
+            newPropMeta.setEncrypted(true);
+        }
+
         allPropertyMetadataMap.put(propertyName, newPropMeta);
         internalPropertyMetadataMap.put(propertyName, newPropMeta);
 
