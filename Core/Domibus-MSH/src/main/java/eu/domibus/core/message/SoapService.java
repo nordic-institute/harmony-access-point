@@ -22,5 +22,5 @@ public interface SoapService {
 
     Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception;
 
-    boolean isSoapBodyEmpty(Element soapEnvelope);
+    boolean isSoapBodyEmptyOrNull(Element soapEnvelope);
 }

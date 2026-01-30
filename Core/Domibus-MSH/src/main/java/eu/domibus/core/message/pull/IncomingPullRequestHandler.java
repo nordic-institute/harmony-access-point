@@ -11,10 +11,13 @@ import eu.domibus.api.model.*;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.*;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
@@ -36,7 +39,10 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.security.AuthorizationServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.Validate;
+import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -99,6 +105,12 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     @Autowired
     private PullMessageService pullMessageService;
 
+    @Autowired
+    private DomibusPropertyProvider domibusPropertyProvider;
+
+    @Autowired
+    private SecurityProfileHelper securityProfileHelper;
+
     @Override
     @Timer(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
     @Counter(clazz = IncomingPullRequestHandler.class, value = "incoming_pull_request")
@@ -152,7 +164,11 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
     }
 
     protected SOAPMessage prepareNoMessageResponse(PullContext pullContext, String refToMessageId) {
-        // TODO: EDELIVERY-14841 we should set the pmodekey in the context in this case too
+        final Party initiator = pullContext.getInitiator();
+        final Party responder = pullContext.getResponder();
+        final MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(null, initiator.getName(), responder.getName(), null, null, null);
+        PhaseInterceptorChain.getCurrentMessage().getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, exchangeConfig.getPmodeKey());
+
         return messageBuilder.getSoapMessage(EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0006)
                 .message("There is no message available for\npulling from this MPC at this moment.")
@@ -184,12 +200,26 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             LOG.debug("Found leg [{}] for message exchange configuration [{}]", leg.getName(), exchangeConfig);
             PhaseInterceptorChain.getCurrentMessage().getExchange().put(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY, exchangeConfig.getPmodeKey());
 
-            verifySecurityPolicy(messageId, pullContext, leg);
-
-            final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
-            soapMessage = messageBuilder.buildSOAPMessage(userMessage, partInfoList, leg);
+            SecurityProfileConfiguration securityProfileConfiguration;
+            try {
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
+            }
+            verifySecurityPolicy(messageId, pullContext, leg, securityProfileConfiguration);
 
             PhaseInterceptorChain.getCurrentMessage().getExchange().put(MSHDispatcher.MESSAGE_TYPE_OUT, MessageType.USER_MESSAGE);
+
+            final List<PartInfo> partInfoList = partInfoDao.findPartInfoByUserMessageEntityId(userMessage.getEntityId());
+            validateBodyPayloads(messageId, partInfoList, securityProfileConfiguration);
+            soapMessage = messageBuilder.buildSOAPMessage(userMessage, partInfoList, leg);
+
             if (pullRequestMatcher.matchReliableCallBack(leg.getReliability()) && leg.getReliability().isNonRepudiation()) {
                 PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ID, messageId);
                 PhaseInterceptorChain.getCurrentMessage().getExchange().put(DispatchClientDefaultProvider.MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
@@ -209,17 +239,20 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
             attemptError = e.getMessage();
             attemptStatus = MessageAttemptStatus.ERROR;
             reliabilityChecker.handleEbms3Exception(e, userMessage);
-            try {
-                soapMessage = messageBuilder.buildSOAPFaultMessage(e.getFaultInfoError());
-            } catch (EbMS3Exception e1) {
-                throw new WebServiceException(e1);
-            }
+            soapMessage = getSOAPFaultMessage(e);
         } catch (Throwable e) { // NOSONAR: This was done on purpose.
             throwable = e;
             LOG.error("Error occurred when handling pull request for message with ID [{}]", messageId, e);
             attemptError = e.getMessage();
             attemptStatus = MessageAttemptStatus.ERROR;
-            throw e;
+
+            soapMessage = getSOAPFaultMessage(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0004)
+                    .message("Error occurred when handling pull request")
+                    .refToMessageId(messageId)
+                    .cause(e)
+                    .mshRole(MSHRole.SENDING)
+                    .build());
         } finally {
             LOG.debug("Before updatePullMessageAfterRequest message id[{}] checkResult[{}]", messageId, checkResult);
             pullMessageService.updatePullMessageAfterRequest(userMessage, messageId, leg, checkResult);
@@ -246,21 +279,52 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
         return soapMessage;
     }
 
-    protected void verifySecurityPolicy(String messageId, PullContext pullContext, LegConfiguration leg) throws EbMS3Exception {
-        try {
-            SecurityProfileConfiguration securityProfileConfiguration;
-            try {
-                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(leg.getSecurity().getSecurityProfile());
-                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
-            } catch (final SecurityProfileException | NullPointerException e) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("No security configuration found")
-                        .mshRole(MSHRole.SENDING)
-                        .cause(e)
-                        .build();
-            }
+    protected void validateBodyPayloads(String messageId, List<PartInfo> partInfoList, SecurityProfileConfiguration securityProfileConfiguration) {
+        final Boolean isSoapBodyCheckEnabled = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_EBMS3_SOAP_BODY_VALIDATION_ENABLED);
+        if (BooleanUtils.isFalse(isSoapBodyCheckEnabled)) {
+            LOG.debug("SOAP Body validation is disabled, skipping the check");
+            return;
+        }
 
+        //if soap body encryption is enabled, even if we don't have any payloads, the soap body will still be encrypted and not empty; in this case we block sending the message
+        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+        if (soapBodyEncryptionEnabled) {
+            throw new Fault(EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("SOAP Body must be empty according to the AS4 profile; payloads must be carried as separate MIME parts.")
+                    .refToMessageId(messageId)
+                    .mshRole(MSHRole.RECEIVING)
+                    .build());
+        }
+
+        if (CollectionUtils.isEmpty(partInfoList)) {
+            LOG.debug("No payloads found to validate for payloads in Soap body for the pull request, returning");
+            return;
+        }
+        for (PartInfo partInfo : partInfoList) {
+            if (partInfo.isInBody()) {
+                LOG.error("Payload [{}] found in SOAP body, which is not allowed according to AS4 profile", partInfo.getHref());
+                throw new Fault(EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("SOAP Body must be empty according to the AS4 profile; payloads must be carried as separate MIME parts.")
+                        .refToMessageId(messageId)
+                        .mshRole(MSHRole.RECEIVING)
+                        .build());
+            }
+        }
+
+    }
+
+    private SOAPMessage getSOAPFaultMessage(EbMS3Exception build) {
+        try {
+            return messageBuilder.buildSOAPFaultMessage(build.getFaultInfoError());
+        } catch (EbMS3Exception e1) {
+            throw new WebServiceException(e1);
+        }
+    }
+
+    protected void verifySecurityPolicy(String messageId, PullContext pullContext, LegConfiguration leg, SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
+        try {
             if (policyService.isSecurityPolicySet(securityProfileConfiguration)) {
                 messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, leg, pullContext.getInitiator().getName());
                 messageExchangeService.verifySenderCertificate(securityProfileConfiguration, leg, pullContext.getResponder().getName());
