@@ -161,7 +161,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             LOG.debug("", ex); // Those errors are expected (no PMode found, therefore DEBUG)
             logIncomingMessagingException(message, ex);
             throw new Fault(ex);
-        } catch (DomibusCoreException | IOException | JAXBException e) {
+        } catch (DomibusCoreException | IOException e) {
             headerLoggingInterceptor.handleMessage(PhaseInterceptorChain.getCurrentMessage());
 
             setBindingOperation(message);
