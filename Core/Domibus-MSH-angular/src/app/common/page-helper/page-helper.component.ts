@@ -49,14 +49,14 @@ export class PageHelperComponent implements OnInit {
 
   private async setHelpPages() {
     const domibusInfo = await this.domibusInfoService.getDomibusInfo();
-    const MAIN_HELP_PAGE = `https://ec.europa.eu/digital-building-blocks/wikis/display/DIGITAL/Domibus+v${domibusInfo.versionNumber}+Admin+Console+Help`;
-
-    const VERSION_SPECIFIC_PAGE = `#Domibusv${domibusInfo.versionNumber}AdminConsoleHelp-`;
+    const MAIN_HELP_PAGE = `https://docs.edelivery.tech.ec.europa.eu/domibus/${domibusInfo.versionNumber}/#admin_console`;
 
     const routes = this.router.config;
     routes.forEach(route => {
       if (route.data && route.data.helpPage) {
-        this.helpPages.set('/' + route.path, MAIN_HELP_PAGE + VERSION_SPECIFIC_PAGE + route.data.helpPage);
+        // TODO EDELIVERY-16123 Specific help page for Admin Console features
+        // this.helpPages.set('/' + route.path, MAIN_HELP_PAGE + '_' + route.data.helpPage);
+        this.helpPages.set('/' + route.path, MAIN_HELP_PAGE);
       }
     })
   }
