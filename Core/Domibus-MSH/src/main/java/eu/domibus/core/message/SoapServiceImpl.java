@@ -55,7 +55,7 @@ public class SoapServiceImpl implements SoapService {
     protected XMLUtil xmlUtil;
 
 
-    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(Element soapEnvelope) throws IOException, EbMS3Exception {
+    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(Element soapEnvelope) throws EbMS3Exception {
         final Node messagingNode = getMessagingNode(soapEnvelope);
 
         if (messagingNode == null) {

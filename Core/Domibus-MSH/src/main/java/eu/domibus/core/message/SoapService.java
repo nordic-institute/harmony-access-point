@@ -17,7 +17,7 @@ import java.io.IOException;
 
 public interface SoapService {
 
-    Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final Element soapEnvelope) throws IOException, JAXBException, EbMS3Exception;
+    Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final Element soapEnvelope) throws EbMS3Exception;
 
     String getMessagingAsRAWXml(final SoapMessage message) throws IOException, EbMS3Exception, TransformerException;
 
