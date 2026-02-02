@@ -6,7 +6,6 @@ import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
-import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileConfiguration;
@@ -24,6 +23,7 @@ import eu.domibus.core.ebms3.receiver.leg.LegConfigurationExtractor;
 import eu.domibus.core.ebms3.receiver.leg.ServerInMessageLegConfigurationFactory;
 import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.interceptor.CxfInterceptorsConfiguration;
+import eu.domibus.core.message.SoapEnvelopeValidator;
 import eu.domibus.core.message.TestMessageValidator;
 import eu.domibus.core.message.UserMessageErrorCreator;
 import eu.domibus.core.util.SoapUtil;
@@ -33,7 +33,6 @@ import eu.domibus.logging.DomibusMessageCode;
 import eu.domibus.messaging.MessageConstants;
 import jakarta.xml.bind.JAXBException;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.interceptor.Fault;
 import org.apache.cxf.phase.PhaseInterceptorChain;
@@ -63,26 +62,17 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetPolicyInServerInterceptor.class);
 
     protected final ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory;
-
     protected final TestMessageValidator testMessageValidator;
-
     protected final Ebms3Converter ebms3Converter;
-
     private final HeaderLoggingInterceptor headerLoggingInterceptor;
-
     protected final UserMessageErrorCreator userMessageErrorCreator;
-
     protected final SecurityProfileProviderImpl securityProfileProvider;
-
     protected final DomibusPropertyProvider domibusPropertyProvider;
-
     protected final DomainContextProvider domainContextProvider;
-
     protected SecurityProfileHelper securityProfileHelper;
-
     protected WSS4JInInterceptor wss4JInInterceptor;
-
     protected SoapUtil soapUtil;
+    protected SoapEnvelopeValidator soapEnvelopeValidator;
 
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
@@ -92,7 +82,8 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                                         HeaderLoggingInterceptor headerLoggingInterceptor,
                                         @Qualifier(CxfInterceptorsConfiguration.WSS4J_IN_INTERCEPTOR)
                                         WSS4JInInterceptor wss4JInInterceptor,
-                                        SoapUtil soapUtil) {
+                                        SoapUtil soapUtil,
+                                        SoapEnvelopeValidator soapEnvelopeValidator) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
@@ -104,6 +95,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         this.securityProfileHelper = securityProfileHelper;
         this.wss4JInInterceptor = wss4JInInterceptor;
         this.soapUtil = soapUtil;
+        this.soapEnvelopeValidator = soapEnvelopeValidator;
     }
 
     @Override
@@ -119,7 +111,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
 
             //validate Soap Body
-            validateSoapBody(soapEnvelopeElement, ebms3Messaging != null ? messageId : "unknown");
+            soapEnvelopeValidator.validateIfSoapBodyIsEmpty(soapEnvelopeElement, ebms3Messaging != null ? messageId : "unknown");
 
             message.getExchange().put(MessageConstants.EMBS3_MESSAGING_OBJECT, ebms3Messaging);
             message.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, ebms3MessagingWithSecurityProfileMetadata);
@@ -152,8 +144,10 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
             boolean attachmentsPresent = soapUtil.attachmentExists(message);
+            final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+            boolean attachmentsOrSoapBodyPresent = attachmentsPresent || soapBodyEncryptionEnabled;
 
-            final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsPresent);
+            final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsOrSoapBodyPresent);
             LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
             for (Map.Entry<String, Object> entry : incomingSecurityConfigurationAsMap.entrySet()) {
                 message.put(entry.getKey(), entry.getValue());
@@ -167,7 +161,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             LOG.debug("", ex); // Those errors are expected (no PMode found, therefore DEBUG)
             logIncomingMessagingException(message, ex);
             throw new Fault(ex);
-        } catch (DomibusCoreException | IOException | JAXBException e) {
+        } catch (DomibusCoreException | IOException e) {
             headerLoggingInterceptor.handleMessage(PhaseInterceptorChain.getCurrentMessage());
 
             setBindingOperation(message);
@@ -180,25 +174,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                     .mshRole(MSHRole.RECEIVING)
                     .build());
         }
-    }
-
-    protected void validateSoapBody(Element soapEnvelopeElement, String messageId) {
-        final Boolean isSoapBodyCheckEnabled = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_EBMS3_SOAP_BODY_VALIDATION_ENABLED);
-        if (BooleanUtils.isFalse(isSoapBodyCheckEnabled)) {
-            LOG.debug("SOAP Body validation is disabled, skipping the check");
-            return;
-        }
-        final boolean soapBodyEmpty = soapService.isSoapBodyEmpty(soapEnvelopeElement);
-        if (!soapBodyEmpty) {
-            LOG.error("Validation failed: SOAP Body should be empty");
-            throw new Fault(EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("SOAP Body must be empty according to the AS4 profile; payloads must be carried as separate MIME parts.")
-                    .refToMessageId(messageId)
-                    .mshRole(MSHRole.RECEIVING)
-                    .build());
-        }
-
     }
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {

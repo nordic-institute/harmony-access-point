@@ -55,7 +55,7 @@ public class SoapServiceImpl implements SoapService {
     protected XMLUtil xmlUtil;
 
 
-    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(Element soapEnvelope) throws IOException, EbMS3Exception {
+    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(Element soapEnvelope) throws EbMS3Exception {
         final Node messagingNode = getMessagingNode(soapEnvelope);
 
         if (messagingNode == null) {
@@ -126,18 +126,18 @@ public class SoapServiceImpl implements SoapService {
     }
 
     @Override
-    public boolean isSoapBodyEmpty(final Element soapEnvelope) {
+    public boolean isSoapBodyEmptyOrNull(final Element soapEnvelope) {
         final NodeList nodeList = soapEnvelope.getElementsByTagNameNS("http://www.w3.org/2003/05/soap-envelope", "Body");
         if (nodeList == null || nodeList.getLength() == 0) {
             LOG.debug("No SOAP Body element found");
-            return false;
+            return true;
         }
         final Node itemBody = nodeList.item(0);
 
         boolean soapBodyEmpty = true;
         if (itemBody == null) {
             LOG.debug("SOAP Body element is null");
-            return false;
+            return true;
         }
         for (Node node = itemBody.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (node.getNodeType() == Node.ELEMENT_NODE) {

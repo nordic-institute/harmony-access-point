@@ -13,6 +13,7 @@ import eu.domibus.core.ebms3.sender.interceptor.HttpHeaderInInterceptor;
 import eu.domibus.core.ebms3.sender.interceptor.HttpHeaderOutInterceptor;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
 import eu.domibus.core.message.nonrepudiation.SaveRawEnvelopeInterceptor;
+import eu.domibus.core.message.pull.SoapEnvelopeBodyValidatorOutInterceptor;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.ext.logging.LoggingFeature;
@@ -59,6 +60,7 @@ public class MSHWebserviceConfiguration {
                         ClearMDCInterceptor clearMDCInterceptor,
                         SetPolicyOutInterceptorServer setPolicyOutInterceptorServer,
                         SaveRawEnvelopeInterceptor saveRawEnvelopeInterceptor,
+                        SoapEnvelopeBodyValidatorOutInterceptor soapEnvelopeBodyValidatorOutInterceptor,
                         HttpHeaderOutInterceptor httpHeaderOutInterceptor,
                         @Qualifier("domibusSetCodeValueFaultOutInterceptor") SetCodeValueFaultOutInterceptor setCodeValueFaultOutInterceptor,
                         @Qualifier(CxfInterceptorsConfiguration.WSS4J_OUT_INTERCEPTOR) WSS4JOutInterceptor wss4JOutInterceptor,
@@ -69,7 +71,7 @@ public class MSHWebserviceConfiguration {
         endpoint.setProperties(endpointProperties);
         endpoint.setInInterceptors(Arrays.asList(domibusReadyInterceptor, setDomainInInterceptor, abortChainInterceptor, trustSenderInterceptor, setPolicyInServerInterceptor, propertyValueExchangeInterceptor, httpHeaderInInterceptor));
         endpoint.setOutInterceptors(Arrays.asList(clearMDCInterceptor, setPolicyOutInterceptorServer, wss4JOutInterceptor,
-                httpHeaderOutInterceptor, saveRawEnvelopeInterceptor, messageResponseSentBackendNotifierInterceptor));
+                httpHeaderOutInterceptor, soapEnvelopeBodyValidatorOutInterceptor, saveRawEnvelopeInterceptor, messageResponseSentBackendNotifierInterceptor));
         endpoint.setOutFaultInterceptors(Arrays.asList(setCodeValueFaultOutInterceptor, clearMDCInterceptor));
         endpoint.setFeatures(Arrays.asList(loggingFeature));
         endpoint.setHandlers(Arrays.asList(faultInHandler));
