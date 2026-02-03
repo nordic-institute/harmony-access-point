@@ -11,6 +11,7 @@ import eu.domibus.test.common.SoapSampleUtil;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.w3c.dom.Element;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -49,7 +50,8 @@ public class SoapServiceImplTestIT extends AbstractTomcatTestIT {
 
     private void getAndAssertSecurityProfileMetadataForRsa(String soapFileName, SecurityTokenReferenceEnum securityTokenReferenceEnumToAssert) throws IOException, EbMS3Exception {
         SoapMessage soapMessage = soapSampleUtil.createSoapMessage(soapFileName, UUID.randomUUID() + "@domibus.eu");
-        final Ebms3MessagingWithSecurityProfileMetadata messageWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapMessage);
+        final Element soapEnvelopeElement = soapService.getSoapEnvelope(soapMessage);
+        final Ebms3MessagingWithSecurityProfileMetadata messageWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapEnvelopeElement);
         assertNotNull(messageWithSecurityProfileMetadata);
 
         final SecurityProfileMetadata securityProfileMetadata = messageWithSecurityProfileMetadata.getSecurityProfileMetadata();
@@ -66,7 +68,8 @@ public class SoapServiceImplTestIT extends AbstractTomcatTestIT {
     public void getSecurityProfileMetadataForX25519() throws IOException, EbMS3Exception {
         String filename = "x25519.xml";
         SoapMessage soapMessage = soapSampleUtil.createSoapMessage(filename, UUID.randomUUID() + "@domibus.eu");
-        final Ebms3MessagingWithSecurityProfileMetadata messageWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapMessage);
+        final Element soapEnvelopeElement = soapService.getSoapEnvelope(soapMessage);
+        final Ebms3MessagingWithSecurityProfileMetadata messageWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapEnvelopeElement);
         assertNotNull(messageWithSecurityProfileMetadata);
 
         final SecurityProfileMetadata securityProfileMetadata = messageWithSecurityProfileMetadata.getSecurityProfileMetadata();

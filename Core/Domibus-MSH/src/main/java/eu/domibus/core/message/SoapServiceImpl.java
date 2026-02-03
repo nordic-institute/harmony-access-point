@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
@@ -54,8 +55,7 @@ public class SoapServiceImpl implements SoapService {
     protected XMLUtil xmlUtil;
 
 
-    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(final SoapMessage message) throws IOException, EbMS3Exception {
-        final Element soapEnvelope = getSoapEnvelope(message);
+    public Ebms3MessagingWithSecurityProfileMetadata getMessageWithSecurityProfileMetadata(Element soapEnvelope) throws EbMS3Exception {
         final Node messagingNode = getMessagingNode(soapEnvelope);
 
         if (messagingNode == null) {
@@ -92,7 +92,8 @@ public class SoapServiceImpl implements SoapService {
         return soapEnvelope.getElementsByTagNameNS(ObjectFactory._Messaging_QNAME.getNamespaceURI(), ObjectFactory._Messaging_QNAME.getLocalPart()).item(0);
     }
 
-    private Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception {
+    @Override
+    public Element getSoapEnvelope(SoapMessage message) throws IOException, EbMS3Exception {
         final InputStream inputStream = message.getContent(InputStream.class);
         final ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
         //we use apache cxf IOUtils.copy intentionally here - do not replace it with other libraries
@@ -122,6 +123,38 @@ public class SoapServiceImpl implements SoapService {
         } catch (ParserConfigurationException | XMLStreamException ex) {
             throw new ConverterException(ex);
         }
+    }
+
+    @Override
+    public boolean isSoapBodyEmptyOrNull(final Element soapEnvelope) {
+        final NodeList nodeList = soapEnvelope.getElementsByTagNameNS("http://www.w3.org/2003/05/soap-envelope", "Body");
+        if (nodeList == null || nodeList.getLength() == 0) {
+            LOG.debug("No SOAP Body element found");
+            return true;
+        }
+        final Node itemBody = nodeList.item(0);
+
+        boolean soapBodyEmpty = true;
+        if (itemBody == null) {
+            LOG.debug("SOAP Body element is null");
+            return true;
+        }
+        for (Node node = itemBody.getFirstChild(); node != null; node = node.getNextSibling()) {
+            if (node.getNodeType() == Node.ELEMENT_NODE) {
+                soapBodyEmpty = false;
+                LOG.debug("SOAP Body element has child element: [{}]", node.getLocalName());
+                break;
+            }
+            if (node.getNodeType() == Node.TEXT_NODE
+                    && node.getTextContent() != null
+                    && !node.getTextContent().trim().isEmpty()) {
+                soapBodyEmpty = false;
+                LOG.debug("SOAP Body element has text content");
+                break;
+            }
+        }
+
+        return soapBodyEmpty;
     }
 }
 
