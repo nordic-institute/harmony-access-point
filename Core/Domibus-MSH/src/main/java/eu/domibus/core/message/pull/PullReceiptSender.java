@@ -38,7 +38,7 @@ public class PullReceiptSender {
         final SOAPMessage acknowledgementResult;
 
         try {
-            acknowledgementResult = mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            acknowledgementResult = mshDispatcher.dispatch(soapMessage, endpoint, false ,securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
             LOG.trace("[sendReceipt] Message:[{}] receipt result", messsageId);
             handleDispatchReceiptResult(messsageId, acknowledgementResult);
         } catch (EbMS3Exception e) {
