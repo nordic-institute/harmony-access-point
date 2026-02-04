@@ -53,7 +53,7 @@ public class PullReceiptSenderTest {
                                   @Mocked String messsageId,
                                   @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
         new Expectations() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
             result = null; // expected response for a pull receipt is null
         }};
 
@@ -74,7 +74,7 @@ public class PullReceiptSenderTest {
         messaging.setSignalMessage(signalMessage);
 
         new Expectations() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
             result = messageFactory.createMessage();
 
             messageUtil.getMessage((SOAPMessage) any);
@@ -92,7 +92,7 @@ public class PullReceiptSenderTest {
         messaging.setSignalMessage(null); // test it doesn't crash when null
 
         new Expectations() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
             result = messageFactory.createMessage();
 
             messageUtil.getMessage((SOAPMessage) any);

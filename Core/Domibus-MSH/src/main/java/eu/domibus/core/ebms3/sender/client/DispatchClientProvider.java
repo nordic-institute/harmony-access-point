@@ -15,6 +15,7 @@ public interface DispatchClientProvider {
 
     IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain,
                                                          String endpoint,
+                                                         boolean hasAttachments,
                                                          SecurityProfileConfiguration securityProfileConfiguration,
                                                          final String pModeKey,
                                                          boolean cacheable);

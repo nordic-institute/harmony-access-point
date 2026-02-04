@@ -157,11 +157,11 @@ public class MSHDispatcherTest {
             mshDispatcher.isDispatchClientCacheActivated();
             result = cacheable;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, false, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
         }};
 
-        mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
+        mshDispatcher.dispatch(requestSoapMessage, endPoint, false ,securityProfileConfiguration, legConfiguration, pModeKey);
 
         new Verifications() {{
             dispatch.invoke(requestSoapMessage);
@@ -198,7 +198,7 @@ public class MSHDispatcherTest {
             domainContextProvider.getCurrentDomain();
             result = domain;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, false, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
 
             dispatch.invoke(requestSoapMessage);
@@ -206,7 +206,7 @@ public class MSHDispatcherTest {
         }};
 
         try {
-            mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(requestSoapMessage, endPoint, false, securityProfileConfiguration, legConfiguration, pModeKey);
             Assertions.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception);
@@ -236,7 +236,7 @@ public class MSHDispatcherTest {
             legConfiguration.getSecurity().getSignatureMethod().getAlgorithm();
             result = securityProfileConfiguration;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, false, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
 
             dispatch.invoke(requestSoapMessage);
@@ -244,7 +244,7 @@ public class MSHDispatcherTest {
         }};
 
         try {
-            mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(requestSoapMessage, endPoint, false, securityProfileConfiguration, legConfiguration, pModeKey);
             Assertions.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception);
@@ -271,7 +271,7 @@ public class MSHDispatcherTest {
             domainContextProvider.getCurrentDomain();
             result = domain;
 
-            dispatchClientProvider.getClient(domain.getCode(), endPoint, securityProfileConfiguration, pModeKey, cacheable).get();
+            dispatchClientProvider.getClient(domain.getCode(), endPoint, false, securityProfileConfiguration, pModeKey, cacheable).get();
             result = dispatch;
 
             dispatch.invoke(requestSoapMessage);
@@ -279,7 +279,7 @@ public class MSHDispatcherTest {
         }};
 
         try {
-            mshDispatcher.dispatch(requestSoapMessage, endPoint, securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(requestSoapMessage, endPoint, false, securityProfileConfiguration, legConfiguration, pModeKey);
             Assertions.fail("Webservice Exception was expected");
         } catch (Exception e) {
             Assertions.assertTrue(e instanceof EbMS3Exception);

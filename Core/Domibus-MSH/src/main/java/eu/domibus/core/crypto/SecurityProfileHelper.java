@@ -110,12 +110,12 @@ public class SecurityProfileHelper {
         return result;
     }
 
-    public Map<String, Object> getOutgoingSecurityConfigurationAsMap(SecurityProfileConfiguration securityProfileConfiguration) {
+    public Map<String, Object> getOutgoingSecurityConfigurationAsMap(SecurityProfileConfiguration securityProfileConfiguration, boolean attachmentsOrSoapBodyPresent) {
         Map<String, Object> result = new HashMap<>();
 
         final boolean signatureEnabled = securityProfileConfiguration.isSignatureEnabled();
         final boolean encryptionEnabled = securityProfileConfiguration.isEncryptionEnabled();
-        final boolean useEncryption = encryptionEnabled;
+        final boolean useEncryption = attachmentsOrSoapBodyPresent && encryptionEnabled;
 
         result.put(ConfigurationConstants.ACTION, getSecurityActions(signatureEnabled, useEncryption));
         result.put(ConfigurationConstants.PW_CALLBACK_REF, simpleKeystorePasswordCallback);
