@@ -3,15 +3,11 @@ package eu.domibus.core.crypto;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.SecurityProfileMetadata;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-public class SecurityProfileServiceImplTestIT extends AbstractTomcatTestIT {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SecurityProfileServiceImplTestIT.class);
+public class SecurityProfileProviderImplIT extends AbstractTomcatTestIT {
 
     @Autowired
     SecurityProfileProviderImpl securityProfileProvider;
