@@ -45,6 +45,9 @@ class PullRequestSenderTest {
     protected MessageUtil messageUtil;
 
     @Injectable
+    SoapEnvelopeValidator soapEnvelopeValidator;
+
+    @Injectable
     private MSHDispatcher mshDispatcher;
 
     @Injectable
