@@ -29,10 +29,6 @@ public class DomibusLoggingEventHelperImpl implements DomibusLoggingEventHelper 
         final boolean isMultipart = logEvent.isMultipartContent();
         LOG.debug("operationName=[{}] eventType=[{}] multipart=[{}]", operationName, eventType, isMultipart);
 
-        if (!(EventType.REQ_OUT == logEvent.getType())) {
-            LOG.debug("payload not striped for operationName=[{}] eventType=[{}]", operationName, eventType);
-            return;
-        }
         String payload = logEvent.getPayload();
         if(logEvent.isMultipartContent()) {
             payload = replacePayloadMSH(payload);
@@ -40,10 +36,9 @@ public class DomibusLoggingEventHelperImpl implements DomibusLoggingEventHelper 
             payload = replaceBodyContent(payload);
         }
         logEvent.setPayload(payload);
-
     }
 
-    protected String replaceBodyContent(String xml) {
+    public String replaceBodyContent(String xml) {
         // Find start of any *:Body or <Body
         int bodyStart = xml.indexOf(":Body");
         if (bodyStart == -1) {
