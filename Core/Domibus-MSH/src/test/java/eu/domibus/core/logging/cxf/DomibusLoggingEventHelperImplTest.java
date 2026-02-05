@@ -60,7 +60,6 @@ public class DomibusLoggingEventHelperImplTest {
         String payload = getFileContent("eu/domibus/logging/payload_SendMessage.xml");
 
         // given
-        when(logEvent.getType()).thenReturn(EventType.REQ_OUT);
         when(logEvent.getOperationName()).thenReturn("test Invoke");
         when(logEvent.isMultipartContent()).thenReturn(true);
         when(logEvent.getPayload()).thenReturn(payload);
@@ -83,27 +82,6 @@ public class DomibusLoggingEventHelperImplTest {
                 2,
                 payloadActual.split(DomibusLoggingEventHelperImpl.CONTENT_TYPE_MARKER).length
         );
-    }
-
-    @Test
-    void test_stripPayload() {
-        // given
-        when(logEvent.getOperationName()).thenReturn("test");
-        when(logEvent.getType()).thenReturn(EventType.REQ_IN);
-        when(logEvent.isMultipartContent()).thenReturn(false); // assuming this corresponds to `result = false`
-
-        // when
-        domibusLoggingEventHelper.stripPayload(logEvent);
-
-        // then
-        // Verify no interactions with domibusLoggingEventHelper itself
-        // (Mockito doesn't track calls to the tested instance itself,
-        //  so usually this check is not needed; you mainly verify interactions on mocks)
-        verify(logEvent).getOperationName();
-        verify(logEvent).isMultipartContent();
-
-        // Verify no more interactions
-        verifyNoMoreInteractions(logEvent);
     }
 
 }

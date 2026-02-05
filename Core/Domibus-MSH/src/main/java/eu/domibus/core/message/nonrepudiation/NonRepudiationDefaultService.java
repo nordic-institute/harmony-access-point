@@ -7,14 +7,17 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.RawEnvelopeDto;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageRaw;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.audit.envers.ModificationType;
 import eu.domibus.core.ebms3.receiver.policy.SetPolicyInClientInterceptor;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelper;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.phase.PhaseInterceptorChain;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +60,9 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     protected SoapUtil soapUtil;
 
     @Autowired
+    protected DomibusLoggingEventHelper domibusLoggingEventHelper;
+
+    @Autowired
     private UserMessageDao userMessageDao;
 
     @Autowired
@@ -73,11 +79,21 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
             return;
         }
 
-        LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
+        printRawXml(rawXMLMessage);
         UserMessageRaw rawEnvelopeLog = new UserMessageRaw();
         rawEnvelopeLog.setUserMessage(userMessageDao.findByReference(messageEntityId));
         rawEnvelopeLog.setRawXML(rawXMLMessage);
         rawEnvelopeLogDao.create(rawEnvelopeLog);
+    }
+
+    private void printRawXml(String rawXMLMessage) {
+        if (LOG.isDebugEnabled()) {
+            if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_LOGGING_PAYLOAD_PRINT))) {
+                rawXMLMessage = domibusLoggingEventHelper.replaceBodyContent(rawXMLMessage);
+            }
+
+            LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
+        }
     }
 
     @Override
@@ -114,7 +130,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
             return;
         }
 
-        LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
+        printRawXml(rawXMLMessage);
 
         try {
             signalMessageRawService.saveSignalMessageRawService(rawXMLMessage, messageEntityId);
