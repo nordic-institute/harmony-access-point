@@ -910,7 +910,8 @@ public class PasswordEncryptionServiceImplTest {
         String propertyName2 = "property2";
         String value2 = "value2";
 
-        String encryptedProperties = propertyName1 + "," + propertyName2;
+        // note the spaces before and after comma
+        String encryptedProperties = propertyName1 + " , " + propertyName2;
 
         new Expectations() {{
             getPropertyFn.apply(encryptedProperties);
