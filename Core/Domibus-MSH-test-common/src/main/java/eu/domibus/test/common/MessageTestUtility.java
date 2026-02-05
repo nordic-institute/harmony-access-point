@@ -75,6 +75,14 @@ public class MessageTestUtility {
         return userMessage;
     }
 
+    // same as createSampleUserMessage but with default mpc and no agreement ref
+    public UserMessage createSampleDefaultUserMessage() {
+        UserMessage userMessage = createSampleUserMessage();
+        userMessage.getMpc().setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC");
+        userMessage.setAgreementRef(null);
+        return userMessage;
+    }
+
     public PartyId createSenderPartyId() {
         PartyId sender = new PartyId();
         sender.setValue(BLUE);
