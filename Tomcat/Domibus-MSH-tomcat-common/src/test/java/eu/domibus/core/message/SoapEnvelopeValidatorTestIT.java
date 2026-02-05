@@ -68,10 +68,8 @@ public class SoapEnvelopeValidatorTestIT extends AbstractTomcatTestIT {
                 soapEnvelopeValidator.validateIfSoapBodyIsEmpty(soapEnvelopeElement, "123");
                 fail("Exception expected when validating a SOAP body with content");
             } catch (Exception e) {
-                assertInstanceOf(Fault.class, e);
-                final Throwable cause = e.getCause();
-                assertInstanceOf(EbMS3Exception.class, cause);
-                EbMS3Exception ebMS3Exception = (EbMS3Exception) cause;
+                assertInstanceOf(EbMS3Exception.class, e);
+                EbMS3Exception ebMS3Exception = (EbMS3Exception) e;
                 Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0010, ebMS3Exception.getEbMS3ErrorCode());
                 Assertions.assertTrue(ebMS3Exception.getMessage().contains("SOAP Body must be empty according"));
             }
