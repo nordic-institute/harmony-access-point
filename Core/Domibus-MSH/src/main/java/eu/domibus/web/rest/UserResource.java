@@ -6,6 +6,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainTaskException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
@@ -65,13 +66,16 @@ public class UserResource extends BaseResource {
 
     private final DomainService domainService;
 
+    private final DomainContextProvider domainContextProvider;
+
     public UserResource(@Lazy @Qualifier(AllUsersManagementServiceImpl.BEAN_NAME) UserService allUserManagementService,
                         @Lazy @Qualifier(UserManagementServiceImpl.BEAN_NAME) UserService userManagementService,
                         AuthCoreMapper authCoreMapper,
                         AuthUtils authUtils,
                         ErrorHandlerService errorHandlerService,
                         DomibusPropertyProvider domibusPropertyProvider,
-                        DomainService domainService) {
+                        DomainService domainService,
+                        DomainContextProvider domainContextProvider) {
         this.allUserManagementService = allUserManagementService;
         this.userManagementService = userManagementService;
         this.authCoreMapper = authCoreMapper;
@@ -79,6 +83,7 @@ public class UserResource extends BaseResource {
         this.errorHandlerService = errorHandlerService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domainService = domainService;
+        this.domainContextProvider = domainContextProvider;
     }
 
     @ExceptionHandler({UserManagementException.class})
@@ -203,6 +208,16 @@ public class UserResource extends BaseResource {
 
             if (!domainService.getDomains().stream().anyMatch(d -> user.getDomain().equalsIgnoreCase(d.getCode()))) {
                 throw new DomainTaskException("Unknown domain (" + user.getDomain() + ")");
+            }
+
+            // In multi-tenant mode, a domain admin must not create/update users in a different domain
+            if (!authUtils.isSuperAdmin()) {
+                final Domain currentDomain = domainContextProvider.getCurrentDomainSafely();
+                final String currentDomainCode = currentDomain != null ? currentDomain.getCode() : null;
+                if (currentDomainCode != null && !currentDomainCode.equalsIgnoreCase(user.getDomain())) {
+                    throw new eu.domibus.api.exceptions.RequestValidationException(
+                            "Users can only be managed in the current domain. Current domain: '" + currentDomainCode + "', requested user domain: '" + user.getDomain() + "'.");
+                }
             }
         });
     }
