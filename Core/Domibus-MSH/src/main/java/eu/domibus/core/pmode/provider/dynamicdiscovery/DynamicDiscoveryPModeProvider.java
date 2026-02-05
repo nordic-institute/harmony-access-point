@@ -872,28 +872,42 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     }
 
     @Override
-    protected synchronized void onAfterPModeUpdate(final List<DynamicParty> dynamicParties) {
+    protected synchronized void onAfterPModeUpdate(final List<DynamicParty> allDynamicParties) {
         //take all dynamic parties re-add them to the db (including party identifiers and links to processes)
-        if (CollectionUtils.isEmpty(dynamicParties)) {
+        if (CollectionUtils.isEmpty(allDynamicParties)) {
             LOG.debug("No dynamic parties retrieved from the database before updating pmode");
             return;
         }
 
-        DynamicParty dynamicParty1 = dynamicPartyDao.findDynamicParty("party1");
+        final Configuration conf = doGetConfiguration(); // from memory
 
-        LOG.debug("[{}] dynamic parties to be re-added after updating the pmode", dynamicParties.size());
+        // skip dynamic parties that are now present in the static pmode (e.g. because they were added manually in the pmode xml)
+        List<Party> staticParties = conf.getBusinessProcesses().getParties().stream()
+                .filter(party -> !party.isDynamic())
+                .collect(Collectors.toList());
+        LOG.debug("[{}] static parties in the the pmode: [{}]", staticParties.size(), staticParties.stream().map(Party::getName).collect(Collectors.joining(", ")));
+
+        List<DynamicParty> dynamicPartiesToAdd = allDynamicParties.stream()
+                .filter(dynamicParty -> staticParties.stream()
+                        .noneMatch(p -> StringUtils.equalsIgnoreCase(p.getName(), dynamicParty.getName())))
+                .collect(Collectors.toList());
+
+        if (CollectionUtils.isEmpty(dynamicPartiesToAdd)) {
+            LOG.debug("No dynamic parties retrieved from the database need to be added back to the pmode");
+            return;
+        }
+        LOG.debug("[{}] dynamic parties to be re-added after updating the pmode: [{}]", dynamicPartiesToAdd.size(), dynamicPartiesToAdd.stream().map(DynamicParty::getName).collect(Collectors.joining(", ")));
 
         // add the dynamic parties to the in-memory pmode:
-        List<Party> addedParties = dynamicParties.stream()
+        List<Party> addedParties = dynamicPartiesToAdd.stream()
                 .map(dynamicParty -> addDynamicParty(dynamicParty))
                 .collect(Collectors.toList());
 
-        final Configuration conf = doGetConfiguration(); // from memory
         try {
             // add the dynamic parties to the db:
             addedParties.forEach(addedParty -> dynamicPartyDao.persistDynamicParty(conf, addedParty));
         } catch (PersistenceException | DataIntegrityViolationException e) {
-            LOG.warn("Could not persist dynamic parties [{}]", dynamicParties, e);
+            LOG.warn("Could not persist dynamic parties [{}]", addedParties, e);
         }
     }
 
