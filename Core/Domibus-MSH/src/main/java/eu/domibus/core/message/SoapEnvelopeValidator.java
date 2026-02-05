@@ -4,6 +4,7 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -29,7 +30,7 @@ public class SoapEnvelopeValidator {
         this.soapService = soapService;
     }
 
-    public void validateIfSoapBodyIsEmpty(Element soapEnvelopeElement, String messageId) {
+    public void validateIfSoapBodyIsEmpty(Element soapEnvelopeElement, String messageId) throws EbMS3Exception {
         final Boolean isSoapBodyCheckEnabled = domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_EBMS3_SOAP_BODY_VALIDATION_ENABLED);
         if (BooleanUtils.isFalse(isSoapBodyCheckEnabled)) {
             LOG.debug("SOAP Body validation is disabled, skipping the check");
@@ -40,12 +41,12 @@ public class SoapEnvelopeValidator {
         final boolean soapBodyEmpty = soapService.isSoapBodyEmptyOrNull(soapEnvelopeElement);
         if (!soapBodyEmpty) {
             LOG.error("Validation failed: SOAP Body should be empty");
-            throw new Fault(EbMS3ExceptionBuilder.getInstance()
+           throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
                     .message("SOAP Body must be empty according to the AS4 profile; payloads must be carried as separate MIME parts.")
                     .refToMessageId(messageId)
                     .mshRole(MSHRole.RECEIVING)
-                    .build());
+                    .build();
         }
 
     }
