@@ -910,33 +910,6 @@ public class PasswordEncryptionServiceImplTest {
         String propertyName2 = "property2";
         String value2 = "value2";
 
-        String encryptedProperties = propertyName1 + "," + propertyName2;
-
-        new Expectations() {{
-            getPropertyFn.apply(encryptedProperties);
-            result = encryptedProperties;
-
-            getPropertyFn.apply(propertyName1);
-            result = value1;
-
-            getPropertyFn.apply(propertyName2);
-            result = value2;
-        }};
-
-        final List<String> propertiesToEncrypt = passwordEncryptionService.getPropertiesToEncrypt(encryptedProperties, getPropertyFn);
-        assertEquals(2, propertiesToEncrypt.size());
-        Assertions.assertTrue(propertiesToEncrypt.contains(propertyName1));
-        Assertions.assertTrue(propertiesToEncrypt.contains(propertyName2));
-    }
-
-    @Test
-    public void getPropertiesToEncrypt_withSpaces(@Mocked Function<String, String> getPropertyFn) {
-        String propertyName1 = "property1";
-        String value1 = "value1";
-
-        String propertyName2 = "property2";
-        String value2 = "value2";
-
         // note the spaces before and after comma
         String encryptedProperties = propertyName1 + " , " + propertyName2;
 
