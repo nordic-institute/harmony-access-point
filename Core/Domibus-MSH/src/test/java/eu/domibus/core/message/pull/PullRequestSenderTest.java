@@ -51,9 +51,6 @@ class PullRequestSenderTest {
     private MSHDispatcher mshDispatcher;
 
     @Injectable
-    SoapEnvelopeValidator soapEnvelopeValidator;
-
-    @Injectable
     private EbMS3MessageBuilder messageBuilder;
 
     @Injectable
