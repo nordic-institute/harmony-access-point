@@ -366,7 +366,7 @@ public class SplitAndJoinDefaultServiceTest {
         splitAndJoinDefaultService.sendSignalMessage(soapMessage, exchangeConfig);
 
         new Verifications() {{
-            mshDispatcher.dispatch(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
         }};
     }
 

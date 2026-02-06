@@ -166,7 +166,7 @@ public class DispatchClientDefaultProviderTest {
 
         }};
 
-        Dispatch<SOAPMessage> result = dispatchClientDefaultProvider.getClient(domain, endpoint, securityProfileConfiguration, pModeKey, false).get();
+        Dispatch<SOAPMessage> result = dispatchClientDefaultProvider.getClient(domain, endpoint, false, securityProfileConfiguration, pModeKey, false).get();
 
         new FullVerifications() {{
 

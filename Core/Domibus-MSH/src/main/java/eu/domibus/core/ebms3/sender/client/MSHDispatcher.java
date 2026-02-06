@@ -10,22 +10,21 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.common.model.configuration.Security;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.Dispatch;
+import jakarta.xml.ws.WebServiceException;
 import org.apache.cxf.binding.soap.SoapFault;
 import org.apache.cxf.message.Message;
 import org.apache.wss4j.common.ext.WSSecurityException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import jakarta.xml.soap.SOAPMessage;
-import jakarta.xml.ws.Dispatch;
-import jakarta.xml.ws.WebServiceException;
 import java.net.ConnectException;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -43,6 +42,7 @@ public class MSHDispatcher {
 
     public static final String MESSAGE_TYPE_IN = "MESSAGE_TYPE";
     public static final String MESSAGE_TYPE_OUT = "MESSAGE_TYPE_OUT";
+    public static final String MESSAGE_HAS_ATTACHMENTS = "MESSAGE_HAS_ATTACHMENTS";
     public static final String MESSAGE_INBOUND = "org.apache.cxf.message.inbound";
     public static final String LOCAL_MSH_ENDPOINT = "local://localMSH";
     public static final String HEADER_DOMIBUS_MESSAGE_ID = "DOMIBUS-MESSAGE_ID";
@@ -66,6 +66,7 @@ public class MSHDispatcher {
     @Counter(clazz = MSHDispatcher.class, value = "dispatch")
     public SOAPMessage dispatch(final SOAPMessage soapMessage,
                                 String endpoint,
+                                boolean hasAttachments,
                                 final SecurityProfileConfiguration securityProfileConfiguration,
                                 final LegConfiguration legConfiguration,
                                 final String pModeKey) throws EbMS3Exception {
@@ -76,6 +77,7 @@ public class MSHDispatcher {
         final Dispatch<SOAPMessage> dispatch = dispatchClientProvider.getClient(
                 domain.getCode(),
                 endpoint,
+                hasAttachments,
                 securityProfileConfiguration,
                 pModeKey,
                 cacheable).get();

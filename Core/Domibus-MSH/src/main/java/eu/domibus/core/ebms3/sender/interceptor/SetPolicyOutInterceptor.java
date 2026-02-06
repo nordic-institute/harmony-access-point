@@ -6,12 +6,15 @@ import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.crypto.SecurityProfileHelper;
+import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
+import jakarta.xml.soap.SOAPMessage;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.binding.soap.interceptor.AbstractSoapInterceptor;
@@ -24,7 +27,6 @@ import org.apache.wss4j.common.ConfigurationConstants;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import jakarta.xml.soap.SOAPMessage;
 import java.util.Map;
 
 /**
@@ -77,15 +79,31 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
         final MessageExchangeConfiguration exchangeConfig = StringUtils.isBlank(pModeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pModeKey);
         final SecurityProfileConfiguration securityProfileConfiguration = (SecurityProfileConfiguration) message.getContextualProperty(PModeConstants.SECURITY_PROFILE_CONFIGURATION);
+        final boolean attachmentsOrSoapBodyPresent = messageHasAttachments(message, securityProfileConfiguration);
         message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
         LOG.debug("Setting the security profile configuration [{}] on message", securityProfileConfiguration);
 
         String receiverPartyName = extractReceiverPartyName(exchangeConfig);
-        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, receiverPartyName);
+        setSecurityPropertiesOnMessage(message, securityProfileConfiguration, attachmentsOrSoapBodyPresent, receiverPartyName);
     }
 
-    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, String receiverPartyName) {
-        final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration);
+    protected boolean messageHasAttachments(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration) {
+        //for pushed messages, "write.attachments" is true if the message has attachments; we cannot use this property for pulled messages because it is not yet set by CXF when this interceptor is executed
+        final boolean writeAttachments = BooleanUtils.toBoolean((Boolean) message.getContextualProperty("write.attachments"));
+
+        //for pulled messages, this property is true if the message has attachments; we cannot use this pushed messages because we don't have access to PhaseInterceptorChain.getCurrentMessage().getExchange() when we send the message
+        final boolean messageHasAttachments = BooleanUtils.toBoolean((Boolean) message.getExchange().get(MSHDispatcher.MESSAGE_HAS_ATTACHMENTS));
+
+        //also consider Soap Body encryption as a reason to enable attachment processing
+        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+
+        //message has attachments if either write.attachments or messageHasAttachments is true
+        return writeAttachments || messageHasAttachments || soapBodyEncryptionEnabled;
+    }
+
+
+    protected void setSecurityPropertiesOnMessage(SoapMessage message, SecurityProfileConfiguration securityProfileConfiguration, boolean attachmentsOrSoapBodyPresent, String receiverPartyName) {
+        final Map<String, Object> securityConfigurationAsMap = securityProfileHelper.getOutgoingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsOrSoapBodyPresent);
         LOG.debug("Using the outgoing security configuration map [{}]", securityConfigurationAsMap);
         for (Map.Entry<String, Object> entry : securityConfigurationAsMap.entrySet()) {
             message.put(entry.getKey(), entry.getValue());
@@ -95,7 +113,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
 
         LOG.businessInfo(DomibusMessageCode.BUS_SECURITY_POLICY_OUTGOING_USE, securityProfileConfiguration.isLegacyConfiguration(), securityProfileConfiguration.getSignaturePrivateKeyAlias(), securityProfileConfiguration.getEncryptionPrivateKeyAlias(), securityProfileConfiguration.getSecurityProfile().getCode(), securityProfileConfiguration.isUsePkiPath(), securityProfileConfiguration.getSignatureOutKeyIdentifier());
 
-        if (securityProfileConfiguration.isEncryptionEnabled()) {
+        if (attachmentsOrSoapBodyPresent && securityProfileConfiguration.isEncryptionEnabled()) {
             message.put(SecurityConstants.USE_ATTACHMENT_ENCRYPTION_CONTENT_ONLY_TRANSFORM, true);
 
             String encryptionAlias = securityProfileService.getCertificateAliasForPurpose(receiverPartyName, securityProfileConfiguration, CertificatePurpose.ENCRYPT);

@@ -49,7 +49,7 @@ public class SetPolicyOutInterceptorServer extends SetPolicyOutInterceptor {
 
             //we get the sender's party name used normally to encrypt the Soap Body in case Soap Body encryption is active
             final String senderPartyName = extractSenderPartyName(messageExchangeConfiguration);
-            setSecurityPropertiesOnMessage(message, securityProfileConfiguration, senderPartyName);
+            setSecurityPropertiesOnMessage(message, securityProfileConfiguration, encryptionEnabledForSignalWithNonRepudiation, senderPartyName);
         }
     }
 

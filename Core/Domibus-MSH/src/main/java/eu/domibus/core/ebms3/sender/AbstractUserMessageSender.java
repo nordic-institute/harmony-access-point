@@ -206,7 +206,9 @@ public abstract class AbstractUserMessageSender implements MessageSender {
 
             String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage), dynamicDiscoveryValueSource);
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
-            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, securityProfileConfiguration, legConfiguration, messageExchangeConfiguration.getPmodeKey());
+
+            boolean hasAttachments = requestSoapMessage.countAttachments() > 0;
+            responseSoapMessage = mshDispatcher.dispatch(requestSoapMessage, receiverUrl, hasAttachments, securityProfileConfiguration, legConfiguration, messageExchangeConfiguration.getPmodeKey());
             signalMessageSoapEnvelopeSpiDelegate.afterReceiving(responseSoapMessage);
 
             requestRawXMLMessage = soapUtil.getRawXMLMessage(requestSoapMessage);
