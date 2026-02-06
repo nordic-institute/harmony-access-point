@@ -26,6 +26,7 @@ import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.status.DomibusStatusService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.PModeMismatchException;
@@ -79,7 +80,9 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
 
     protected final SecurityProfileService securityProfileService;
 
-    protected SecurityProfileProvider securityProfileProvider;
+    protected final SecurityProfileProvider securityProfileProvider;
+
+    private final DomibusStatusService domibusStatusService;
 
     public MessageExchangeServiceImpl(PModeProvider pModeProvider,
                                       PullProcessValidator pullProcessValidator,
@@ -93,7 +96,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
                                       PullMessageService pullMessageService,
                                       MpcService mpcService,
                                       MessageStatusDao messageStatusDao,
-                                      SecurityProfileProvider securityProfileProvider) {
+                                      SecurityProfileProvider securityProfileProvider, DomibusStatusService domibusStatusService) {
         this.pModeProvider = pModeProvider;
         this.pullProcessValidator = pullProcessValidator;
         this.policyService = policyService;
@@ -107,6 +110,7 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         this.mpcService = mpcService;
         this.messageStatusDao = messageStatusDao;
         this.securityProfileProvider = securityProfileProvider;
+        this.domibusStatusService = domibusStatusService;
     }
 
     /**
@@ -169,6 +173,14 @@ public class MessageExchangeServiceImpl implements MessageExchangeService, PullR
         if (!pModeProvider.isConfigurationLoaded()) {
             LOG.debug("A configuration problem occurred while initiating the pull request. Probably no configuration is loaded.");
             return 0; // 0 pull requests initiated
+        }
+        if (domibusStatusService.isNotReady()) {
+            LOG.warn("Domibus is not ready, skipping sending pull requests");
+            return 0;
+        }
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("Pull request initiation skipped (scheduler not available)");
+            return 0;
         }
         Party initiator = pModeProvider.getGatewayParty();
         List<Process> pullProcesses = pModeProvider.findPullProcessesByInitiator(initiator);
