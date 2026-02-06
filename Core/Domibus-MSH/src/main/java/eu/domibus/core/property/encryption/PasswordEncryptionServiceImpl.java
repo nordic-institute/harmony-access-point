@@ -1,6 +1,5 @@
 package eu.domibus.core.property.encryption;
 
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -349,11 +348,13 @@ public class PasswordEncryptionServiceImpl implements PasswordEncryptionService 
         }
 
         final String[] propertiesToEncrypt = StringUtils.split(propertiesToEncryptString, ",");
-        LOG.debug("The following properties are configured for encryption [{}]", Arrays.asList(propertiesToEncrypt));
+        final List<String> trimmedProperties = Arrays.stream(propertiesToEncrypt)
+                .map(StringUtils::trim)
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toList());
+        LOG.debug("The following properties are configured for encryption [{}]", trimmedProperties);
 
-        List<String> properties = Arrays.stream(propertiesToEncrypt).filter(propertyName -> {
-            propertyName = StringUtils.trim(propertyName);
-
+        List<String> properties = trimmedProperties.stream().filter(propertyName -> {
             Boolean handlesProperty = handlesPropertyFn.apply(propertyName);
             if (BooleanUtils.isFalse(handlesProperty)) {
                 LOG.debug("Encryption is not supported for property [{}]", propertyName);

@@ -721,6 +721,10 @@
             <column name="ID_PK"/>
             <column name="MESSAGE_STATUS_ID_FK"/>
         </createIndex>
+        <createIndex indexName="IDX_UML_REC_IDPK" tableName="TB_USER_MESSAGE_LOG" >
+            <column name="ID_PK"/>
+            <column name="RECEIVED"/>
+        </createIndex>
 
 
         <createTable tableName="TB_MESSAGING_LOCK">

@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+import static eu.domibus.core.crypto.DefaultDomainCryptoServiceSpiImpl.PRIVATE_KEY_SUFFIX_FOR_HSM;
+
 /**
  * Provides services needed by the Security Profiles feature
  *
@@ -67,20 +69,29 @@ public class SecurityProfileServiceImpl implements SecurityProfileService {
 
     @Override
     public CertificatePurpose extractCertificatePurpose(String alias) {
-        final String purposeValue = StringUtils.substringAfterLast(alias, "_");
+        final String cleanAlias = cleanupHsmSuffix(alias);
+        final String purposeValue = StringUtils.substringAfterLast(cleanAlias, "_");
         if (StringUtils.isEmpty(purposeValue)) {
             throw new DomibusCertificateException("No certificate purpose found for alias [" + alias + "]");
         }
         return CertificatePurpose.lookupByName(purposeValue);
     }
 
+    private String cleanupHsmSuffix(String alias) {
+        if (alias != null && alias.endsWith(PRIVATE_KEY_SUFFIX_FOR_HSM)) {
+            alias = alias.substring(0, alias.length() - PRIVATE_KEY_SUFFIX_FOR_HSM.length());
+        }
+        return alias;
+    }
+
     @Override
     public SecurityProfile extractSecurityProfile(List<SecurityProfile> securityProfiles, String alias) {
-        final String securityProfileCode = StringUtils.substringAfterLast(StringUtils.substringBeforeLast(alias, "_"), "_").toLowerCase();
+        final String cleanAlias = cleanupHsmSuffix(alias);
+        final String securityProfileCode = StringUtils.substringAfterLast(StringUtils.substringBeforeLast(cleanAlias, "_"), "_").toLowerCase();
         return securityProfiles.stream()
                 .filter(securityProfile -> securityProfile.getCode().equalsIgnoreCase(securityProfileCode))
                 .findFirst()
-                .orElseThrow(() -> new DomibusCertificateException("No Security Profile found for alias [" + alias + "]"));
+                .orElseThrow(() -> new DomibusCertificateException("No Security Profile found for alias [" + cleanAlias + "]"));
     }
 
     /**

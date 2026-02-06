@@ -140,6 +140,46 @@ class UserResourceIT extends BaseResourceIT {
         Assertions.assertEquals("", superRow.get(4));
     }
 
+    @Test
+    void testUpdateUser_DifferentDomain_BadRequest() throws Exception {
+        mockMvc.perform(get("/rest/internal/admin/user/users")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                )
+                .andExpect(status().is2xxSuccessful());
+
+
+        // Prepare a NEW user in a different domain than the current one (cross-domain should be rejected)
+        UserResponseRO crossDomainUser = new UserResponseRO();
+        crossDomainUser.setUserName("cross_domain_user_it");
+        crossDomainUser.setEmail("cross_domain_user_it@domain.com");
+        crossDomainUser.setPassword(USER_NEW_PASSWORD);
+        crossDomainUser.setActive(true);
+        crossDomainUser.setSuspended(false);
+        // set a different domain than the logged admin domain (e.g. 'red')
+        crossDomainUser.setDomain("red");
+        crossDomainUser.setAuthorities(Collections.singletonList("ROLE_USER"));
+        crossDomainUser.updateRolesField();
+        crossDomainUser.setStatus("NEW");
+
+        String payload = objectMapper.writeValueAsString(Arrays.asList(crossDomainUser));
+
+        // Expect error due to cross-domain validation for non-super admins
+        MvcResult result = mockMvc.perform(put("/rest/internal/admin/user/users")
+                        .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .with(csrfCookie())
+                        .content(payload)
+                )
+                .andExpect(status().isBadRequest())
+                .andReturn();
+
+        // Verify error message details propagated by RequestValidationException through GlobalExceptionHandlerAdvice
+        String content = result.getResponse().getContentAsString();
+        Assertions.assertNotNull(content);
+        Assertions.assertTrue(content.contains("Users can only be managed in the current domain."));
+        Assertions.assertTrue(content.contains("requested user domain: 'red'"));
+    }
+
     private UserResponseRO getUserResponseRO(String userName, String role, String status) {
         UserResponseRO userResponseRO = new UserResponseRO();
         userResponseRO.setUserName(userName);
