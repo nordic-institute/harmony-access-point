@@ -97,6 +97,7 @@ public class UserMessage extends AbstractBaseEntity {
 
     @Column(name = "EBMS3_TIMESTAMP")
     @Temporal(TemporalType.TIMESTAMP)
+    @Deprecated(since = "5.2", forRemoval = true)
     private Date timestamp;
 
     @Column(name = "SOURCE_MESSAGE")

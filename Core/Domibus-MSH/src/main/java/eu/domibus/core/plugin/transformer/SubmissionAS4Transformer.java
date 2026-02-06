@@ -110,8 +110,12 @@ public class SubmissionAS4Transformer implements MessageTransformer<Submission> 
     }
 
     private void generateMessageInfo(final Submission submission, final UserMessage result) {
-        result.setMessageId((submission.getMessageId() != null && submission.getMessageId().trim().length() > 0) ? submission.getMessageId() : this.messageIdGenerator.generateMessageId());
-        result.setTimestamp(new Date());
+        if (StringUtils.isNotBlank(submission.getMessageId())) {
+            result.setMessageId(submission.getMessageId());
+        }
+        else {
+            result.setMessageId(this.messageIdGenerator.generateMessageId());
+        }
         result.setRefToMessageId(submission.getRefToMessageId());
     }
 

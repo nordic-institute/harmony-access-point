@@ -48,6 +48,7 @@ public class SignalMessage extends AbstractNoGeneratedPkEntity {
 
     @Column(name = "EBMS3_TIMESTAMP")
     @Temporal(TemporalType.TIMESTAMP)
+    @Deprecated(since = "5.2", forRemoval = true)
     private Date timestamp;
 
     @OneToOne(fetch = FetchType.LAZY)
