@@ -399,7 +399,7 @@ public class ITTestsService {
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
 
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage(returnedAs4MessageFile, userMessageId);
-        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.isA(SecurityProfileConfiguration.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenReturn(soapMessage);
+        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.isA(SecurityProfileConfiguration.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenReturn(soapMessage);
 
         //reliability is OK
         Mockito.when(reliabilityChecker.check(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.isA(ResponseResult.class), ArgumentMatchers.isA(Reliability.class))).thenReturn(returnedCheckResult);
@@ -409,7 +409,7 @@ public class ITTestsService {
 
     public Object prepareMocksForFailingSendingMessage(Exception submissionThrownException) throws EbMS3Exception {
         Object savedJmsManagerField = modifyJmsManagerToSubmitUserMessage();
-        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.isA(SecurityProfileConfiguration.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenThrow(submissionThrownException);
+        Mockito.when(mshDispatcher.dispatch(ArgumentMatchers.isA(SOAPMessage.class), ArgumentMatchers.anyString(), ArgumentMatchers.anyBoolean(), ArgumentMatchers.isA(SecurityProfileConfiguration.class), ArgumentMatchers.isA(LegConfiguration.class), ArgumentMatchers.anyString())).thenThrow(submissionThrownException);
         return savedJmsManagerField;
     }
 

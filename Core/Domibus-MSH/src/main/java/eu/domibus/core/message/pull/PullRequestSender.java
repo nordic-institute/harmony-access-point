@@ -77,6 +77,9 @@ public class PullRequestSender {
     private MSHDispatcher mshDispatcher;
 
     @Autowired
+    protected SoapEnvelopeValidator soapEnvelopeValidator;
+
+    @Autowired
     private EbMS3MessageBuilder messageBuilder;
 
     @Autowired
@@ -188,8 +191,7 @@ public class PullRequestSender {
                         .build();
             }
 
-            final SOAPMessage response = mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, pModeKey);
-            pullFrequencyHelper.success(legConfiguration.getDefaultMpc().getName());
+            final SOAPMessage response = mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), false, securityProfileConfiguration, legConfiguration, pModeKey);
             Ebms3Messaging ebms3Messaging = messageUtil.getMessage(response);
 
             if (ebms3Messaging.getUserMessage() == null && ebms3Messaging.getSignalMessage() != null) {
@@ -198,12 +200,15 @@ public class PullRequestSender {
                 logError(ebms3Messaging.getSignalMessage());
                 return;
             }
-            pullFrequencyHelper.success(legConfiguration.getDefaultMpc().getName());
 
             userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
             UserMessageDefaultService.setMDCContext(userMessage);
             messageId = userMessage.getMessageId();
             LOG.trace("Message [{}] received in response to pull request [{}] with mpc:[{}]", messageId, signalMessage.getMessageInfo() == null ? null : signalMessage.getMessageInfo().getMessageId(), mpcQualifiedName);
+
+            soapEnvelopeValidator.validateIfSoapBodyIsEmpty(response.getSOAPPart().getEnvelope(), messageId);
+
+            pullFrequencyHelper.success(legConfiguration.getDefaultMpc().getName());
 
             partInfos = userMessagePayloadService.handlePayloads(response, ebms3Messaging, null);
             handleResponse(response, userMessage, partInfos, securityProfileConfiguration.getSecurityProfile());

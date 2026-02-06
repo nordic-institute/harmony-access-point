@@ -106,9 +106,14 @@ public class DispatchClientDefaultProvider implements DispatchClientProvider {
         createWSServiceDispatcher("http://localhost:8080");
     }
 
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DISPATCH_CLIENT, key = "#domain + #endpoint + #pModeKey + #securityProfileConfiguration.getSecurityProfile().getCode()", condition = "#cacheable")
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DISPATCH_CLIENT, key = "#domain + #endpoint + #hasAttachments + #pModeKey + #securityProfileConfiguration.getSecurityProfile().getCode()", condition = "#cacheable")
     @Override
-    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain, String endpoint, SecurityProfileConfiguration securityProfileConfiguration, final String pModeKey, boolean cacheable) {
+    public IgnoreSizeOfWrapper<Dispatch<SOAPMessage>> getClient(String domain,
+                                                                String endpoint,
+                                                                boolean hasAttachments, //because the dispatch client can be cached, we need to add in the cache key the attachments presence so that the correct client can be used(attachment aware or not)
+                                                                SecurityProfileConfiguration securityProfileConfiguration,
+                                                                final String pModeKey,
+                                                                boolean cacheable) {
         LOG.debug("Getting the dispatch client for endpoint [{}] on domain [{}]", endpoint, domain);
 
         final Dispatch<SOAPMessage> dispatch = createWSServiceDispatcher(endpoint);

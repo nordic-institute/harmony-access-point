@@ -155,7 +155,7 @@ public class MessageExchangeServiceImplIT extends AbstractTomcatTestIT {
 
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
         final SOAPMessage soapMessageOk = soapSampleUtil.createSOAPMessage("PullrequestResponse_1_message.xml", "123");
-        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString()))
+        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), Mockito.any(Boolean.class), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString()))
                 .thenReturn(soapMessage, soapMessage,
                         soapMessage, soapMessage/*, soapMessageOk, soapMessage*/);
         HashSet<String> mpcNames = new HashSet<>();

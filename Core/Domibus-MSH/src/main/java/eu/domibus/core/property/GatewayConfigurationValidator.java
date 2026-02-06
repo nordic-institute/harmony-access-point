@@ -93,6 +93,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
     }
 
     private void validateCertificates(List<Domain> domains) {
+        LOG.info("Started checking gateway configuration.");
+
         for (Domain domain : domains) {
             domainContextProvider.setCurrentDomain(domain);
             try {
