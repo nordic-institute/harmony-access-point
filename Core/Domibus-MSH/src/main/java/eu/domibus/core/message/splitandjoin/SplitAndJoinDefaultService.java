@@ -328,7 +328,7 @@ public class SplitAndJoinDefaultService implements SplitAndJoinService {
         }
 
         try {
-            mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            mshDispatcher.dispatch(soapMessage, receiverParty.getEndpoint(), false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
         } catch (EbMS3Exception e) {
             throw new SplitAndJoinException("Error dispatching SourceMessage receipt", e);
         }
