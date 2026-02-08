@@ -12,4 +12,6 @@ public interface DomibusLoggingEventHelper {
 
     void stripPayload(LogEvent logEvent);
 
+    String replaceBodyContent(String rawContent);
+
 }
