@@ -61,7 +61,7 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
                 of(PullContext.PULL_REQUEST_ID, uuid)
         );
         final SOAPMessage soapMessage = soapSampleUtil.createSOAPMessage("validAS4Response.xml", "123");
-        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString())).thenReturn(soapMessage);
+        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), Mockito.any(Boolean.class), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString())).thenReturn(soapMessage);
 
         sender.processPullRequest(map);
 
@@ -86,7 +86,7 @@ class PullRequestSenderIT extends AbstractTomcatTestIT {
 
         String messageId = UUID.randomUUID().toString();
         final SOAPMessage soapMessageOk = soapSampleUtil.createSOAPMessage("PullrequestResponse_1_message.xml", messageId);
-        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString())).thenReturn(soapMessageOk);
+        Mockito.when(mshDispatcher.dispatch(any(SOAPMessage.class), anyString(), Mockito.any(Boolean.class), any(SecurityProfileConfiguration.class), any(LegConfiguration.class), anyString())).thenReturn(soapMessageOk);
 
         sender.processPullRequest(map);
 

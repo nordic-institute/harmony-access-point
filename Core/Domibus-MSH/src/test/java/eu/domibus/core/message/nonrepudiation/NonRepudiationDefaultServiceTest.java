@@ -7,6 +7,7 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.audit.envers.ModificationType;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelper;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.signal.SignalMessageDao;
 import eu.domibus.core.util.SoapUtil;
@@ -55,6 +56,9 @@ public class NonRepudiationDefaultServiceTest {
     @Injectable
     private UserMessageDao userMessageDao;
 
+    @Injectable
+    private DomibusLoggingEventHelper domibusLoggingEventHelper;
+
 
     @Test
     public void getUserMessageEnvelope_noMessage() {
@@ -64,8 +68,7 @@ public class NonRepudiationDefaultServiceTest {
             result = new MessageNotFoundException(messageId);
         }};
 
-        Assertions.assertThrows(MessageNotFoundException.class,
-                () -> nonRepudiationService.getUserMessageEnvelope(messageId, MSHRole.SENDING));
+        Assertions.assertThrows(MessageNotFoundException.class, () -> nonRepudiationService.getUserMessageEnvelope(messageId, MSHRole.SENDING));
 
     }
 

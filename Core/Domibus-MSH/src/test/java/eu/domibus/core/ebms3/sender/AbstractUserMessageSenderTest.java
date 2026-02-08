@@ -169,7 +169,7 @@ public class AbstractUserMessageSenderTest {
             pModeService.getReceiverPartyEndpoint(receiverName, receiverParty.getEndpoint(), finalRecipient, null);
             result = receiverURL;
 
-            mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, receiverURL, false, securityProfileConfiguration, legConfiguration, pModeKey);
             result = response;
 
             responseHandler.verifyResponse(response, messageId);
@@ -350,7 +350,7 @@ public class AbstractUserMessageSenderTest {
             pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), finalRecipient, null);
             result = receiverURL;
 
-            mshDispatcher.dispatch(soapMessage, receiverURL, securityProfileConfiguration, legConfiguration, pModeKey);
+            mshDispatcher.dispatch(soapMessage, receiverURL, false, securityProfileConfiguration, legConfiguration, pModeKey);
             result = new OutOfMemoryError(attemptError);
 
         }};
