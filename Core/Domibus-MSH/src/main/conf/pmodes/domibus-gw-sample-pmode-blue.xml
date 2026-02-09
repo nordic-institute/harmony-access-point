@@ -8,7 +8,8 @@
 			 default="true"
 			 retention_downloaded="0"
 			 retention_undownloaded="14400"
-			 retention_sent="14400"
+			 retention_sent_success="14400"
+			 retention_sent_failure="14400"
 			 retention_metadata_offset="0"
 		     delete_message_metadata="false"
 		     max_batch_delete="1000"/>
@@ -18,7 +19,8 @@
 			 default="true"
 			 retention_downloaded="0"
 			 retention_undownloaded="14400"
-			 retention_sent="14400"
+			 retention_sent_success="14400"
+			 retention_sent_failure="14400"
 			 retention_metadata_offset="0"
 		     delete_message_metadata="false"
 		     max_batch_delete="1000"/>
@@ -110,6 +112,7 @@
 		</actions>
 		<as4>
 			<receptionAwareness name="receptionAwareness" retry="12;4;CONSTANT" duplicateDetection="true"/>
+			<receptionAwareness name="receptionAwarenessPull" retry="60;4;CONSTANT" duplicateDetection="true"/>
 			<receptionAwareness name="receptionAwarenessTest" retry="0;0;SEND_ONCE" duplicateDetection="true"/>
 			<reliability name="AS4Reliability" nonRepudiation="true" replyPattern="response"/>
 		</as4>
@@ -141,7 +144,7 @@
 					defaultMpc="defaultMpcPull" 
 					reliability="AS4Reliability" 
 					security="eDeliveryAS4Policy"
-					receptionAwareness="receptionAwareness" 
+					receptionAwareness="receptionAwarenessPull"
 					propertySet="eDeliveryPropertySet"
 					payloadProfile="MessageProfile"
 					errorHandling="demoErrorHandling"
