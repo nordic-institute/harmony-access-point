@@ -1,5 +1,6 @@
 package eu.domibus.test.common;
 
+import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.ext.domain.SecurityProfileDTO;
@@ -72,6 +73,14 @@ public class MessageTestUtility {
         to.setToPartyId(receiver);
         partyInfo.setTo(to);
 
+        return userMessage;
+    }
+
+    // same as createSampleUserMessage but with default mpc and no agreement ref
+    public UserMessage createSampleDefaultUserMessage() {
+        UserMessage userMessage = createSampleUserMessage();
+        userMessage.getMpc().setValue(Ebms3Constants.DEFAULT_MPC);
+        userMessage.setAgreementRef(null);
         return userMessage;
     }
 

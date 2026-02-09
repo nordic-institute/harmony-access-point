@@ -512,6 +512,11 @@ public abstract class AbstractIT {
         return IOUtils.toByteArray(contentInputStream);
     }
 
+    protected String getResourceFromClasspathAsString(String resourceClasspathLocation) throws IOException {
+        byte[] contentBytes = getResourceFromClasspath(resourceClasspathLocation);
+        return new String(contentBytes, UTF_8);
+    }
+
     public void executeInTransaction(Runnable runnable) {
         TransactionStatus transaction = transactionManager.getTransaction(new DefaultTransactionDefinition());
 
