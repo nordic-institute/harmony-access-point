@@ -20,6 +20,7 @@ import jakarta.servlet.*;
 import java.util.*;
 
 import static eu.domibus.core.spring.DomibusSessionInitializer.SESSION_INITIALIZER_ORDER;
+import static jakarta.servlet.DispatcherType.*;
 
 /**
  * @author Cosmin Baciu
