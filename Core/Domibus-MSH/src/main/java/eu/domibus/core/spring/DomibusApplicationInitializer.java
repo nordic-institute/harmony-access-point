@@ -7,7 +7,6 @@ import eu.domibus.core.metrics.MetricsServletContextListener;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.web.filter.ContextPathFilter;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.cxf.transport.servlet.CXFServlet;
 import org.springframework.core.annotation.Order;
@@ -21,7 +20,6 @@ import jakarta.servlet.*;
 import java.util.*;
 
 import static eu.domibus.core.spring.DomibusSessionInitializer.SESSION_INITIALIZER_ORDER;
-import static jakarta.servlet.DispatcherType.*;
 
 /**
  * @author Cosmin Baciu
@@ -62,9 +60,6 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
 
         FilterRegistration.Dynamic springSecurityFilterChain = servletContext.addFilter("springSecurityFilterChain", DelegatingFilterProxy.class);
         springSecurityFilterChain.addMappingForUrlPatterns(null, false, "/*");
-
-        FilterRegistration.Dynamic contextPathFilter = servletContext.addFilter("contextPathFilter", ContextPathFilter.class);
-        contextPathFilter.addMappingForUrlPatterns(null, false, "/*");
 
         ServletRegistration.Dynamic cxfServlet = servletContext.addServlet("CXF", CXFServlet.class);
         cxfServlet.setLoadOnStartup(1);
