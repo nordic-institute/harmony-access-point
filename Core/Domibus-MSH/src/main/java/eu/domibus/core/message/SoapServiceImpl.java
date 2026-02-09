@@ -77,10 +77,10 @@ public class SoapServiceImpl implements SoapService {
         }
     }
 
-    public String getMessagingAsRAWXml(final SoapMessage message) throws IOException, EbMS3Exception, TransformerException {
+    public String getMessagingAsRAWXmlForLogging(final SoapMessage message) throws IOException, EbMS3Exception, TransformerException {
         final Node messagingNode = getMessagingNode(message);
 
-        return soapUtil.getRawXMLMessage(messagingNode);
+        return soapUtil.getRawXMLMessageForLogging(messagingNode);
     }
 
     private Node getMessagingNode(SoapMessage message) throws IOException, EbMS3Exception {
