@@ -21,22 +21,8 @@ import static eu.domibus.core.spring.DomibusSessionInitializer.SESSION_INITIALIZ
  */
 @Order(SESSION_INITIALIZER_ORDER)
 public class DomibusSessionInitializer extends AbstractHttpSessionApplicationInitializer {
+
     // HIGHEST_PRECEDENCE is negative so adding one actually decreases the precedence
     public static final int SESSION_INITIALIZER_ORDER = Ordered.HIGHEST_PRECEDENCE;
 
-    private final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusSessionInitializer.class);
-
-    @Override
-    public void onStartup(ServletContext servletContext) {
-        ClassLoader classLoader = servletContext.getClassLoader();
-        boolean externalAuthenticationProviderPresent =
-                ClassUtils.isPresent("eu.domibus.tomcat.security.DomibusCasConfigurer", classLoader)
-                        || ClassUtils.isPresent("eu.domibus.weblogic.security.ECASSecurityConfiguration", classLoader);
-        if(externalAuthenticationProviderPresent) {
-            LOG.info("Skipping initializing the Spring Session in EU Login");
-            return;
-        }
-
-        super.onStartup(servletContext);
-    }
 }
