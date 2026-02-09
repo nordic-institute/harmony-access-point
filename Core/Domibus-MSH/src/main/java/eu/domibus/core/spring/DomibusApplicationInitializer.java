@@ -60,11 +60,11 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
         sessionTrackingModes.add(SessionTrackingMode.COOKIE);
         servletContext.setSessionTrackingModes(sessionTrackingModes);
 
-        FilterRegistration.Dynamic springSecurityFilterChain = servletContext.addFilter("springSecurityFilterChain", DelegatingFilterProxy.class);
-        springSecurityFilterChain.addMappingForUrlPatterns(null, false, "/*");
-
         FilterRegistration.Dynamic contextPathFilter = servletContext.addFilter("contextPathFilter", ContextPathFilter.class);
         contextPathFilter.addMappingForUrlPatterns(null, false, "/*");
+
+        FilterRegistration.Dynamic springSecurityFilterChain = servletContext.addFilter("springSecurityFilterChain", DelegatingFilterProxy.class);
+        springSecurityFilterChain.addMappingForUrlPatterns(null, false, "/*");
 
         ServletRegistration.Dynamic cxfServlet = servletContext.addServlet("CXF", CXFServlet.class);
         cxfServlet.setLoadOnStartup(1);
