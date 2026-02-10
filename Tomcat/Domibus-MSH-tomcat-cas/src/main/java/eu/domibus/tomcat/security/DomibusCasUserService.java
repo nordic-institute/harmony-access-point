@@ -79,7 +79,7 @@ public class DomibusCasUserService implements AuthenticationUserDetailsService<C
         }else if (groupAttributeValue instanceof LinkedList) {
             groups = (LinkedList<String>) groupAttributeValue;
         }else {
-            LOG.error("The group attribute value not of required String or LinkedList type [{}]",
+            LOG.info("The group attribute value not of required String or LinkedList type [{}]",
                     Optional.ofNullable(groupAttributeValue).map(Object::getClass).map(Class::getName).orElse("null"));
         }
 
