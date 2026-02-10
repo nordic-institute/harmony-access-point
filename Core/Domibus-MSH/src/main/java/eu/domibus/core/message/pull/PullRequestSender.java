@@ -263,7 +263,6 @@ public class PullRequestSender {
         try {
             domainCode = map.getStringProperty(MessageConstants.DOMAIN);
         } catch (JMSException e) {
-            LOG.error("Could not get domain from pull request jms message:", e);
             throw new DomibusDomainException("Could not get domain from pull request jms message", e);
         }
         try {
