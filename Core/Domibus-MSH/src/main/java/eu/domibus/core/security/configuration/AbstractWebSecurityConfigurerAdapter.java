@@ -5,6 +5,7 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.web.filter.CookieFilter;
 import eu.domibus.web.filter.SetDomainFilter;
 import eu.domibus.web.header.ServerHeaderWriter;
+import eu.domibus.web.matcher.URLCsrfMatcher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -37,7 +38,7 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
     public static final String PLUGIN_API_PREFIX = "/api";
 
     @Autowired
-    RequestMatcher csrfURLMatcher;
+    URLCsrfMatcher csrfURLMatcher;
 
     @Autowired
     SetDomainFilter setDomainFilter;

@@ -58,7 +58,7 @@ public class DomibusCasUserService implements AuthenticationUserDetailsService<C
 
         try {
             String name = (String) token.getPrincipal();
-            LinkedList<String> groups = (LinkedList<String>) token.getAssertion().getPrincipal().getAttributes().get("group");
+            List<String> groups = parseGroupAttribute(token);
             userDetails = createUserDetails(name, groups);
         } catch (Exception ex) {
             LOG.error("Error when loading user details", ex);
@@ -66,6 +66,25 @@ public class DomibusCasUserService implements AuthenticationUserDetailsService<C
         }
         validateDomains(userDetails);
         return userDetails;
+    }
+
+    private List<String> parseGroupAttribute(CasAssertionAuthenticationToken token) {
+        List<String> groups = List.of();
+
+        Object groupAttributeValue = token.getAssertion().getPrincipal().getAttributes().get("group");
+        LOG.info("Parsing the group attribute value [{}]", groupAttributeValue);
+
+        if (groupAttributeValue instanceof String) {
+            groups = List.of((String) groupAttributeValue);
+        }else if (groupAttributeValue instanceof LinkedList) {
+            groups = (LinkedList<String>) groupAttributeValue;
+        }else {
+            LOG.info("The group attribute value not of required String or LinkedList type [{}]",
+                    Optional.ofNullable(groupAttributeValue).map(Object::getClass).map(Class::getName).orElse("null"));
+        }
+
+        LOG.debug("Parsed the group attribute into the following list [{}]", groups);
+        return groups;
     }
 
     /**
@@ -79,7 +98,7 @@ public class DomibusCasUserService implements AuthenticationUserDetailsService<C
      * @throws IllegalAccessException
      * @return DomibusUserDetails object
      */
-    protected DomibusUserDetails createUserDetails(final String username, LinkedList<String> groups) {
+    protected DomibusUserDetails createUserDetails(final String username, List<String> groups) {
         LOG.debug("createUserDetails for username: {} - start", username);
         List<AuthRole> authRoles = new LinkedList<>();
         Set<String> domainCodesFromLDAP = new HashSet<>();

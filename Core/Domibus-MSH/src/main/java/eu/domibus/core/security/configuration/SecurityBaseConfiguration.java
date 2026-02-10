@@ -37,7 +37,7 @@ public class SecurityBaseConfiguration {
     }
 
     @Bean
-    public RequestMatcher csrfURLMatcher() {
+    public URLCsrfMatcher csrfURLMatcher() {
         URLCsrfMatcher requestMatcher = new URLCsrfMatcher();
         requestMatcher.setIgnoreUrl("/rest/public/security/authentication");
         return requestMatcher;

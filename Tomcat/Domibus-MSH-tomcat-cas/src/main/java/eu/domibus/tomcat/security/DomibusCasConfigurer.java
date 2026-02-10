@@ -162,6 +162,7 @@ public class DomibusCasConfigurer {
     public AuthenticationFailureHandler rethrowAuthenticationFailureHandler() {
         return (request, response, exception) -> {
             // Re‑throw so the exception propagates up the filter chain to the exception translation filter
+            LOG.trace("Triggering CAS Authentication");
             throw exception;
         };
     }
