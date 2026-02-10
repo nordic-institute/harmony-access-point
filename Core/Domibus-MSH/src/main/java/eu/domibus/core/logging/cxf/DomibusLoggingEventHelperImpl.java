@@ -32,12 +32,11 @@ public class DomibusLoggingEventHelperImpl implements DomibusLoggingEventHelper 
         String payload = logEvent.getPayload();
         if(logEvent.isMultipartContent()) {
             payload = replacePayloadMSH(payload);
-        } else {
-            payload = replaceBodyContent(payload);
         }
-        logEvent.setPayload(payload);
+        logEvent.setPayload(replaceBodyContent(payload));
     }
 
+    @Override
     public String replaceBodyContent(String xml) {
         // Find start of any *:Body or <Body
         int bodyStart = xml.indexOf(":Body");
