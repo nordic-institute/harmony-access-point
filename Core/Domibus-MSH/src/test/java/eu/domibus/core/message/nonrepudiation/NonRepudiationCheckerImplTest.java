@@ -1,8 +1,11 @@
 package eu.domibus.core.message.nonrepudiation;
 
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelperImpl;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.core.util.xml.XMLUtilImpl;
+import mockit.Injectable;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
 import org.apache.wss4j.dom.WSConstants;
@@ -34,6 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class NonRepudiationCheckerImplTest {
 
     NonRepudiationCheckerImpl nonRepudiationChecker = new NonRepudiationCheckerImpl();
+
+    @Injectable
+    private DomibusPropertyProvider domibusPropertyProvider;
 
     static MessageFactory messageFactory = null;
 
@@ -101,7 +107,7 @@ public class NonRepudiationCheckerImplTest {
     }
 
     protected SoapUtil getSoapUtil() {
-        return new SoapUtil(null, new XMLUtilImpl(null));
+        return new SoapUtil(domibusPropertyProvider, new XMLUtilImpl(null), new DomibusLoggingEventHelperImpl());
     }
 
 }

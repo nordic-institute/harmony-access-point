@@ -200,7 +200,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             return;
         }
         try {
-            String xml = soapService.getMessagingAsRAWXml(message);
+            String xml = soapService.getMessagingAsRAWXmlForLogging(message);
             LOG.error("EbMS3Exception [{}] caused by incoming message: [{}]", ex, xml);
         } catch (ConverterException | IOException | EbMS3Exception | TransformerException e) {
             LOG.error("Error while getting Soap Envelope", e);
