@@ -725,7 +725,13 @@
             <column name="ID_PK"/>
             <column name="RECEIVED"/>
         </createIndex>
-
+        <createIndex indexName="IDX_UML_STATUS_BACKEND" tableName="TB_USER_MESSAGE_LOG" >
+            <column name="MESSAGE_STATUS_ID_FK"/>
+            <column name="BACKEND"/>
+            <column name="DELETED"/>
+            <column name="EXPORTED"/>
+            <column name="ID_PK"/>
+        </createIndex>
 
         <createTable tableName="TB_MESSAGING_LOCK">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
