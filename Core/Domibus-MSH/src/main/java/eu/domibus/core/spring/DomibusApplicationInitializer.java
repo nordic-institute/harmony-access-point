@@ -7,6 +7,7 @@ import eu.domibus.core.metrics.MetricsServletContextListener;
 import eu.domibus.core.plugin.classloader.PluginClassLoader;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.web.filter.ContextPathFilter;
 import eu.domibus.web.spring.DomibusWebConfiguration;
 import org.apache.cxf.transport.servlet.CXFServlet;
 import org.springframework.core.annotation.Order;
@@ -58,6 +59,9 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
         Set<SessionTrackingMode> sessionTrackingModes = new HashSet<>();
         sessionTrackingModes.add(SessionTrackingMode.COOKIE);
         servletContext.setSessionTrackingModes(sessionTrackingModes);
+
+        FilterRegistration.Dynamic contextPathFilter = servletContext.addFilter("contextPathFilter", ContextPathFilter.class);
+        contextPathFilter.addMappingForUrlPatterns(null, false, "/*");
 
         FilterRegistration.Dynamic springSecurityFilterChain = servletContext.addFilter("springSecurityFilterChain", DelegatingFilterProxy.class);
         springSecurityFilterChain.addMappingForUrlPatterns(null, false, "/*");
