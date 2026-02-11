@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static java.util.concurrent.TimeUnit.MINUTES;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
 /**
@@ -95,7 +94,7 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
             return;
         }
 
-        long maxEntityId = tsidUtil.createMaxEntityId((int)MINUTES.toSeconds(retryIgnoreMinutes));
+        long maxEntityId = tsidUtil.createMaxEntityId(retryIgnoreMinutes);
 
         // check the SendRetryWorker properties and log WARN if any apparent overlap
         int sendRetryTimeoutDelay = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_TIMEOUT_DELAY);
@@ -128,7 +127,6 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
                 LOG.debug("No messages will be retried, as the [{}] property is set to 0", DOMIBUS_MESSAGES_STUCK_MAX_COUNT);
             }
             return;
-
         }
 
         List<UserMessageLogDto> unsentMessageDtos = userMessageLogDao.findUnsentMessageIds(minutesAgo, maxEntityId, maxMessageCount);
