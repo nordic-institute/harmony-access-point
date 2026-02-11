@@ -65,10 +65,11 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         String finalRecipient = "0001:recipient1";
         Party party = new Party();
         party.setName("domibus-blue");
+        party.setDynamic(false);
         final String partyEndpoint = "http://localhost:8080/domibus/services/msh?domain=default";
         party.setEndpoint(partyEndpoint);
 
-        final String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+        final String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), party.isDynamic(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         //no final recipients saved in the database after we retrieved the URL
         assertTrue(dynamicDiscoveryLookupDao.findAll().isEmpty());
         assertEquals(partyEndpoint, receiverPartyEndpoint);
@@ -83,6 +84,7 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         String finalRecipientURL = "http://localhost:8080/domibus/services/msh?domain=domain1";
         Party party = new Party();
         final String partyName = "domibus-blue";
+        party.setDynamic(true);
         party.setName(partyName);
         final String partyEndpoint = "http://localhost:8080/domibus/services/msh?domain=default";
         party.setEndpoint(partyEndpoint);
@@ -91,7 +93,7 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         final X509Certificate partyCertificate = pkiUtil.createCertificateWithSubject(BigInteger.valueOf(111), "CN=" + partyName + ",OU=Domibus,O=eDelivery,C=EU");
 
         //the final recipient URL is not saved in DB; the endpoint URL is retrieved from the Pmode Party
-        String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+        String receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), party.isDynamic(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         assertEquals(partyEndpoint, receiverPartyEndpoint);
 
         //we save the final recipient URL in the database
@@ -101,14 +103,14 @@ public class PmodeServiceTestIT extends AbstractTomcatTestIT {
         assertEquals(1, dynamicDiscoveryLookupDao.findAll().size());
 
         //the retrieved URL should be taken from the final recipient database
-        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), party.isDynamic(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         assertEquals(finalRecipientURL, receiverPartyEndpoint);
 
         //clear the cache to simulate a second server which doesn't have the endpoint URL in the cache
         dynamicDiscoveryLookupService.clearFinalRecipientAccessPointUrlsCache();
 
         //the retrieved URL should be taken from the final recipient database
-        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
+        receiverPartyEndpoint = pModeService.getReceiverPartyEndpoint(party.getName(), party.getEndpoint(), party.isDynamic(), finalRecipient, DynamicDiscoveryValueSource.FINAL_RECIPIENT);
         assertEquals(finalRecipientURL, receiverPartyEndpoint);
     }
 }
