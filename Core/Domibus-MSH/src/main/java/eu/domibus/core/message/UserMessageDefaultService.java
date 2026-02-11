@@ -202,6 +202,11 @@ public class UserMessageDefaultService implements UserMessageService {
     }
 
     private void validateWaitingTimeBeforeResend(UserMessageLog userMessageLog) {
+        if (userMessageLog.getModificationTime() == null) {
+            LOG.debug("Assuming valid since there is no modification time available to assess the waiting time validity for message [{}]", userMessageLog.getUserMessage().getMessageId());
+            return;
+        }
+
         int resendButtonDelayMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
         Date delayEnd = DateUtils.addMinutes(userMessageLog.getModificationTime(), resendButtonDelayMinutes);
         Date currentDate = new Date();
