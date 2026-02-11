@@ -33,15 +33,9 @@ import java.util.Date;
 @XmlType(name = "MessageInfo", propOrder = {"timestamp", "messageId", "refToMessageId"})
 public class Ebms3MessageInfo {
 
-    /**
-     * @deprecated
-     * The plugin layer should no longer generate, override, or enforce any value for eb:Timestamp.
-     * If transmitted by C1, the timestamp should be ignored, and left entirely to the Domibus Core (MSH) to populate.
-     */
     @XmlElement(name = "Timestamp", required = true)
     @XmlSchemaType(name = "dateTime")
     @XmlJavaTypeAdapter(XMLGregorianCalendarAdapter.class)
-    @Deprecated(since = "5.2", forRemoval = true)
     protected Date timestamp;
 
     @XmlElement(name = "MessageId", required = true)
@@ -52,33 +46,28 @@ public class Ebms3MessageInfo {
     protected String refToMessageId;
 
     /**
-     * @deprecated
      * The optional Timestamp element has a value representing the date at which the message header was created,
      * and is conforming to a dateTime (see [XMLSCHEMA]). It MUST be expressed as UTC. Indicating
      * UTC in the Timestamp element by including the 'Z' identifier is optional.
      *
      * @return possible object is {@link Date }
      */
-    @Deprecated(since = "5.2", forRemoval = true)
     public Date getTimestamp() {
         return this.timestamp;
     }
 
     /**
-     * @deprecated
      * The optional Timestamp element has a value representing the date at which the message header was created,
      * and is conforming to a dateTime (see [XMLSCHEMA]). It MUST be expressed as UTC. Indicating
      * UTC in the Timestamp element by including the 'Z' identifier is optional.
      *
      * @param value allowed object is {@link Date }
      */
-    @Deprecated(since = "5.2", forRemoval = true)
     public void setTimestamp(final Date value) {
         this.timestamp = value;
     }
 
     /**
-     * This REQUIRED
      * element has a value representing – for each message - a globally unique identifier conforming to
      * MessageId [RFC2822]. Note: In the Message-Id and Content-Id MIME headers, values are always
      * surrounded by angle brackets. However references in mid: or cid: scheme URI's and the
