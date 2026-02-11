@@ -2,8 +2,10 @@ package eu.domibus.core.util;
 
 import com.google.common.io.CharStreams;
 import eu.domibus.api.ebms3.model.ObjectFactory;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelper;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.logging.DomibusLogger;
@@ -12,6 +14,7 @@ import jakarta.activation.DataHandler;
 import jakarta.xml.soap.*;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.message.Attachment;
 import org.apache.cxf.message.ExchangeImpl;
@@ -48,10 +51,12 @@ public class SoapUtil {
 
     protected DomibusPropertyProvider domibusPropertyProvider;
     protected XMLUtil xmlUtil;
+    private final DomibusLoggingEventHelper domibusLoggingEventHelper;
 
-    public SoapUtil(DomibusPropertyProvider domibusPropertyProvider, XMLUtil xmlUtil) {
+    public SoapUtil(DomibusPropertyProvider domibusPropertyProvider, XMLUtil xmlUtil, DomibusLoggingEventHelper domibusLoggingEventHelper) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.xmlUtil = xmlUtil;
+        this.domibusLoggingEventHelper = domibusLoggingEventHelper;
     }
 
     @Timer(clazz = SoapUtil.class, value = "logMessage")
@@ -110,8 +115,7 @@ public class SoapUtil {
         message.saveChanges();
 
         if (LOG.isDebugEnabled()) {
-            final String rawXMLMessage = getRawXMLMessage(message);
-            LOG.debug("Created SOAPMessage [{}]", rawXMLMessage);
+            LOG.debug("Created SOAPMessage [{}]", getRawXMLMessageForLogging(soapMessage.getSOAPPart()));
         }
 
         return message;
@@ -125,30 +129,39 @@ public class SoapUtil {
         return getRawXmlFromNode(node);
     }
 
+    public String getRawXMLMessageForLogging(Node node) throws TransformerException {
+        String rawXMLMessage = getRawXmlFromNode(node);
+        return getRawXmlForLogging(rawXMLMessage);
+    }
+
+    public String getRawXmlForLogging(String rawXMLMessage) {
+        if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_LOGGING_PAYLOAD_PRINT))) {
+            rawXMLMessage = domibusLoggingEventHelper.replaceBodyContent(rawXMLMessage);
+        }
+        return rawXMLMessage;
+    }
+
     protected String getRawXmlFromNode(Node node) throws TransformerException {
         final StringWriter rawXmlMessageWriter = new StringWriter();
 
         TransformerFactory transformerFactory = xmlUtil.getTransformerFactory();
 
-        transformerFactory.newTransformer().transform(
-                new DOMSource(node),
-                new StreamResult(rawXmlMessageWriter));
+        transformerFactory.newTransformer().transform(new DOMSource(node), new StreamResult(rawXmlMessageWriter));
 
         return rawXmlMessageWriter.toString();
     }
 
     public SOAPMessage createSOAPMessage(final String rawXml) throws SOAPException, IOException, ParserConfigurationException, SAXException {
-        LOG.debug("Creating SOAPMessage from rawXML [{}]", rawXml);
-
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Creating SOAPMessage from rawXML [{}]", getRawXmlForLogging(rawXml));
+        }
         MessageFactory factory = xmlUtil.getMessageFactorySoap12();
         SOAPMessage message = factory.createMessage();
 
         DocumentBuilderFactory dbFactory = xmlUtil.getDocumentBuilderFactoryNamespaceAware();
         DocumentBuilder builder = dbFactory.newDocumentBuilder();
 
-        try (StringReader stringReader = new StringReader(rawXml);
-             InputStream targetStream = new ByteArrayInputStream(CharStreams.toString(stringReader).getBytes(StandardCharsets.UTF_8.name()))
-        ) {
+        try (StringReader stringReader = new StringReader(rawXml); InputStream targetStream = new ByteArrayInputStream(CharStreams.toString(stringReader).getBytes(StandardCharsets.UTF_8.name()))) {
             LOG.debug("Parsing SOAPMessage document");
             Document document = builder.parse(targetStream);
             LOG.debug("Finished parsing SOAPMessage document");
@@ -169,12 +182,11 @@ public class SoapUtil {
         }
         String xmlMessage;
         try {
-            xmlMessage = getRawXMLMessage(soapMessage);
+            xmlMessage = getRawXMLMessageForLogging(soapMessage.getSOAPPart());
         } catch (TransformerException e) {
             LOG.warn("Unable to extract the raw message XML due to: ", e);
             return;
         }
-
         LOG.error("An EbMS3 error was received check the raw xml message: {}", xmlMessage);
     }
 

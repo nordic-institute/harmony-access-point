@@ -60,9 +60,6 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
     protected SoapUtil soapUtil;
 
     @Autowired
-    protected DomibusLoggingEventHelper domibusLoggingEventHelper;
-
-    @Autowired
     private UserMessageDao userMessageDao;
 
     @Autowired
@@ -88,11 +85,7 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
 
     private void printRawXml(String rawXMLMessage) {
         if (LOG.isDebugEnabled()) {
-            if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_LOGGING_PAYLOAD_PRINT))) {
-                rawXMLMessage = domibusLoggingEventHelper.replaceBodyContent(rawXMLMessage);
-            }
-
-            LOG.debug(PERSIST_RAW_XML_ENVELOPE, rawXMLMessage);
+            LOG.debug(PERSIST_RAW_XML_ENVELOPE, soapUtil.getRawXmlForLogging(rawXMLMessage));
         }
     }
 
@@ -179,7 +172,9 @@ public class NonRepudiationDefaultService implements NonRepudiationService {
         }
 
         auditService.addMessageEnvelopesDownloadedAudit(userMessageId, ModificationType.SIGNAL_MESSAGE_ENVELOPE_DOWNLOADED);
-        LOG.debug("Returning the signal message envelope with user message id [{}]: [{}]", userMessageId, rawEnvelopeDto.getRawXmlMessage());
+        if (LOG.isDebugEnabled()) {
+            LOG.debug("Returning the signal message envelope with user message id [{}]: [{}]", userMessageId, soapUtil.getRawXmlForLogging(rawEnvelopeDto.getRawXmlMessage()));
+        }
         return rawEnvelopeDto.getRawXmlMessage();
     }
 

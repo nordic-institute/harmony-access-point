@@ -130,24 +130,19 @@ public class PullRequestSender {
     public void processPullRequest(final Message map) {
         if (domibusStatusService.isNotReady()) {
             LOG.debug("Domibus is not ready, skipping sending pull request");
+            discardOutgoingPullRequest(map);
             return;
         }
         LOG.clearCustomKeys();
 
-        String domainCode;
         try {
-            domainCode = map.getStringProperty(MessageConstants.DOMAIN);
-        } catch (JMSException e) {
-            LOG.error("Could not get domain from pull request jms message:", e);
+            setDomainFromMessage(map);
+        } catch (DomibusDomainException e) {
+            LOG.warn("Could not set domain for pull request, jms message discarded", e);
             return;
         }
-        try {
-            domainContextProvider.setCurrentDomainWithValidation(domainCode);
-        } catch (DomibusDomainException ex) {
-            LOG.error("Invalid domain: [{}]", domainCode, ex);
-            return;
-        }
-        LOG.debug("Initiate pull request");
+
+        LOG.debug("Initiate pull request sending");
         boolean notifyBusinessOnError = false;
         String messageId = null;
         String mpcName = null;
@@ -240,6 +235,41 @@ public class PullRequestSender {
         } finally {
             LOG.trace("Delete pull request with UUID:[{}]", pullRequestId);
             pullRequestDao.deletePullRequest(pullRequestId);
+        }
+    }
+
+    private void discardOutgoingPullRequest(Message map) {
+        // if we receive the jms message before we're ready to send the PR, we need to remove the PR from the db;
+        // otherwise Domibus will keep counting it as an ongoing PR and at some point it will reach the max number of ongoing PRs and block all new PRs
+        try {
+            setDomainFromMessage(map);
+        } catch (Exception ex) {
+            LOG.warn("Could not set domain for pull request", ex);
+        }
+        final String pullRequestId;
+        try {
+            pullRequestId = map.getStringProperty(PullContext.PULL_REQUEST_ID);
+        } catch (JMSException e) {
+            LOG.error("Could not get pull request id from jms message:", e);
+            return;
+        }
+
+        LOG.warn("Discarding pull request with UUID:[{}]", pullRequestId);
+        pullRequestDao.deletePullRequest(pullRequestId);
+    }
+
+    private void setDomainFromMessage(Message map) {
+        final String domainCode;
+        try {
+            domainCode = map.getStringProperty(MessageConstants.DOMAIN);
+        } catch (JMSException e) {
+            throw new DomibusDomainException("Could not get domain from pull request jms message", e);
+        }
+        try {
+            domainContextProvider.setCurrentDomainWithValidation(domainCode);
+        } catch (DomibusDomainException ex) {
+            LOG.error("Invalid domain: [{}]", domainCode, ex);
+            throw ex;
         }
     }
 

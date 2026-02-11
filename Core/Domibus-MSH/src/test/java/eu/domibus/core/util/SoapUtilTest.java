@@ -4,6 +4,8 @@ import eu.domibus.api.ebms3.model.ObjectFactory;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.xml.XMLUtil;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelper;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelperImpl;
 import eu.domibus.core.util.xml.XMLUtilImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -46,6 +48,9 @@ public class SoapUtilTest {
     XMLUtil xmlUtil;
 
     @Injectable
+    DomibusLoggingEventHelper domibusLoggingEventHelper;
+
+    @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Test
@@ -60,7 +65,7 @@ public class SoapUtilTest {
     }
 
     protected SoapUtil getSoapUtil() {
-        return new SoapUtil(null, new XMLUtilImpl(null));
+        return new SoapUtil(domibusPropertyProvider, new XMLUtilImpl(null), new DomibusLoggingEventHelperImpl());
     }
 
     public static SOAPMessage createSOAPMessage(String dataset) throws SOAPException, IOException, ParserConfigurationException, SAXException {
@@ -112,14 +117,16 @@ public class SoapUtilTest {
     }
 
     @Test
-    public void test_logRawXmlMessageWhenEbMS3Error(final @Mocked SOAPMessage soapMessage) throws  Exception {
+    public void test_logRawXmlMessageWhenEbMS3Error(final @Mocked SOAPMessage soapMessage, final @Mocked SOAPPart soapPart) throws  Exception {
         final String rawXmlMessage = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?><env:Envelope xmlns:env=\"http://www.w3.org/2003/05/soap-envelope\"><env:Header><eb:Messaging xmlns:eb=\"http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/\" env:mustUnderstand=\"true\"><eb:SignalMessage><eb:MessageInfo><eb:Timestamp>2020-06-03T12:59:13.453Z</eb:Timestamp><eb:MessageId>062005ed-a59a-11ea-9306-0242ac150004@domibus.eu</eb:MessageId></eb:MessageInfo><eb:Error category=\"CONTENT\" errorCode=\"EBMS:0004\" origin=\"ebMS\" severity=\"failure\" shortDescription=\"Other\"><eb:Description xml:lang=\"\">Other</eb:Description><eb:ErrorDetail>unknown error occurred</eb:ErrorDetail></eb:Error></eb:SignalMessage></eb:Messaging></env:Header><env:Body><env:Fault><env:Code><env:Value>env:Receiver</env:Value></env:Code><env:Reason><env:Text xml:lang=\"en\">An error occurred while processing your request. Please check the message header for more details.</env:Text></env:Reason></env:Fault></env:Body></env:Envelope>";
 
         new Expectations(soapUtil) {{
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_EBMS3_ERROR_PRINT);
             result = true;
 
-            soapUtil.getRawXMLMessage(soapMessage);
+            soapMessage.getSOAPPart();
+            result = soapPart;
+            soapUtil.getRawXMLMessageForLogging(soapPart);
             result = rawXmlMessage;
         }};
 
