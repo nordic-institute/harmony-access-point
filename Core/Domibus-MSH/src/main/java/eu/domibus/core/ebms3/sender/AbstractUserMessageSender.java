@@ -204,7 +204,7 @@ public abstract class AbstractUserMessageSender implements MessageSender {
             getLog().debug("PMode found : [{}]", messageExchangeConfiguration);
             SOAPMessage requestSoapMessage = createSOAPMessage(userMessage, legConfiguration);
 
-            String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), userMessageServiceHelper.getFinalRecipientValue(userMessage), dynamicDiscoveryValueSource);
+            String receiverUrl = pModeService.getReceiverPartyEndpoint(receiverParty.getName(), receiverParty.getEndpoint(), receiverParty.isDynamic(), userMessageServiceHelper.getFinalRecipientValue(userMessage), dynamicDiscoveryValueSource);
             requestSoapMessage = userMessageSoapEnvelopeSpiDelegate.beforeSigningAndEncryption(requestSoapMessage);
 
             boolean hasAttachments = requestSoapMessage.countAttachments() > 0;
