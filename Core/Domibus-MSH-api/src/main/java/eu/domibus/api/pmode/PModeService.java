@@ -64,7 +64,7 @@ public interface PModeService {
 
 
     /**
-     * It returns the endpoint URL for the receiver party. When using dynamic discovery, it will get the URL of the party discovered from SMP. The party discovery is based on the final recipient value
+     * It returns the endpoint URL for the receiver party. When using dynamic discovery, it will get the URL of the party discovered from SMP. The party discovery is based on the dynamicDiscoveryValueSource value
      */
     String getReceiverPartyEndpoint(String partyName, String partyEndpoint, boolean isDynamicParty, String finalRecipient, DynamicDiscoveryValueSource dynamicDiscoveryValueSource);
 
