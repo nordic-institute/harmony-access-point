@@ -526,7 +526,7 @@ public class PullMessageServiceImpl implements PullMessageService {
         final boolean shouldPause = ongoingPullRequestNumber > maxPullRequestNumber;
 
         if (shouldPause) {
-            LOG.debug("[PULL]:Size of the pulling queue:[{}] is higher than the number of pull requests to send:[{}]. Pause adding to the queue so the system can consume the requests.", ongoingPullRequestNumber, maxPullRequestNumber);
+            LOG.info("[PULL]:Size of the pulling queue:[{}] is higher than the number of pull requests to send:[{}]. Pause adding to the queue so the system can consume the requests.", ongoingPullRequestNumber, maxPullRequestNumber);
         } else {
             LOG.trace("[PULL]:Size of the pulling queue:[{}], the number of pull requests to send:[{}].", ongoingPullRequestNumber, maxPullRequestNumber);
         }
