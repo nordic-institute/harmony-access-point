@@ -11,7 +11,7 @@ import java.util.Date;
 
 /**
  * This element has the following children elements:
- * • eb:Messaging/eb:UserMessage/eb:MessageInfo/eb:Timestamp: The REQUIRED
+ * • eb:Messaging/eb:UserMessage/eb:MessageInfo/eb:Timestamp: The optional
  * Timestamp element has a value representing the date at which the message header was created,
  * and is conforming to a dateTime (see [XMLSCHEMA]). It MUST be expressed as UTC. Indicating
  * UTC in the Timestamp element by including the 'Z' identifier is optional.
@@ -46,8 +46,7 @@ public class Ebms3MessageInfo {
     protected String refToMessageId;
 
     /**
-     * The REQUIRED
-     * Timestamp element has a value representing the date at which the message header was created,
+     * The optional Timestamp element has a value representing the date at which the message header was created,
      * and is conforming to a dateTime (see [XMLSCHEMA]). It MUST be expressed as UTC. Indicating
      * UTC in the Timestamp element by including the 'Z' identifier is optional.
      *
@@ -58,8 +57,7 @@ public class Ebms3MessageInfo {
     }
 
     /**
-     * The REQUIRED
-     * Timestamp element has a value representing the date at which the message header was created,
+     * The optional Timestamp element has a value representing the date at which the message header was created,
      * and is conforming to a dateTime (see [XMLSCHEMA]). It MUST be expressed as UTC. Indicating
      * UTC in the Timestamp element by including the 'Z' identifier is optional.
      *
@@ -70,7 +68,7 @@ public class Ebms3MessageInfo {
     }
 
     /**
-     * This REQUIRED
+     * This optional
      * element has a value representing – for each message - a globally unique identifier conforming to
      * MessageId [RFC2822]. Note: In the Message-Id and Content-Id MIME headers, values are always
      * surrounded by angle brackets. However references in mid: or cid: scheme URI's and the
