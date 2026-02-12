@@ -26,5 +26,5 @@ public interface MessageExtService {
 
     String sanitizeFileName(String fileName);
 
-    Date getUserMessageTimestamp(Submission submission);
+    Date getUserMessageTimestamp(Long messageEntityId);
 }

@@ -96,7 +96,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         final MessageInfo messageInfo = new MessageInfo();
         messageInfo.setMessageId(submission.getMessageId());
         LOG.debug("MESSAGE ID " + messageInfo.getMessageId());
-        Date timestamp = messageExtService.getUserMessageTimestamp(submission);
+        Date timestamp = messageExtService.getUserMessageTimestamp(submission.getMessageEntityId());
         messageInfo.setTimestamp(timestamp.toInstant().atZone(ZoneOffset.UTC).toLocalDateTime());
         LOG.debug("TIMESTAMP " + messageInfo.getTimestamp());
         messageInfo.setRefToMessageId(submission.getRefToMessageId());

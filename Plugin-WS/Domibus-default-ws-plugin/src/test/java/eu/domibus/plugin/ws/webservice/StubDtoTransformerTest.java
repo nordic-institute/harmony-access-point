@@ -225,7 +225,7 @@ class StubDtoTransformerTest {
         }
 
         @Override
-        public Date getUserMessageTimestamp(Submission submission) {
+        public Date getUserMessageTimestamp(Long messageEntityId) {
             return new Date();
         }
     }
