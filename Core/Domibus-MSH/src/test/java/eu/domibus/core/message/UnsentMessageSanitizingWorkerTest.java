@@ -101,7 +101,7 @@ public class UnsentMessageSanitizingWorkerTest {
             dateUtil.getDateMinutesAgo(360);
             result = delayedDate;
 
-            tsidUtil.createMaxEntityId((int)MINUTES.toSeconds(420));
+            tsidUtil.createMaxEntityId(420);
             result = maxEntityId;
 
             userMessageLogDao.findUnsentMessageIds(delayedDate, maxEntityId, 1000 /* maxMessageCount */);
