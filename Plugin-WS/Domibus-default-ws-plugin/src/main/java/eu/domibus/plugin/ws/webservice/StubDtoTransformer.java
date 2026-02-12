@@ -98,7 +98,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         final MessageInfo messageInfo = new MessageInfo();
         messageInfo.setMessageId(submission.getMessageId());
         LOG.debug("MESSAGE ID " + messageInfo.getMessageId());
-        Date timestamp = messageExtService.getUserMessageTimestamp(submission);
+        Date timestamp = messageExtService.getUserMessageTimestamp(submission.getMessageEntityId());
         XMLGregorianCalendar xmlTimestamp = wsPluginDateUtil.fromDate(timestamp);
         messageInfo.setTimestamp(xmlTimestamp);
         LOG.debug("TIMESTAMP " + messageInfo.getTimestamp());
