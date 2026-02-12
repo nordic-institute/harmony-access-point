@@ -33,7 +33,7 @@ public class ContextPathFilter implements Filter {
 
         if (!uri.matches("^" + context + "$") // handled by the RedirectView controllers
                 && !uri.matches("^" + context + "/$") // handled by the RedirectView controllers
-                && !uri.matches("^" + context + "/(rest|services|metrics|ext|api|console)(/.*)?$")) { // ignore "rest", ..., or if "console" is already present
+                && !uri.matches("^" + context + "/(rest|services|metrics|ext|api|sso|console)(/.*)?$")) { // ignore "rest", ..., or if "console" is already present
             String target = StringUtils.replace(uri, context,  context + "/console");
             target += (query != null) ? "?" + query: "";
             LOG.debug("Appended missing \"/console\" to the context path inside request [{}]", target);
