@@ -1,10 +1,12 @@
-package eu.domibus.core.ebms3.receiver.policy;
+package eu.domibus.core.ebms3.receiver.interceptor;
 
+import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.security.ElementPart;
 import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.SignatureParts;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.receiver.policy.SignaturePartsValidator;
 import org.apache.cxf.attachment.AttachmentImpl;
 import org.apache.cxf.binding.soap.SoapMessage;
 import org.apache.cxf.message.Attachment;
@@ -12,6 +14,7 @@ import org.apache.cxf.message.MessageImpl;
 import org.apache.cxf.staxutils.StaxUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -19,7 +22,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SetPolicyInServerInterceptorSignaturePartsTest {
+public class SetPolicyInServerInterceptorSignaturePartsTestIT extends AbstractTomcatTestIT {
 
     private static final String SIGNATURE_PARTS = "{}cid:Attachments;{Element}{http://www.w3.org/2003/05/soap-envelope}Body;{Element}{http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/}Messaging;";
     private static final String SOAP_MESSAGE = "dataset/as4/SOAPMessage1.xml";
@@ -27,24 +30,12 @@ public class SetPolicyInServerInterceptorSignaturePartsTest {
     private static final String SOAP_MESSAGE_NO_MESSAGING_REFERENCE = "dataset/as4/SOAPMessage1-no-messaging-reference.xml";
     private static final String SOAP_MESSAGE_NO_ATTACHMENT_REFERENCE = "dataset/as4/SOAPMessage1-no-attachment-reference.xml";
 
-    private final SetPolicyInServerInterceptor interceptor = new SetPolicyInServerInterceptor(
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
-    );
+    @Autowired
+    private SignaturePartsValidator signaturePartsValidator;
 
     @Test
     void validateSignatureParts_ok() throws Exception {
-        interceptor.validateSignatureParts(
+        signaturePartsValidator.validateSignatureParts(
                 createSoapMessage(true),
                 loadEnvelope(SOAP_MESSAGE),
                 getSignatureConfiguration(),
@@ -55,7 +46,7 @@ public class SetPolicyInServerInterceptorSignaturePartsTest {
 
     @Test
     void validateSignatureParts_missingSignature_throws() {
-        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> interceptor.validateSignatureParts(
+        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> signaturePartsValidator.validateSignatureParts(
                 createSoapMessage(true),
                 loadEnvelope(SOAP_MESSAGE_NO_SIGNATURE),
                 getSignatureConfiguration(),
@@ -69,7 +60,7 @@ public class SetPolicyInServerInterceptorSignaturePartsTest {
 
     @Test
     void validateSignatureParts_missingMessagingReference_throws() {
-        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> interceptor.validateSignatureParts(
+        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> signaturePartsValidator.validateSignatureParts(
                 createSoapMessage(true),
                 loadEnvelope(SOAP_MESSAGE_NO_MESSAGING_REFERENCE),
                 getSignatureConfiguration(),
@@ -83,7 +74,7 @@ public class SetPolicyInServerInterceptorSignaturePartsTest {
 
     @Test
     void validateSignatureParts_missingAttachmentReference_throwsWhenAttachmentsPresent() {
-        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> interceptor.validateSignatureParts(
+        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> signaturePartsValidator.validateSignatureParts(
                 createSoapMessage(true),
                 loadEnvelope(SOAP_MESSAGE_NO_ATTACHMENT_REFERENCE),
                 getSignatureConfiguration(),
@@ -97,7 +88,7 @@ public class SetPolicyInServerInterceptorSignaturePartsTest {
 
     @Test
     void validateSignatureParts_missingAttachmentReference_skippedWhenNoAttachments() throws Exception {
-        interceptor.validateSignatureParts(
+        signaturePartsValidator.validateSignatureParts(
                 createSoapMessage(false),
                 loadEnvelope(SOAP_MESSAGE_NO_ATTACHMENT_REFERENCE),
                 getSignatureConfiguration(),
