@@ -17,6 +17,7 @@ import javax.mail.util.ByteArrayDataSource;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 
 
 class StubDtoTransformerTest {
@@ -70,7 +71,7 @@ class StubDtoTransformerTest {
         submissionObj.addPayload(objPayload1);
 
         UserMessage objUserMessage = new UserMessage();
-        StubDtoTransformer testObj = new StubDtoTransformer(null, mockWSPluginPropertyManager());
+        StubDtoTransformer testObj = new StubDtoTransformer(new MockMessageServiceImpl(), mockWSPluginPropertyManager());
         objUserMessage = testObj.transformFromSubmission(submissionObj, objUserMessage);
 
         Assertions.assertEquals("1234", objUserMessage.getMessageInfo().getMessageId());
@@ -221,6 +222,11 @@ class StubDtoTransformerTest {
         @Override
         public String sanitizeFileName(String fileName) {
             return "fileName";
+        }
+
+        @Override
+        public Date getUserMessageTimestamp(Long messageEntityId) {
+            return new Date();
         }
     }
 

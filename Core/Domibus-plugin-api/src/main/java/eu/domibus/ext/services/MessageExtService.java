@@ -1,6 +1,9 @@
 package eu.domibus.ext.services;
 
 import eu.domibus.ext.exceptions.MessageExtException;
+import eu.domibus.plugin.Submission;
+
+import java.util.Date;
 
 /**
  *  An interface containing utility operations for processing messages, message identifiers or any other message properties.
@@ -22,4 +25,6 @@ public interface MessageExtService {
     boolean isTrimmedStringLengthLongerThanDefaultMaxLength(String messageId);
 
     String sanitizeFileName(String fileName);
+
+    Date getUserMessageTimestamp(Long messageEntityId);
 }

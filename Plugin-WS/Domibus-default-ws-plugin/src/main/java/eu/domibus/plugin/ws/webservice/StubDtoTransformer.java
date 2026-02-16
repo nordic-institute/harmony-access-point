@@ -15,9 +15,10 @@ import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.SUBMISSION_PROCESSINGTYPE_DEFAULT;
 import static org.apache.commons.lang3.StringUtils.trim;
@@ -31,7 +32,6 @@ import static org.apache.commons.lang3.StringUtils.trim;
 public class StubDtoTransformer implements MessageSubmissionTransformer<Messaging>, MessageRetrievalTransformer<UserMessage> {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformer.class);
-
 
     protected final MessageExtService messageExtService;
     protected final WSPluginPropertyManager wsPluginPropertyManager;
@@ -96,7 +96,8 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         final MessageInfo messageInfo = new MessageInfo();
         messageInfo.setMessageId(submission.getMessageId());
         LOG.debug("MESSAGE ID " + messageInfo.getMessageId());
-        messageInfo.setTimestamp(LocalDateTime.now());
+        Date timestamp = messageExtService.getUserMessageTimestamp(submission.getMessageEntityId());
+        messageInfo.setTimestamp(timestamp.toInstant().atZone(ZoneOffset.UTC).toLocalDateTime());
         LOG.debug("TIMESTAMP " + messageInfo.getTimestamp());
         messageInfo.setRefToMessageId(submission.getRefToMessageId());
         result.setMessageInfo(messageInfo);
