@@ -19,7 +19,6 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * @author Ion Perpegel
@@ -38,6 +37,18 @@ public class CertificateHelper {
 
     public KeyStore getNewKeystore(String type) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
         KeyStore instance = KeyStore.getInstance(type);
+        instance.load(null, null);
+        return instance;
+    }
+
+    public KeyStore getNewKeystore(String type, String provider) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException {
+        KeyStore instance;
+        try {
+            instance = KeyStore.getInstance(type, provider);
+        } catch (Exception ex) {
+            LOG.warn("The provider [{}] not available for keystore type [{}], falling back to default provider", provider, type, ex);
+            instance = KeyStore.getInstance(type);
+        }
         instance.load(null, null);
         return instance;
     }
