@@ -29,6 +29,7 @@ public class SetPolicyInServerInterceptorSignaturePartsTestIT extends AbstractTo
     private static final String SOAP_MESSAGE_NO_SIGNATURE = "dataset/as4/SOAPMessage1-no-signature.xml";
     private static final String SOAP_MESSAGE_NO_MESSAGING_REFERENCE = "dataset/as4/SOAPMessage1-no-messaging-reference.xml";
     private static final String SOAP_MESSAGE_NO_ATTACHMENT_REFERENCE = "dataset/as4/SOAPMessage1-no-attachment-reference.xml";
+    private static final String SOAP_MESSAGE_NO_SIGNATURE_FOR_BODY = "dataset/as4/SOAPMessage1-no-signature-for-body.xml";
 
     @Autowired
     private SignaturePartsValidator signaturePartsValidator;
@@ -95,6 +96,20 @@ public class SetPolicyInServerInterceptorSignaturePartsTestIT extends AbstractTo
                 false,
                 "messageId"
         );
+    }
+
+    @Test
+    void validateSignatureParts_bodyNotSigned_throws() {
+        EbMS3Exception exception = Assertions.assertThrows(EbMS3Exception.class, () -> signaturePartsValidator.validateSignatureParts(
+                createSoapMessage(true),
+                loadEnvelope(SOAP_MESSAGE_NO_SIGNATURE_FOR_BODY),
+                getSignatureConfiguration(),
+                true,
+                "messageId"
+        ));
+
+        Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0103, exception.getEbMS3ErrorCode());
+        Assertions.assertTrue(exception.getMessage().contains("Body"));
     }
 
     private SecurityProfileConfiguration getSignatureConfiguration() {

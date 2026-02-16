@@ -231,11 +231,11 @@ public class DomainSecurityProfileProvider {
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
                     .signatureInSignedPartsRawValue(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts"))
+                    .signatureInSignedParts(signaturePartsHelper.parseSignatureParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
                     .transportProfile(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".transportProfile"));
 
-            signaturePartsHelper.parseSignatureParts(result.getSignatureInSignedPartsRawValue());
         }
 
         final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".encryption.enabled"));
@@ -292,11 +292,10 @@ public class DomainSecurityProfileProvider {
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
                     .signatureInSignedPartsRawValue(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts"))
+                    .signatureInSignedParts(signaturePartsHelper.parseSignatureParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
                     .transportProfile(domibusPropertyProvider.getProperty(domain, DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4));
-
-            signaturePartsHelper.parseSignatureParts(result.getSignatureInSignedPartsRawValue());
         }
 
         final Boolean encryptionEnabled = domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_SECURITY_ENCRYPTION_ENABLED);

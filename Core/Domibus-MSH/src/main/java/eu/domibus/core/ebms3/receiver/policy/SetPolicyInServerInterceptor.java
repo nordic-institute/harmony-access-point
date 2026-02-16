@@ -130,6 +130,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             if (securityProfile == null) {
                 throw new DomibusCoreException("Could not determine security profile for the incoming message");
             }
+            LOG.debug("Incoming message [{}] matched security profile [{}]", messageId, securityProfile);
 
             //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
             legConfigurationExtractor.extractMessageConfiguration(securityProfile);
