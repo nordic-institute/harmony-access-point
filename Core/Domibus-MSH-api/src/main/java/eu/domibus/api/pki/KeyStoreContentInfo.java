@@ -119,7 +119,8 @@ public class KeyStoreContentInfo {
 
     public KeyStore loadKeyStore() {
         try (InputStream contentStream = new ByteArrayInputStream(getContent())) {
-            KeyStore keystore = certificateHelper.getNewKeystore(getType());
+            // Prefer BouncyCastle provider for loading the keystore just in this method
+            KeyStore keystore = certificateHelper.getNewKeystore(type, "BC");
             keystore.load(contentStream, getPassword().toCharArray());
             return keystore;
         } catch (Exception ex) {
