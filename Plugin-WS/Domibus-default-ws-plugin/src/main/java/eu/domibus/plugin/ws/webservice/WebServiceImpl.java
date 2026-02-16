@@ -170,16 +170,15 @@ public class WebServiceImpl implements WebServicePluginInterface {
         addPartInfos(submitRequest, ebMSHeaderInfo);
         if (ebMSHeaderInfo.getUserMessage().getMessageInfo() == null) {
             MessageInfo messageInfo = new MessageInfo();
-            messageInfo.setTimestamp(wsPluginDateUtil.fromNow());
             ebMSHeaderInfo.getUserMessage().setMessageInfo(messageInfo);
-        } else {
-            final String submittedMessageId = ebMSHeaderInfo.getUserMessage().getMessageInfo().getMessageId();
-            if (StringUtils.isNotEmpty(submittedMessageId)) {
-                //if there is a submitted messageId we trim it
-                LOG.debug("Submitted messageId=[{}]", submittedMessageId);
-                String trimmedMessageId = messageExtService.cleanMessageIdentifier(submittedMessageId);
-                ebMSHeaderInfo.getUserMessage().getMessageInfo().setMessageId(trimmedMessageId);
-            }
+        }
+        ebMSHeaderInfo.getUserMessage().getMessageInfo().setTimestamp(wsPluginDateUtil.fromNow());
+        final String submittedMessageId = ebMSHeaderInfo.getUserMessage().getMessageInfo().getMessageId();
+        if (StringUtils.isNotEmpty(submittedMessageId)) {
+            //if there is a submitted messageId we trim it
+            LOG.debug("Submitted messageId=[{}]", submittedMessageId);
+            String trimmedMessageId = messageExtService.cleanMessageIdentifier(submittedMessageId);
+            ebMSHeaderInfo.getUserMessage().getMessageInfo().setMessageId(trimmedMessageId);
         }
 
         MessageSubmitResult messageSubmitResult = null;

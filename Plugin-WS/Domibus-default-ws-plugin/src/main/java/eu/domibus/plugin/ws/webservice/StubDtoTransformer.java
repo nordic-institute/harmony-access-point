@@ -15,13 +15,13 @@ import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import javax.xml.datatype.XMLGregorianCalendar;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.SUBMISSION_PROCESSINGTYPE_DEFAULT;
 import static org.apache.commons.lang3.StringUtils.trim;
-import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Converter class for Submission <-> UserMessage objects.
@@ -37,9 +37,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
     protected final WSPluginPropertyManager wsPluginPropertyManager;
     protected final WSPluginDateUtil wsPluginDateUtil;
 
-    public StubDtoTransformer(MessageExtService messageExtService,
-                              WSPluginPropertyManager wsPluginPropertyManager,
-                              WSPluginDateUtil wsPluginDateUtil) {
+    public StubDtoTransformer(MessageExtService messageExtService, WSPluginPropertyManager wsPluginPropertyManager, WSPluginDateUtil wsPluginDateUtil) {
         this.messageExtService = messageExtService;
         this.wsPluginPropertyManager = wsPluginPropertyManager;
         this.wsPluginDateUtil = wsPluginDateUtil;
@@ -100,7 +98,9 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         final MessageInfo messageInfo = new MessageInfo();
         messageInfo.setMessageId(submission.getMessageId());
         LOG.debug("MESSAGE ID " + messageInfo.getMessageId());
-        messageInfo.setTimestamp(wsPluginDateUtil.fromNow());
+        Date timestamp = messageExtService.getUserMessageTimestamp(submission.getMessageEntityId());
+        XMLGregorianCalendar xmlTimestamp = wsPluginDateUtil.fromDate(timestamp);
+        messageInfo.setTimestamp(xmlTimestamp);
         LOG.debug("TIMESTAMP " + messageInfo.getTimestamp());
         messageInfo.setRefToMessageId(submission.getRefToMessageId());
         result.setMessageInfo(messageInfo);
