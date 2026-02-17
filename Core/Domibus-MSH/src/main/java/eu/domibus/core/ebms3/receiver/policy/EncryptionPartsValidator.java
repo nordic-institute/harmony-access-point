@@ -72,7 +72,8 @@ public class EncryptionPartsValidator {
     protected Set<String> extractEncryptedDataReferenceIds(Element soapEnvelopeElement, String messageId) throws EbMS3Exception {
         NodeList encryptedKeyNodes = soapEnvelopeElement.getElementsByTagNameNS(WSConstants.ENC_NS, "EncryptedKey");
         if (encryptedKeyNodes == null || encryptedKeyNodes.getLength() == 0) {
-            throw buildEncryptionException("No xenc:EncryptedKey element found in Security header", messageId);
+            LOG.debug("No xenc:EncryptedKey element found in Security header");
+            return new HashSet<>();
         }
 
         Set<String> referencedEncryptedDataIds = new HashSet<>();
