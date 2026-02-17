@@ -69,11 +69,12 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     protected final SecurityProfileProviderImpl securityProfileProvider;
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final DomainContextProvider domainContextProvider;
-    protected SecurityProfileHelper securityProfileHelper;
-    protected WSS4JInInterceptor wss4JInInterceptor;
-    protected SoapUtil soapUtil;
-    protected SoapEnvelopeValidator soapEnvelopeValidator;
-    protected SignaturePartsValidator signaturePartsValidator;
+    protected final SecurityProfileHelper securityProfileHelper;
+    protected final WSS4JInInterceptor wss4JInInterceptor;
+    protected final SoapUtil soapUtil;
+    protected final SoapEnvelopeValidator soapEnvelopeValidator;
+    protected final SignaturePartsValidator signaturePartsValidator;
+    protected final EncryptionPartsValidator encryptionPartsValidator;
 
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
@@ -85,7 +86,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                                         WSS4JInInterceptor wss4JInInterceptor,
                                         SoapUtil soapUtil,
                                         SoapEnvelopeValidator soapEnvelopeValidator,
-                                        SignaturePartsValidator signaturePartsValidator) {
+                                        SignaturePartsValidator signaturePartsValidator, EncryptionPartsValidator encryptionPartsValidator) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
@@ -99,6 +100,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         this.soapUtil = soapUtil;
         this.soapEnvelopeValidator = soapEnvelopeValidator;
         this.signaturePartsValidator = signaturePartsValidator;
+        this.encryptionPartsValidator = encryptionPartsValidator;
     }
 
     @Override
@@ -149,10 +151,11 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
             boolean attachmentsPresent = soapUtil.attachmentExists(message);
-            final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+            final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration); // TODO: shouldn't this check 'in' encryption parts instead of 'out' encryption parts?
             boolean attachmentsOrSoapBodyPresent = attachmentsPresent || soapBodyEncryptionEnabled;
 
             signaturePartsValidator.validateSignatureParts(message, soapEnvelopeElement, securityProfileConfiguration, attachmentsPresent, messageId);
+            encryptionPartsValidator.validateEncryptionParts(message, soapEnvelopeElement, securityProfileConfiguration, attachmentsPresent, messageId);
 
             final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsOrSoapBodyPresent);
             LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);

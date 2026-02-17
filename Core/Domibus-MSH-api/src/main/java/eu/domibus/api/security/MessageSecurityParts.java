@@ -3,7 +3,7 @@ package eu.domibus.api.security;
 import java.util.ArrayList;
 import java.util.List;
 
-public class SignatureParts {
+public class MessageSecurityParts {
         private final List<ElementPart> elementParts = new ArrayList<>();
         private boolean attachmentsRequired;
 

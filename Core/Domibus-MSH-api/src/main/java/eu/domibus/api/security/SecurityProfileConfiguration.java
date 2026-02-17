@@ -38,7 +38,7 @@ public class SecurityProfileConfiguration {
     protected String signatureOutSignatureAlgorithm;
     protected String signatureOutDigestAlgorithm;
     protected String signatureInSignedPartsRawValue;
-    protected SignatureParts signatureInSignedParts;
+    protected MessageSecurityParts signatureInSignedParts;
     protected String signatureInSignatureAlgorithm;
     protected String signatureInDigestAlgorithm;
 
@@ -166,7 +166,7 @@ public class SecurityProfileConfiguration {
         return this;
     }
 
-    public SecurityProfileConfiguration signatureInSignedParts(SignatureParts signatureInSignedParts) {
+    public SecurityProfileConfiguration signatureInSignedParts(MessageSecurityParts signatureInSignedParts) {
         this.signatureInSignedParts = signatureInSignedParts;
         return this;
     }
@@ -314,7 +314,7 @@ public class SecurityProfileConfiguration {
         return signatureInSignedPartsRawValue;
     }
 
-    public SignatureParts getSignatureInSignedParts() {
+    public MessageSecurityParts getSignatureInSignedParts() {
         return signatureInSignedParts;
     }
 

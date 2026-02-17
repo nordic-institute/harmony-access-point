@@ -34,12 +34,12 @@ public class DomainSecurityProfileProviderFactory {
     DomibusStringUtil domibusStringUtil;
 
     @Autowired
-    SignaturePartsHelper signaturePartsHelper;
+    MessageSecurityPartsParser messageSecurityPartsParser;
 
     public DomainSecurityProfileProvider domainSecurityProfileProvider(Domain domain) {
         LOG.debug("Instantiating the certificate provider for domain [{}]", domain);
 
-        final DomainSecurityProfileProvider bean = new DomainSecurityProfileProvider(domain, securityProfileService, securityProfileValidatorService, domibusPropertyProvider, securityProfileHelper, domibusStringUtil, signaturePartsHelper);
+        final DomainSecurityProfileProvider bean = new DomainSecurityProfileProvider(domain, securityProfileService, securityProfileValidatorService, domibusPropertyProvider, securityProfileHelper, domibusStringUtil, messageSecurityPartsParser);
         bean.init();
         return bean;
     }

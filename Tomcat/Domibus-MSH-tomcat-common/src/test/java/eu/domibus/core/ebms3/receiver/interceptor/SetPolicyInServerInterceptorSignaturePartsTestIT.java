@@ -3,7 +3,7 @@ package eu.domibus.core.ebms3.receiver.interceptor;
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.security.ElementPart;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.security.SignatureParts;
+import eu.domibus.api.security.MessageSecurityParts;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.receiver.policy.SignaturePartsValidator;
@@ -113,7 +113,7 @@ public class SetPolicyInServerInterceptorSignaturePartsTestIT extends AbstractTo
     }
 
     private SecurityProfileConfiguration getSignatureConfiguration() {
-        SignatureParts signatureParts = new SignatureParts();
+        MessageSecurityParts signatureParts = new MessageSecurityParts();
         signatureParts.setAttachmentsRequired(true);
         signatureParts.addElementPart(new ElementPart("http://www.w3.org/2003/05/soap-envelope", "Body"));
         signatureParts.addElementPart(new ElementPart("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/", "Messaging"));

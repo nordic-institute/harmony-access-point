@@ -10,9 +10,9 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 @Service
-public class SignatureValidationUtil {
+public class SoapSecurityUtil {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SignatureValidationUtil.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SoapSecurityUtil.class);
 
     public Element findElementByQName(Element root, String namespace, String localName) {
         if (root == null || StringUtils.isBlank(localName)) {

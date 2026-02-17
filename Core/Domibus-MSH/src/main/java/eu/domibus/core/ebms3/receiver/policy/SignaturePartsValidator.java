@@ -3,11 +3,11 @@ package eu.domibus.core.ebms3.receiver.policy;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.security.ElementPart;
 import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.security.SignatureParts;
+import eu.domibus.api.security.MessageSecurityParts;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.util.SignatureValidationUtil;
+import eu.domibus.core.util.SoapSecurityUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -28,10 +28,10 @@ public class SignaturePartsValidator {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SignaturePartsValidator.class);
 
-    protected final SignatureValidationUtil signatureValidationUtil;
+    protected final SoapSecurityUtil soapSecurityUtil;
 
-    public SignaturePartsValidator(SignatureValidationUtil signatureValidationUtil) {
-        this.signatureValidationUtil = signatureValidationUtil;
+    public SignaturePartsValidator(SoapSecurityUtil soapSecurityUtil) {
+        this.soapSecurityUtil = soapSecurityUtil;
     }
 
     public void validateSignatureParts(SoapMessage message, Element soapEnvelopeElement,
@@ -42,7 +42,7 @@ public class SignaturePartsValidator {
             return;
         }
 
-        final SignatureParts signatureParts = securityProfileConfiguration.getSignatureInSignedParts();
+        final MessageSecurityParts signatureParts = securityProfileConfiguration.getSignatureInSignedParts();
         if (signatureParts == null) {
             LOG.debug("Signature parts configuration is empty for security profile [{}]", securityProfileConfiguration.getSecurityProfile());
             return;
@@ -117,11 +117,11 @@ public class SignaturePartsValidator {
     }
 
     protected void validateElementSigned(Element soapEnvelopeElement, ElementPart elementPart, Set<String> signatureReferenceUris, String messageId) throws EbMS3Exception {
-        Element element = signatureValidationUtil.findElementByQName(soapEnvelopeElement, elementPart.getNamespace(), elementPart.getLocalName());
+        Element element = soapSecurityUtil.findElementByQName(soapEnvelopeElement, elementPart.getNamespace(), elementPart.getLocalName());
         if (element == null) {
             throw buildSignatureException("Required signature part not found in SOAP envelope: {" + elementPart.getNamespace() + "}" + elementPart.getLocalName(), messageId);
         }
-        String elementId = signatureValidationUtil.getElementId(element);
+        String elementId = soapSecurityUtil.getElementId(element);
         if (StringUtils.isBlank(elementId)) {
             throw buildSignatureException("Required signature part does not have wsu:Id attribute: {" + elementPart.getNamespace() + "}" + elementPart.getLocalName(), messageId);
         }
@@ -137,7 +137,7 @@ public class SignaturePartsValidator {
         }
 
         for (Attachment attachment : attachments) {
-            String attachmentId = signatureValidationUtil.normalizeContentId(attachment.getId());
+            String attachmentId = soapSecurityUtil.normalizeContentId(attachment.getId());
             if (StringUtils.isBlank(attachmentId)) {
                 LOG.debug("Skipping attachment without Content-ID");
                 continue;
@@ -150,7 +150,7 @@ public class SignaturePartsValidator {
 
     protected boolean hasReferenceToId(Set<String> signatureReferenceUris, String elementId) {
         for (String referenceUri : signatureReferenceUris) {
-            if (signatureValidationUtil.compareReferenceIgnoreHashtag(referenceUri, elementId)) {
+            if (soapSecurityUtil.compareReferenceIgnoreHashtag(referenceUri, elementId)) {
                 return true;
             }
         }
@@ -158,13 +158,13 @@ public class SignaturePartsValidator {
     }
 
     protected boolean hasReferenceToContentId(Set<String> signatureReferenceUris, String contentId) {
-        String normalizedContentId = signatureValidationUtil.normalizeContentId(contentId);
+        String normalizedContentId = soapSecurityUtil.normalizeContentId(contentId);
         for (String referenceUri : signatureReferenceUris) {
             if (StringUtils.isBlank(referenceUri)) {
                 LOG.debug("Skipping empty Reference URI while checking attachments");
                 continue;
             }
-            String normalizedReference = signatureValidationUtil.normalizeContentId(referenceUri);
+            String normalizedReference = soapSecurityUtil.normalizeContentId(referenceUri);
             if (normalizedContentId.equals(normalizedReference)) {
                 return true;
             }

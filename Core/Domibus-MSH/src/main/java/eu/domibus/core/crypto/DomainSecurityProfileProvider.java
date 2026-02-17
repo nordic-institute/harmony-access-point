@@ -33,7 +33,7 @@ public class DomainSecurityProfileProvider {
     protected DomibusPropertyProvider domibusPropertyProvider;
     protected SecurityProfileHelper securityProfileHelper;
     protected DomibusStringUtil domibusStringUtil;
-    protected SignaturePartsHelper signaturePartsHelper;
+    protected MessageSecurityPartsParser messageSecurityPartsParser;
 
     protected List<SecurityProfileConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
 
@@ -44,14 +44,14 @@ public class DomainSecurityProfileProvider {
                                          DomibusPropertyProvider domibusPropertyProvider,
                                          SecurityProfileHelper securityProfileHelper,
                                          DomibusStringUtil domibusStringUtil,
-                                         SignaturePartsHelper signaturePartsHelper) {
+                                         MessageSecurityPartsParser messageSecurityPartsParser) {
         this.domain = domain;
         this.securityProfileService = securityProfileService;
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileHelper = securityProfileHelper;
         this.domibusStringUtil = domibusStringUtil;
-        this.signaturePartsHelper = signaturePartsHelper;
+        this.messageSecurityPartsParser = messageSecurityPartsParser;
     }
 
     //we synchronize this method because we call the init method at runtime when the security profile properties are changed
@@ -231,7 +231,7 @@ public class DomainSecurityProfileProvider {
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
                     .signatureInSignedPartsRawValue(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts"))
-                    .signatureInSignedParts(signaturePartsHelper.parseSignatureParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
+                    .signatureInSignedParts(messageSecurityPartsParser.parseMessageParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
                     .transportProfile(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".transportProfile"));
@@ -292,7 +292,7 @@ public class DomainSecurityProfileProvider {
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
                     .signatureInSignedPartsRawValue(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts"))
-                    .signatureInSignedParts(signaturePartsHelper.parseSignatureParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
+                    .signatureInSignedParts(messageSecurityPartsParser.parseMessageParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
                     .transportProfile(domibusPropertyProvider.getProperty(domain, DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4));

@@ -1,42 +1,42 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.security.ElementPart;
-import eu.domibus.api.security.SignatureParts;
+import eu.domibus.api.security.MessageSecurityParts;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 @Service
-public class SignaturePartsHelper {
+public class MessageSecurityPartsParser {
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SignaturePartsHelper.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageSecurityPartsParser.class);
 
     private static final String SIGNATURE_PARTS_SEPARATOR = ";";
     private static final String ATTACHMENTS_SIGNATURE_PART = "cid:Attachments";
 
-    protected SignatureParts parseSignatureParts(String signaturePartsValue) {
+    public MessageSecurityParts parseMessageParts(String signaturePartsValue) {
         if(StringUtils.isBlank(signaturePartsValue)) {
-            LOG.info("No signature parts defined");
+            LOG.info("No message parts defined");
             return null;
         }
 
-        SignatureParts result = new SignatureParts();
+        MessageSecurityParts result = new MessageSecurityParts();
         for (String rawPart : signaturePartsValue.split(SIGNATURE_PARTS_SEPARATOR)) {
             String part = StringUtils.trimToEmpty(rawPart);
             if (part.isEmpty()) {
-                LOG.debug("Skipping empty signature part value");
+                LOG.debug("Skipping empty message part value");
                 continue;
             }
             if (StringUtils.containsIgnoreCase(part, ATTACHMENTS_SIGNATURE_PART)) {
                 result.setAttachmentsRequired(true);
-                LOG.debug("Signature parts include attachments");
+                LOG.debug("Message parts include attachments");
                 continue;
             }
 
             ElementPart elementPart = parseElementPart(part);
             if (elementPart == null) {
-                LOG.debug("Skipping unsupported signature part [{}]", part);
+                LOG.debug("Skipping unsupported message part [{}]", part);
                 continue;
             }
             result.addElementPart(elementPart);
