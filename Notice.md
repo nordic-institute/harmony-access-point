@@ -559,7 +559,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2017 - 2024 Eclipse Foundation (https://www.eclipse.org), Eclipse EE4J Developers
 
-***jakarta.persistence:jakarta.persistence-api:3.2.0*** 
+***jakarta.persistence:jakarta.persistence-api:3.1.0*** 
 - License: EPL-2.0
 - Url: http://www.eclipse.org/legal/epl-2.0
 - File: license/third-party-licenses/EPL-2.0.txt
