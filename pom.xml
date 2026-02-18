@@ -54,7 +54,7 @@
         <jaxb-impl.version>2.3.9</jaxb-impl.version>
         <dom4j.version>2.2.0</dom4j.version>
         <tika.version>3.2.3</tika.version>
-        <dynamic.discovery.client.version>2.5</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>2.6</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
         <jaxws-rt.version>2.3.7</jaxws-rt.version>
