@@ -1,11 +1,10 @@
 package eu.domibus.ext.delegate.services.message;
 
+import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.api.util.DomibusStringUtil;
 import mockit.Injectable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * @author Sebastian-Ion TINCU
@@ -14,8 +13,10 @@ public class MessageServiceImplTest {
 
     @Injectable
     private DomibusStringUtil domibusStringUtil;
+    @Injectable
+    private UserMessageService userMessageService;
 
-    private MessageServiceImpl messageService = new MessageServiceImpl(domibusStringUtil);
+    private MessageServiceImpl messageService = new MessageServiceImpl(domibusStringUtil, userMessageService);
 
     @Test
     public void trimsTheMessageIdWhenCleaningIt() {

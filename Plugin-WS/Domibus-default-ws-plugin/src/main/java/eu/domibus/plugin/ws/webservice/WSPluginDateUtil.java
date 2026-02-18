@@ -9,7 +9,9 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.util.Date;
 import java.util.GregorianCalendar;
+import java.util.TimeZone;
 
 @Service
 public class WSPluginDateUtil {
@@ -44,5 +46,18 @@ public class WSPluginDateUtil {
             return null;
         }
         return xmlGregorianCalendar.toGregorianCalendar().toZonedDateTime().toLocalDateTime();
+    }
+
+    public XMLGregorianCalendar fromDate(Date timestamp) {
+        if(timestamp == null) {
+            return null;
+        }
+        final GregorianCalendar gregorianCalendar = new GregorianCalendar(TimeZone.getTimeZone(ZoneOffset.UTC));
+        gregorianCalendar.setTime(timestamp);
+        try {
+            return DatatypeFactory.newInstance().newXMLGregorianCalendar(gregorianCalendar);
+        } catch (DatatypeConfigurationException e) {
+            throw new RuntimeException(e);
+        }
     }
 }
