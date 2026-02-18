@@ -284,14 +284,14 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2018 - 2024, Jens Reimann
 
-***dnsjava:dnsjava:3.6.3*** 
+***dnsjava:dnsjava:3.6.4*** 
 - License: BSD-3-Clause
 - Url: https://opensource.org/licenses/BSD-3-Clause
 - File: license/third-party-licenses/BSD-3-Clause.txt
 - Copyright:
   - Copyright (c) 2024 dnsjava.org (https://github.com/dnsjava/dnsjava), Brian Wellington, Ingo Bauersachs
 
-***eu.europa.ec.dynamic-discovery:dynamic-discovery-client:3.1*** 
+***eu.europa.ec.dynamic-discovery:dynamic-discovery-client:3.2*** 
 - License: LGPL-2.1+
 - Url: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
 - File: license/third-party-licenses/LGPL-2.1+.txt
@@ -672,7 +672,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2014 - 2024, Rafael Winterhalter
 
-***net.bytebuddy:byte-buddy:1.17.8*** 
+***net.bytebuddy:byte-buddy:1.18.5*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
