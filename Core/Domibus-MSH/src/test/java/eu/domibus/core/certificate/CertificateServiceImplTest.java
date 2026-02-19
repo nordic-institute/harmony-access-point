@@ -1018,7 +1018,7 @@ public class CertificateServiceImplTest {
         KeyStoreContentInfo storeInfo = new KeyStoreContentInfo(certificateHelper);
         storeInfo.setContent("content".getBytes());
         new Expectations(certificateService) {{
-            certificateHelper.getNewKeystore(anyString, anyString);
+            certificateHelper.getNewKeystore(anyString);
             result = new IOException();
         }};
 
