@@ -8,7 +8,6 @@ import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.receiver.interceptor.CheckEBMSHeaderInterceptor;
 import eu.domibus.core.ebms3.receiver.interceptor.SOAPMessageBuilderInterceptor;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -25,7 +24,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-
 import java.util.Map;
 
 /**
@@ -38,17 +36,17 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetPolicyInClientInterceptor.class);
     public static final ThreadLocal<String> RAW_MESSAGE_XML = new ThreadLocal<>();
 
-    protected PModeProvider pModeProvider;
-    protected WSS4JInInterceptor wss4JInInterceptor;
-    protected SoapUtil soapUtil;
-    protected SecurityProfileHelper securityProfileHelper;
+    private final WSS4JInInterceptor wss4JInInterceptor;
+    private final MessageSecurityPrevalidationInterceptor messageSecurityPrevalidationInterceptor;
+    private final SoapUtil soapUtil;
+    private final SecurityProfileHelper securityProfileHelper;
 
-    public SetPolicyInClientInterceptor(PModeProvider pModeProvider,
-                                        WSS4JInInterceptor wss4JInInterceptor,
+    public SetPolicyInClientInterceptor(WSS4JInInterceptor wss4JInInterceptor,
+                                        MessageSecurityPrevalidationInterceptor messageSecurityPrevalidationInterceptor,
                                         SoapUtil soapUtil,
                                         SecurityProfileHelper securityProfileHelper) {
-        this.pModeProvider = pModeProvider;
         this.wss4JInInterceptor = wss4JInInterceptor;
+        this.messageSecurityPrevalidationInterceptor = messageSecurityPrevalidationInterceptor;
         this.soapUtil = soapUtil;
         this.securityProfileHelper = securityProfileHelper;
     }
@@ -78,6 +76,7 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
 
         message.getInterceptorChain().add(new CheckEBMSHeaderInterceptor());
         message.getInterceptorChain().add(new SOAPMessageBuilderInterceptor());
+        message.getInterceptorChain().add(messageSecurityPrevalidationInterceptor);
         message.getInterceptorChain().add(wss4JInInterceptor);
 
         try {
@@ -112,7 +111,7 @@ public class SetPolicyInClientInterceptor extends SetPolicyInInterceptor {
         throw new Fault(EbMS3ExceptionBuilder.getInstance()
                 .ebMS3ErrorCode(ebMS3ErrorCode)
                 .message(errorMessage)
-                .refToMessageId( StringUtils.isNotBlank(messageId) ? messageId : "unknown")
+                .refToMessageId(StringUtils.isNotBlank(messageId) ? messageId : "unknown")
                 .mshRole(MSHRole.SENDING)
                 .build());
     }

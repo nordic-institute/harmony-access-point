@@ -33,6 +33,9 @@ public class ObjectFactory {
     public static final QName _UserMessage_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/",
             "UserMessage");
 
+    public static final QName _SignalMessage_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/",
+            "SignalMessage");
+
     /**
      * Create a new ObjectFactory that can be used to create new instances of
      * schema derived classes for package:

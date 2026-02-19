@@ -33,6 +33,7 @@ public class DomainSecurityProfileProvider {
     protected DomibusPropertyProvider domibusPropertyProvider;
     protected SecurityProfileHelper securityProfileHelper;
     protected DomibusStringUtil domibusStringUtil;
+    protected MessageSecurityPartsParser messageSecurityPartsParser;
 
     protected List<SecurityProfileConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
 
@@ -42,13 +43,15 @@ public class DomainSecurityProfileProvider {
                                          SecurityProfileValidatorService securityProfileValidatorService,
                                          DomibusPropertyProvider domibusPropertyProvider,
                                          SecurityProfileHelper securityProfileHelper,
-                                         DomibusStringUtil domibusStringUtil) {
+                                         DomibusStringUtil domibusStringUtil,
+                                         MessageSecurityPartsParser messageSecurityPartsParser) {
         this.domain = domain;
         this.securityProfileService = securityProfileService;
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileHelper = securityProfileHelper;
         this.domibusStringUtil = domibusStringUtil;
+        this.messageSecurityPartsParser = messageSecurityPartsParser;
     }
 
     //we synchronize this method because we call the init method at runtime when the security profile properties are changed
@@ -227,9 +230,12 @@ public class DomainSecurityProfileProvider {
                     .signatureOutSignedParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.parts"))
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
+                    .signatureInSignedPartsRawValue(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts"))
+                    .signatureInSignedParts(messageSecurityPartsParser.parseMessageParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
                     .transportProfile(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".transportProfile"));
+
         }
 
         final boolean encryptionEnabled = BooleanUtils.toBoolean(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".encryption.enabled"));
@@ -246,6 +252,7 @@ public class DomainSecurityProfileProvider {
                     .encryptionOutMGFAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.mgfAlgorithm"))
                     .encryptionOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.digestAlgorithm"))
                     .encryptionOutEncryptionParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.parts"))
+                    .encryptionInEncryptionParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.parts"))
                     //for x25519
                     .encryptionOutKeyAgreementMethod(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyAgreementMethod"))
                     .encryptionOutKeyDerivationFunction(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.keyDerivationFunction"))
@@ -284,6 +291,8 @@ public class DomainSecurityProfileProvider {
                     .signatureOutSignedParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.parts"))
                     .signatureOutSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.signatureAlgorithm"))
                     .signatureOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.signature.digestAlgorithm"))
+                    .signatureInSignedPartsRawValue(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts"))
+                    .signatureInSignedParts(messageSecurityPartsParser.parseMessageParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.parts")))
                     .signatureInSignatureAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.signatureAlgorithm"))
                     .signatureInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.signature.digestAlgorithm"))
                     .transportProfile(domibusPropertyProvider.getProperty(domain, DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4));
@@ -303,6 +312,7 @@ public class DomainSecurityProfileProvider {
                     .encryptionOutMGFAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.mgfAlgorithm"))
                     .encryptionOutDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.digestAlgorithm"))
                     .encryptionOutEncryptionParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".out.encryption.parts"))
+                    .encryptionInEncryptionParts(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.parts"))
                     .encryptionInSymAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.symAlgorithm"))
                     .encryptionInKeyTransportAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyTransportAlgorithm"))
                     .encryptionInMGFAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.mgfAlgorithm"))
