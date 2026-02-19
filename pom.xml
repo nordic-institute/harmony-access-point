@@ -15,37 +15,36 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
-        <cxf.version>4.1.4</cxf.version>
+        <cxf.version>4.1.5</cxf.version>
         <wss4j-ws-security.version>4.0.1</wss4j-ws-security.version>
         <xmlsec.version>4.0.4</xmlsec.version>
         <messaging.saaj.version>3.0.4</messaging.saaj.version>
-        <spring.version>6.2.15</spring.version>
-        <spring.security.version>6.5.7</spring.security.version>
+        <spring.version>6.2.16</spring.version>
+        <spring.security.version>6.5.8</spring.security.version>
         <spring.session.core.version>3.5.4</spring.session.core.version>
         <spring.session.jdbc.version>3.5.4</spring.session.jdbc.version>
         <springdoc.version>2.8.13</springdoc.version>
-        <io.swagger.core.v3.version>2.2.41</io.swagger.core.v3.version>
+        <io.swagger.core.v3.version>2.2.42</io.swagger.core.v3.version>
         <swagger-ui.version>5.31.0</swagger-ui.version>
-        <hibernate.version>6.6.40.Final</hibernate.version>
-        <jboss-logging.version>3.6.1.Final</jboss-logging.version>
+        <hibernate.version>6.6.42.Final</hibernate.version>
+        <jboss-logging.version>3.6.2.Final</jboss-logging.version>
         <activemq.version>6.2.0</activemq.version>
         <aspectj.version>1.9.25.1</aspectj.version>
         <slf4j.version>2.0.17</slf4j.version>
-        <logback.version>1.5.26</logback.version>
+        <logback.version>1.5.31</logback.version>
         <angus-mail.version>2.0.5</angus-mail.version>
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.6</httpclient5.version>
-        <httpcore5.version>5.4</httpcore5.version>
+        <httpcore5.version>5.4.1</httpcore5.version>
         <commons-lang3.version>3.20.0</commons-lang3.version>
         <commons-io.version>2.21.0</commons-io.version>
         <commons-collections4.version>4.5.0</commons-collections4.version>
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
-        <commons-codec.version>1.20.0</commons-codec.version>
+        <commons-codec.version>1.21.0</commons-codec.version>
         <bouncycastle.version>1.83</bouncycastle.version>
         <quartz.version>2.5.2</quartz.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
         <jackson.version>2.20.1</jackson.version>
-        <!-- see project-check-exclude.xml file -->
         <jackson-databind.version>2.20.1</jackson-databind.version>
         <commons-test.version>4.3</commons-test.version>
         <freemarker.version>2.3.34</freemarker.version>
@@ -53,7 +52,7 @@
         <jaxb-runtime.version>4.0.6</jaxb-runtime.version><!-- this is the Jakarta replacement for the old com.sun.xml.bind:jaxb‑runtime -->
         <dom4j.version>2.2.0</dom4j.version>
         <tika.version>3.2.3</tika.version>
-        <dynamic.discovery.client.version>3.1</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>3.2</dynamic.discovery.client.version>
         <jakarta.validation.api.version>3.1.1</jakarta.validation.api.version>
         <jakarta.ws.rs-api.version>4.0.0</jakarta.ws.rs-api.version>
         <hibernate-validator.version>9.1.0.Final</hibernate-validator.version>
@@ -61,17 +60,17 @@
         <expressly.version>6.0.0</expressly.version>
         <h2.version>2.4.240</h2.version>
         <liquibase.version>5.0.1</liquibase.version>
-        <mysql.connector.java.version>9.5.0</mysql.connector.java.version>
+        <mysql.connector.java.version>9.6.0</mysql.connector.java.version>
         <wiremock.version>3.13.2</wiremock.version>
         <handlebars.version>4.5.0</handlebars.version>
         <dropwizard.metrics.version>4.2.37</dropwizard.metrics.version>
-        <owasp.dependency.check.version>12.1.9</owasp.dependency.check.version>
-        <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
+        <owasp.dependency.check.version>12.2.0</owasp.dependency.check.version>
+        <maven-dependency-plugin.version>3.10.0</maven-dependency-plugin.version>
         <hikaricp.version>7.0.2</hikaricp.version>
 
-        <tomcat-embed.version>10.1.50</tomcat-embed.version>
+        <tomcat-embed.version>10.1.52</tomcat-embed.version>
         <json-smart.version>2.6.0</json-smart.version>
-        <xbean-spring.version>4.29</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
+        <xbean-spring.version>4.30</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 
         <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
         <maven-shade-plugin.version>3.6.1</maven-shade-plugin.version>
@@ -91,7 +90,7 @@
 
         <!--Skip unit test execution if true but run integration tests-->
         <skipUT>false</skipUT>
-        <plugin.sonar-maven-plugin.version>5.0.0.4389</plugin.sonar-maven-plugin.version>
+        <plugin.sonar-maven-plugin.version>5.5.0.6356</plugin.sonar-maven-plugin.version>
         <sonar.binaries>target/classes</sonar.binaries>
         <!--suppress UnresolvedMavenProperty -->
         <sonar.jacoco.codeCoveragePath>${maven.multiModuleProjectDirectory}/target</sonar.jacoco.codeCoveragePath>
@@ -138,7 +137,7 @@
         <!--<sonar.web.javaAdditionalOpts>-Dhttp.proxyHost=158.169.9.13 -Dhttp.proxyPort=8012 -Dhttp.proxyUser=theuser -Dhttp.proxyPassword=thepassword -Dhttps.proxyHost=158.169.9.13 -Dhttps.proxyPort=8012 -Dhttps.proxyUser=theuser -Dhttps.proxyPassword=thepassword -Dhttps.nonProxyHosts=localhost -Dhttp.nonProxyHosts=localhost</sonar.web.javaAdditionalOpts>-->
         <!--IAM extension properties -->
         <!--Uumds properties-->
-        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
         <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
         <guava.version>33.5.0-jre</guava.version>
         <opencsv.version>5.12.0</opencsv.version>
@@ -148,7 +147,7 @@
         <jakarta.xml.ws-api.version>4.0.2</jakarta.xml.ws-api.version>
         <jakarta.annotation-api.version>3.0.0</jakarta.annotation-api.version>
         <!-- TODO: Remove javax.annotation-api when migrating JMockit to Mockito-->
-        <javax.annotation-api.version>1.3.2</javax.annotation-api.version> <!-- check if it can be removed -->
+        <javax.annotation-api.version>1.3.2</javax.annotation-api.version>
         <jakarta.jms-api.version>3.1.0</jakarta.jms-api.version>
         <httpcore.version>4.4.16</httpcore.version>
         <infinispan.version>15.2.6.Final</infinispan.version>
@@ -157,7 +156,7 @@
         <commons-net.version>3.12.0</commons-net.version>
         <jcifs.version>1.3.17</jcifs.version>
         <commons-vfs2.version>2.10.0</commons-vfs2.version>
-        <jakarta.xml.bind-api.version>4.0.4</jakarta.xml.bind-api.version>
+        <jakarta.xml.bind-api.version>4.0.5</jakarta.xml.bind-api.version>
         <jakarta.activation-api.version>2.1.4</jakarta.activation-api.version>
         <geronimo-1.1_spec.version>1.1.1</geronimo-1.1_spec.version>
         <geronimo-jms_2.0_spec.version>1.0-alpha-2</geronimo-jms_2.0_spec.version>
@@ -168,7 +167,7 @@
         <jakarta.persistence-api.version>3.1.0</jakarta.persistence-api.version>
         <jakarta.jakartaee-api.version>10.0.0</jakarta.jakartaee-api.version>
         <jakarta.jakartaee-web-api.version>10.0.0</jakarta.jakartaee-web-api.version>
-        <swagger-maven-plugin-jakarta.version>2.2.41</swagger-maven-plugin-jakarta.version>
+        <swagger-maven-plugin-jakarta.version>2.2.43</swagger-maven-plugin-jakarta.version>
         <license-maven-plugin.version>2.7.1</license-maven-plugin.version>
         <commons-ip2.version>2.11.2</commons-ip2.version> <!-- check if it can be updated -->
         <commons-compress.version>1.28.0</commons-compress.version>
@@ -187,7 +186,7 @@
         <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
         <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
-        <junit.version>5.14.1</junit.version>
+        <junit.version>5.14.3</junit.version>
         <mockito.version>5.21.0</mockito.version>
         <maven-resources-plugin.version>3.4.0</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
@@ -195,9 +194,9 @@
         <edelivery-vault.version>2.1</edelivery-vault.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <openapi-generator-maven-plugin.version>7.18.0</openapi-generator-maven-plugin.version>
-        <jackson-annotations.version>2.20</jackson-annotations.version>
-        <jackson-databind-nullable.version>0.2.8</jackson-databind-nullable.version>
+        <openapi-generator-maven-plugin.version>7.20.0</openapi-generator-maven-plugin.version>
+        <jackson-annotations.version>2.21</jackson-annotations.version>
+        <jackson-databind-nullable.version>0.2.9</jackson-databind-nullable.version>
     </properties>
 
     <scm>
