@@ -70,7 +70,7 @@ class DynamicDiscoveryServiceCustomWireMockServerIT extends AbstractTomcatTestIT
                     () -> dynamicDiscoveryClient.getService().discoverEndpoint(resourceId, subresourceId, "any", "any", Collections.singletonList("any")));
             LOG.info("Exception: {}", exception.toString());
             // if 404 error was received then the SSL handshake was successful. This is what is important for this test
-            Assertions.assertTrue(exception.getMessage().contains("not found - response 404"));
+            Assertions.assertTrue(exception.getMessage().contains("Got Http error code [404]"));
         } finally {
             domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_SMP_URL, Objects.requireNonNullElse(previousSmpUrl, "") );
         }

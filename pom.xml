@@ -15,7 +15,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!--!!Important!! Please update also the WSS4J, XmlSec and Saaj version in case you update the CXF version -->
-        <cxf.version>3.6.9</cxf.version>
+        <cxf.version>3.6.10</cxf.version>
         <wss4j-ws-security.version>2.4.3</wss4j-ws-security.version>
         <xmlsec.version>3.0.6</xmlsec.version>
         <messaging.saaj.version>1.5.3</messaging.saaj.version>
@@ -24,37 +24,37 @@
         <spring.session.core.version>2.7.4</spring.session.core.version>
         <spring.session.jdbc.version>2.7.4</spring.session.jdbc.version>
         <springdoc.version>1.8.0</springdoc.version>
-        <io.swagger.core.v3.version>2.2.41</io.swagger.core.v3.version>
-        <swagger-ui.version>4.19.1</swagger-ui.version>
+        <io.swagger.core.v3.version>2.2.42</io.swagger.core.v3.version>
+        <swagger-ui.version>5.31.0</swagger-ui.version>
         <hibernate.version>5.6.15.Final</hibernate.version>
-        <activemq.version>5.19.1</activemq.version>
+        <activemq.version>5.19.2</activemq.version>
         <aspectj.version>1.9.25.1</aspectj.version>
         <slf4j.version>2.0.17</slf4j.version>
-        <logback.version>1.5.13</logback.version>
+        <logback.version>1.5.31</logback.version>
         <httpclient.version>4.5.14</httpclient.version>
         <httpclient5.version>5.6</httpclient5.version>
-        <httpcore5.version>5.4</httpcore5.version>
+        <httpcore5.version>5.4.1</httpcore5.version>
         <commons-lang3.version>3.20.0</commons-lang3.version>
         <commons-io.version>2.21.0</commons-io.version>
         <commons-fileupload.version>1.6.0</commons-fileupload.version>
         <commons-collections4.version>4.5.0</commons-collections4.version>
         <commons-beanutils.version>1.11.0</commons-beanutils.version>
-        <commons-codec.version>1.20.0</commons-codec.version>
+        <commons-codec.version>1.21.0</commons-codec.version>
         <bouncycastle.version>1.83</bouncycastle.version>
-        <quartz.version>2.5.0</quartz.version>
+        <quartz.version>2.5.2</quartz.version>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
-        <jackson.version>2.20.1</jackson.version>
-        <jackson-annotations.version>2.20</jackson-annotations.version>
+        <jackson.version>2.21.0</jackson.version>
+        <jackson-annotations.version>2.21</jackson-annotations.version>
         <!-- see project-check-exclude.xml file -->
-        <jackson-databind.version>2.20.1</jackson-databind.version>
+        <jackson-databind.version>2.21.0</jackson-databind.version>
         <commons-test.version>4.3</commons-test.version>
         <freemarker.version>2.3.34</freemarker.version>
         <mail.version>1.6.2</mail.version>
         <jaxb-api.version>2.3.1</jaxb-api.version>
         <jaxb-impl.version>2.3.9</jaxb-impl.version>
-        <dom4j.version>2.1.5</dom4j.version>
+        <dom4j.version>2.2.0</dom4j.version>
         <tika.version>3.2.3</tika.version>
-        <dynamic.discovery.client.version>2.5</dynamic.discovery.client.version>
+        <dynamic.discovery.client.version>2.6</dynamic.discovery.client.version>
         <javax.validation.version>2.0.1.Final</javax.validation.version>
         <javax.ws.rs-api.version>2.1.1</javax.ws.rs-api.version>
         <jaxws-rt.version>2.3.7</jaxws-rt.version>
@@ -62,17 +62,17 @@
         <glassfish.javax.el.version>3.0.1-b12</glassfish.javax.el.version>
         <h2.version>2.4.240</h2.version>
         <liquibase.version>5.0.1</liquibase.version>
-        <mysql.connector.java.version>9.5.0</mysql.connector.java.version>
+        <mysql.connector.java.version>9.6.0</mysql.connector.java.version>
         <!-- wiremock 3.x is needed for junit5 to be updated in final version asap        -->
         <wiremock.version>3.13.2</wiremock.version>
         <handlebars.version>4.5.0</handlebars.version>
-        <dropwizard.metrics.version>4.2.37</dropwizard.metrics.version>
-        <owasp.dependency.check.version>12.1.9</owasp.dependency.check.version>
-        <maven-dependency-plugin.version>3.9.0</maven-dependency-plugin.version>
+        <dropwizard.metrics.version>4.2.38</dropwizard.metrics.version>
+        <owasp.dependency.check.version>12.2.0</owasp.dependency.check.version>
+        <maven-dependency-plugin.version>3.10.0</maven-dependency-plugin.version>
         <hikaricp.version>7.0.2</hikaricp.version>
-        <tomcat-embed.version>9.0.113</tomcat-embed.version>
+        <tomcat-embed.version>9.0.115</tomcat-embed.version>
         <json-smart.version>2.6.0</json-smart.version>
-        <xbean-spring.version>4.29</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
+        <xbean-spring.version>4.30</xbean-spring.version> <!-- see ticket EDELIVERY-10294 -->
 
         <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
         <maven-shade-plugin.version>3.6.1</maven-shade-plugin.version>
@@ -134,13 +134,13 @@
         <sonar.scanner.socketTimeout>300</sonar.scanner.socketTimeout>
         <!-- downgrade JaCoCo due to condy(Dynamic class-file constants - introduced in Java 11) issue causing a JaCoCo conflict with JMockit on Java 11: https://github.com/jacoco/jacoco/issues/896 When JMockit-JaCoCo conflict issue is fixed, please upgrade both-->
         <jacoco.maven.plugin.version>0.8.12</jacoco.maven.plugin.version>
-        <maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
-        <maven-failsafe-plugin.version>3.5.3</maven-failsafe-plugin.version>
+        <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
+        <maven-failsafe-plugin.version>3.5.4</maven-failsafe-plugin.version>
         <!--   Enable the proxy when running sonar from within the EC network -->
         <!--<sonar.web.javaAdditionalOpts>-Dhttp.proxyHost=158.169.9.13 -Dhttp.proxyPort=8012 -Dhttp.proxyUser=theuser -Dhttp.proxyPassword=thepassword -Dhttps.proxyHost=158.169.9.13 -Dhttps.proxyPort=8012 -Dhttps.proxyUser=theuser -Dhttps.proxyPassword=thepassword -Dhttps.nonProxyHosts=localhost -Dhttp.nonProxyHosts=localhost</sonar.web.javaAdditionalOpts>-->
         <!--IAM extension properties -->
         <!--Uumds properties-->
-        <maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
         <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
         <guava.version>33.5.0-jre</guava.version>
         <opencsv.version>5.12.0</opencsv.version>
@@ -164,7 +164,7 @@
         <commons-vfs2.version>2.10.0</commons-vfs2.version>
         <commons-lang.version>2.6</commons-lang.version>
         <jakarta.activation.version>2.1.4</jakarta.activation.version>
-        <jakarta.xml.bind-api.version>4.0.4</jakarta.xml.bind-api.version>
+        <jakarta.xml.bind-api.version>4.0.5</jakarta.xml.bind-api.version>
         <geronimo-1.1_spec.version>1.1.1</geronimo-1.1_spec.version>
         <geronimo-jms_2.0_spec.version>1.0-alpha-2</geronimo-jms_2.0_spec.version>
         <neethi.version>3.2.1</neethi.version>
@@ -173,9 +173,9 @@
         <javax.xml.soap-api.version>1.4.0</javax.xml.soap-api.version>
         <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
         <javax.persistence-api.version>2.2</javax.persistence-api.version>
-        <swagger-maven-plugin.version>2.2.41</swagger-maven-plugin.version>
-        <swagger-codegen-maven-plugin.version>3.0.75</swagger-codegen-maven-plugin.version>
-        <license-maven-plugin.version>2.7.0</license-maven-plugin.version>
+        <swagger-maven-plugin.version>2.2.42</swagger-maven-plugin.version>
+        <swagger-codegen-maven-plugin.version>3.0.77</swagger-codegen-maven-plugin.version>
+        <license-maven-plugin.version>2.7.1</license-maven-plugin.version>
 
         <!-- uploaded to Nexus, not available in Maven Central -->
         <commons-ip2.version>2.4.0</commons-ip2.version>
@@ -194,9 +194,9 @@
         <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
         <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
         <maven-release-plugin.version>3.3.1</maven-release-plugin.version>
-        <junit.version>5.14.1</junit.version>
+        <junit.version>5.14.3</junit.version>
         <mockito.version>5.21.0</mockito.version>
-        <bytebuddy.version>1.18.3</bytebuddy.version>
+        <bytebuddy.version>1.18.5</bytebuddy.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
         <hypersistence-tsid.version>2.1.4</hypersistence-tsid.version>
         <maven-enforcer-plugin.version>3.6.2</maven-enforcer-plugin.version>
