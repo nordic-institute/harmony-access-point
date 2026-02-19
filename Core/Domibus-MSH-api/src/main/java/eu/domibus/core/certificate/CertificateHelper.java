@@ -46,7 +46,7 @@ public class CertificateHelper {
         try {
             instance = KeyStore.getInstance(type, provider);
         } catch (Exception ex) {
-            LOG.warn("The provider [{}] not available for keystore type [{}], falling back to default provider", provider, type, ex);
+            LOG.debug("The provider [{}] not available for keystore type [{}], falling back to default provider", provider, type, ex);
             instance = KeyStore.getInstance(type);
         }
         instance.load(null, null);
