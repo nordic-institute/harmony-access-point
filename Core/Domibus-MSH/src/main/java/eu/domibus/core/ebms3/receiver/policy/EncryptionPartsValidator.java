@@ -26,6 +26,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * @author Silvia Perpegel
+ * @since 5.2
+ */
 @Service
 public class EncryptionPartsValidator {
 

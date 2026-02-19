@@ -23,6 +23,10 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 @Service
 public class SignaturePartsValidator {
 

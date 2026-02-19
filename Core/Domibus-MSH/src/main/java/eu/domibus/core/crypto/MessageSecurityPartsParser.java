@@ -7,6 +7,10 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 @Service
 public class MessageSecurityPartsParser {
 
@@ -16,7 +20,7 @@ public class MessageSecurityPartsParser {
     private static final String ATTACHMENTS_SIGNATURE_PART = "cid:Attachments";
 
     public MessageSecurityParts parseMessageParts(String signaturePartsValue) {
-        if(StringUtils.isBlank(signaturePartsValue)) {
+        if (StringUtils.isBlank(signaturePartsValue)) {
             LOG.info("No message parts defined");
             return null;
         }
