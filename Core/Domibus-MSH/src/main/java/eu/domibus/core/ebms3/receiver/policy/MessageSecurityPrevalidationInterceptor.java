@@ -67,7 +67,7 @@ public class MessageSecurityPrevalidationInterceptor extends AbstractSoapInterce
         }
         LOG.debug("Performing pre-validation of security elements");
 
-        final SOAPMessage saajMessage = message.getContent(jakarta.xml.soap.SOAPMessage.class);
+        final SOAPMessage saajMessage = message.getContent(SOAPMessage.class);
         if (saajMessage == null) {
             throwFault(message, ErrorCode.EbMS3ErrorCode.EBMS_0010, "SOAP Message reading error");
             return;

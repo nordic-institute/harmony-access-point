@@ -1,5 +1,9 @@
 package eu.domibus.api.security;
 
+/**
+ * @author Cosmin Baciu
+ * @since 5.2
+ */
 public class ElementPart {
     private final String namespace;
     private final String localName;
