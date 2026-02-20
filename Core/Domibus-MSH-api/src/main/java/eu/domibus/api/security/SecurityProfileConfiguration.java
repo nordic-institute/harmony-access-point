@@ -37,6 +37,8 @@ public class SecurityProfileConfiguration {
     protected String signatureOutSignedParts;
     protected String signatureOutSignatureAlgorithm;
     protected String signatureOutDigestAlgorithm;
+    protected String signatureInSignedPartsRawValue;
+    protected MessageSecurityParts signatureInSignedParts;
     protected String signatureInSignatureAlgorithm;
     protected String signatureInDigestAlgorithm;
 
@@ -48,6 +50,7 @@ public class SecurityProfileConfiguration {
     protected String encryptionOutMGFAlgorithm;
     protected String encryptionOutDigestAlgorithm;
     protected String encryptionOutEncryptionParts;
+    protected String encryptionInEncryptionParts;
     protected String encryptionInSymAlgorithm;
     protected String encryptionInKeyTransportAlgorithm;
     protected String encryptionInMGFAlgorithm;
@@ -79,6 +82,8 @@ public class SecurityProfileConfiguration {
                 .signatureOutSignedParts(signatureOutSignedParts)
                 .signatureOutSignatureAlgorithm(signatureOutSignatureAlgorithm)
                 .signatureOutDigestAlgorithm(signatureOutDigestAlgorithm)
+                .signatureInSignedPartsRawValue(signatureInSignedPartsRawValue)
+                .signatureInSignedParts(signatureInSignedParts)
                 .signatureInSignatureAlgorithm(signatureInSignatureAlgorithm)
                 .signatureInDigestAlgorithm(signatureInDigestAlgorithm)
                 .encryptionEnabled(encryptionEnabled)
@@ -88,6 +93,7 @@ public class SecurityProfileConfiguration {
                 .encryptionOutMGFAlgorithm(encryptionOutMGFAlgorithm)
                 .encryptionOutDigestAlgorithm(encryptionOutDigestAlgorithm)
                 .encryptionOutEncryptionParts(encryptionOutEncryptionParts)
+                .encryptionInEncryptionParts(encryptionInEncryptionParts)
                 .encryptionInSymAlgorithm(encryptionInSymAlgorithm)
                 .encryptionInKeyTransportAlgorithm(encryptionInKeyTransportAlgorithm)
                 .encryptionInMGFAlgorithm(encryptionInMGFAlgorithm)
@@ -155,6 +161,16 @@ public class SecurityProfileConfiguration {
         return this;
     }
 
+    public SecurityProfileConfiguration signatureInSignedPartsRawValue(String signatureInSignedParts) {
+        this.signatureInSignedPartsRawValue = signatureInSignedParts;
+        return this;
+    }
+
+    public SecurityProfileConfiguration signatureInSignedParts(MessageSecurityParts signatureInSignedParts) {
+        this.signatureInSignedParts = signatureInSignedParts;
+        return this;
+    }
+
     public SecurityProfileConfiguration signatureOutSignatureAlgorithm(String signatureOutSignatureAlgorithm) {
         this.signatureOutSignatureAlgorithm = signatureOutSignatureAlgorithm;
         return this;
@@ -213,6 +229,11 @@ public class SecurityProfileConfiguration {
 
     public SecurityProfileConfiguration encryptionOutEncryptionParts(String encryptionOutEncryptionParts) {
         this.encryptionOutEncryptionParts = encryptionOutEncryptionParts;
+        return this;
+    }
+
+    public SecurityProfileConfiguration encryptionInEncryptionParts(String encryptionInEncryptionParts) {
+        this.encryptionInEncryptionParts = encryptionInEncryptionParts;
         return this;
     }
 
@@ -289,6 +310,14 @@ public class SecurityProfileConfiguration {
         return signatureOutSignedParts;
     }
 
+    public String getSignatureInSignedPartsRawValue() {
+        return signatureInSignedPartsRawValue;
+    }
+
+    public MessageSecurityParts getSignatureInSignedParts() {
+        return signatureInSignedParts;
+    }
+
     public String getSignatureOutSignatureAlgorithm() {
         return signatureOutSignatureAlgorithm;
     }
@@ -331,6 +360,10 @@ public class SecurityProfileConfiguration {
 
     public String getEncryptionOutEncryptionParts() {
         return encryptionOutEncryptionParts;
+    }
+
+    public String getEncryptionInEncryptionParts() {
+        return encryptionInEncryptionParts;
     }
 
     public String getEncryptionInSymAlgorithm() {
