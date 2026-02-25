@@ -57,16 +57,16 @@ public abstract class AbstractWebSecurityConfigurerAdapter {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
-        configureHttpSecurityCommon(http);
         configureHttpSecurity(http);
+        configureHttpSecurityCommon(http);
         return http.build();
     }
 
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
         return web -> {
-            configureWebSecurityCommon(web);
             configureWebSecurity(web);
+            configureWebSecurityCommon(web);
         };
     }
 
