@@ -1035,5 +1035,14 @@
         <!-- Domibus does not use SVG Script Attributes -->
         <vulnerabilityName>GHSA-jrmj-c5cx-3cw6</vulnerabilityName>
     </suppress>
-
+    <suppress>
+        <notes><![CDATA[
+   file name: eu.domibus:domibus-msh-angular:5.2-SNAPSHOT
+   ]]></notes>
+        <packageUrl regex="true">^pkg:maven/eu\.domibus/domibus-msh-angular@.*$</packageUrl>
+        <!-- Domibus does not use SVG Animation, SVG URL and MathML Attributes -->
+        <cve>CVE-2025-66412</cve>
+        <!-- Domibus does not use SVG Script Attributes -->
+        <cve>CVE-2026-22610</cve>
+    </suppress>
 </suppressions>
