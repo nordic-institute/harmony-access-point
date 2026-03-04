@@ -1217,5 +1217,6 @@
         <packageUrl regex="true">^pkg:npm/minimatch@.*$</packageUrl>
         <!-- Vulnerabilities are server-side related when running on a nodejs server, but Domibus uses a Java server -->
         <vulnerabilityName>GHSA-23c5-xmqv-rm74</vulnerabilityName>
+        <vulnerabilityName>GHSA-7r86-cg39-jmmj</vulnerabilityName>
     </suppress>
 </suppressions>
