@@ -19,32 +19,21 @@ public class SecurityProfileHelperTest {
 
     @Test
     void returnsTrue_whenEncryptionPartsContainsSoap12BodyQName() {
-        SecurityProfileConfiguration cfg = mock(SecurityProfileConfiguration.class);
-        when(cfg.getEncryptionOutEncryptionParts())
-                .thenReturn("x;y;{http://www.w3.org/2003/05/soap-envelope}Body;z");
-
-        boolean enabled = securityProfileHelper.isSoapBodyEncryptionEnabled(cfg);
+        boolean enabled = securityProfileHelper.isSoapBodyEncryptionEnabled("x;y;{http://www.w3.org/2003/05/soap-envelope}Body;z");
 
         Assertions.assertTrue(enabled);
     }
 
     @Test
     void returnsFalse_whenEncryptionPartsDoesNotContainSoap12BodyQName() {
-        SecurityProfileConfiguration cfg = mock(SecurityProfileConfiguration.class);
-        when(cfg.getEncryptionOutEncryptionParts())
-                .thenReturn("x;y;{urn:other}Body;{http://www.w3.org/2003/05/soap-envelope}Header");
-
-        boolean enabled = securityProfileHelper.isSoapBodyEncryptionEnabled(cfg);
+        boolean enabled = securityProfileHelper.isSoapBodyEncryptionEnabled("x;y;{urn:other}Body;{http://www.w3.org/2003/05/soap-envelope}Header");
 
         assertFalse(enabled);
     }
 
     @Test
     void returnsFalse_whenEncryptionPartsIsNull() {
-        SecurityProfileConfiguration cfg = mock(SecurityProfileConfiguration.class);
-        when(cfg.getEncryptionOutEncryptionParts()).thenReturn(null);
-
-        boolean enabled = securityProfileHelper.isSoapBodyEncryptionEnabled(cfg);
+        boolean enabled = securityProfileHelper.isSoapBodyEncryptionEnabled(null);
 
         assertFalse(enabled);
     }
