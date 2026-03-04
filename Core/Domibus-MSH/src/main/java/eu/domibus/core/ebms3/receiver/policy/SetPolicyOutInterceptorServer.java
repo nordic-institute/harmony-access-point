@@ -40,7 +40,7 @@ public class SetPolicyOutInterceptorServer extends SetPolicyOutInterceptor {
             //we make a copy of the configuration because we modify the encryption property and to avoid modifying the original configuration.
             final SecurityProfileConfiguration securityProfileConfiguration = originalSecurityProfileConfiguration.copy();
 
-            final boolean encryptionEnabledForSignalWithNonRepudiation = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+            final boolean encryptionEnabledForSignalWithNonRepudiation = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration.getEncryptionOutEncryptionParts());
             //Soap Body payload is activated only if Soap Body encryption is active eg domibus.security.profile.rsa.out.encryption.parts={}cid:Attachments;{Content}{http://www.w3.org/2003/05/soap-envelope}Body
             securityProfileConfiguration.encryptionEnabled(encryptionEnabledForSignalWithNonRepudiation);
             final String pModeKey = (String) exchange.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
