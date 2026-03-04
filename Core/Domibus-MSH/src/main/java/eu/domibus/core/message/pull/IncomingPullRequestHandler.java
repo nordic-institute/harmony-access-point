@@ -289,7 +289,7 @@ public class IncomingPullRequestHandler implements IncomingMessageHandler {
         }
 
         //if soap body encryption is enabled, even if we don't have any payloads, the soap body will still be encrypted and not empty; in this case we block sending the message
-        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration.getEncryptionInEncryptionParts());
         if (soapBodyEncryptionEnabled) {
             throw new Fault(EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)

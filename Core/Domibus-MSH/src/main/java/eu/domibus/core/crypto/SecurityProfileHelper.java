@@ -43,13 +43,12 @@ public class SecurityProfileHelper {
         this.domainContextProvider = domainContextProvider;
     }
 
-    public boolean isSoapBodyEncryptionEnabled(SecurityProfileConfiguration securityProfileConfiguration) {
+    public boolean isSoapBodyEncryptionEnabled(final String encryptionParts) {
         //normally there is no Soap Body payload for signal messages so encryption is disabled by default
         boolean bodyEncryptionActive = false;
-        final String encryptionOutEncryptionParts = securityProfileConfiguration.getEncryptionOutEncryptionParts();
 
         //Soap Body encryption is active only if the encryption parts contains the Body element
-        if (StringUtils.contains(encryptionOutEncryptionParts, "{http://www.w3.org/2003/05/soap-envelope}Body")) {
+        if (StringUtils.contains(encryptionParts, "{http://www.w3.org/2003/05/soap-envelope}Body")) {
             bodyEncryptionActive = true;
             LOG.debug("Encryption enabled for Soap Body");
         }
@@ -93,7 +92,7 @@ public class SecurityProfileHelper {
 
         if (useEncryption) {
             result.put(ConfigurationConstants.ENC_SYM_ALGO, securityProfileConfiguration.getEncryptionInSymAlgorithm());
-            result.put(ConfigurationConstants.ENCRYPTION_PARTS, securityProfileConfiguration.getEncryptionOutEncryptionParts());
+            result.put(ConfigurationConstants.ENCRYPTION_PARTS, securityProfileConfiguration.getEncryptionInEncryptionParts());
 
             result.put(ConfigurationConstants.ENC_KEY_TRANSPORT, securityProfileConfiguration.getEncryptionInKeyTransportAlgorithm());
 
