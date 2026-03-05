@@ -1199,5 +1199,15 @@
         <cve>CVE-2025-66412</cve>
         <!-- Domibus does not use SVG Script Attributes -->
         <cve>CVE-2026-22610</cve>
+        <!-- Domibus Admin Console is not internationalized -->
+        <cve>CVE-2026-27970</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[
+   file name: @angular/core:16.2.12
+   ]]></notes>
+        <packageUrl regex="true">^pkg:npm/%40angular%2Fcore@.*$</packageUrl>
+        <!-- Domibus Admin Console is not internationalized -->
+        <vulnerabilityName>GHSA-prjf-86w9-mfqv</vulnerabilityName>
     </suppress>
 </suppressions>
