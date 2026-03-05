@@ -1034,6 +1034,8 @@
         <packageUrl regex="true">^pkg:npm/%40angular%2Fcore@.*$</packageUrl>
         <!-- Domibus does not use SVG Script Attributes -->
         <vulnerabilityName>GHSA-jrmj-c5cx-3cw6</vulnerabilityName>
+        <!-- Domibus Admin Console is not internationalized -->
+        <vulnerabilityName>GHSA-prjf-86w9-mfqv</vulnerabilityName>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -1044,5 +1046,7 @@
         <cve>CVE-2025-66412</cve>
         <!-- Domibus does not use SVG Script Attributes -->
         <cve>CVE-2026-22610</cve>
+        <!-- Domibus Admin Console is not internationalized -->
+        <cve>CVE-2026-27970</cve>
     </suppress>
 </suppressions>
