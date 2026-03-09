@@ -86,7 +86,7 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-alpn-server-11.0.12.jar
+   file name: jetty-alpn-server-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-alpn\-server@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -99,10 +99,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-alpn-java-server-11.0.12.jar
+   file name: jetty-alpn-java-server-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-alpn\-java\-server@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -115,6 +116,7 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
