@@ -118,7 +118,7 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-http-11.0.12.jar
+   file name: jetty-http-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-http@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -128,6 +128,7 @@
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -159,7 +160,7 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-server-11.0.12.jar
+   file name: jetty-server-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-server@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -169,6 +170,7 @@
         <cve>CVE-2024-6762</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -186,7 +188,7 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-util-11.0.12.jar
+   file name: jetty-util-11.0.x.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-util@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -196,10 +198,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-client-11.0.12.jar
+   file name: jetty-client-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-client@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -209,10 +212,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-servlet-11.0.12.jar
+   file name: jetty-servlet-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-servlet@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -222,10 +226,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-webapp-11.0.12.jar
+   file name: jetty-webapp-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-webapp@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -235,10 +240,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-security-11.0.12.jar
+   file name: jetty-security-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-security@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -248,10 +254,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-servlets-11.0.12.jar
+   file name: jetty-servlets-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-servlets@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -262,10 +269,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-alpn-client-11.0.12.jar
+   file name: jetty-alpn-client-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-alpn\-client@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -275,10 +283,11 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-alpn-java-client-11.0.12.jar
+   file name: jetty-alpn-java-client-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-alpn\-java\-client@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -288,6 +297,7 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
 
     <suppress>
