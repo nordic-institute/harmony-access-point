@@ -172,7 +172,7 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: jetty-xml-11.0.12.jar
+   file name: jetty-xml-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty\-xml@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
@@ -182,6 +182,7 @@
         <cve>CVE-2024-8184</cve>
         <cve>CVE-2024-6763</cve>
         <cve>CVE-2024-22201</cve>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -313,11 +314,12 @@
     </suppress>
     <suppress>
         <notes><![CDATA[
-   file name: http2-hpack-11.0.12.jar
+   file name: http2-hpack-11.0.xx.jar
    ]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty\.http2/http2\-hpack@.*$</packageUrl>
         <!-- jetty-server is not used in production - used in tests -->
         <vulnerabilityName>CVE-2023-36478</vulnerabilityName>
+        <cve>CVE-2025-11143</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -469,6 +471,8 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
+        <cve>CVE-2025-15599</cve>
+        <cve>CVE-2026-0540</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -477,6 +481,8 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
+        <cve>CVE-2025-15599</cve>
+        <cve>CVE-2026-0540</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
