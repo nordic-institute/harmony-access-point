@@ -467,6 +467,8 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
+        <cve>CVE-2025-15599</cve>
+        <cve>CVE-2026-0540</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
@@ -475,6 +477,8 @@
         <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
         <!--Used in testing environment-->
         <vulnerabilityName>CVE-2025-26791</vulnerabilityName>
+        <cve>CVE-2025-15599</cve>
+        <cve>CVE-2026-0540</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[
