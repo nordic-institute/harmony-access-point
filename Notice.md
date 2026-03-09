@@ -56,28 +56,28 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.core:jackson-core:2.20.1*** 
+***com.fasterxml.jackson.core:jackson-core:2.21.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.core:jackson-databind:2.20.1*** 
+***com.fasterxml.jackson.core:jackson-databind:2.21.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2008 - 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.20.1*** 
+***com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.21.1*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2024 FasterXML (http://fasterxml.com/), Tatu Saloranta
 
-***com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.20.1*** 
+***com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.21.1*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -501,7 +501,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2018 - 2024, Roberto Cortez
 
-***io.swagger.core.v3:swagger-annotations-jakarta:2.2.42*** 
+***io.swagger.core.v3:swagger-annotations-jakarta:2.2.44*** 
 - License: Apache-2.0
 - Url: http://www.apache.org/licenses/LICENSE-2.0.html
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -714,56 +714,56 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 1992 - 2024 ANTLR (https://www.antlr.org/), Terence Parr, Sam Harwell, Eric Vergnaud, Peter Boyer, Jim Idle, Mike Lischke, Tom Everett
 
-***org.apache.activemq:activemq-broker:6.2.0*** 
+***org.apache.activemq:activemq-broker:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-client:6.2.0*** 
+***org.apache.activemq:activemq-client:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-jaas:6.2.0*** 
+***org.apache.activemq:activemq-jaas:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-jms-pool:6.2.0*** 
+***org.apache.activemq:activemq-jms-pool:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-kahadb-store:6.2.0*** 
+***org.apache.activemq:activemq-kahadb-store:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-openwire-legacy:6.2.0*** 
+***org.apache.activemq:activemq-openwire-legacy:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-pool:6.2.0*** 
+***org.apache.activemq:activemq-pool:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
 - Copyright:
   - Copyright (c) 2005 - 2024 The Apache Software Foundation (https://www.apache.org/)
 
-***org.apache.activemq:activemq-spring:6.2.0*** 
+***org.apache.activemq:activemq-spring:6.2.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
@@ -812,7 +812,7 @@ This product includes dynamically linked software developed by third parties whi
 - Copyright:
   - Copyright (c) 2001 - 2024 The Apache Software Foundation (https://www.apache.org/), Daniel Rall, Stephen Colebourne, Henri Yandell, Steven Caswell, Robert Burrell Donkin, Gary Gregory, Fredrik Westermarck, James Carman, Niall Pemberton, Matt Benson, Joerg Schaible, Oliver Heger, Paul Benedict, Benedikt Ritter, Duncan Jones, Loic Guibert, Rob Tompkins
 
-***org.apache.commons:commons-pool2:2.12.1*** 
+***org.apache.commons:commons-pool2:2.13.1*** 
 - License: Apache-2.0
 - Url: https://www.apache.org/licenses/LICENSE-2.0.txt
 - File: license/third-party-licenses/Apache-2.0.txt
