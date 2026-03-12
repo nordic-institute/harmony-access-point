@@ -64,6 +64,12 @@
             <outputDirectory>internal</outputDirectory>
             <filtered>false</filtered>
         </file>
+        <file>
+            <source>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat-common/src/main/resources/pages/error.html</source>
+            <outputDirectory>webapps</outputDirectory>
+            <destName>error.html</destName>
+            <filtered>false</filtered>
+        </file>
     </files>
     <fileSets>
         <fileSet>
