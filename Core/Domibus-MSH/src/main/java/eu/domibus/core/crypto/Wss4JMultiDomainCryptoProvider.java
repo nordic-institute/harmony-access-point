@@ -75,4 +75,12 @@ public class Wss4JMultiDomainCryptoProvider extends CryptoBase {
     public String getDefaultX509Identifier() throws WSSecurityException {
         throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Default identifier should not be used: a specific alias is required");
     }
+
+    @Override
+    public String getCryptoProvider() {
+        if (domainProvider.isCurrentDomainHsmEnabled()) {
+            return domainProvider.getHsmProviderName();
+        }
+        return super.getCryptoProvider();
+    }
 }

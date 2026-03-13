@@ -338,7 +338,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
         final CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
         if (certificatePurpose == null) {
-            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the certificate purpose form alias [%s]", alias, alias));
+            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the certificate purpose from alias [%s]", alias, alias));
         }
 
         final List<SecurityProfile> securityProfilesPriorityList = securityProfileProvider.getSecurityProfilesPriorityList(domain);
