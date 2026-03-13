@@ -11,9 +11,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.KEYSTORE_PERSISTENCE_TYPE_PKCS11;
-
 /**
  * @author Cosmin Baciu
  * @since 4.0
@@ -83,20 +80,5 @@ public class DomainContextProviderImpl implements DomainContextProvider {
     @Override
     public void clearCurrentDomain() {
         LOG.removeMDC(DomibusLogger.MDC_DOMAIN);
-    }
-
-    @Override
-    public boolean isCurrentDomainHsmEnabled() {
-        return domibusPropertyProvider.getBooleanProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED)
-                && KEYSTORE_PERSISTENCE_TYPE_PKCS11.equals(domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE));
-    }
-
-    @Override
-    public String getHsmProviderName() {
-        if (!isCurrentDomainHsmEnabled()) {
-            LOG.debug("Ignoring " + DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME + " because hsm is not enabled for domain");
-            return null;
-        }
-        return domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
     }
 }
