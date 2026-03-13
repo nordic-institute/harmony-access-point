@@ -24,7 +24,4 @@ public interface DomainContextProvider {
 
     void clearCurrentDomain();
 
-    boolean isCurrentDomainHsmEnabled();
-
-    String getHsmProviderName();
 }
