@@ -1,0 +1,45 @@
+<S12:Envelope xmlns:S12="http://www.w3.org/2003/05/soap-envelope" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:eb="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/" xmlns:ebbp="http://docs.oasis-open.org/ebxml-bp/ebbp-signals-2.0" xmlns:ebint="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/multihop/200902/" xmlns:wsa="http://www.w3.org/2005/08/addressing" xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.w3.org/2003/05/soap-envelope http://www.w3.org/2003/05/soap-envelope/">
+    <S12:Header xsi:schemaLocation="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/ http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/core/ebms-header-3_0-200704.xsd"><wsse:Security S12:mustUnderstand="true"><ds:Signature Id="SIG-46d55c50-c8ce-4967-b5e5-a268624a9ee6"><ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:CanonicalizationMethod><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"></ds:SignatureMethod><ds:Reference URI="#id-bc003323-1f4d-4ec9-85c1-ac311294a8cf"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:Transform></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>Gov4GWLqaOomee1yd1cErrRhslOTNXByqeWPsWXGMBw=</ds:DigestValue></ds:Reference><ds:Reference URI="#N65698"><ds:Transforms><ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:Transform></ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>upbRK5Atc9WeqJXWfG/RC9DNwBew/HVZeEJnesqOZKU=</ds:DigestValue></ds:Reference></ds:SignedInfo><ds:SignatureValue>TuqrLIohrM6VgeNSgWlBgdjBitwT1RdDsvZkPuEstBBHlYoefcmjZ5pqpVOH5uodp0PbiCBXFkx7n0Sb8em99+9V1sHQg8RoL/75itRTmnDsqch1qJIS1Zr+h3UhdxB8acHRMhSzRE7ALPs9SK0ExYquIL58lQoDn3EQKHixY3Z58T0yLotFhg6mLQQ8qRxqYdXq3tY3Akj34JatoHhRZUIU0i5qWLXmFtofyyh+gSNWZM9Udo3w41oAqRuQwnfF6VuIEJRdrsd/kpsEQHNV7IPXjZN3zmIiYUMG9TEBDHFbV29RPih9gqvf08+Hmnd1wQwdbgUWObMlPjE1QXjk5Q==</ds:SignatureValue><ds:KeyInfo Id="KI-d4072fa5-db85-4ac3-8f0a-3a6822177a30"><wsse:SecurityTokenReference wsu:Id="STR-a7de0c6a-7c7c-40dc-bd1b-f91bf3bef20b"><ds:X509Data><ds:X509IssuerSerial><ds:X509IssuerName>CN=Actalis Organization Validated Server CA G3,O=Actalis S.p.A.,L=Ponte San Pietro,ST=Bergamo,C=IT</ds:X509IssuerName><ds:X509SerialNumber>97423551986226039467119280652148497132</ds:X509SerialNumber></ds:X509IssuerSerial></ds:X509Data></wsse:SecurityTokenReference></ds:KeyInfo></ds:Signature></wsse:Security>
+        <eb:Messaging id="_ebmessaging_N65541"  wsu:Id="id-bc003323-1f4d-4ec9-85c1-ac311294a8cf" S12:mustUnderstand="true">
+            <eb:SignalMessage>
+                <eb:MessageInfo>
+                    <eb:Timestamp>2025-11-27T16:38:01.827Z</eb:Timestamp>
+                    <eb:MessageId>2110892827.1764261481826.BusinessConnect@10.145.24.4</eb:MessageId>
+                    <eb:RefToMessageId>34ec1e7a-cbaf-11f0-95c3-7a38af2c80cb@domibus.eu</eb:RefToMessageId>
+                </eb:MessageInfo>
+                <eb:Receipt>
+                    <ebbp:NonRepudiationInformation>
+                        <ebbp:MessagePartNRInformation>
+                            <ds:Reference xmlns:env="http://www.w3.org/2003/05/soap-envelope" URI="#_2f34828953f69da2887c43687eee1742780c1094e0ab1b89e292d800e109c13df">
+                                <ds:Transforms>
+                                    <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:Transform>
+                                </ds:Transforms>
+                                <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>
+                                <ds:DigestValue>kp/BbNP2TVM9XeKvgzpPJivV646bRAMMBkjg0FPFzUM=</ds:DigestValue>
+                            </ds:Reference>
+                        </ebbp:MessagePartNRInformation>
+                        <ebbp:MessagePartNRInformation>
+                            <ds:Reference xmlns:env="http://www.w3.org/2003/05/soap-envelope" URI="#_1f34828953f69da2887c43687eee1742780c1094e0ab1b89e292d800e109c13df">
+                                <ds:Transforms>
+                                    <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"></ds:Transform>
+                                </ds:Transforms>
+                                <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>
+                                <ds:DigestValue>cFbZDH//JsCrQdUMR/JGlCMtXlkWm6qa6ckd4isG2kU=</ds:DigestValue>
+                            </ds:Reference>
+                        </ebbp:MessagePartNRInformation>
+                        <ebbp:MessagePartNRInformation>
+                            <ds:Reference xmlns:env="http://www.w3.org/2003/05/soap-envelope" URI="cid:mimepart_attachment">
+                                <ds:Transforms>
+                                    <ds:Transform Algorithm="http://docs.oasis-open.org/wss/oasis-wss-SwAProfile-1.1#Attachment-Content-Signature-Transform"></ds:Transform>
+                                </ds:Transforms>
+                                <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>
+                                <ds:DigestValue>rLQ7euRAFMesGnQo+4zPoYIsEaJ3rJTX6euldIYxrNI=</ds:DigestValue>
+                            </ds:Reference>
+                        </ebbp:MessagePartNRInformation>
+                    </ebbp:NonRepudiationInformation>
+                </eb:Receipt>
+            </eb:SignalMessage>
+        </eb:Messaging>
+    </S12:Header>
+    <S12:Body wsu:Id="N65698" xsi:schemaLocation="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/ http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/core/ebms-header-3_0-200704.xsd"></S12:Body>
+</S12:Envelope>
