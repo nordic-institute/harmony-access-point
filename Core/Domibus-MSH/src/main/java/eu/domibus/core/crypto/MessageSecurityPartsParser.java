@@ -71,6 +71,6 @@ public class MessageSecurityPartsParser {
             LOG.debug("Signature part has empty local name [{}]", part);
             return null;
         }
-        return new ElementPart(namespace, localName);
+        return new ElementPart(namespace, localName, StringUtils.strip(prefix, "{}"));
     }
 }

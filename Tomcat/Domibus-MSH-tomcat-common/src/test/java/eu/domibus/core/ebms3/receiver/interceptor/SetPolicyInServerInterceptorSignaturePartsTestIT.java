@@ -115,8 +115,8 @@ public class SetPolicyInServerInterceptorSignaturePartsTestIT extends AbstractTo
     private SecurityProfileConfiguration getSignatureConfiguration() {
         MessageSecurityParts signatureParts = new MessageSecurityParts();
         signatureParts.setAttachmentsRequired(true);
-        signatureParts.addElementPart(new ElementPart("http://www.w3.org/2003/05/soap-envelope", "Body"));
-        signatureParts.addElementPart(new ElementPart("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/", "Messaging"));
+        signatureParts.addElementPart(new ElementPart("http://www.w3.org/2003/05/soap-envelope", "Body", "Element"));
+        signatureParts.addElementPart(new ElementPart("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/", "Messaging", "Element"));
         return new SecurityProfileConfiguration()
                 .signatureEnabled(true)
                 .signatureInSignedPartsRawValue(SIGNATURE_PARTS)
