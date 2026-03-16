@@ -4,14 +4,15 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.pki.CertificateAlgoType;
 import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.CertificateException;
-import eu.domibus.api.security.CertificatePurpose;
-import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.*;
 import eu.domibus.core.crypto.dto.ValidationCertificateInfo;
+import eu.domibus.core.util.DomibusEncryptionException;
+import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -41,13 +42,16 @@ public class SecurityProfileValidatorService {
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final SecurityProfileService securityProfileService;
     protected final SecurityProfileHelper securityProfileHelper;
+    protected final MessageSecurityPartsParser messageSecurityPartsParser;
 
     public SecurityProfileValidatorService(DomibusPropertyProvider domibusPropertyProvider,
                                            SecurityProfileService securityProfileService,
-                                           SecurityProfileHelper securityProfileHelper) {
+                                           SecurityProfileHelper securityProfileHelper,
+                                           MessageSecurityPartsParser messageSecurityPartsParser) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.securityProfileService = securityProfileService;
         this.securityProfileHelper = securityProfileHelper;
+        this.messageSecurityPartsParser = messageSecurityPartsParser;
     }
 
     /**
@@ -68,7 +72,7 @@ public class SecurityProfileValidatorService {
         );
 
         List<ValidationIssue> errorIssues = issues.stream().filter(issue -> issue.getLevel() == ValidationIssue.Level.ERROR).toList();
-        if(!errorIssues.isEmpty()) {
+        if (!errorIssues.isEmpty()) {
             String errors = errorIssues.stream().map(ValidationIssue::getMessage).collect(Collectors.joining(", "));
             throw new CertificateException(DomibusCoreErrorCode.DOM_005, "One or more configured certificates are not valid, see the issues list for details: " + errors);
         }
@@ -257,4 +261,37 @@ public class SecurityProfileValidatorService {
         newIssues.forEach(issue -> addIfNotPresent(issues, issue));
     }
 
+    public void validateSecurityProfileConfiguration(SecurityProfileConfiguration securityProfileConfiguration) {
+        // if the security profile configuration appears invalid, we log a warning but we don't throw an exception
+        // (because this particular configuration might not even be used at runtime)
+        if (securityProfileConfiguration.isEncryptionEnabled()) {
+            final MessageSecurityParts encryptionInParts = messageSecurityPartsParser.parseMessageParts(securityProfileConfiguration.getEncryptionInEncryptionParts());
+            validateEncryptionParts(encryptionInParts, "in", securityProfileConfiguration.getSecurityProfile());
+
+            final MessageSecurityParts encryptionOutParts = messageSecurityPartsParser.parseMessageParts(securityProfileConfiguration.getEncryptionOutEncryptionParts());
+            validateEncryptionParts(encryptionOutParts, "out", securityProfileConfiguration.getSecurityProfile());
+        }
+    }
+
+    private void validateEncryptionParts(MessageSecurityParts encryptionParts, String encryptionPartsType, SecurityProfile securityProfile) {
+        if (encryptionParts != null && CollectionUtils.isNotEmpty(encryptionParts.getElementParts())) {
+            for (ElementPart elementPart : encryptionParts.getElementParts()) {
+                try {
+                    validateEncryptionPartSupported(elementPart);
+                } catch (DomibusPropertyException e) {
+                    LOG.warn(WarningUtil.warnOutput("Unsupported [" + encryptionPartsType + "] encryption part in security profile ["
+                            + securityProfile.getCode() + "]: " + e.getMessage()));
+                }
+            }
+        }
+    }
+
+    private void validateEncryptionPartSupported(ElementPart elementPart) {
+        // currently we don't support encryption of the entire body Element, only of its Content
+        if (elementPart.getPrefix().equalsIgnoreCase("Element")
+                && elementPart.getLocalName().equalsIgnoreCase("Body")
+                && elementPart.getNamespace().equalsIgnoreCase("http://www.w3.org/2003/05/soap-envelope")) {
+            throw new DomibusPropertyException("Encryption of the entire Body element is not supported, only encryption of its Content is supported. Invalid encryption part: " + elementPart.getFormatted() + ". Use {Content}{http://www.w3.org/2003/05/soap-envelope}Body instead.");
+        }
+    }
 }

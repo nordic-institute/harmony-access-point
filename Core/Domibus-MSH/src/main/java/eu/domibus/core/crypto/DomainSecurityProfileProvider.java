@@ -265,6 +265,7 @@ public class DomainSecurityProfileProvider {
                     .encryptionInKeyDerivationFunction(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.keyDerivationFunction"))
             ;
         }
+        securityProfileValidatorService.validateSecurityProfileConfiguration(result);
         return result;
     }
 
@@ -319,6 +320,7 @@ public class DomainSecurityProfileProvider {
                     .encryptionInDigestAlgorithm(domibusPropertyProvider.getProperty(domain, securityProfilePropertyName + ".in.encryption.digestAlgorithm"))
             ;
         }
+        securityProfileValidatorService.validateSecurityProfileConfiguration(result);
         return result;
     }
 

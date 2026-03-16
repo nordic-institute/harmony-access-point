@@ -7,10 +7,12 @@ package eu.domibus.api.security;
 public class ElementPart {
     private final String namespace;
     private final String localName;
+    private final String prefix; // either "Element" or "Content"
 
-    public ElementPart(String namespace, String localName) {
+    public ElementPart(String namespace, String localName, String prefix) {
         this.namespace = namespace;
         this.localName = localName;
+        this.prefix = prefix;
     }
 
     public String getNamespace() {
@@ -19,5 +21,13 @@ public class ElementPart {
 
     public String getLocalName() {
         return localName;
+    }
+
+    public String getPrefix() {
+        return prefix;
+    }
+
+    public String getFormatted() {
+        return String.format("{%s}{%s}%s", prefix, namespace, localName);
     }
 }
