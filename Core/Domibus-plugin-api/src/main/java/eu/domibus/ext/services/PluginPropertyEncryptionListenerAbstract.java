@@ -24,13 +24,22 @@ public abstract class PluginPropertyEncryptionListenerAbstract implements Plugin
     @Autowired
     protected DomainContextExtService domainContextProvider;
 
-    protected PasswordEncryptionExtService pluginPasswordEncryptionService;
+    @Autowired
     protected DomibusPropertyExtService domibusPropertyExtService;
+
+    protected PasswordEncryptionExtService pluginPasswordEncryptionService;
+    protected DomibusConfigurationExtService domibusConfigurationExtService;
+
+    @Deprecated
+    public PluginPropertyEncryptionListenerAbstract(PasswordEncryptionExtService pluginPasswordEncryptionService,
+                                                    DomibusConfigurationExtService domibusConfigurationExtService) {
+        this.pluginPasswordEncryptionService = pluginPasswordEncryptionService;
+        this.domibusConfigurationExtService = domibusConfigurationExtService;
+    }
 
     public PluginPropertyEncryptionListenerAbstract(PasswordEncryptionExtService pluginPasswordEncryptionService,
                                                     DomibusPropertyExtService domibusPropertyExtService) {
         this.pluginPasswordEncryptionService = pluginPasswordEncryptionService;
-        this.domibusPropertyExtService = domibusPropertyExtService;
     }
 
     protected abstract PluginPasswordEncryptionContext getDomainPasswordEncryptionContextDomain(DomainDTO domain);

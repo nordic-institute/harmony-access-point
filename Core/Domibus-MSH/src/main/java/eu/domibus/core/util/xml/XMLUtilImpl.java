@@ -9,6 +9,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.validation.XmlValidationEventHandler;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 
@@ -147,6 +148,21 @@ public class XMLUtilImpl implements XMLUtil {
     @Override
     public DatatypeFactory getDatatypeFactory() {
         return datatypeFactoryThreadLocal.get();
+    }
+
+    @Override
+    public boolean elementsMatchByLocalNameAndNamespace(Element first, Element second) {
+        if (first == null || second == null) {
+            return false;
+        }
+        String firstLocal = first.getLocalName();
+        String secondLocal = second.getLocalName();
+        if (firstLocal == null || !firstLocal.equals(secondLocal)) {
+            return false;
+        }
+        String firstNs = first.getNamespaceURI();
+        String secondNs = second.getNamespaceURI();
+        return (firstNs == null && secondNs == null) || (firstNs != null && firstNs.equals(secondNs));
     }
 
     @Override

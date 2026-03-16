@@ -95,7 +95,7 @@ public class SetPolicyOutInterceptor extends AbstractSoapInterceptor {
         final boolean messageHasAttachments = BooleanUtils.toBoolean((Boolean) message.getExchange().get(MSHDispatcher.MESSAGE_HAS_ATTACHMENTS));
 
         //also consider Soap Body encryption as a reason to enable attachment processing
-        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+        final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration.getEncryptionOutEncryptionParts());
 
         //message has attachments if either write.attachments or messageHasAttachments is true
         return writeAttachments || messageHasAttachments || soapBodyEncryptionEnabled;

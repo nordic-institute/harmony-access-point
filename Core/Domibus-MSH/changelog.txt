@@ -1,4 +1,7 @@
 Domibus 5.2
+- Added interceptor to optionally strip inherited SOAP header attributes from incoming messages. Added property domibus.msh.header.attributes.stripping.enabled to enable/disable this behaviour. By default, this behaviour is disabled.
+- Default Plugins 5.1.x are not functional with Domibus 5.2-JEE10.
+- TLSReaderDelegate and TLSReaderExtService are deprecated.
 - Removed property 'domibus.ui.resend.action.enabled.received.minutes'
 - Added property 'domibus.ui.resend.action.enabled.delay.minutes' to configure how many minutes should pass after the last modification of a message, before the message in SEND_ENQUEUED or WAITING_FOR_RETRY can be resent from the Admin Console or from the API.
 - Added property domibus.message.resend.maxMessageCount to limit the number of failed messages to enqueue for resending per API request

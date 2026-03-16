@@ -7,9 +7,9 @@ import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.security.SecurityProfileConfiguration;
-import eu.domibus.api.security.SecurityProfileMetadata;
+import eu.domibus.api.security.*;
+import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
+import eu.domibus.api.ebms3.model.Ebms3UserMessage;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.crypto.SecurityProfileHelper;
 import eu.domibus.core.crypto.SecurityProfileProviderImpl;
@@ -41,7 +41,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Element;
 
-import javax.xml.bind.JAXBException;
 import javax.xml.transform.TransformerException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -49,7 +48,6 @@ import java.io.InputStream;
 import java.util.Map;
 
 import static eu.domibus.api.exceptions.DomibusCoreErrorCode.DOM_006;
-import static eu.domibus.messaging.MessageConstants.MESSAGE_ID;
 import static eu.domibus.messaging.MessageConstants.RAW_MESSAGE_XML;
 
 
@@ -62,6 +60,7 @@ import static eu.domibus.messaging.MessageConstants.RAW_MESSAGE_XML;
 public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SetPolicyInServerInterceptor.class);
 
+
     protected final ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory;
     protected final TestMessageValidator testMessageValidator;
     protected final Ebms3Converter ebms3Converter;
@@ -70,10 +69,12 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
     protected final SecurityProfileProviderImpl securityProfileProvider;
     protected final DomibusPropertyProvider domibusPropertyProvider;
     protected final DomainContextProvider domainContextProvider;
-    protected SecurityProfileHelper securityProfileHelper;
-    protected WSS4JInInterceptor wss4JInInterceptor;
-    protected SoapUtil soapUtil;
-    protected SoapEnvelopeValidator soapEnvelopeValidator;
+    protected final SecurityProfileHelper securityProfileHelper;
+    protected final WSS4JInInterceptor wss4JInInterceptor;
+    protected final SoapUtil soapUtil;
+    protected final SoapEnvelopeValidator soapEnvelopeValidator;
+    protected final SignaturePartsValidator signaturePartsValidator;
+    protected final EncryptionPartsValidator encryptionPartsValidator;
 
     public SetPolicyInServerInterceptor(ServerInMessageLegConfigurationFactory serverInMessageLegConfigurationFactory,
                                         TestMessageValidator testMessageValidator, Ebms3Converter ebms3Converter,
@@ -84,7 +85,9 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                                         @Qualifier(CxfInterceptorsConfiguration.WSS4J_IN_INTERCEPTOR)
                                         WSS4JInInterceptor wss4JInInterceptor,
                                         SoapUtil soapUtil,
-                                        SoapEnvelopeValidator soapEnvelopeValidator) {
+                                        SoapEnvelopeValidator soapEnvelopeValidator,
+                                        SignaturePartsValidator signaturePartsValidator,
+                                        EncryptionPartsValidator encryptionPartsValidator) {
         this.serverInMessageLegConfigurationFactory = serverInMessageLegConfigurationFactory;
         this.testMessageValidator = testMessageValidator;
         this.ebms3Converter = ebms3Converter;
@@ -97,6 +100,8 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
         this.wss4JInInterceptor = wss4JInInterceptor;
         this.soapUtil = soapUtil;
         this.soapEnvelopeValidator = soapEnvelopeValidator;
+        this.signaturePartsValidator = signaturePartsValidator;
+        this.encryptionPartsValidator = encryptionPartsValidator;
     }
 
     @Override
@@ -110,7 +115,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
 
             Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata = soapService.getMessageWithSecurityProfileMetadata(soapEnvelopeElement);
             ebms3Messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
-
             messageId = getMessageId(ebms3Messaging);
             if (messageId != null) {
                 LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
@@ -131,6 +135,7 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             if (securityProfile == null) {
                 throw new DomibusCoreException("Could not determine security profile for the incoming message");
             }
+            LOG.debug("Incoming message [{}] matched security profile [{}]", messageId, securityProfile);
 
             //we need to call this method so that it sets the PModeConstants.PMODE_KEY_CONTEXT_PROPERTY on the message and message exchange
             legConfigurationExtractor.extractMessageConfiguration(securityProfile);
@@ -149,8 +154,11 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             message.getExchange().put(PModeConstants.SECURITY_PROFILE_CONFIGURATION, securityProfileConfiguration);
 
             boolean attachmentsPresent = soapUtil.attachmentExists(message);
-            final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration);
+            final boolean soapBodyEncryptionEnabled = securityProfileHelper.isSoapBodyEncryptionEnabled(securityProfileConfiguration.getEncryptionInEncryptionParts());
             boolean attachmentsOrSoapBodyPresent = attachmentsPresent || soapBodyEncryptionEnabled;
+
+            signaturePartsValidator.validateSignatureParts(message, soapEnvelopeElement, securityProfileConfiguration, attachmentsPresent, messageId);
+            encryptionPartsValidator.validateEncryptionParts(message, soapEnvelopeElement, securityProfileConfiguration, attachmentsPresent, messageId);
 
             final Map<String, Object> incomingSecurityConfigurationAsMap = securityProfileHelper.getIncomingSecurityConfigurationAsMap(securityProfileConfiguration, attachmentsOrSoapBodyPresent);
             LOG.debug("Using the security profile configuration for the incoming message [{}]", incomingSecurityConfigurationAsMap);
@@ -179,15 +187,6 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
                     .mshRole(MSHRole.RECEIVING)
                     .build());
         }
-    }
-
-    private String getMessageId(Ebms3Messaging ebms3Messaging) {
-        if (ebms3Messaging == null ||
-                ebms3Messaging.getUserMessage() == null ||
-                ebms3Messaging.getUserMessage().getMessageInfo() == null) {
-            return null;
-        }
-        return ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
     }
 
     private SecurityProfile getSecurityProfile(Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
@@ -220,5 +219,22 @@ public class SetPolicyInServerInterceptor extends SetPolicyInInterceptor {
             LOG.error("Error while getting Soap Envelope", e);
         }
     }
+
+    protected String getMessageId(Ebms3Messaging ebms3Messaging) {
+        if (ebms3Messaging == null) {
+            LOG.debug("No messaging provided when extracting message id");
+            return null;
+        }
+        Ebms3UserMessage userMessage = ebms3Messaging.getUserMessage();
+        if (userMessage != null && userMessage.getMessageInfo() != null) {
+            return userMessage.getMessageInfo().getMessageId();
+        }
+        Ebms3SignalMessage signalMessage = ebms3Messaging.getSignalMessage();
+        if (signalMessage != null && signalMessage.getMessageInfo() != null) {
+            return signalMessage.getMessageInfo().getMessageId();
+        }
+        return null;
+    }
+
 
 }
