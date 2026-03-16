@@ -1,5 +1,6 @@
 package eu.domibus.api.util.xml;
 
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 
@@ -40,4 +41,6 @@ public interface XMLUtil {
     XMLInputFactory getXmlInputFactory();
 
     XMLStreamReader getXmlStreamReaderFromNode(Node messagingXml) throws TransformerException, XMLStreamException;
+
+    boolean elementsMatchByLocalNameAndNamespace(Element first, Element second);
 }

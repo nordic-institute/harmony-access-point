@@ -1,4 +1,5 @@
 Domibus 5.2
+- Added interceptor to optionally strip inherited SOAP header attributes from incoming messages. Added property domibus.msh.header.attributes.stripping.enabled to enable/disable this behaviour. By default, this behaviour is disabled.
 - Default Plugins 5.1.x are not functional with Domibus 5.2-JEE10.
 - TLSReaderDelegate and TLSReaderExtService are deprecated.
 - Removed property 'domibus.ui.resend.action.enabled.received.minutes'
