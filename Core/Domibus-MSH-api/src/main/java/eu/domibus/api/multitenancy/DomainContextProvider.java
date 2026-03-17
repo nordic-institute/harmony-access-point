@@ -23,4 +23,5 @@ public interface DomainContextProvider {
     void setCurrentDomain(Domain domain);
 
     void clearCurrentDomain();
+
 }
