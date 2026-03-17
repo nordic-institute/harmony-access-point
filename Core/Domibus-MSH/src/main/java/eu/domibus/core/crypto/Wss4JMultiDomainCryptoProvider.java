@@ -3,6 +3,7 @@ package eu.domibus.core.crypto;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.MultiDomainCryptoService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import org.apache.wss4j.common.crypto.CryptoBase;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
@@ -16,6 +17,9 @@ import java.security.cert.X509Certificate;
 import java.util.Collection;
 import java.util.regex.Pattern;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.core.crypto.spi.AbstractCryptoServiceSpi.KEYSTORE_PERSISTENCE_TYPE_PKCS11;
+
 /**
  * @author Cosmin Baciu
  * @since 4.0
@@ -28,6 +32,9 @@ public class Wss4JMultiDomainCryptoProvider extends CryptoBase {
 
     @Autowired
     DomainContextProvider domainProvider;
+
+    @Autowired
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
     public X509Certificate[] getX509Certificates(CryptoType cryptoType) throws WSSecurityException {
@@ -74,5 +81,14 @@ public class Wss4JMultiDomainCryptoProvider extends CryptoBase {
     @Override
     public String getDefaultX509Identifier() throws WSSecurityException {
         throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Default identifier should not be used: a specific alias is required");
+    }
+
+    @Override
+    public String getCryptoProvider() {
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED)
+                && KEYSTORE_PERSISTENCE_TYPE_PKCS11.equals(domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE))) {
+            return domibusPropertyProvider.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
+        }
+        return super.getCryptoProvider();
     }
 }
