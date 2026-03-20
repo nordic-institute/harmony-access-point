@@ -184,8 +184,8 @@ public class PayloadPersistenceImpl implements PayloadPersistence, DomainsAware 
             LOG.debug("Done writing file [{}]. Written [{}] bytes.", relativeFileLocation, total);
 
             if (domibusPayloadManagerSpiForCurrentDomain.arePayloadsStoredInDomibusDatabase()) {
-                if (BooleanUtils.isTrue(compressed)) {
-                    // if the GZipOutputStream is not closed, the originalOutputStream.toByteArray() will not be complete
+                if (BooleanUtils.isTrue(compressed) || encryptionActive) {
+                    // if the GZipOutputStream and/or CipherOutputStream is not closed, the originalOutputStream.toByteArray() will not be complete
                     outputStream.close();
                 }
                 //we need to get the byte array from the underlying ByteArrayOutputStream so that we can write the bytes in the database
