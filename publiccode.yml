@@ -1,0 +1,67 @@
+# This repository adheres to the publiccode.yml standard by including this
+# metadata file that makes public software easily discoverable.
+# More info at https://github.com/italia/publiccode.yml
+
+publiccodeYmlVersion: "0.2.1"
+
+name: Domibus
+applicationSuite: eDelivery Building Block Software
+url: https://code.europa.eu/edelivery/domibus
+landingURL: https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/Domibus
+softwareVersion: 5.2
+releaseDate: 2026-03-23
+logo: src/assets/images/Domibus_logo_icon.svg
+platforms:
+  - windows
+  - mac
+  - linux
+categories:
+  - communications
+usedBy:
+  - EU institutions, bodies and agencies
+  - EU Member State administrations
+  - OpenPeppol Service Providers
+  - EU private organisations
+  - etc.
+roadmap: https://ec.europa.eu/digital-building-blocks/sites/spaces/EDELGOV/pages/835452949/Release+calendar
+developmentStatus: stable
+softwareType: standalone/backend
+description:
+  en:
+    genericName: Domibus
+    shortDescription: Domibus implements an eDelivery AS4 Access Point for interoperable, secure and reliable data exchange.
+    longDescription: >
+      [Domibus](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467110244/Domibus) is the sample software provided by the European Commission to implement an eDelivery AS4 Access Point for interoperable, secure and reliable data exchange. It is based on the [eDelivery AS4 profile](https://ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467117619/AS4+Access+Point+specifications), an open technical specification for the secure, web-based, payload-agnostic exchange of data or documents.
+    documentation: https://docs.edelivery.tech.ec.europa.eu/domibus/
+    features:
+      - Secure and reliable message exchange – Implements the AS4 protocol for payload agnostic, encrypted, and signed messages with acknowledgements and retries, ensuring end-to-end confidentiality, integrity, and reliability.
+      - Sample eDelivery AS4 Access Point – Conformant EC open-source implementation of the eDelivery AS4 profile that can be used to set up Access Points in distributed eDelivery secure exchange networks, ensuring interoperability between organisations.
+      - Open-source, vendor-neutral, and extensible architecture – Maintained under the European Union Public Licence, with plugins/connectors (e.g., JMS, WS, File System) for integration with backend systems, allowing organisations to adapt and extend the code.
+      - Management of participants and P-Modes – Handles metadata, communication parameters, and protocol configuration for multiple parties, including multi-tenancy support. Supports both static configuration and dynamic lookup using the BDXL/SMP standards.
+      - Administration and monitoring tools – Web console and configuration tools for managing certificates, message filtering, monitoring, and logging.
+      - Audit logging and traceability – Complete logging of message exchanges for compliance, dispute resolution, and auditing.
+      - Compliance with EU legal standards – Aligned with ETSI standards defined for eIDAS (Q)ERDS and with EU security regulations for digital signatures, encryption, and secure exchange.
+      - Web Services APIs (SOAP/REST) – Standard interfaces for sending, receiving, and managing messages, enabling integration with external systems.
+      - Support for large payloads and attachments – Efficient handling of multi-part messages, large documents, and MIME attachments.
+legal:
+  license: EUPL-1.2-or-later
+  mainCopyrightOwner: European Commission
+  repoOwner: DIGIT
+maintenance:
+  type: internal
+  contacts:
+    - email: EC-EDELIVERY-SUPPORT@ec.europa.eu
+      name: eDelivery Support Service
+localisation:
+  availableLanguages:
+    - en
+  localisationReady: false
+dependsOn:
+  open:
+    - name: Java 21 (open source distribution)
+    - name: Apache Tomcat 10.1 or WebLogic 14.1.2.0
+    - name: Oracle Database 19c or MySQL Database 8.0
+  proprietary:
+    - name: Java (licensed distribution)
+    - name: Oracle WebLogic
+    - name: Oracle Database
