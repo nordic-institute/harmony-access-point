@@ -16,11 +16,10 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
-import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.JMSException;
-import javax.jms.Message;
-import javax.jms.MessageListener;
+import jakarta.jms.JMSException;
+import jakarta.jms.Message;
+import jakarta.jms.MessageListener;
 import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
@@ -52,9 +51,9 @@ public class PluginAsyncNotificationListener implements MessageListener {
         this.objectMapper = objectMapper;
     }
 
-    @MDCKey(value = {DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_CONVERSATION_ID}, cleanOnStart = true)
     @Timer(clazz = PluginAsyncNotificationListener.class,value = "onMessage")
     @Counter(clazz = PluginAsyncNotificationListener.class,value = "onMessage")
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(final Message message) {
         authUtils.runWithSecurityContext(()-> doOnMessage(message),
                 "notif", "notif", AuthRole.ROLE_ADMIN);
@@ -64,6 +63,9 @@ public class PluginAsyncNotificationListener implements MessageListener {
         try {
             final String messageId = message.getStringProperty(MessageConstants.MESSAGE_ID);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+
+            final String entityId = message.getStringProperty(MessageConstants.MESSAGE_ENTITY_ID);
+            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, entityId);
 
             final String role = message.getStringProperty(MessageConstants.MSH_ROLE);
             LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, role);
@@ -94,7 +96,7 @@ public class PluginAsyncNotificationListener implements MessageListener {
         } catch (JMSException jmsEx) {
             LOG.error("Error getting the property from JMS message", jmsEx);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error getting the property from JMS message", jmsEx.getCause());
-        } catch (Exception ex) { //NOSONAR To catch every exceptions thrown by all plugins.
+        } catch (Exception ex) { //NOSONAR To catch every exception thrown by all plugins.
             LOG.error("Error occurred during the plugin notification process of the message", ex);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error occurred during the plugin notification process of the message", ex.getCause());
         } finally {

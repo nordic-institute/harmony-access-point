@@ -1,6 +1,6 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.*;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.rest.validators.DomibusPropertyValueValidator;
@@ -42,13 +42,11 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     DecimalFormat decimalFormat = new DecimalFormat("0.#");
 
-    private final DomibusConfigurationService domibusConfigurationService;
-
     private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final AuthUtils authUtils;
 
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
@@ -58,14 +56,12 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     protected Map<SortMapKey, Comparator<DomibusProperty>> sortingComparatorsMap = new HashMap<>();
 
-    public DomibusPropertyResourceHelperImpl(DomibusConfigurationService domibusConfigurationService,
-                                             DomibusPropertyProvider domibusPropertyProvider,
+    public DomibusPropertyResourceHelperImpl(DomibusPropertyProvider domibusPropertyProvider,
                                              AuthUtils authUtils,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                              DomibusPropertyValueValidator domibusPropertyValueValidator,
                                              FieldBlacklistValidator propertyNameBlacklistValidator) {
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -326,23 +322,23 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
     }
 
     protected void validatePositiveIntegerMaxValue(String propertyValue, DomibusPropertyMetadata propMeta) {
-        if (new BigInteger(propertyValue).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
-            throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum integer value allowed", propertyValue));
-        }
+            if (new BigInteger(propertyValue).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
+                throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum integer value allowed", propertyValue));
+            }
     }
 
     protected void validatePositiveDecimalMaxValue(String propertyValue, DomibusPropertyMetadata propMeta) {
 
-        String values[] = propertyValue.split("\\.");
-        if (values.length > 1) {
-            if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE - 1L)) > 0) {
-                throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
+            String values[] = propertyValue.split("\\.");
+            if (values.length > 1) {
+                if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE - 1L)) > 0) {
+                    throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
+                }
+            } else {
+                if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
+                    throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
+                }
             }
-        } else {
-            if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
-                throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
-            }
-        }
     }
 
     protected DomibusPropertyMetadata getPropertyMetadata(String propertyName) {
@@ -423,7 +419,7 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
                 .filter(prop -> filter.getModule() == null || StringUtils.equals(filter.getModule(), prop.getModule()))
                 .collect(Collectors.toList());
 
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             return knownProps;
         }
 

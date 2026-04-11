@@ -11,14 +11,16 @@ import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
 import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
 import eu.domibus.plugin.ws.exception.WSPluginException;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.*;
+import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import javax.xml.datatype.XMLGregorianCalendar;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 
-import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_PATH;
+import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.SUBMISSION_PROCESSINGTYPE_DEFAULT;
 import static org.apache.commons.lang3.StringUtils.trim;
 
 /**
@@ -31,11 +33,14 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(StubDtoTransformer.class);
 
+    protected final MessageExtService messageExtService;
+    protected final WSPluginPropertyManager wsPluginPropertyManager;
+    protected final WSPluginDateUtil wsPluginDateUtil;
 
-    protected MessageExtService messageExtService;
-
-    public StubDtoTransformer(MessageExtService messageExtService) {
+    public StubDtoTransformer(MessageExtService messageExtService, WSPluginPropertyManager wsPluginPropertyManager, WSPluginDateUtil wsPluginDateUtil) {
         this.messageExtService = messageExtService;
+        this.wsPluginPropertyManager = wsPluginPropertyManager;
+        this.wsPluginDateUtil = wsPluginDateUtil;
     }
 
     @Override
@@ -93,7 +98,9 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         final MessageInfo messageInfo = new MessageInfo();
         messageInfo.setMessageId(submission.getMessageId());
         LOG.debug("MESSAGE ID " + messageInfo.getMessageId());
-        messageInfo.setTimestamp(LocalDateTime.now());
+        Date timestamp = messageExtService.getUserMessageTimestamp(submission.getMessageEntityId());
+        XMLGregorianCalendar xmlTimestamp = wsPluginDateUtil.fromDate(timestamp);
+        messageInfo.setTimestamp(xmlTimestamp);
         LOG.debug("TIMESTAMP " + messageInfo.getTimestamp());
         messageInfo.setRefToMessageId(submission.getRefToMessageId());
         result.setMessageInfo(messageInfo);
@@ -171,20 +178,45 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
         populateMessageProperties(result, messaging);
         populatePayloadInfo(result, messaging);
         result.setProcessingType(getProcessingType(messaging));
+        result.setDynamicDiscoveryValueSource(getDynamicDiscoveryValueSource(messaging));
         return result;
     }
 
     private eu.domibus.plugin.ProcessingType getProcessingType(final UserMessage messaging) {
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.ProcessingType processingType = messaging.getProcessingType();
-        if(processingType==null){
-            LOG.debug("Processing type is empty, setting processing type to default PUSH");
-            return eu.domibus.plugin.ProcessingType.PUSH;
+        if (processingType == null) {
+            ProcessingType defaultProcessingType = getDefaultProcessingType();
+            LOG.debug("Processing type is empty, setting processing type to default [{}]", defaultProcessingType);
+            return defaultProcessingType;
         }
         try {
             return ProcessingType.valueOf(processingType.value());
-        }catch (IllegalArgumentException e){
-            throw new WSPluginException("Value for processingType property:["+ processingType.value() +"] is incorrect. Should be PUSH or PULL.",e);
+        } catch (IllegalArgumentException e) {
+            throw new WSPluginException("Value for processingType property:[" + processingType.value() + "] is incorrect. Should be PUSH or PULL.", e);
         }
+    }
+
+
+    private eu.domibus.common.DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(final UserMessage messaging) {
+        eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.DynamicDiscoveryValueSource dynamicDiscoveryValueSource = messaging.getDynamicDiscoveryValueSource();
+        if(dynamicDiscoveryValueSource == null) {
+            return null;
+        }
+
+        try {
+            return eu.domibus.common.DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.value());
+        } catch (IllegalArgumentException e) {
+            throw new WSPluginException("Value for dynamicDiscoveryValueSource property:[" + dynamicDiscoveryValueSource.value() + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
+        }
+    }
+
+
+    private ProcessingType getDefaultProcessingType() {
+        final String defaultProcessingType = wsPluginPropertyManager.getKnownPropertyValue(SUBMISSION_PROCESSINGTYPE_DEFAULT);
+        if (StringUtils.isBlank(defaultProcessingType)) {
+            return null;
+        }
+        return ProcessingType.valueOf(defaultProcessingType);
     }
 
     private void populateMessageInfo(Submission result, UserMessage messaging) {
@@ -253,7 +285,7 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
             return;
         }
         LOG.debug("Populating PayloadInfo");
-        int bodyloadCount =0;
+        int bodyloadCount = 0;
         for (final PartInfo partInfo : payloadInfo.getPartInfo()) {
             ExtendedPartInfo extPartInfo = (ExtendedPartInfo) partInfo;
             final Collection<Submission.TypedProperty> properties = new ArrayList<>();
@@ -267,9 +299,6 @@ public class StubDtoTransformer implements MessageSubmissionTransformer<Messagin
                 for (final Property property : extPartInfo.getPartProperties().getProperty()) {
                     String propertyName = trim(property.getName());
                     String propertyValue = trim(property.getValue());
-                    if (PAYLOAD_PROPERTY_FILE_PATH.equalsIgnoreCase(propertyName)) {
-                        propertyValue = "-";
-                    }
                     if (StringUtils.equals(propertyName, MessageConstants.PAYLOAD_PROPERTY_FILE_NAME)) {
                         LOG.debug("{} property found=[{}]", propertyName, propertyValue);
                         propertyValue = messageExtService.sanitizeFileName(propertyValue);

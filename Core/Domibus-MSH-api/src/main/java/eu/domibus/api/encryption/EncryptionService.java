@@ -8,5 +8,5 @@ public interface EncryptionService {
     /**
      * Triggers any encryption logic (passwords, generating encryption keys, etc) that must happen at application startup
      */
-    void handleEncryption();
+    void initEncryption();
 }

@@ -13,12 +13,12 @@ import org.springframework.core.MethodParameter;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.handler.HandlerInterceptorAdapter;
+import org.springframework.web.servlet.HandlerInterceptor;
 
-import javax.annotation.PostConstruct;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import javax.validation.ValidationException;
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.ValidationException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * @since 4.1
  * A Spring interceptor that ensures that the request parameters of a REST call does not contain blacklisted chars
  */
-public class RestQueryParamsValidationInterceptor extends HandlerInterceptorAdapter {
+public class RestQueryParamsValidationInterceptor implements HandlerInterceptor  {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(RestQueryParamsValidationInterceptor.class);
 
@@ -86,7 +86,7 @@ public class RestQueryParamsValidationInterceptor extends HandlerInterceptorAdap
             ParameterInfo paramInfo = extractMethodParameterInfo(method);
             //François Gautier 31-08-21 If you add another validator, think to refactor use the autowire of an interface as list (warning: the order matters)
             queryParamLengthValidator.validate(queryParams);
-            blacklistValidator.validate(new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, paramInfo.getParameterType(), paramInfo.getParameterAnnotation()));
+            blacklistValidator.validateWithEmptyWhitelist(new ObjectPropertiesMapBlacklistValidator.Parameter(queryParams, paramInfo.getParameterType(), paramInfo.getParameterAnnotation()));
             LOG.debug("Query params:[{}] validated successfully", queryParams);
             return true;
         } catch (ValidationException ex) {

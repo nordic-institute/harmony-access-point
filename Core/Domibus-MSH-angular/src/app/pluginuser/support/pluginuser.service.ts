@@ -7,24 +7,24 @@ import {UserService} from '../../user/support/user.service';
 import {SecurityService} from '../../security/security.service';
 import {AlertService} from '../../common/alert/alert.service';
 import {DomainService} from '../../security/domain.service';
+import { PropertiesService } from 'app/properties/support/properties.service';
 
 @Injectable()
 export class PluginUserService {
 
-  static readonly PLUGIN_USERS_URL: string = 'rest/plugin/users';
+  static readonly BASE_URL: string = 'rest/internal/admin/plugin/';
+  static readonly PLUGIN_USERS_URL: string = PluginUserService.BASE_URL + 'users';
+  public static CSV_URL = PluginUserService.BASE_URL + 'csv';
 
-  public static passwordPattern = '^(?=.*[A-Z])(?=.*[ !#$%&\'()*+,-./:;<=>?@\\[^_`{|}~\\\]"])(?=.*[0-9])(?=.*[a-z]).{8,32}$';
   public static originalUserRequiredMessage = 'Original user field is required!';
 
-  public static certificateIdPattern = 'CN=[a-zA-Z0-9_]+,O=[a-zA-Z0-9_]+,C=[a-zA-Z]{2}:[a-zA-Z0-9]+';
   public static certificateIdMessage = 'You should follow the rule CN=[name],O=[name],C=[country code]:[id]';
 
-  public static CSV_URL = 'rest/plugin/csv';
 
   readonly ROLE_AP_ADMIN = SecurityService.ROLE_AP_ADMIN;
 
   constructor(private http: HttpClient, private userService: UserService, private alertService: AlertService,
-              private domainService: DomainService) {
+              private domainService: DomainService, private propertiesService: PropertiesService) {
   }
 
   createNew(): PluginUserRO {
@@ -42,11 +42,15 @@ export class PluginUserService {
   }
 
   getUserRoles(): Observable<String[]> {
+    const isMultiDomain = this.domainService.isMultiDomain();
+    if (isMultiDomain) {
+      return this.userService.getUserRoles();
+    }
     return this.userService.getUserRoles().map(items => items.filter(item => item !== this.ROLE_AP_ADMIN));
   }
 
   async checkConfiguredCorrectlyForMultitenancy(users: PluginUserRO[]) {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     if (isMultiDomain) {
       const usersWithoutDomain = users.filter(user => !user.domain);
       if (usersWithoutDomain.length > 0) {
@@ -54,6 +58,14 @@ export class PluginUserService {
         this.alertService.error(`The following plugin users are not configured correctly for multitenancy: ${userNames}`);
       }
     }
+  }
+
+  async getPluginUserCertificatePolicy(): Promise<{pattern: string, validationMessage: string}> {
+    const pattern = await this.propertiesService.getPublicProperty('domibus.plugin.certificate.pattern');
+    return {
+      pattern: pattern?.value,
+      validationMessage: PluginUserService.certificateIdMessage,
+    };
   }
 
 }

@@ -6,6 +6,8 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.fs.FSFilesManager;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
@@ -15,10 +17,10 @@ public class FSPurgeSentService extends FSAbstractPurgeService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(FSPurgeSentService.class);
     
     @Override
-    public void purgeMessages() {
+    public void purgeMessages(BooleanSupplier shouldStop) {
         LOG.debug("Purging sent file system messages...");
 
-        super.purgeMessages();
+        super.purgeMessages(shouldStop);
     }
 
     @Override

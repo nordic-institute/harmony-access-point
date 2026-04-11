@@ -1,7 +1,7 @@
 package eu.domibus.core.pmode;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.NotificationStatus;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pmode.*;
@@ -10,17 +10,15 @@ import eu.domibus.api.pmode.domain.ReceptionAwareness;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.UserMessageDao;
-import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,35 +33,28 @@ public class PModeDefaultService implements PModeService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PModeDefaultService.class);
 
-    @Autowired
-    UserMessageDao userMessageDao;
+    private final PModeProvider pModeProvider;
 
-    @Autowired
-    private PModeProvider pModeProvider;
+    private final PModeValidationHelper pModeValidationHelper;
 
-    @Autowired
-    private MpcService mpcService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    @Autowired
-    PModeValidationHelper pModeValidationHelper;
+    private final DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
 
-    @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
+    public PModeDefaultService(PModeProvider pModeProvider,
+                               PModeValidationHelper pModeValidationHelper,
+                               DomibusPropertyProvider domibusPropertyProvider,
+                               DynamicDiscoveryLookupService dynamicDiscoveryLookupService) {
+        this.pModeProvider = pModeProvider;
+        this.pModeValidationHelper = pModeValidationHelper;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.dynamicDiscoveryLookupService = dynamicDiscoveryLookupService;
+    }
 
     @Override
-    public LegConfiguration getLegConfiguration(Long messageEntityId) {
-        final UserMessage userMessage = userMessageDao.findByEntityId(messageEntityId);
-        boolean isPull = mpcService.forcePullOnMpc(userMessage);
-        String pModeKey;
-        try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, isPull).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not get the PMode key for message [" + userMessage.getMessageId() + "]. Pull [" + isPull + "]", e);
-        }
-        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfiguration(pModeKey);
+    @Transactional
+    public LegConfiguration getLegConfiguration(String legName) {
+        eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity = pModeProvider.getLegConfigurationByName(legName);
         return convert(legConfigurationEntity);
     }
 
@@ -102,7 +93,7 @@ public class PModeDefaultService implements PModeService {
     public String findActionName(String action) {
         try {
             return pModeProvider.findActionName(action);
-        } catch (EbMS3Exception e) {
+        } catch (PModeException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find action for value:[" + action + "]", e);
         }
     }
@@ -111,7 +102,7 @@ public class PModeDefaultService implements PModeService {
     public String findServiceName(String service, String serviceType) {
         try {
             return pModeProvider.findServiceName(service, serviceType);
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find service:[" + service + "] with type:[" + serviceType + "]", e);
         }
     }
@@ -120,7 +111,7 @@ public class PModeDefaultService implements PModeService {
     public String findMpcName(String mpc) {
         try {
             return pModeProvider.findMpcName(mpc);
-        } catch (EbMS3Exception e) {
+        } catch (PModeMismatchException e) {
             throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find mpc:[" + mpc + "]", e);
         }
 
@@ -152,9 +143,14 @@ public class PModeDefaultService implements PModeService {
     }
 
     @Override
-    public String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient) {
+    public String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         final boolean useDynamicDiscovery = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY));
         if (useDynamicDiscovery) {
+            if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+                LOG.debug("Dynamic discovery is enabled and the dynamic discovery value source is PARTY_TO, using the party endpoint [{}]", partyEndpoint);
+                return partyEndpoint;
+            }
+
             //try to get the party URL from the cached final participant URLs
             String finalRecipientAPUrl = dynamicDiscoveryLookupService.getEndpointURL(finalRecipient);
 
@@ -163,9 +159,14 @@ public class PModeDefaultService implements PModeService {
                 return finalRecipientAPUrl;
             }
         }
-        //in case of dynamic discovery, we default to the endpoint from the PMode which is added dynamically at runtime
+        //in case of dynamic discovery (if above the URL was not determined based on the final recipient), we default to the endpoint from the PMode which is added dynamically at runtime
         final String receiverPartyEndpoint = partyEndpoint;
         LOG.debug("Determined from PMode the endpoint URL [{}] for party [{}]", receiverPartyEndpoint, partyName);
         return receiverPartyEndpoint;
+    }
+
+    @Override
+    public String findProcessingType(UserMessage userMessage) throws EbMS3Exception {
+        return pModeProvider.findProcessingType(userMessage).name();
     }
 }

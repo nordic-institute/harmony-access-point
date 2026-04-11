@@ -23,7 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
@@ -35,24 +35,24 @@ import java.util.stream.Collectors;
  * @since 4.0
  */
 @RestController
-@RequestMapping(value = "/rest/party")
+@RequestMapping(value = "/rest/internal/admin/party")
 @Validated
 public class PartyResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartyResource.class);
     private static final String DELIMITER = ", ";
 
-    private PartyCoreMapper partyCoreMapper;
+    private final PartyCoreMapper partyCoreMapper;
 
-    private PartyService partyService;
+    private final PartyService partyService;
 
-    private CertificateService certificateService;
+    private final CertificateService certificateService;
 
-    private PModeValidationHelper pModeValidationHelper;
+    private final PModeValidationHelper pModeValidationHelper;
 
-    private MultiDomainCryptoService multiDomainCertificateProvider;
+    private final MultiDomainCryptoService multiDomainCertificateProvider;
 
-    private DomainContextProvider domainProvider;
+    private final DomainContextProvider domainProvider;
 
     public PartyResource(PartyCoreMapper partyCoreMapper,
                          PartyService partyService,
@@ -80,8 +80,8 @@ public class PartyResource extends BaseResource {
         LOG.debug("Searching party with parameters name [{}], endPoint [{}], partyId [{}], processName [{}], pageStart [{}], pageSize [{}]",
                 request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
 
-        List<PartyResponseRo> partyResponseRos = partyCoreMapper.partyListToPartyResponseRoList(
-                partyService.getParties(request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize()));
+        List<Party> parties = partyService.getParties(request.getName(), request.getDynamic(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
+        List<PartyResponseRo> partyResponseRos = partyCoreMapper.partyListToPartyResponseRoList(parties);
 
         flattenIdentifiers(partyResponseRos);
 

@@ -2,7 +2,7 @@ package eu.domibus.api.ebms3.model;
 
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.*;
 
 /**
  * AgreementRef is a string value that identifies the agreement that governs the exchange. The P-Mode

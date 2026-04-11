@@ -71,12 +71,7 @@ let FilterableListMixin = (superclass: Constructable) => class extends superclas
    * The method is called from code when entering a page
    */
   public filterData(): Promise<any> {
-    if (!this.initialFilter) {
-      this.initialFilter = this.clone(this.filter);
-    }
-
-    this.onBeforeFilter();
-    this.setActiveFilter();
+    this.setFilterParameters();
 
     if (instanceOfPageableList(this)) {
       this.offset = 0;
@@ -150,6 +145,11 @@ let FilterableListMixin = (superclass: Constructable) => class extends superclas
     return filterParams;
   }
 
+  getFiltersAsHttpParams(): HttpParams {
+    this.setFilterParameters();
+    return this.createAndSetParameters();
+  }
+
   getFiltersAsObject(): Object {
     this.setFilterParameters();
     return this.activeFilter;
@@ -206,6 +206,10 @@ let FilterableListMixin = (superclass: Constructable) => class extends superclas
   protected onSetFilters() {
   }
 
+  protected isFiltered() {
+    return Object.keys(this.filter).every(key => this.filter[key] == this.activeFilter[key]);
+  }
+
   clone(obj) {
     // Handle the 3 simple types, and null or undefined
     if (null == obj || 'object' != typeof obj) {
@@ -243,7 +247,6 @@ let FilterableListMixin = (superclass: Constructable) => class extends superclas
   }
 
 };
-
 export default FilterableListMixin;
 
 /**

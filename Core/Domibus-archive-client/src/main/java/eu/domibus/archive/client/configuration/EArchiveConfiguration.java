@@ -1,6 +1,7 @@
 package eu.domibus.archive.client.configuration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.domibus.api.crypto.TLSGenericSSLContext;
 import eu.domibus.api.earchive.DomibusEArchiveException;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
@@ -12,14 +13,21 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpHost;
-import org.apache.http.auth.AuthScope;
-import org.apache.http.auth.UsernamePasswordCredentials;
-import org.apache.http.client.CredentialsProvider;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.impl.client.BasicCredentialsProvider;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
+//import org.apache.http.HttpHost;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManager;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.http.HttpHost;
+//import org.apache.http.auth.AuthScope;
+import org.apache.hc.client5.http.auth.AuthScope;
+import org.apache.hc.client5.http.auth.UsernamePasswordCredentials;
+import org.apache.hc.client5.http.auth.CredentialsProvider;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactory;
+//import org.apache.http.impl.client.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+//import org.apache.http.impl.client.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.auth.BasicCredentialsProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +36,10 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.client.RestTemplate;
+
+import java.security.KeyManagementException;
+import java.security.NoSuchAlgorithmException;
+import java.util.concurrent.TimeUnit;
 
 import static eu.domibus.api.property.DomibusGeneralConstants.JSON_MAPPER_BEAN;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -53,20 +65,25 @@ public class EArchiveConfiguration {
 
     private final DomainContextProvider domainContextProvider;
 
+    private final TLSGenericSSLContext tlsGenericSSLContext;
+
     public EArchiveConfiguration(DomibusPropertyProvider domibusPropertyProvider,
                                  DomibusProxyService domibusProxyService,
-                                 @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper, DomainContextProvider domainContextProvider) {
+                                 @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper,
+                                 DomainContextProvider domainContextProvider,
+                                 TLSGenericSSLContext tlsGenericSSLContext) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusProxyService = domibusProxyService;
         this.objectMapper = objectMapper;
         this.domainContextProvider = domainContextProvider;
+        this.tlsGenericSSLContext = tlsGenericSSLContext;
     }
 
     // EDELIVERY-10563 to tro to get rid ofprimary annotation
     @Bean(EARCHIVING_CLIENT_BEAN)
     @Scope(SCOPE_PROTOTYPE)
     @Primary
-    public ArchiveWebhookApi getEarchivingClientApi() {
+    public ArchiveWebhookApi getEarchivingClientApi() throws NoSuchAlgorithmException, KeyManagementException {
         String restUrl = domibusPropertyProvider.getProperty(DOMIBUS_EARCHIVE_NOTIFICATION_URL);
         Boolean isEarchiveActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isTrue(isEarchiveActive) && StringUtils.isBlank(restUrl)) {
@@ -93,19 +110,28 @@ public class EArchiveConfiguration {
     // EDELIVERY-10563 to tro to remove the bean annotation altogether
     @Bean(EARCHIVING_REST_TEMPLATE_BEAN)
     @Scope(SCOPE_PROTOTYPE)
-    public RestTemplate restTemplate() {
+    public RestTemplate restTemplate() throws NoSuchAlgorithmException, KeyManagementException {
         if (domainContextProvider.getCurrentDomainSafely() == null) {
             return new RestTemplate();
         }
 
         int timeout = domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_NOTIFICATION_TIMEOUT);
         RequestConfig config = RequestConfig.custom()
-                .setConnectTimeout(timeout)
-                .setConnectionRequestTimeout(timeout)
-                .setSocketTimeout(timeout)
+                .setConnectTimeout(timeout, TimeUnit.MILLISECONDS)
+                .setConnectionRequestTimeout(timeout, TimeUnit.MILLISECONDS)
+                .setResponseTimeout(timeout, TimeUnit.MILLISECONDS)
                 .build();
 
-        HttpClientBuilder clientBuilder = HttpClientBuilder.create().setDefaultRequestConfig(config);
+        final SSLConnectionSocketFactory sslConnectionSocketFactory = tlsGenericSSLContext.getNewSSLHttpClient5ConnectionSocketFactory();
+
+        PoolingHttpClientConnectionManager connManager = PoolingHttpClientConnectionManagerBuilder.create()
+                .setSSLSocketFactory(sslConnectionSocketFactory)
+                .build();
+
+        HttpClientBuilder clientBuilder = HttpClientBuilder.create()
+//                .setSSLSocketFactory(sslConnectionSocketFactory)
+                .setConnectionManager(connManager)
+                .setDefaultRequestConfig(config);
 
         Boolean useProxy = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_NOTIFICATION_USEPROXY);
         if (useProxy && domibusProxyService.useProxy()) {
@@ -115,10 +141,10 @@ public class EArchiveConfiguration {
             clientBuilder.setProxy(new HttpHost(domibusProxy.getHttpProxyHost(), domibusProxy.getHttpProxyPort()));
 
             if (BooleanUtils.isTrue(domibusProxyService.isProxyUserSet())) {
-                CredentialsProvider credsProvider = new BasicCredentialsProvider();
+                BasicCredentialsProvider credsProvider = new BasicCredentialsProvider();
                 credsProvider.setCredentials(
                         new AuthScope(domibusProxy.getHttpProxyHost(), domibusProxy.getHttpProxyPort()),
-                        new UsernamePasswordCredentials(domibusProxy.getHttpProxyUser(), domibusProxy.getHttpProxyPassword())
+                        new UsernamePasswordCredentials(domibusProxy.getHttpProxyUser(), domibusProxy.getHttpProxyPassword().toCharArray())
                 );
                 clientBuilder.setDefaultCredentialsProvider(credsProvider);
             }

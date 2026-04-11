@@ -3,7 +3,7 @@ package eu.domibus.core.alerts.service;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.user.ui.UserDao;
 import eu.domibus.core.user.ui.User;
-import eu.domibus.core.alerts.MailSender;
+import eu.domibus.core.email.EmailDefaultService;
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.Alert;
@@ -13,14 +13,14 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.VerificationsInOrder;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.HashSet;
 import java.util.Set;
 
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class AlertMethodEmailTest {
 
     @Tested
@@ -30,7 +30,7 @@ public class AlertMethodEmailTest {
     private AlertService alertService;
 
     @Injectable
-    private MailSender mailSender;
+    private EmailDefaultService emailService;
 
     @Injectable
     private CommonConfigurationManager alertConfigurationManager;
@@ -49,7 +49,7 @@ public class AlertMethodEmailTest {
 
         new VerificationsInOrder() {{
             MailModel mailModel;
-            mailSender.sendMail(mailModel = withCapture(), "office@domibus.eu", "peppol@peppol.eu");
+            emailService.sendMail(mailModel = withCapture(), "office@domibus.eu", "peppol@peppol.eu");
             times = 1;
 
             userDao.loadUserByUsername(anyString);
@@ -80,7 +80,7 @@ public class AlertMethodEmailTest {
             userDao.loadUserByUsername(anyString);
             times = 1;
 
-            mailSender.sendMail((MailModel)any, "office@domibus.eu", "admin@domibus.eu");
+            emailService.sendMail((MailModel)any, "office@domibus.eu", "admin@domibus.eu");
             times = 0;
         }};
     }
@@ -105,7 +105,7 @@ public class AlertMethodEmailTest {
         alertMethodEmail.sendAlert(alert);
 
         new VerificationsInOrder() {{
-            mailSender.sendMail((MailModel)any, "office@domibus.eu", "admin@domibus.eu");
+            emailService.sendMail((MailModel)any, "office@domibus.eu", "admin@domibus.eu");
             times = 1;
         }};
     }

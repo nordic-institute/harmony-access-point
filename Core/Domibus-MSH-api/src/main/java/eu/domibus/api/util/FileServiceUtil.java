@@ -1,8 +1,8 @@
 package eu.domibus.api.util;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * @author Catalin Enache
@@ -26,7 +26,7 @@ public interface FileServiceUtil {
      */
     String getExtension(String mime);
 
-    byte[] getContentFromFile(String location) throws IOException;
+    byte[] getContentFromFile(String location, String name) throws IOException;
 
     /**
      * Translates a string into application/x-www-form-urlencoded format using a specific encoding scheme.
@@ -34,12 +34,12 @@ public interface FileServiceUtil {
      * @param s String to be translated
      * @return the translated String.
      */
-    String URLEncode(String s);
+    String urlEncode(String s);
 
     /**
      * Copy the contents of the given InputStream to the given File. Closes the inputs stream when done.
-     * @return the number of bytes copied
+     * @return the number of bytes read
      * @throws IOException - in case of I/O errors
      */
-    int copyToFile(InputStream in, File out) throws IOException;
+    long copyToFile(InputStream in, OutputStream outputStream) throws IOException;
 }

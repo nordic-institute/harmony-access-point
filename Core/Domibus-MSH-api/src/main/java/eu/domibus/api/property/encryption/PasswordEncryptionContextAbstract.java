@@ -41,16 +41,24 @@ public abstract class PasswordEncryptionContextAbstract implements PasswordEncry
         return new File(domibusConfigurationService.getConfigLocation() + File.separator + propertyFileName);
     }
 
+    @Override
+    public String getConfigurationLocation() {
+        return getConfigurationFileName();
+    }
+
     protected abstract String getConfigurationFileName();
 
     protected abstract Boolean handlesProperty(String propertyName);
 
     @Override
     public File getEncryptedKeyFile() {
-        final String encryptionKeyLocation = getProperty(DOMIBUS_PASSWORD_ENCRYPTION_KEY_LOCATION);
-        LOG.debug("Configured encryptionKeyLocation [{}]", encryptionKeyLocation);
-        return new File(encryptionKeyLocation, ENCRYPTED_KEY);
+        return new File(getEncryptedKeyLocation());
     }
 
-
+    @Override
+    public String getEncryptedKeyLocation() {
+        final String encryptionKeyLocation = getProperty(DOMIBUS_PASSWORD_ENCRYPTION_KEY_LOCATION);
+        LOG.debug("Configured encryptionKeyLocation [{}]", encryptionKeyLocation);
+        return encryptionKeyLocation + "/" + ENCRYPTED_KEY;
+    }
 }

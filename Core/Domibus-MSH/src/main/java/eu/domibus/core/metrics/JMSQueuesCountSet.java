@@ -3,7 +3,7 @@ package eu.domibus.core.metrics;
 import com.codahale.metrics.*;
 import eu.domibus.api.jms.JMSDestination;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
@@ -33,7 +33,7 @@ public class JMSQueuesCountSet implements MetricSet {
 
     private AuthUtils authUtils;
 
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     /**
      * seconds
@@ -56,7 +56,7 @@ public class JMSQueuesCountSet implements MetricSet {
      * @param serverInfoService
      * @param cluster
      */
-    public JMSQueuesCountSet(JMSManager jmsManager, AuthUtils authUtils, DomainTaskExecutor domainTaskExecutor, long refreshPeriod, boolean showDLQOnly, ServerInfoService serverInfoService, boolean cluster) {
+    public JMSQueuesCountSet(JMSManager jmsManager, AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor, long refreshPeriod, boolean showDLQOnly, ServerInfoService serverInfoService, boolean cluster) {
         this.jmsManager = jmsManager;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;

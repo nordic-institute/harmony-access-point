@@ -1,59 +1,65 @@
 package eu.domibus.core.pmode.provider;
 
 import eu.domibus.api.cache.CacheConstants;
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.ebms3.MessageExchangePattern;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.*;
-import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pmode.*;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.pmode.PModeArchiveInfo;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.util.xml.UnmarshallerResult;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.common.ErrorCode;
-import eu.domibus.common.JPAConstants;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
-import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.common.model.parties.DynamicParty;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.ConfigurationRawDAO;
+import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.core.pmode.validation.PModeValidationService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
-import eu.domibus.logging.MDCKey;
+import eu.domibus.messaging.PModeMismatchException;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ProcessingType;
+import jakarta.annotation.Resource;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.xml.sax.SAXException;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.stream.XMLStreamException;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_DIAGNOSTICS_ENABLED;
-import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
+import static eu.domibus.ext.services.PModeExtService.MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES;
+import static org.apache.commons.lang3.StringUtils.*;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -61,7 +67,6 @@ import static org.apache.commons.lang3.StringUtils.equalsIgnoreCase;
 public abstract class PModeProvider {
     public static final String SCHEMAS_DIR = "schemas/";
     public static final String DOMIBUS_PMODE_XSD = "domibus-pmode.xsd";
-    protected static final String OPTIONAL_AND_EMPTY = "OAE";
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PModeProvider.class);
 
     @Autowired
@@ -70,14 +75,8 @@ public abstract class PModeProvider {
     @Autowired
     protected ConfigurationRawDAO configurationRawDAO;
 
-    @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
-    protected EntityManager entityManager;
-
     @Autowired
     protected SignalService signalService;
-
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -89,7 +88,8 @@ public abstract class PModeProvider {
     PModeValidationService pModeValidationService;
 
     @Autowired
-    @Qualifier("jaxbContextConfig")
+//    @Qualifier("jaxbContextConfig")
+    @Resource(name = "jaxbContextConfig")
     private JAXBContext jaxbContext;
 
     @Autowired
@@ -97,6 +97,14 @@ public abstract class PModeProvider {
 
     @Autowired
     private DomibusLocalCacheService domibusLocalCacheService;
+
+    @Autowired
+    PModeValidationHelper pModeValidationHelper;
+
+    @Autowired
+    protected SecurityProfileProviderImpl securityProfileProvider;
+
+    protected Domain domain;
 
     protected abstract void init();
 
@@ -106,6 +114,9 @@ public abstract class PModeProvider {
 
     public abstract boolean hasLegWithSplittingConfiguration();
 
+    public abstract void propertyValueChanged(String domainCode, String propertyName, String propertyValue);
+
+    @Transactional(readOnly = true)
     public byte[] getPModeFile(long id) {
         final ConfigurationRaw rawConfiguration = getRawConfiguration(id);
         if (rawConfiguration == null) {
@@ -121,10 +132,12 @@ public abstract class PModeProvider {
         return new byte[0];
     }
 
+    @Transactional
     public ConfigurationRaw getRawConfiguration(long id) {
         return this.configurationRawDAO.getConfigurationRaw(id);
     }
 
+    @Transactional
     public PModeArchiveInfo getCurrentPmode() {
         final ConfigurationRaw currentRawConfiguration = this.configurationRawDAO.getCurrentRawConfiguration();
         if (currentRawConfiguration != null) {
@@ -137,17 +150,42 @@ public abstract class PModeProvider {
         return null;
     }
 
+    /**
+     * Read latest configuration from PMode.
+     * This deserializes again the xml, instead of using the initialized (and cached) pmode,
+     * so it should be used with caution.
+     *
+     * @return Configuration object
+     */
+    @Transactional
+    public Configuration getCurrentConfiguration() throws PModeException {
+        final PModeArchiveInfo pModeArchiveInfo = getCurrentPmode();
+        if (pModeArchiveInfo == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find pMode");
+        }
+        ConfigurationRaw rawConfiguration = getRawConfiguration(pModeArchiveInfo.getId());
+        if (rawConfiguration == null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not find the current raw configuration with id " + pModeArchiveInfo.getId());
+        }
+        try {
+            return getPModeConfiguration(rawConfiguration.getXml());
+        } catch (XmlProcessingException e) {
+            throw pModeValidationHelper.getPModeValidationException(e, "Error parsing PMode due to: ");
+        }
+    }
+
     @Transactional(propagation = Propagation.REQUIRED)
     public void removePMode(long id) {
         LOG.debug("Removing PMode with id: [{}]", id);
         configurationRawDAO.deleteById(id);
     }
 
+    @Transactional(readOnly = true)
     public List<PModeArchiveInfo> getRawConfigurationList() {
         return this.configurationRawDAO.getDetailedConfigurationRaw();
     }
 
-    public UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
+    protected UnmarshallerResult parsePMode(byte[] bytes) throws XmlProcessingException {
         UnmarshallerResult result = unmarshall(bytes, true);
 
         if (!result.isValid()) {
@@ -167,19 +205,24 @@ public abstract class PModeProvider {
 
     @Transactional(propagation = Propagation.REQUIRED)
     @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
-    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeValidationException {
-        LOG.debug("Updating the PMode");
+    public List<ValidationIssue> updatePModes(byte[] bytes, String description) throws XmlProcessingException, PModeException {
+        LOG.info("Updating the PMode");
         description = validateDescriptionSize(description);
 
         final UnmarshallerResult unmarshalledConfiguration = parsePMode(bytes);
 
-        List<ValidationIssue> issues = new ArrayList<>();
-
         Configuration configuration = unmarshalledConfiguration.getResult();
 
-        issues.addAll(pModeValidationService.validate(configuration));
+        List<ValidationIssue> issues = pModeValidationService.validate(configuration);
 
-        configurationDAO.updateConfiguration(configuration);
+        // retrieve preexisting dynamic parties before update
+        List<DynamicParty> dynamicParties = onBeforePModeUpdate();
+
+        try {
+            configurationDAO.updateConfiguration(configuration);
+        } catch (Exception ex) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_001, "Could not update pMode", ex);
+        }
 
         //save the raw configuration
         final ConfigurationRaw configurationRaw = new ConfigurationRaw();
@@ -188,11 +231,17 @@ public abstract class PModeProvider {
         configurationRaw.setDescription(description);
         configurationRawDAO.create(configurationRaw);
 
+        // everything must be flushed before the next refresh
+        configurationDAO.flush();
+
         LOG.info("PMode Configuration successfully updated");
 
         domibusLocalCacheService.clearCache(CacheConstants.DICTIONARY_QUERIES);
 
         this.refresh();
+
+        // let dynamic disc provider handle parties
+        onAfterPModeUpdate(dynamicParties);
 
         // Sends a message into the topic queue in order to refresh all the singleton instances of the PModeProvider.
         signalService.signalPModeUpdate();
@@ -200,15 +249,21 @@ public abstract class PModeProvider {
         return issues;
     }
 
+    protected void onAfterPModeUpdate(final List<DynamicParty> data) {
+    }
+
+    protected List<DynamicParty> onBeforePModeUpdate() {
+        return null;
+    }
+
     private String validateDescriptionSize(final String description) {
-        if (StringUtils.isNotEmpty(description) && description.length() > 255) {
+        if (isNotEmpty(description) && description.length() > 255) {
             return description.substring(0, 254);
         }
         return description;
     }
 
-
-    public UnmarshallerResult unmarshall(byte[] bytes, boolean ignoreWhitespaces) throws XmlProcessingException {
+    protected UnmarshallerResult unmarshall(byte[] bytes, boolean ignoreWhitespaces) throws XmlProcessingException {
         Configuration configuration;
         UnmarshallerResult unmarshallerResult;
 
@@ -218,7 +273,8 @@ public abstract class PModeProvider {
         try {
             unmarshallerResult = xmlUtil.unmarshal(ignoreWhitespaces, jaxbContext, xmlStream, xsdStream);
             configuration = unmarshallerResult.getResult();
-        } catch (JAXBException | SAXException | ParserConfigurationException | XMLStreamException | NumberFormatException e) {
+        } catch (JAXBException | SAXException | ParserConfigurationException | XMLStreamException |
+                 NumberFormatException e) {
             LOG.error("Error unmarshalling the PMode", e);
             throw new XmlProcessingException("Error unmarshalling the PMode: " + e.getMessage(), e);
         }
@@ -242,138 +298,100 @@ public abstract class PModeProvider {
         return serializedPMode;
     }
 
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, isPull, processingType, false);
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final ProcessingType processingType) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, null /* securityProfile */, null);
     }
 
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ENTITY_ID, DomibusLogger.MDC_FROM, DomibusLogger.MDC_TO, DomibusLogger.MDC_SERVICE, DomibusLogger.MDC_ACTION})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, final boolean isPull, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
-        final String agreementName;
-        final String service;
-        final String action;
-        final String leg;
-        String mpc;
-        String senderParty;
-        String receiverParty;
+    // this call has the side effect of setting the partTo field in the userMessage, when dynamic discovery is used
+    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
+                                                                       final MSHRole mshRole,
+                                                                       final ProcessingType processingType,
+                                                                       final SecurityProfile securityProfile,
+                                                                       DynamicDiscoveryValueSource dynamicDiscoveryValueSource) throws EbMS3Exception {
+        return findUserMessageExchangeContext(userMessage, mshRole, processingType, securityProfile, true /* beforeDynamicDiscovery */);
+    }
 
-        final String messageId = userMessage.getMessageId();
-        //add messageId to MDC map
-        if (StringUtils.isNotBlank(messageId)) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
-        }
-        LOG.putMDC(DomibusLogger.MDC_FROM, userMessage.getPartyInfo().getFrom().getFromPartyId().getValue());
-        LOG.putMDC(DomibusLogger.MDC_TO, userMessage.getPartyInfo().getToParty());
-        LOG.putMDC(DomibusLogger.MDC_SERVICE, userMessage.getService().getValue());
-        LOG.putMDC(DomibusLogger.MDC_ACTION, userMessage.getActionValue());
+    private void setAdditionalInfo(UserMessage userMessage, MSHRole mshRole, String messageId, EbMS3Exception e) {
+        e.setRefToMessageId(messageId);
+        e.setMshRole(mshRole);
+        logDiagnosticsData(userMessage, mshRole);
+    }
 
+    private void setAdditionalInfo(UserMessage userMessage, MSHRole mshRole, String messageId, PModeMismatchException pmEx) {
+        pmEx.setRefToMessageId(messageId);
+        pmEx.setMshRole(mshRole.name());
+        logDiagnosticsData(userMessage, mshRole);
+    }
+
+    private String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
+        return findParty(userMessage, true);
+    }
+
+    private String findReceiverParty(UserMessage userMessage) throws EbMS3Exception {
+        return findParty(userMessage, false);
+    }
+
+    private String findReceiverPartySafely(UserMessage userMessage) throws EbMS3Exception {
         try {
-            agreementName = findAgreement(userMessage.getAgreementRef());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
-
-            senderParty = findSenderParty(userMessage);
-            receiverParty = findReceiverParty(userMessage, isPull, senderParty, beforeDynamicDiscovery);
-            final Role senderRole = findSenderRole(userMessage);
-            final Role receiverRole = findReceiverRole(userMessage);
-
-            LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
-
-            service = findServiceName(userMessage.getService());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, service, userMessage.getService());
-            action = findActionName(userMessage.getActionValue());
-            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, action, userMessage.getActionValue());
-
-
-            if (isPull && mpcService.forcePullOnMpc(userMessage.getMpcValue())) {  //TODO - refactor EDELIVERY-12876
-                // in pull, the responder is the From party that sends the UserMessage
-                LOG.debug("Pull context, switching roles.");
-                Role initiatorRole = receiverRole;
-                Role responderRole = senderRole;
-                LOG.info("Found roles for PULL processing type: initiatorRole=[{}], responderRole=[{}]", initiatorRole, responderRole);
-                mpc = mpcService.extractBaseMpc(userMessage.getMpcValue());
-                LOG.debug("Extracted base mpc [{}] ", mpc);
-                leg = findPullLegName(agreementName, senderParty, receiverParty, service, action, mpc, initiatorRole, responderRole);
-            } else {
-                mpc = userMessage.getMpcValue();
-                LOG.debug("UserMessage mpc [{}] ", mpc);
-                leg = findLegName(agreementName, senderParty, receiverParty, service, action, senderRole, receiverRole, processingType, mpc);
+            if (userMessage.getPartyInfo().getTo() != null) {
+                return findReceiverParty(userMessage);
             }
-            LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, service, action, mpc);
-
-            if ((StringUtils.equalsIgnoreCase(action, Ebms3Constants.TEST_ACTION) && (!StringUtils.equalsIgnoreCase(service, Ebms3Constants.TEST_SERVICE)))) {
-                throw EbMS3ExceptionBuilder.getInstance()
-                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                        .message("ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]")
-                        .refToMessageId(messageId)
-                        .build();
-            }
-
-            MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, service, action, leg, mpc);
-            LOG.debug("Found pmodeKey [{}] for message [{}]", messageExchangeConfiguration.getPmodeKey(), userMessage);
-            return messageExchangeConfiguration;
         } catch (EbMS3Exception e) {
-            e.setRefToMessageId(messageId);
-            if (!(isPull && mpcService.forcePullOnMpc(userMessage))) {
-                e.setMshRole(mshRole);
-            }
-            logDiagnosticsData(userMessage, mshRole);
-            throw e;
-        } catch (IllegalStateException ise) {
-            // It can happen if DB is clean and no pmodes are configured yet!
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
-                    .message("PMode could not be found. Are PModes configured in the database?")
-                    .refToMessageId(messageId)
-                    .cause(ise)
-                    .build();
+            LOG.debug("Error finding receiver party", e);
         }
+        return null;
     }
 
-    protected boolean isPullContext(final boolean isPull, ProcessingType processingType, String mpc) {
-        if( (processingType == ProcessingType.PULL) ||
-                isPull ||
-                mpcService.forcePullOnMpc(mpc)) {
-            LOG.debug("Pull context true");
-            return true;
-        }
-        return false;
-    }
+    protected String findParty(UserMessage userMessage, boolean isSenderParty) throws EbMS3Exception {
+        String partyIdPath;
+        String partyRole;
+        DomibusMessageCode messageCode;
+        String errorMessage;
+        PartyId partyId;
 
-    protected String findSenderParty(UserMessage userMessage) throws EbMS3Exception {
-        String senderParty;
-        PartyId fromPartyId = userMessage.getPartyInfo().getFrom().getFromPartyId();
-        if (fromPartyId == null) {
-            LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "PartyInfo/From/PartyId");
+        if (isSenderParty) {
+            partyIdPath = "PartyInfo/From/PartyId";
+            partyRole = "Sender";
+            messageCode = DomibusMessageCode.BUS_SENDER_PARTY_ID_FOUND;
+            errorMessage = "Mandatory field From PartyId is not provided.";
+            partyId = userMessage.getPartyInfo().getFrom().getFromPartyId();
+        } else {
+            partyIdPath = "PartyInfo/To/PartyId";
+            partyRole = "Receiver";
+            messageCode = DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND;
+            errorMessage = "Mandatory field To PartyId is not provided.";
+            partyId = userMessage.getPartyInfo().getTo().getToPartyId();
+        }
+        if (partyId == null) {
+            LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, partyIdPath);
             throw EbMS3ExceptionBuilder.getInstance()
                     .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Mandatory field From PartyId is not provided.")
+                    .message(errorMessage)
                     .build();
         }
+        String party;
         try {
-            senderParty = findPartyName(fromPartyId);
-            LOG.businessInfo(DomibusMessageCode.BUS_SENDER_PARTY_ID_FOUND, senderParty, fromPartyId);
+            party = findPartyName(partyId);
+            LOG.businessInfo(messageCode, party, partyId);
         } catch (EbMS3Exception exc) {
-            LOG.businessError(DomibusMessageCode.BUS_SENDER_PARTY_ID_NOT_FOUND, fromPartyId);
-            exc.setErrorDetail("Sender party could not be found for the value  " + fromPartyId);
+            LOG.businessError(messageCode, partyId);
+            exc.setErrorDetail(partyRole + " party could not be found for the value  " + partyId);
             throw exc;
         }
-        return senderParty;
+        return party;
     }
 
-    protected Role findSenderRole(UserMessage userMessage) throws EbMS3Exception {
-        String senderRole = userMessage.getPartyInfo().getFrom().getRoleValue();
-        if (StringUtils.isBlank(senderRole)) {
+    protected Role findSenderRole(UserMessage userMessage) throws PModeMismatchException {
+        String senderRole = userMessage.getPartyInfo().getFrom() == null ? null : userMessage.getPartyInfo().getFrom().getRoleValue();
+        if (isBlank(senderRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "From/Role");
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Mandatory field Sender Role is not provided.")
-                    .build();
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field From Role is not provided.");
         }
         return getBusinessProcessRole(senderRole);
     }
 
-    protected String findReceiverParty(UserMessage userMessage, boolean isPull, String senderParty, boolean beforeDynamicDiscovery) throws EbMS3Exception {
-        String receiverParty = StringUtils.EMPTY;
+    protected String findReceiverParty(UserMessage userMessage, ProcessingType processingType, boolean beforeDynamicDiscovery) throws EbMS3Exception {
+        String receiverPartyName;
         final PartyId toPartyId = userMessage.getPartyInfo().getTo().getToPartyId();
         if (toPartyId == null) {
             if (!beforeDynamicDiscovery) {
@@ -385,206 +403,124 @@ public abstract class PModeProvider {
                     .build();
         }
         try {
-            receiverParty = findPartyName(toPartyId);
-            LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverParty, toPartyId);
+            receiverPartyName = findPartyName(toPartyId);
+            LOG.businessInfo(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_FOUND, receiverPartyName, toPartyId);
         } catch (EbMS3Exception exc) {
-            if (isPull && mpcService.forcePullOnMpc(userMessage)) {
-                LOG.info("Receiver party not found in pMode, extract from MPC");
-                receiverParty = mpcService.extractInitiator(userMessage.getMpcValue());
-                exc.setErrorDetail("Receiver Party extracted from MPC is " + receiverParty + ", and SenderParty is " + senderParty);
-            } else {
-                LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
-                exc.setErrorDetail((receiverParty.isEmpty()) ? "Receiver party could not be found for the value " + toPartyId : "Receiver Party in Pmode is " + receiverParty + ", and SenderParty is " + senderParty);
-                throw exc;
+            if (processingType == ProcessingType.PULL && mpcService.containsInitiatorParty(userMessage.getMpcValue())) {
+                receiverPartyName = mpcService.extractInitiator(userMessage.getMpcValue());
+                LOG.info("Receiver party not found in pMode, extracted from MPC is [{}]", receiverPartyName);
             }
+            exc.setErrorDetail("Receiver party could not be found for the value " + toPartyId);
+            LOG.businessError(DomibusMessageCode.BUS_RECEIVER_PARTY_ID_NOT_FOUND, toPartyId);
+            throw exc;
         }
-        return receiverParty;
+        LOG.debug("Receiver Party in Pmode is [{}]", receiverPartyName);
+        return receiverPartyName;
     }
 
-    protected Role findReceiverRole(UserMessage userMessage) throws EbMS3Exception {
-        String receiverRole = userMessage.getPartyInfo().getTo().getRoleValue();
-        if (StringUtils.isBlank(receiverRole)) {
+    protected Role findReceiverRole(UserMessage userMessage) throws PModeMismatchException {
+        String receiverRole = userMessage.getPartyInfo().getTo() == null ? null : userMessage.getPartyInfo().getTo().getRoleValue();
+        if (isBlank(receiverRole)) {
             LOG.businessError(DomibusMessageCode.MANDATORY_MESSAGE_HEADER_METADATA_MISSING, "To Role");
-            throw EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0003)
-                    .message("Mandatory field Receiver Role is not provided.")
-                    .build();
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0003, "Mandatory field To Role is not provided.");
         }
         return getBusinessProcessRole(receiverRole);
     }
 
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, false);
-    }
-
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage, final MSHRole mshRole, boolean isPull) throws EbMS3Exception {
-        return findUserMessageExchangeContext(userMessage, mshRole, isPull, null);
+    private Role findReceiverRoleSafely(UserMessage userMessage) {
+        try {
+            return findReceiverRole(userMessage);
+        } catch (PModeMismatchException e) {
+            LOG.debug("Error finding receiver role", e);
+        }
+        return null;
     }
 
     /**
      * It will check if the messages are sent to the same Domibus instance
      *
-     * @param pmodeKey pmode key
+     * @param exchangeConfig pmode key as a MessageExchangeConfiguration object
      * @return boolean true if there is the same AP
      */
-    public boolean checkSelfSending(String pmodeKey) {
+    public boolean checkSelfSending(MessageExchangeConfiguration exchangeConfig) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_RECEIVER_SELF_SENDING_VALIDATION_ACTIVE))) {
             LOG.debug("Self sending check is deactivated");
             return false;
         }
 
-        final Party receiver = getReceiverParty(pmodeKey);
-        final Party sender = getSenderParty(pmodeKey);
+        final Party receiver = getPartyByName(exchangeConfig.getReceiverParty());
+        final Party sender = getPartyByName(exchangeConfig.getSenderParty());
 
         //check endpoint
-        return StringUtils.trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(StringUtils.trimToEmpty(sender.getEndpoint()));
+        return trimToEmpty(receiver.getEndpoint()).equalsIgnoreCase(trimToEmpty(sender.getEndpoint()));
     }
-
-    public abstract List<String> getMpcList();
 
     public abstract List<String> getMpcURIList();
 
-    public abstract String findMpcUri(final String mpcName) throws EbMS3Exception;
+    public abstract Mpc getMpcByName(final String mpcName) throws EbMS3Exception;
 
-    public abstract String findLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, Role senderRole, Role receiverRole, ProcessingType processingType, String mpc) throws EbMS3Exception;
+    public abstract String findActionName(String actionValue) throws PModeMismatchException;
 
-    public abstract String findPullLegName(String agreementRef, String senderParty, String receiverParty, String service, String action, String mpc, Role initiatorRole, Role responderRole) throws EbMS3Exception;
+    public abstract Mpc findMpc(final String mpcValue) throws PModeMismatchException;
 
-    public abstract String findActionName(String action) throws EbMS3Exception;
-
-    public abstract Mpc findMpc(final String mpcValue) throws EbMS3Exception;
-
-    public abstract String findServiceName(ServiceEntity service) throws EbMS3Exception;
-
-    public abstract String findServiceName(String service, String serviceType) throws EbMS3Exception;
+    public abstract String findServiceName(String service, String serviceType) throws PModeMismatchException;
 
     public abstract String findPartyName(PartyId partyId) throws EbMS3Exception;
 
     public abstract String findPartyName(String partyId, String partyIdType) throws EbMS3Exception;
 
-    public abstract String findAgreement(AgreementRefEntity agreementRef) throws EbMS3Exception;
+    public abstract String findAgreementName(final String agreementValue, String agreementType) throws PModeMismatchException;
 
-    public String findMpcName(String mpcValue) throws EbMS3Exception {
-        Mpc mpc;
+    private String findServiceName(final ServiceEntity service) throws PModeMismatchException {
+        if (service == null) {
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Service is not found in the message");
+        }
+        String type = service.getType();
+        String value = service.getValue();
+        return findServiceName(value, type);
+    }
+
+    public String findMpcName(String mpcValue) throws PModeMismatchException {
+        Mpc mpc = findMpcWithSplit(mpcValue);
+        return mpc.getName();
+    }
+
+    public Mpc findMpcWithSplit(String mpcValue) throws PModeMismatchException {
         try {
-            LOG.debug("Find the mpc based on the pullRequest mpc [{}]", mpcValue);
-            mpc = findMpc(mpcValue);
-        } catch (EbMS3Exception e) {
-            LOG.debug("Could not find the mpc [{}], check if base mpc should be used", mpcValue);
-            if (mpcService.forcePullOnMpc(mpcValue)) {
-                String mpcQualifiedName = mpcService.extractBaseMpc(mpcValue);
-                LOG.debug("Trying base mpc [{}]", mpcQualifiedName);
-                mpc = findMpc(mpcQualifiedName);
-            } else {
-                LOG.debug("Base mpc is not to be used, rethrowing the exception", e);
+            LOG.debug("Find the mpc based on the mpc value [{}] from pullRequest or submission", mpcValue);
+            return findMpc(mpcValue);
+        } catch (PModeMismatchException e) {
+            LOG.debug("Could not find the mpc [{}], try to split mpc in base mpc and party", mpcValue);
+            final String baseMpc;
+            try {
+                baseMpc = mpcService.extractBaseMpc(mpcValue);
+            } catch (DomibusCoreException ce) {
+                LOG.debug("Could not extract base mpc from [{}]", mpcValue, ce);
                 throw e;
             }
+
+            try {
+                return findMpc(baseMpc);
+            } catch (PModeMismatchException pmEx) {
+                LOG.warn("Could not find mpc based on the mpc value [{}] with base mpc [{}]", mpcValue, baseMpc, pmEx);
+                throw pmEx;
+            }
         }
-        return mpc.getName();
     }
 
     public abstract Party getGatewayParty();
 
     public abstract Party getPartyByIdentifier(String partyIdentifier);
 
-    public abstract Party getSenderParty(String pModeKey);
-
-    public abstract Party getReceiverParty(String pModeKey);
-
-    /**
-     * Removes party from the list of responderParties from all processes->responderParties
-     */
-    public abstract void removeReceiverParty(String partyName);
-
     public abstract Party getPartyByName(String partyName);
 
-    /**
-     * Removes party from the list of available parties businessProcesses->parties
-     */
-    public abstract Party removeParty(String partyName);
+    public abstract LegConfiguration getLegConfigurationByName(String legName);
 
-    public abstract Service getService(String pModeKey);
-
-    public abstract Action getAction(String pModeKey);
-
-    public abstract Agreement getAgreement(String pModeKey);
-
-    public abstract LegConfiguration getLegConfiguration(String pModeKey);
-
-    public LegConfiguration getLegConfiguration(UserMessage userMessage, MSHRole role) {
-        String pModeKey;
-        LegConfiguration legConfiguration = null;
-        final String messageId = userMessage.getMessageId();
-        try {
-            pModeKey = findUserMessageExchangeContext(userMessage, role).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            LOG.debug("PMode key not found for message: [{}]", messageId, e);
-            return null;
-        }
-        LOG.debug("PMode key found: [{}]", pModeKey);
-
-        try {
-            legConfiguration = getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
-        } catch (ConfigurationException e) {
-            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
-        }
-        return legConfiguration;
-    }
-
-    public abstract boolean isMpcExistant(String mpc);
-
-    public abstract int getRetentionDownloadedByMpcName(String mpcName);
-
-    public abstract int getRetentionDownloadedByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionUndownloadedByMpcName(String mpcName);
-
-    public abstract int getRetentionUndownloadedByMpcURI(final String mpcURI);
-
-    public abstract int getRetentionSentByMpcURI(final String mpcURI);
-
-    public abstract boolean isDeleteMessageMetadataByMpcURI(final String mpcURI);
-
-    public abstract int getMetadataRetentionOffsetByMpcURI(String mpc);
-
-    public abstract int getRetentionMaxBatchByMpcURI(final String mpcURI, final int defaultValue);
-
-    public abstract Role getBusinessProcessRole(String roleValue) throws EbMS3Exception;
-
-    public String getSenderPartyNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[0];
-    }
-
-    public String getReceiverPartyNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[1];
-    }
-
-    public String getServiceNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[2];
-    }
-
-    public String getActionNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[3];
-    }
-
-    public String getAgreementRefNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[4];
-    }
-
-    public String getLegConfigurationNameFromPModeKey(final String pModeKey) {
-        return pModeKey.split(PModeConstants.PMODEKEY_SEPARATOR)[5];
-    }
-
-    public abstract boolean hasInitiatorParty(Process process, String partyName);
-
-    public abstract List<Process> findPullProcessesByMessageContext(final MessageExchangeConfiguration messageExchangeConfiguration);
+    public abstract Role getBusinessProcessRole(String roleValue) throws PModeMismatchException;
 
     public abstract List<Process> findPullProcessesByInitiator(final Party party);
 
-    public abstract List<Process> findPullProcessByMpc(final String mpc);
+    public abstract List<Process> findPullProcessByMpc(final String mpcQualifiedName);
 
     public abstract List<Process> findAllProcesses();
 
@@ -598,14 +534,13 @@ public abstract class PModeProvider {
 
     public abstract String getServiceType(String serviceValue);
 
-    public abstract String getRole(String roleType, String serviceValue);
-
-    public abstract Agreement getAgreementRef(String serviceValue);
+    public abstract List<Process> findMatchingProcesses(String initiatorPartyId, String responderPartyId, String testService);
 
     public abstract LegConfigurationPerMpc getAllLegConfigurations();
 
     public abstract int getMaxRetryTimeout(eu.domibus.api.model.ProcessingType processingType);
 
+    public abstract ErrorHandling getDefaultErrorHandling();
 
     private void logDiagnosticsData(UserMessage userMessage, MSHRole mshRole) {
         if (BooleanUtils.isNotTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
@@ -621,18 +556,476 @@ public abstract class PModeProvider {
 
     public abstract void logCurrentPMode();
 
-    protected eu.domibus.api.model.ProcessingType getProcessingType(Process process) {
+    public void addAlreadyPersistedParty(String partyName) {
+    }
+
+    public void removePartiesAndPersist(List<String> partyNamesToDelete) {
+    }
+
+    public void removeParties(List<String> partyNamesToDelete) {
+    }
+
+    /**
+     * The match means that either the party is explicitly listed as an initiator in the process
+     * OR the process supports dynamic initiators.
+     * <p>
+     * IMPORTANT NOTE: checking that the collection of initiators is empty is not a reliable way of checking
+     * that a process supports dynamic initiators (because an initiator may have been added dynamically);
+     * instead, we need to check the isDynamicInitiator flag on the process, as this is initialized from the xml
+     * configuration and doesn't change when initiators are added dynamically.
+     *
+     * @param process   the process containing the initiators
+     * @param partyName the partyName
+     */
+    protected boolean matchInitiator(final Process process, final String partyName) {
+        // if the party is already an initiator in the process, it's a match:
+        for (final Party party : CollectionUtils.emptyIfNull(process.getInitiatorParties())) {
+            if (equalsIgnoreCase(party.getName(), partyName)) {
+                return true;
+            }
+        }
+        // if the initiator is not explicitly present in the process, we still got a match if dynamic initiator is allowed:
+        return process.isDynamicInitiator();
+    }
+
+    protected boolean matchResponder(final Process process, final String partyName) {
+        // if the party is already a responder in the process, it's a match:
+        for (final Party party : CollectionUtils.emptyIfNull(process.getResponderParties())) {
+            if (equalsIgnoreCase(party.getName(), partyName)) {
+                return true;
+            }
+        }
+        // if the responder is not explicitly present in the process, we still got a match if dynamic responder is allowed:
+        return process.isDynamicResponder();
+    }
+
+    protected ProcessingType getProcessingType(Process process) {
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PUSH.getUri())) {
-            return eu.domibus.api.model.ProcessingType.PUSH;
+            return ProcessingType.PUSH;
         }
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.ONE_WAY_PULL.getUri())) {
-            return eu.domibus.api.model.ProcessingType.PULL;
+            return ProcessingType.PULL;
         }
-        LOG.debug("Could not determine processing type for process [{}] with mep binding [{}]", process.getName(), process.getMepBinding().getValue());
+        LOG.warn("Could not determine processing type for process [{}] with mep binding [{}]", process.getName(), process.getMepBinding().getValue());
 
         if (equalsIgnoreCase(process.getMepBinding().getValue(), MessageExchangePattern.TWO_WAY_PUSH_PUSH.getUri())) {
-            return eu.domibus.api.model.ProcessingType.PUSH;
+            return ProcessingType.PUSH;
         }
         return null;
+    }
+
+    /**
+     * This method is only called for submissions
+     * when the processing type is not already set in the submission.
+     *
+     * @param userMessage
+     * @return matching processingType
+     * @throws EbMS3Exception
+     */
+    public ProcessingType findProcessingType(UserMessage userMessage) throws EbMS3Exception {
+        UserMessageDefaultService.setMDCContext(userMessage);
+
+        final MSHRole mshRole = userMessage.getMshRole().getRole();
+        final String messageId = userMessage.getMessageId();
+        LOG.debug("Finding the processing type for submission with message id [{}], mshRole [{}]", messageId, mshRole);
+
+        try {
+            // sender party must exist in the pmode
+            final String senderParty = findSenderParty(userMessage);
+            final Role senderRole = findSenderRole(userMessage);
+            // receiver party is optional at this point (either not present in the submission, or not known to the pmode)
+            final String receiverParty = findReceiverPartySafely(userMessage);
+            final Role receiverRole = findReceiverRoleSafely(userMessage);
+            LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
+
+            final String agreementName = getAgreementName(userMessage);
+            final String serviceName = getServiceName(userMessage);
+            final String actionName = getActionName(userMessage);
+            final String mpcName = getMpcName(userMessage);
+
+            PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
+
+            final Set<LegConfiguration> legConfigurations = new LinkedHashSet<>();
+            getAllLegConfigurations().values().forEach(legConfigurations::addAll);
+            Set<LegConfiguration> matchingLegs = findMatchingLegs(senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, matchingErrors, legConfigurations);
+
+            // find processes for these legs
+            final List<Process> processes = findAllProcesses().stream().filter(
+                            process -> matchingLegs.stream().anyMatch(legConfiguration -> process.getLegs().contains(legConfiguration)))
+                    .collect(Collectors.toList());
+            final Set<Process> matchingProcesses = findMatchingProcesses(null, senderParty, senderRole, receiverParty,
+                    receiverRole, agreementName, serviceName, actionName, processes, matchingErrors);
+
+            final Set<ProcessingType> processingTypes = matchingProcesses.stream()
+                    .map(this::getProcessingType)
+                    .filter(Objects::nonNull)
+                    .collect(Collectors.toSet()); // matching processing types (distinct)
+            if (processingTypes.size() > 1) {
+                String processNames = processes.stream().map(Process::getName).collect(Collectors.joining(", "));
+                String errorDetail = MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES + " Processes: " + processNames;
+                LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName, processNames, null);
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message(errorDetail)
+                        .build();
+            }
+
+            return processingTypes.iterator().next(); // return the only processing type
+        } catch (EbMS3Exception e) {
+            setAdditionalInfo(userMessage, mshRole, messageId, e);
+            throw e;
+        } catch (PModeMismatchException pme) {
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .cause(pme)
+                    .build();
+        } catch (IllegalStateException ise) {
+            // It can happen if DB is clean and no pmodes are configured yet!
+            throw EbMS3ExceptionBuilder.getInstance()
+                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                    .message("PMode could not be found. Are PModes configured in the database?")
+                    .refToMessageId(messageId)
+                    .mshRole(mshRole)
+                    .cause(ise)
+                    .build();
+        }
+    }
+
+    private String getServiceName(UserMessage userMessage) {
+        String serviceName = findServiceName(userMessage.getService());
+        LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_SERVICE_FOUND, serviceName, userMessage.getService());
+        return serviceName;
+    }
+
+    /**
+     * When mshRole = SENDING, the security profile is null because we don't know yet the legConfiguration
+     * When mshRole = RECEIVING, the security profile is provided. The security profile is determined from the WS-Security header from the incoming SoapMessage
+     */
+    protected MessageExchangeConfiguration findUserMessageExchangeContext(final UserMessage userMessage,
+                                                                          final MSHRole mshRole,
+                                                                          final ProcessingType processingType,
+                                                                          SecurityProfile securityProfile,
+                                                                          boolean beforeDynamicDiscovery)
+            throws EbMS3Exception, PModeMismatchException {
+
+        UserMessageDefaultService.setMDCContext(userMessage);
+
+        final String messageId = userMessage.getMessageId();
+        LOG.debug("Finding the UserMessage exchange context for user message id [{}], mshRole [{}], processingType [{}], securityProfile [{}]", messageId, mshRole, processingType, securityProfile);
+
+        try {
+            if (processingType == null) {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "Processing type is not provided");
+            }
+
+            final String senderParty = findSenderParty(userMessage);
+            final Role senderRole = findSenderRole(userMessage);
+            final String receiverParty = findReceiverParty(userMessage, processingType, beforeDynamicDiscovery);
+            final Role receiverRole = findReceiverRole(userMessage);
+            LOG.debug("Found SenderParty as [{}], senderRole as [{}] and  Receiver Party as [{}], receiverRole as [{}]", senderParty, senderRole, receiverParty, receiverRole);
+
+            final String agreementName = getAgreementName(userMessage);
+            final String serviceName = getServiceName(userMessage);
+            final String actionName = getActionName(userMessage);
+            final String mpcName = getMpcName(userMessage);
+
+            if ((equalsIgnoreCase(actionName, Ebms3Constants.TEST_ACTION) && !equalsIgnoreCase(serviceName, Ebms3Constants.TEST_SERVICE))) {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "ebMS3 Test Service: " + Ebms3Constants.TEST_SERVICE
+                        + " and ebMS3 Test Action: " + Ebms3Constants.TEST_ACTION + " can only be used together [CORE]");
+            }
+
+            PModeMatchingErrors matchingErrors = new PModeMatchingErrors();
+
+            final Set<Process> matchingProcesses = findMatchingProcesses(processingType, senderParty, senderRole, receiverParty, receiverRole, agreementName,
+                    serviceName, actionName, findAllProcesses(), matchingErrors);
+
+            Optional<LegConfiguration> selectedLeg = findMatchingLeg(mshRole, securityProfile, senderParty, receiverParty, agreementName, serviceName, actionName, mpcName,
+                    matchingErrors, matchingProcesses);
+            final String leg = selectedLeg.map(LegConfiguration::getName).orElse(null);
+            LOG.businessInfo(DomibusMessageCode.BUS_LEG_NAME_FOUND, leg, agreementName, senderParty, receiverParty, serviceName, actionName, mpcName);
+
+            MessageExchangeConfiguration exchangeConfig = new MessageExchangeConfiguration(agreementName, senderParty, receiverParty, serviceName, actionName, leg, mpcName);
+            LOG.debug("Found message exchange configuration [{}] for message [{}]", exchangeConfig, userMessage);
+            return exchangeConfig;
+        } catch (EbMS3Exception e) {
+            setAdditionalInfo(userMessage, mshRole, messageId, e);
+            throw e;
+        } catch (PModeMismatchException pmEx) {
+            setAdditionalInfo(userMessage, mshRole, messageId, pmEx);
+            // re-throw here to catch it in the DymanicDiscovery pm provider
+            throw pmEx;
+        } catch (IllegalStateException isEx) {
+            // It can happen if DB is clean and no pmodes are configured yet!
+            PModeMismatchException pmEx = new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0010, "PMode could not be found. Are PModes configured in the database?");
+            setAdditionalInfo(userMessage, mshRole, messageId, pmEx);
+            throw pmEx;
+        }
+    }
+
+    private String getActionName(UserMessage userMessage) {
+        String actionName = findActionName(userMessage.getActionValue());
+        LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_ACTION_FOUND, actionName, userMessage.getActionValue());
+        return actionName;
+    }
+
+    private String getMpcName(UserMessage userMessage) {
+        String mpcValue = userMessage.getMpcValue();
+        if (isBlank(mpcValue)) {
+            LOG.debug("UserMessage MPC value is blank");
+            return null;
+        }
+        try {
+            String mpcName = findMpcName(mpcValue);
+            LOG.debug("UserMessage mpc value:[{}]; PMode mpc name:[{}]", mpcValue, mpcName);
+            return mpcName;
+        } catch (PModeMismatchException pmEx) {
+            LOG.debug("Could not find the mpc name for the UserMessage mpc value [{}]", mpcValue);
+            // TODO: get rid of this property EDELIVERY-15814: Always verify the user message mpc against pMode
+            if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED)) {
+                LOG.debug("Mpc validation disabled");
+                return null;
+            }
+            throw pmEx;
+        }
+    }
+
+    private Optional<LegConfiguration> findMatchingLeg(MSHRole mshRole, SecurityProfile securityProfile, String senderParty, String receiverParty, String agreementName,
+                                                       String serviceName, String actionName, String mpcName,
+                                                       PModeMatchingErrors matchingErrors, Set<Process> matchingProcesses) throws EbMS3Exception, PModeMismatchException {
+        Set<LegConfiguration> legConfigurations = new LinkedHashSet<>();
+        matchingProcesses.forEach(process -> legConfigurations.addAll(process.getLegs()));
+        Set<LegConfiguration> matchingLegs = findMatchingLegs(senderParty, receiverParty, agreementName, serviceName, actionName, mpcName, matchingErrors, legConfigurations);
+
+        if (matchingLegs.size() > 1 && BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_DIAGNOSTICS_ENABLED))) {
+            LOG.info("Multiple matching legs found: [{}]. Matching processes: [{}]",
+                    matchingLegs.stream().map(LegConfiguration::getName).collect(Collectors.joining(",")),
+                    matchingProcesses.stream().filter(proc -> proc.getLegs().stream().anyMatch(matchingLegs::contains)).map(Process::getName)
+                            .collect(Collectors.joining(",")));
+        }
+        if (matchingLegs.isEmpty()) {
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, "Matching leg configurations are empty");
+        }
+        return getMatchingLegConfiguration(mshRole, securityProfile, matchingLegs);
+    }
+
+    private Set<LegConfiguration> findMatchingLegs(String senderParty, String receiverParty, String agreementName, String serviceName, String actionName, String mpcName,
+                                                   PModeMatchingErrors matchingErrors, Set<LegConfiguration> matchingLegs) throws PModeMismatchException {
+        // keep only the leg configurations that match the service and action (and mpc if provided)
+        matchingLegs.removeIf(legConfiguration -> !legMatches(legConfiguration, serviceName, actionName, mpcName, matchingErrors));
+        if (matchingLegs.isEmpty()) {
+            LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
+                    matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
+
+            String errorDetail = "No matching Legs found. Leg mismatch details:\n" + matchingErrors.getLegConfigurationMismatchErrorDetails();
+            throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
+        }
+        return matchingLegs;
+    }
+
+    private Set<Process> findMatchingProcesses(ProcessingType processingType, String senderParty, Role senderRole, String receiverParty,
+                                               Role receiverRole, String agreementName, String serviceName, String actionName,
+                                               List<Process> processes, PModeMatchingErrors matchingErrors) throws EbMS3Exception {
+        processes.removeIf(process -> !processMatches(process, senderParty, senderRole, receiverParty, receiverRole, agreementName, processingType, matchingErrors));
+        if (processes.isEmpty()) {
+            LOG.businessError(DomibusMessageCode.BUS_LEG_NAME_NOT_FOUND, agreementName, senderParty, receiverParty, serviceName, actionName,
+                    matchingErrors.getProcessMismatchErrorDetails(), matchingErrors.getLegConfigurationMismatchErrorDetails());
+
+            String errorDetail = "None of the Processes matched with message metadata. Process mismatch details:\n" + matchingErrors.getProcessMismatchErrorDetails();
+            if (matchingErrors.shouldTriggerDynamicDiscovery()) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        // change this error to EBMS_0010 in 6.0. See EDELIVERY-15109
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
+                        .message(errorDetail)
+                        .build();
+            } else {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001, errorDetail);
+            }
+        }
+        return new HashSet<>(processes);
+    }
+
+    private String getAgreementName(UserMessage userMessage) {
+        String agreementName = userMessage.getAgreementRef() == null ? null : findAgreementName(userMessage.getAgreementRef().getValue(), userMessage.getAgreementRef().getType());
+        if (isNotEmpty(agreementName)) {
+            LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_AGREEMENT_FOUND, agreementName, userMessage.getAgreementRef());
+        }
+        return agreementName;
+    }
+
+    private Optional<LegConfiguration> getMatchingLegConfiguration(MSHRole mshRole, SecurityProfile securityProfile, Set<LegConfiguration> matchingLegs) throws PModeMismatchException {
+        if (areSecurityProfilesDisabled()) { //no security profiles are used
+            if (matchingLegs.size() > 1) {
+                throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
+                        "Multiple leg candidates found " + getLegNamesAsString(matchingLegs));
+            }
+        }
+
+        if (matchingLegs.size() == 1) {
+            final Optional<LegConfiguration> legConfiguration = matchingLegs.stream().findFirst();
+
+            //if the provided security profile is not null and the leg configuration has a security profile, check if they match
+            final String legSecurityProfile = legConfiguration.get().getSecurity().getSecurityProfile();
+            if (securityProfile != null && StringUtils.isNotBlank(legSecurityProfile)) {
+                if (!StringUtils.equalsIgnoreCase(securityProfile.getCode(), legSecurityProfile)) {
+                    throw new PModeMismatchException(ErrorCode.EbMS3ErrorCode.EBMS_0001,
+                            "The matched legConfiguration security profile [" + legSecurityProfile + "] does not match the security profile [" + securityProfile + "]");
+                }
+            }
+
+            LOG.debug("Returning the only leg found [{}] leg for role [{}]", legConfiguration.get().getName(), mshRole);
+            return legConfiguration;
+        }
+
+        //the following code treats multiple legs differing only by security profile
+
+        if (MSHRole.SENDING == mshRole) {
+            LOG.debug("Multiple legs [{}] found for role [{}], selecting the one with the highest order security profile", getLegNamesAsString(matchingLegs), mshRole);
+            final SecurityProfile securityProfileWithHighestPriority = securityProfileProvider.getSecurityProfileWithHighestPriority(domain);
+            final LegConfiguration legConfigurationMatchingSecurityProfile = getLegConfigurationMatchingSecurityProfile(matchingLegs, securityProfileWithHighestPriority);
+            if (legConfigurationMatchingSecurityProfile == null) {
+                throw new ConfigurationException("No candidate legConfigurations [" + getLegNamesAsString(matchingLegs) + "] match the security profile [" + securityProfile + "]");
+            }
+            return Optional.of(legConfigurationMatchingSecurityProfile);
+        }
+
+        if (MSHRole.RECEIVING == mshRole) {
+            //the security profile should not be null because it is determined from the incoming WS Security element from the incoming SoapEnvelope; if null throw exception
+            if (securityProfile == null) {
+                throw new ConfigurationException("Security profile is null for receiving role and candidate legs [" + getLegNamesAsString(matchingLegs) + "]");
+            }
+
+            LOG.debug("Multiple legs [{}] found for role [{}], selecting the one matching the profile configured on the leg", getLegNamesAsString(matchingLegs), mshRole);
+            final LegConfiguration legConfigurationMatchingSecurityProfile = getLegConfigurationMatchingSecurityProfile(matchingLegs, securityProfile);
+            if (legConfigurationMatchingSecurityProfile == null) {
+                throw new ConfigurationException("No matching legConfiguration with Security Profile [" + securityProfile + "] and role " + mshRole + "] found");
+            }
+            return Optional.of(legConfigurationMatchingSecurityProfile);
+        }
+
+        throw new ConfigurationException("Could not find leg configuration for role [" + mshRole + "], security profile [" + securityProfile + "] and candidate legs [" + getLegNamesAsString(matchingLegs) + "]");
+    }
+
+    private boolean areSecurityProfilesDisabled() {
+        return !domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_PROFILES_ACTIVE);
+    }
+
+    private String getLegNamesAsString(Set<LegConfiguration> matchingLegs) {
+        return matchingLegs.stream().map(LegConfiguration::getName).collect(Collectors.joining(","));
+    }
+
+    private LegConfiguration getLegConfigurationMatchingSecurityProfile(Set<LegConfiguration> matchingLegs, SecurityProfile securityProfile) {
+        return matchingLegs.stream()
+                .filter(legConf -> isSecurityProfileProfileEqualInsideTheLegConfiguration(securityProfile, legConf))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Boolean isSecurityProfileProfileEqualInsideTheLegConfiguration(SecurityProfile securityProfile, LegConfiguration legConfiguration) {
+        final Security legSecurity = legConfiguration.getSecurity();
+        if (legSecurity == null) {
+            LOG.debug("No security details found in leg configuration [{}]", legConfiguration.getName());
+            return false;
+        }
+
+        final String legSecurityProfile = legSecurity.getSecurityProfile();
+        if (StringUtils.isEmpty(legSecurityProfile)) {
+            LOG.debug("No security profile found in leg configuration [{}]", legConfiguration.getName());
+            return false;
+        }
+
+        return StringUtils.equalsIgnoreCase(legSecurityProfile, securityProfile.getCode());
+    }
+
+    private boolean isEmptyAgreement(Agreement agreement) {
+        return agreement == null || (isBlank(agreement.getValue()) && isBlank(agreement.getType()));
+    }
+
+    private boolean processMatches(Process process, String senderParty, Role senderRole, String receiverParty, Role receiverRole, String agreementName,
+                                   @Nullable ProcessingType processingType, PModeMatchingErrors matchingErrors) {
+        ProcessingType processProcessingType = getProcessingType(process);
+        if (processProcessingType == null) {
+            matchingErrors.addProcessMismatchError(process, "Processing type could not be determined", false);
+            return false; // not a match - the process is neither for PUSH nor for PULL
+        }
+        if (processingType != null) {
+            if (processProcessingType != processingType) {
+                matchingErrors.addProcessMismatchError(process, "Process processing type:[" + processProcessingType + "] does not match [" + processingType + "]", false);
+                return false; // not a match - the process's processing type does not match the one from the message
+            }
+        }
+
+        String processAgreementName = process.getAgreement() == null ? null : process.getAgreement().getName();
+        if ((!isEmptyAgreement(process.getAgreement()) && !equalsIgnoreCase(agreementName, processAgreementName))
+                || (isEmptyAgreement(process.getAgreement()) && isNotBlank(agreementName))) {
+            matchingErrors.addProcessMismatchError(process, "Process agreement:[" + processAgreementName + "] does not match [" + agreementName + "]", false);
+            return false; // not a match - the process doesn't match the agreement from the message
+        }
+
+        // for PUSH: the sender initiates the exchange, and the receiver responds
+        // for PULL: the receiver initiates the exchange, and the sender responds
+        Role initiatorRole = processProcessingType == ProcessingType.PUSH ? senderRole : receiverRole;
+        Role responderRole = processProcessingType == ProcessingType.PUSH ? receiverRole : senderRole;
+        String initiatorParty = processProcessingType == ProcessingType.PUSH ? senderParty : receiverParty;
+        String responderParty = processProcessingType == ProcessingType.PUSH ? receiverParty : senderParty;
+
+        boolean rolesValidationEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
+        if (!rolesValidationEnabled) {
+            LOG.trace("Roles validation disabled");
+        } else {
+            if (initiatorRole != null && !equalsIgnoreCase(initiatorRole.getName(), process.getInitiatorRole().getName())) {
+                matchingErrors.addProcessMismatchError(process, "Process initiator role:[" + process.getInitiatorRole().getName() + "] does not match [" + initiatorRole.getName() + "]", true);
+                return false; //  not a match - the process doesn't match the initiator role from the message
+            }
+            if (responderRole != null && !equalsIgnoreCase(responderRole.getName(), process.getResponderRole().getName())) {
+                matchingErrors.addProcessMismatchError(process, "Process responder role:[" + process.getResponderRole().getName() + "] does not match [" + responderRole.getName() + "]", true);
+                return false; // not a match - the process doesn't match the responder role from the message
+            }
+        }
+        if (!matchInitiator(process, initiatorParty)) {
+            if (initiatorParty != null) {
+                matchingErrors.addProcessMismatchError(process, "Process does not match initiator party [" + initiatorParty + "]", true);
+            } else {
+                matchingErrors.addProcessMismatchError(process, "Process does not match dynamic initiator party", false);
+            }
+            return false; // not a match - the process doesn't contain the initiator party from the message (or the initiator is unknown and the process doesn't support dynamic initiators)
+        }
+        if (!matchResponder(process, responderParty)) {
+            if (responderParty != null) {
+                matchingErrors.addProcessMismatchError(process, "Process does not match responder party [" + responderParty + "]", true);
+            } else {
+                matchingErrors.addProcessMismatchError(process, "Process does not match dynamic responder party", false);
+            }
+            return false; //  not a match - the process doesn't contain the responder party from the message (or the receiver is unknown and the process doesn't support dynamic responders)
+        }
+        return true; // it's a match
+    }
+
+    private boolean legMatches(LegConfiguration legConfiguration, String serviceName, String actionName, String mpcName, PModeMatchingErrors matchingErrors) {
+        if (!equalsIgnoreCase(legConfiguration.getService().getName(), serviceName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg service:[" + legConfiguration.getService() + "] does not match [" + serviceName + "]");
+            return false; //not a match - the leg doesn't match the service from the message
+        }
+        if (!equalsIgnoreCase(legConfiguration.getAction().getName(), actionName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg action:[" + legConfiguration.getAction().getName() + "] does not match [" + actionName + "]");
+            return false; //not a match - the leg doesn't match the action from the message
+        }
+
+        //mpc check
+        // TODO: get rid of this property EDELIVERY-15814: Always verify the user message mpc against pMode
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED)) {
+            LOG.debug("Mpc validation disabled");
+            return true;
+        }
+        if (isBlank(mpcName)
+                // TODO: maybe get rid of this property too EDELIVERY-15814: Always verify the user message mpc against pMode
+                && domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED)) {
+            LOG.debug("Empty mpc matched for Leg:[{}] due to property [{}] being set to true", legConfiguration.getName(), DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
+            return true;
+        }
+        if (!equalsIgnoreCase(legConfiguration.getDefaultMpc().getName(), mpcName)) {
+            matchingErrors.addLegMismatchError(legConfiguration, "Leg mpc:[" + legConfiguration.getDefaultMpc().getName() + "] does not match [" + mpcName + "]");
+            return false; //not a match - the leg doesn't match the mpc from the message
+        }
+
+        return true;
     }
 }

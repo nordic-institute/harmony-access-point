@@ -1,0 +1,2512 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ns2:configuration xmlns:ns2="http://domibus.eu/configuration" party="sti-taxud">
+    <businessProcesses>
+        <roles>
+            <role name="traderRole" value="Trader"/>
+            <role name="customsRole" value="Customs"/>
+        </roles>
+        <parties>
+            <partyIdTypes>
+                <partyIdType name="authorityType" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered:eu-customs:auth"/>
+                <partyIdType name="EORIType" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered:eu-customs:EORI"/>
+                <partyIdType name="urn:oasis:names:tc:ebcore:partyid-type:unregistered:eucustoms:EORI" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered:eucustoms:EORI"/>
+            </partyIdTypes>
+            <party name="G37PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="G37PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="W32PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="W32PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="E34PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="E34PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="YA2PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="YA2PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="OTACLT@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="OTACLT@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AOXPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AOXPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="OR1AKL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="OR1AKL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="UN4CLE@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="UN4CLE@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MTIPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MTIPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AYQPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AYQPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ACWPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ACWPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ESB46645503" endpoint="http://90.160.131.93:8383/domibus/services/msh">
+                <identifier partyId="ESB46645503" partyIdType="EORIType"/>
+            </party>
+            <party name="A2DPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="A2DPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="EJZORD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="EJZORD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="GS8PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="GS8PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DGLCMB@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DGLCMB@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ROHSYD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ROHSYD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="IL6PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="IL6PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="SEIHAM@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="SEIHAM@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DFDPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DFDPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="BE0552912569" endpoint="https://as4.ademico-software.com/domibus/services/msh?domain=ics2_ademico">
+                <identifier partyId="BE0552912569" partyIdType="EORIType"/>
+            </party>
+            <party name="PL522294952300000" endpoint="https://ics2-prod.goldensupport.cz:8443/domibus/services/msh">
+                <identifier partyId="PL522294952300000" partyIdType="EORIType"/>
+            </party>
+            <party name="BGC202206339ZZZZ7" endpoint="https://hgmlogistics.com">
+                <identifier partyId="BGC202206339ZZZZ7" partyIdType="EORIType"/>
+            </party>
+            <party name="EM2PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="EM2PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="SGLPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="SGLPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MEDMKE@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MEDMKE@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MAKORD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MAKORD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="FALMTR@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="FALMTR@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AGSAGS@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AGSAGS@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="S1IPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="S1IPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="FXLPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="FXLPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CVIOR1@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CVIOR1@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="SRKHKG@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="SRKHKG@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="SG5PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="SG5PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="TE7PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="TE7PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MFICTI@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MFICTI@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MFILVE@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MFILVE@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="B83PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="B83PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="YASPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="YASPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MALMEM@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MALMEM@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="H39PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="H39PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MA3SGF@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MA3SGF@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="L41PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="L41PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="F64PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="F64PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CLRLAX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CLRLAX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="JOIPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="JOIPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ANRPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ANRPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="PL645256792600000" endpoint="https://ics2-prod.goldensupport.cz:8445/domibus/services/msh">
+                <identifier partyId="PL645256792600000" partyIdType="EORIType"/>
+            </party>
+            <party name="LOPENT@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LOPENT@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="WOCLAX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="WOCLAX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DHXLAX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DHXLAX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MSCHST@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MSCHST@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CG0PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CG0PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="7SENDERSPROD1@DE3182894" endpoint="https://rz3.aeb.de/sevensendersprod1ici/sti/response">
+                <identifier partyId="7SENDERSPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="TLRPDX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="TLRPDX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="P15LAX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="P15LAX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AG1SIN@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AG1SIN@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DFOPRO@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DFOPRO@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ptm@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=ptm">
+                <identifier partyId="ptm@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="prodDedalo@ESA81333841" endpoint="https://195.53.242.90:8443/as4/HttpReceiver">
+                <identifier partyId="prodDedalo@ESA81333841" partyIdType="EORIType"/>
+            </party>
+            <party name="wec@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=wec">
+                <identifier partyId="wec@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="suardiazvss@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=suardiaz">
+                <identifier partyId="suardiazvss@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="suardiazvsm@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=suardiazvsm">
+                <identifier partyId="suardiazvsm@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="ww4@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="ww4@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="ww2@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="ww2@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="OECGRP@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="OECGRP@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ple@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="ple@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="tog@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="tog@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="shk@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="shk@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="RADBOS@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="RADBOS@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="HU0000001784" endpoint="https://msh_endpoint">
+                <identifier partyId="HU0000001784" partyIdType="EORIType"/>
+            </party>
+            <party name="NLGMKC@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="NLGMKC@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="NM0SOU@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="NM0SOU@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="VIHMEL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="VIHMEL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MSLPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MSLPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ETRUON@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ETRUON@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AFCATL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AFCATL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="dec@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="dec@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="fwi@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="fwi@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="gls@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="gls@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="hlf@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="hlf@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="iper@IT01114601006" endpoint="https://apiwm.gp.posteitaliane.it/gp/internet/eu-customs-service/as4/Receive?x-ibm-client-id=3838f74f42c0d34461d62227bcb53538&amp;x-ibm-client-secret=43cf58fd369e37f0b394e6bc5d10a82e">
+                <identifier partyId="iper@IT01114601006" partyIdType="EORIType"/>
+            </party>
+            <party name="ESA61961488" endpoint="https://app.portic.net/domibus/services/msh?domain=ics2">
+                <identifier partyId="ESA61961488" partyIdType="EORIType"/>
+            </party>
+            <party name="DE463238670901534" endpoint="https://msh_endpoint">
+                <identifier partyId="DE463238670901534" partyIdType="EORIType"/>
+            </party>
+            <party name="DE7759959" endpoint="https://msh_endpoint">
+                <identifier partyId="DE7759959" partyIdType="EORIType"/>
+            </party>
+            <party name="PROD@IE4263506QH" endpoint="https://safe.via-conex.net/sti-callback">
+                <identifier partyId="PROD@IE4263506QH" partyIdType="EORIType"/>
+            </party>
+            <party name="cdata@LUADHOC00117" endpoint="https://www.cdatacloud.net/tradetech/pub/Receive.rsb">
+                <identifier partyId="cdata@LUADHOC00117" partyIdType="EORIType"/>
+            </party>
+            <party name="NL811203992" endpoint="https://domibus.pcs.portbase.com/domibus/services/msh">
+                <identifier partyId="NL811203992" partyIdType="EORIType"/>
+            </party>
+            <party name="corvedia@LUADHOC00117" endpoint="https://se1.corvedia.net:8443/as4/HttpReceiver">
+                <identifier partyId="corvedia@LUADHOC00117" partyIdType="EORIType"/>
+            </party>
+            <party name="FRHK1215902840001" endpoint="https://msh_endpoint">
+                <identifier partyId="FRHK1215902840001" partyIdType="EORIType"/>
+            </party>
+            <party name="transkaladur@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh">
+                <identifier partyId="transkaladur@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="NL821606931" endpoint="https://msh_endpoint">
+                <identifier partyId="NL821606931" partyIdType="EORIType"/>
+            </party>
+            <party name="sevitrade@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=sevitrade">
+                <identifier partyId="sevitrade@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="AD9PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AD9PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AYTPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AYTPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ww5@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="ww5@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="cva@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="cva@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="col@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="col@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="dpd@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="dpd@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="AEGHHH@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AEGHHH@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="PI2NBG@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="PI2NBG@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="P30PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="P30PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AJEPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AJEPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CY0SYD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CY0SYD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DK14137602" endpoint="https://msh_endpoint">
+                <identifier partyId="DK14137602" partyIdType="EORIType"/>
+            </party>
+            <party name="ESA82218728" endpoint="https://mft.kuehne-nagel.com/as4in">
+                <identifier partyId="ESA82218728" partyIdType="EORIType"/>
+            </party>
+            <party name="GEOPRO@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="GEOPRO@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="LAOPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LAOPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="FR32657845700029" endpoint="https://bts-cs-ics2.okiduty.fr:8443/domibus/services/msh">
+                <identifier partyId="FR32657845700029" partyIdType="EORIType"/>
+            </party>
+            <party name="1@PL895000236000000" endpoint="https://msh_endpoint">
+                <identifier partyId="1@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="bhapps3@IE6593576U@IE" endpoint="https://msh_endpoint">
+                <identifier partyId="bhapps3@IE6593576U@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="ML6PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ML6PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CENMEM@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CENMEM@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="PROD3ICI@DE3182894" endpoint="https://rz3.aeb.de/prod3ici/sti/response">
+                <identifier partyId="PROD3ICI@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="2@PL895000236000000" endpoint="https://msh_endpoint">
+                <identifier partyId="2@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="PROCARRPROD1@DE3182894" endpoint="https://rz3.aeb.de/procarrierprod1ici/sti/response">
+                <identifier partyId="PROCARRPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="FR33318673200058" endpoint="https://as4.ci5.io/domibus/services/msh">
+                <identifier partyId="FR33318673200058" partyIdType="EORIType"/>
+            </party>
+            <party name="DK34461597" endpoint="https://msh_endpoint">
+                <identifier partyId="DK34461597" partyIdType="EORIType"/>
+            </party>
+            <party name="G73PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="G73PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="LO0PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LO0PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="NU3PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="NU3PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MTRHST@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MTRHST@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="H43PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="H43PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="WEIPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="WEIPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="WEIAT1@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="WEIAT1@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="EXKPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="EXKPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="B52PRO@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="B52PRO@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="BWAMEL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="BWAMEL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MO6PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MO6PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="bhapps@IE6593576U@IE" endpoint="https://msh_endpoint">
+                <identifier partyId="bhapps@IE6593576U@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="ULIPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ULIPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="COCHST@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="COCHST@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CL7LIO@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CL7LIO@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="EETPR1@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="EETPR1@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="MBVRID@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="MBVRID@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="LO3NBN@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LO3NBN@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="SEKCHI@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="SEKCHI@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="UP3PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="UP3PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="B90PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="B90PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="C34DUR@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="C34DUR@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="jmc@IE6593576U@IE" endpoint="https://msh_endpoint">
+                <identifier partyId="jmc@IE6593576U@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="apps@IE6593576U@IE" endpoint="https://msh_endpoint">
+                <identifier partyId="apps@IE6593576U@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="OIAGLO@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="OIAGLO@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DE842389764751816" endpoint="http://msh.endpoint">
+                <identifier partyId="DE842389764751816" partyIdType="EORIType"/>
+            </party>
+            <party name="HR42036198016" endpoint="http://msh.endpoint">
+                <identifier partyId="HR42036198016" partyIdType="EORIType"/>
+            </party>
+            <party name="iec@IE6593576U@IE" endpoint="https://msh_endpoint">
+                <identifier partyId="iec@IE6593576U@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="roche@IE6593576U@IE" endpoint="https://msh_endpoint">
+                <identifier partyId="roche@IE6593576U@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="AXIDFW@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AXIDFW@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="JSCBWI@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="JSCBWI@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="U29PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="U29PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="EE10238375" endpoint="https://domibus.tardek.com/domibus/services/msh">
+                <identifier partyId="EE10238375" partyIdType="EORIType"/>
+            </party>
+            <party name="LGWPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LGWPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="5803002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5803002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5797002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5797002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5757003@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5757003@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5781002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5781002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="DE2691485" endpoint="https://prod.ics2.holodeck-b2b.eu/as4">
+                <identifier partyId="DE2691485" partyIdType="EORIType"/>
+            </party>
+            <party name="DE2443147" endpoint="https://gateway.ups.com:4443/exchange/AS4">
+                <identifier partyId="DE2443147" partyIdType="EORIType"/>
+            </party>
+            <party name="BE0436501681" endpoint="https://as2bizlinkp12.tgms.gxs.com:9443/ipnet/as4">
+                <identifier partyId="BE0436501681" partyIdType="EORIType"/>
+            </party>
+            <party name="DE3311554" endpoint="https://zons-sti-gw.dhl.com/exchange/zons">
+                <identifier partyId="DE3311554" partyIdType="EORIType"/>
+            </party>
+            <party name="DBGPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DBGPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="NT1PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="NT1PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="LMNPR1@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LMNPR1@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="NE4EAP@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="NE4EAP@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="OSPAKL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="OSPAKL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ASPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ASPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AWUJEC@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AWUJEC@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ESB97131320" endpoint="https://32d2dc.online-server.cloud/domibus/services/msh?domain=amcargoimportprod">
+                <identifier partyId="ESB97131320" partyIdType="EORIType"/>
+            </party>
+            <party name="TSFMEL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="TSFMEL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="M69PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="M69PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DTKSGN@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DTKSGN@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DE1JFK@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DE1JFK@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AIVPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AIVPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AIZPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AIZPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AIYPR1@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AIYPR1@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="IF1PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="IF1PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="PKDPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="PKDPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ww3@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="ww3@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="CBPull@DE6373283" endpoint="https://msh_endpoint">
+                <identifier partyId="CBPull@DE6373283" partyIdType="EORIType"/>
+            </party>
+            <party name="DK12316100" endpoint="https://prod-cx.customs.blujaysolutions.net/public/eu/ics/ws">
+                <identifier partyId="DK12316100" partyIdType="EORIType"/>
+            </party>
+            <party name="SI51454343" endpoint="https://sti-as4.trinet.si/receive">
+                <identifier partyId="SI51454343" partyIdType="EORIType"/>
+            </party>
+            <party name="LU19866820" endpoint="https://195.246.100.113:8043/connector-in-AS4ICS2P/as4/in/lux">
+                <identifier partyId="LU19866820" partyIdType="EORIType"/>
+            </party>
+            <party name="F73PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="F73PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="EA8PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="EA8PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="prod01@FR33057377500203" endpoint="https://api-douane.akanea.com/WSICS2/services/msh">
+                <identifier partyId="prod01@FR33057377500203" partyIdType="EORIType"/>
+            </party>
+            <party name="preprod@FR33057377500203" endpoint="https://preprod-douane.akanea.com:8443/domibus/services/msh">
+                <identifier partyId="preprod@FR33057377500203" partyIdType="EORIType"/>
+            </party>
+            <party name="Avilda@LT133881262@LT" endpoint="http://msh.endpoint">
+                <identifier partyId="Avilda@LT133881262@LT" partyIdType="EORIType"/>
+            </party>
+            <party name="6015002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="6015002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5956002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5956002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="KHCLAX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="KHCLAX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="5778002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5778002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5758003@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5758003@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5815002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5815002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="CZ02713799" endpoint="https://ics2-prod.goldensupport.cz:9081/domibus/services/msh">
+                <identifier partyId="CZ02713799" partyIdType="EORIType"/>
+            </party>
+            <party name="5810002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5810002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5983002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5983002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5785002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5785002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5972002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5972002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5978003@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5978003@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="5995002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5995002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="XXXOR1@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="XXXOR1@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="LU22055614" endpoint="http://msh.endpoint">
+                <identifier partyId="LU22055614" partyIdType="EORIType"/>
+            </party>
+            <party name="ccc@IE6400434Q" endpoint="http://msh.endpoint">
+                <identifier partyId="ccc@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="AABMMX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AABMMX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="6043002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="6043002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="JE5PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="JE5PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="5778003@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5778003@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="PICSYD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="PICSYD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="PROD1ICI@DE3182894" endpoint="https://rz3.aeb.de/prod1ici/sti/response">
+                <identifier partyId="PROD1ICI@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="sti-taxud" endpoint="http://vip-prod-dmz-speed2ng-tapas5-ics2.itsmtaxud.priv:7010/domibus/services/msh">
+                <identifier partyId="sti-taxud" partyIdType="authorityType"/>
+            </party>
+            <party name="IE6400434Q" endpoint="http://msh_endpoint">
+                <identifier partyId="IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="PROD@BE0878535334" endpoint="https://safe.via-conex.net/sti-callback">
+                <identifier partyId="PROD@BE0878535334" partyIdType="EORIType"/>
+            </party>
+            <party name="NL865535528" endpoint="https://as4.eftedi.com:8443/as4-prod/HttpReceiver">
+                <identifier partyId="NL865535528" partyIdType="EORIType"/>
+            </party>
+            <party name="DE2415712" endpoint="https://mft.kuehne-nagel.com/as4in">
+                <identifier partyId="DE2415712" partyIdType="EORIType"/>
+            </party>
+            <party name="FFOATL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="FFOATL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CW@IE4618356U" endpoint="https://msh_endpoint">
+                <identifier partyId="CW@IE4618356U" partyIdType="EORIType"/>
+            </party>
+            <party name="pull@DE533685369866060" endpoint="https://msh_endpoint">
+                <identifier partyId="pull@DE533685369866060" partyIdType="EORIType"/>
+            </party>
+            <party name="DE533685369866060" endpoint="https://as4.atez.com:8445/domibus/services/msh">
+                <identifier partyId="DE533685369866060" partyIdType="EORIType"/>
+            </party>
+            <party name="EXPORTOPROD1@DE3182894" endpoint="https://rz3.aeb.de/exportoprod1ici/sti/response">
+                <identifier partyId="EXPORTOPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="IE4618356U@CW" endpoint="https://msh_endpoint">
+                <identifier partyId="IE4618356U@CW" partyIdType="EORIType"/>
+            </party>
+            <party name="TTIHST@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="TTIHST@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="XI493948289000" endpoint="https://msh_endpoint">
+                <identifier partyId="XI493948289000" partyIdType="EORIType"/>
+            </party>
+            <party name="WMIPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="WMIPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="Avilda@LT123189536@LT" endpoint="https://msh_endpoint">
+                <identifier partyId="Avilda@LT123189536@LT" partyIdType="EORIType"/>
+            </party>
+            <party name="toroybetolaza@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=toroybetolaza">
+                <identifier partyId="toroybetolaza@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="R2UPS@DE2443147" endpoint="https://gateway.ups.com:4443/exchange/AS4">
+                <identifier partyId="R2UPS@DE2443147" partyIdType="EORIType"/>
+            </party>
+            <party name="R1UPS@DE2443147" endpoint="https://gateway.ups.com:4443/exchange/AS4">
+                <identifier partyId="R1UPS@DE2443147" partyIdType="EORIType"/>
+            </party>
+            <party name="CBPush@DE6373283" endpoint="https://ics2.customs-broker.de/as4">
+                <identifier partyId="CBPush@DE6373283" partyIdType="EORIType"/>
+            </party>
+            <party name="EE10232906" endpoint="https://domibus.cone.dev/domibus/services/msh">
+                <identifier partyId="EE10232906" partyIdType="EORIType"/>
+            </party>
+            <party name="XI041484335000" endpoint="https://as4.bridge56.com:8443/as4/HttpReceiver">
+                <identifier partyId="XI041484335000" partyIdType="EORIType"/>
+            </party>
+            <party name="LOJPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="LOJPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="5937002@IE4885390P" endpoint="http://msh.endpoint">
+                <identifier partyId="5937002@IE4885390P" partyIdType="EORIType"/>
+            </party>
+            <party name="DEHPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="DEHPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="ZONSPRODR1@DE3311554@DA" endpoint="https://zons-sti-gw.dhl.com/exchange/zons">
+                <identifier partyId="ZONSPRODR1@DE3311554@DA" partyIdType="EORIType"/>
+            </party>
+            <party name="ICS2R2@DE4608089" endpoint="https://express-customs.b2b.systems.dhl/exchange/ICS2AS4">
+                <identifier partyId="ICS2R2@DE4608089" partyIdType="EORIType"/>
+            </party>
+            <party name="ICS2R2@DE4608089@DA" endpoint="https://express-customs.b2b.systems.dhl/exchange/ICS2AS4">
+                <identifier partyId="ICS2R2@DE4608089@DA" partyIdType="EORIType"/>
+            </party>
+            <party name="glnprod@BE0467369853@IE" endpoint="https://www.myvan.descartes.com/iVanAs2/As4UploadHandler.aspx">
+                <identifier partyId="glnprod@BE0467369853@IE" partyIdType="EORIType"/>
+            </party>
+            <party name="IPCPRD01@BE0436501681" endpoint="https://ec-gateway.ipc.be/domibus/services/msh">
+                <identifier partyId="IPCPRD01@BE0436501681" partyIdType="EORIType"/>
+            </party>
+            <party name="prod@ESA81333841" endpoint="https://195.53.242.90:8443/as4/HttpReceiver">
+                <identifier partyId="prod@ESA81333841" partyIdType="EORIType"/>
+            </party>
+            <party name="ESA78427499" endpoint="https://domibus.cacesa.com:9082/domibus/services/msh">
+                <identifier partyId="ESA78427499" partyIdType="EORIType"/>
+            </party>
+            <party name="DE999233146726960" endpoint="https://c.gutline.de:8443/domibus/services/msh">
+                <identifier partyId="DE999233146726960" partyIdType="EORIType"/>
+            </party>
+            <party name="MscIcs2@FR39054982200083" endpoint="https://eucustoms.ics2.msc.com/msh/receive">
+                <identifier partyId="MscIcs2@FR39054982200083" partyIdType="EORIType"/>
+            </party>
+            <party name="RMGUKPROD1@DE3182894" endpoint="https://rz3.aeb.de/rmgprod1icigb/sti/response">
+                <identifier partyId="RMGUKPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="ww1@IE6400434Q" endpoint="https://msh_endpoint">
+                <identifier partyId="ww1@IE6400434Q" partyIdType="EORIType"/>
+            </party>
+            <party name="FR38315832600033" endpoint="https://io.margo.aero/domibus/services/msh">
+                <identifier partyId="FR38315832600033" partyIdType="EORIType"/>
+            </party>
+            <party name="suardiazvsn@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=suardiazvsn">
+                <identifier partyId="suardiazvsn@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="cdataprod@LUADHOC00117" endpoint="https://www.cdatacloud.net/tradetech/pub/Receive.rsb">
+                <identifier partyId="cdataprod@LUADHOC00117" partyIdType="EORIType"/>
+            </party>
+            <party name="SI85190586" endpoint="https://edi.zzi.si">
+                <identifier partyId="SI85190586" partyIdType="EORIType"/>
+            </party>
+            <party name="IE4618356U" endpoint="https://msh_endpoint">
+                <identifier partyId="IE4618356U" partyIdType="EORIType"/>
+            </party>
+            <party name="gimeno@ESF20515086" endpoint="https://vdomibus.transkal.es/domibus/services/msh?domain=gimeno">
+                <identifier partyId="gimeno@ESF20515086" partyIdType="EORIType"/>
+            </party>
+            <party name="SPRINGPROD1@DE3182894" endpoint="https://rz3.aeb.de/springprod1ici/sti/response">
+                <identifier partyId="SPRINGPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="DHLUKPROD1@DE3182894" endpoint="https://rz3.aeb.de/dhlukprod1ici/sti/response">
+                <identifier partyId="DHLUKPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="DK32345794" endpoint="https://as4.edi.maersk.net/">
+                <identifier partyId="DK32345794" partyIdType="EORIType"/>
+            </party>
+            <party name="AIM@BE0406383379" endpoint="https://api1.emea.fedex.com/csit/eu/aiminbound">
+                <identifier partyId="AIM@BE0406383379" partyIdType="EORIType"/>
+            </party>
+            <party name="3@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="3@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="4@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="4@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="5@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="5@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="6@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="6@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="7@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="7@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="8@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="8@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="9@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="9@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="10@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="10@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="11@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="11@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="12@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="12@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="13@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="13@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="14@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="14@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="15@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="15@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="17@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="17@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="18@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="18@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="19@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="19@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="20@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="20@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="21@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="21@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="eTIM@BE0406383379" endpoint="https://api1.emea.fedex.com/csit/eu/etiminbound">
+                <identifier partyId="eTIM@BE0406383379" partyIdType="EORIType"/>
+            </party>
+            <party name="FR42049517800014" endpoint="https://airfrance-sr.axwaycloud.co:9443/exchange/FR42049517800014">
+                <identifier partyId="FR42049517800014" partyIdType="EORIType"/>
+            </party>
+            <party name="SE4442790772" endpoint="https://prd-ics2.ezycustoms.com:443/domibus/services/msh">
+                <identifier partyId="SE4442790772" partyIdType="EORIType"/>
+            </party>
+            <party name="CZ07880383" endpoint="https://ics2-prod.goldensupport.cz:4443/domibus/services/msh">
+                <identifier partyId="CZ07880383" partyIdType="EORIType"/>
+            </party>
+            <party name="x7trade@EE16162897" endpoint="https://sti-gateway.feeport.eu:8444/as4/HttpReceiver">
+                <identifier partyId="x7trade@EE16162897" partyIdType="EORIType"/>
+            </party>
+            <party name="ZONSPRODR2@DE3311554" endpoint="https://zons-sti-gw.dhl.com/exchange/zons">
+                <identifier partyId="ZONSPRODR2@DE3311554" partyIdType="EORIType"/>
+            </party>
+            <party name="DK37018562" endpoint="https://msh_endpoint">
+                <identifier partyId="DK37018562" partyIdType="EORIType"/>
+            </party>
+            <party name="22@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="22@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="23@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="23@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="24@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="24@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="25@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="25@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="26@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="26@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="27@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="27@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="28@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="28@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="30@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="30@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="29@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="29@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="ALUORD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="ALUORD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="KGMPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="KGMPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="YA4PRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="YA4PRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="DPDUKPROD1@DE3182894" endpoint="https://dpd.dc.aeb.com/dpdukprod1ici/sti/response">
+                <identifier partyId="DPDUKPROD1@DE3182894" partyIdType="EORIType"/>
+            </party>
+            <party name="BE0678648226" endpoint="https://api1.emea.fedex.com/csit/eu/inbound">
+                <identifier partyId="BE0678648226" partyIdType="EORIType"/>
+            </party>
+            <party name="PL895000236000000" endpoint="http://wildcat.huzar.pl">
+                <identifier partyId="PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="SE4445462718" endpoint="https://msh_endpoint">
+                <identifier partyId="SE4445462718" partyIdType="EORIType"/>
+            </party>
+            <party name="DE6974570" endpoint="https://ics.dbh.de/prod01">
+                <identifier partyId="DE6974570" partyIdType="EORIType"/>
+            </party>
+            <party name="DE2393581" endpoint="https://as4prod.dakosy.de/domibus/services/msh">
+                <identifier partyId="DE2393581" partyIdType="EORIType"/>
+            </party>
+            <party name="PULL@BE0878535334" endpoint="https://msh_endpoint">
+                <identifier partyId="PULL@BE0878535334" partyIdType="EORIType"/>
+            </party>
+            <party name="DE4608089" endpoint="https://express-customs.b2b.systems.dhl/exchange/ICS2AS4">
+                <identifier partyId="DE4608089" partyIdType="EORIType"/>
+            </party>
+            <party name="BE0406383379" endpoint="https://api1.emea.fedex.com/csit/eu/inbound">
+                <identifier partyId="BE0406383379" partyIdType="EORIType"/>
+            </party>
+            <party name="IT03839610106" endpoint="https://ics2.hub.dev/services/msh">
+                <identifier partyId="IT03839610106" partyIdType="EORIType"/>
+            </party>
+            <party name="F12JGX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="F12JGX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="AETPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="AETPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="CEVPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CEVPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="UNSPRD@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="UNSPRD@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="Avilda@LT301742242@LT" endpoint="http://msh.endpoint">
+                <identifier partyId="Avilda@LT301742242@LT" partyIdType="EORIType"/>
+            </party>
+            <party name="33@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="33@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="31@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="31@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="34@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="34@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="35@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="35@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="37@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="37@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="36@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="36@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="38@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="38@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="39@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="39@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="40@PL895000236000000" endpoint="http://msh.endpoint">
+                <identifier partyId="40@PL895000236000000" partyIdType="EORIType"/>
+            </party>
+            <party name="CC1CCL@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="CC1CCL@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+            <party name="IJSXLX@DE966882266928828" endpoint="https://xt-eidas-gwy.wisegrid.net/ICS2">
+                <identifier partyId="IJSXLX@DE966882266928828" partyIdType="EORIType"/>
+            </party>
+        </parties>
+        <meps>
+            <mep name="oneway" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/oneWay" legs="0"/>
+            <binding name="push" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/push"/>
+            <binding name="pull" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull"/>
+        </meps>
+        <properties>
+            <property name="originalSenderProperty" key="originalSender" datatype="string" required="false"/>
+            <property name="finalRecipientProperty" key="finalRecipient" datatype="string" required="false"/>
+            <propertySet name="eDeliveryPropertySet">
+                <propertyRef property="finalRecipientProperty"/>
+                <propertyRef property="originalSenderProperty"/>
+            </propertySet>
+        </properties>
+        <payloadProfiles/>
+        <securities>
+            <security name="eDeliveryAS4Policy_BST_PKIP" policy="eDeliveryAS4Policy_BST_PKIP_signOnly.xml" signatureMethod="RSA_SHA256"/>
+        </securities>
+        <errorHandlings>
+            <errorHandling name="demoErrorHandling" errorAsResponse="true" businessErrorNotifyProducer="true" businessErrorNotifyConsumer="true" deliveryFailureNotifyProducer="true"/>
+        </errorHandlings>
+        <agreements>
+            <agreement name="agreementV2.0" value="EU-ICS2-TI-V2.0" type="ics2-interface-version"/>
+            <agreement name="agreementV3.0" value="EU-ICS2-TI-V3.0" type="ics2-interface-version"/>
+        </agreements>
+        <services>
+            <service name="t2c" value="eu_ics2_t2c" type="eu-customs-service-type"/>
+            <service name="c2t" value="eu_ics2_c2t" type="eu-customs-service-type"/>
+            <service name="testService" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/service"/>
+        </services>
+        <actions>
+            <action name="testAction" value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/test"/>
+            <action name="IE3A10" value="IE3A10"/>
+            <action name="IE3A11" value="IE3A11"/>
+            <action name="IE3A12" value="IE3A12"/>
+            <action name="IE3A13" value="IE3A13"/>
+            <action name="IE3A14" value="IE3A14"/>
+            <action name="IE3A15" value="IE3A15"/>
+            <action name="IE3A16" value="IE3A16"/>
+            <action name="IE3A17" value="IE3A17"/>
+            <action name="IE3A20" value="IE3A20"/>
+            <action name="IE3A21" value="IE3A21"/>
+            <action name="IE3A22" value="IE3A22"/>
+            <action name="IE3A23" value="IE3A23"/>
+            <action name="IE3A24" value="IE3A24"/>
+            <action name="IE3A26" value="IE3A26"/>
+            <action name="IE3A27" value="IE3A27"/>
+            <action name="IE3A28" value="IE3A28"/>
+            <action name="IE3A29" value="IE3A29"/>
+            <action name="IE3A30" value="IE3A30"/>
+            <action name="IE3A31" value="IE3A31"/>
+            <action name="IE3A32" value="IE3A32"/>
+            <action name="IE3A33" value="IE3A33"/>
+            <action name="IE3A34" value="IE3A34"/>
+            <action name="IE3A40" value="IE3A40"/>
+            <action name="IE3A41" value="IE3A41"/>
+            <action name="IE3A42" value="IE3A42"/>
+            <action name="IE3A43" value="IE3A43"/>
+            <action name="IE3A44" value="IE3A44"/>
+            <action name="IE3A45" value="IE3A45"/>
+            <action name="IE3A50" value="IE3A50"/>
+            <action name="IE3A51" value="IE3A51"/>
+            <action name="IE3F10" value="IE3F10"/>
+            <action name="IE3F11" value="IE3F11"/>
+            <action name="IE3F12" value="IE3F12"/>
+            <action name="IE3F13" value="IE3F13"/>
+            <action name="IE3F14" value="IE3F14"/>
+            <action name="IE3F15" value="IE3F15"/>
+            <action name="IE3F16" value="IE3F16"/>
+            <action name="IE3F17" value="IE3F17"/>
+            <action name="IE3F20" value="IE3F20"/>
+            <action name="IE3F21" value="IE3F21"/>
+            <action name="IE3F22" value="IE3F22"/>
+            <action name="IE3F23" value="IE3F23"/>
+            <action name="IE3F24" value="IE3F24"/>
+            <action name="IE3F25" value="IE3F25"/>
+            <action name="IE3F26" value="IE3F26"/>
+            <action name="IE3F27" value="IE3F27"/>
+            <action name="IE3F28" value="IE3F28"/>
+            <action name="IE3F29" value="IE3F29"/>
+            <action name="IE3F30" value="IE3F30"/>
+            <action name="IE3F31" value="IE3F31"/>
+            <action name="IE3F32" value="IE3F32"/>
+            <action name="IE3F33" value="IE3F33"/>
+            <action name="IE3F34" value="IE3F34"/>
+            <action name="IE3F40" value="IE3F40"/>
+            <action name="IE3F41" value="IE3F41"/>
+            <action name="IE3F42" value="IE3F42"/>
+            <action name="IE3F43" value="IE3F43"/>
+            <action name="IE3F44" value="IE3F44"/>
+            <action name="IE3F45" value="IE3F45"/>
+            <action name="IE3F50" value="IE3F50"/>
+            <action name="IE3F51" value="IE3F51"/>
+            <action name="IE3N01" value="IE3N01"/>
+            <action name="IE3N02" value="IE3N02"/>
+            <action name="IE3N03" value="IE3N03"/>
+            <action name="IE3N04" value="IE3N04"/>
+            <action name="IE3N05" value="IE3N05"/>
+            <action name="IE3N06" value="IE3N06"/>
+            <action name="IE3N07" value="IE3N07"/>
+            <action name="IE3N08" value="IE3N08"/>
+            <action name="IE3N09" value="IE3N09"/>
+            <action name="IE3N10" value="IE3N10"/>
+            <action name="IE3N11" value="IE3N11"/>
+            <action name="IE3N12" value="IE3N12"/>
+            <action name="IE3N99" value="IE3N99"/>
+            <action name="IE3Q01" value="IE3Q01"/>
+            <action name="IE3Q02" value="IE3Q02"/>
+            <action name="IE3Q03" value="IE3Q03"/>
+            <action name="IE3Q04" value="IE3Q04"/>
+            <action name="IE3Q05" value="IE3Q05"/>
+            <action name="IE3R01" value="IE3R01"/>
+            <action name="IE3R02" value="IE3R02"/>
+            <action name="IE3R03" value="IE3R03"/>
+            <action name="IE3R04" value="IE3R04"/>
+            <action name="IE3R07" value="IE3R07"/>
+            <action name="IE3R08" value="IE3R08"/>
+        </actions>
+        <as4>
+            <receptionAwareness name="receptionAwareness" retry="12;4;CONSTANT" duplicateDetection="true"/>
+            <receptionAwareness name="receptionAwarenessPullMode" retry="20;10;CONSTANT" duplicateDetection="true"/>
+            <reliability name="AS4Reliability" replyPattern="response" nonRepudiation="true"/>
+        </as4>
+        <legConfigurations>
+            <legConfiguration name="testServiceCase" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="testService" action="testAction" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N01" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N01" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N02" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N02" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N03" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N03" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N04" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N04" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N05" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N05" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N07" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N07" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N08" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N08" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N09" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N09" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N10" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N10" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N11" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N11" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N12" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N12" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N99" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3N99" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3Q01" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3Q01" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3Q02" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3Q02" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3Q03" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3Q03" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R01" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3R01" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R04" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3R04" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R07" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3R07" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N01_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N01" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N02_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N02" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N03_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N03" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N04_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N04" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N05_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N05" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N07_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N07" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N08_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N08" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N09_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N09" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N10_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N10" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N11_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N11" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N12_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N12" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3N99_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3N99" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3Q01_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3Q01" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3Q02_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3Q02" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3Q03_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3Q03" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R01_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3R01" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R04_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3R04" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R07_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3R07" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R08_pull" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwarenessPullMode" service="c2t" action="IE3R08" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="c2t_IE3R08" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="c2t" action="IE3R08" defaultMpc="MPC_eu_ics2_c2t" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A10" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A10" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A11" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A11" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A12" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A12" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A13" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A13" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A14" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A14" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A15" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A15" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A16" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A16" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A17" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A17" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A20" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A20" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A21" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A21" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A22" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A22" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A23" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A23" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A24" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A24" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A26" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A26" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A27" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A27" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A28" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A28" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A29" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A29" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A30" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A30" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A31" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A31" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A32" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A32" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A33" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A33" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A34" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A34" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A40" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A40" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A41" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A41" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A42" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A42" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A43" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A43" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A44" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A44" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A45" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A45" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A50" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A50" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3A51" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3A51" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F10" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F10" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F11" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F11" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F12" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F12" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F13" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F13" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F14" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F14" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F15" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F15" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F16" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F16" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F17" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F17" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F20" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F20" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F21" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F21" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F22" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F22" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F23" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F23" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F24" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F24" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F25" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F25" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F26" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F26" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F27" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F27" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F28" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F28" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F29" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F29" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F30" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F30" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F31" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F31" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F32" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F32" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F33" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F33" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F34" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F34" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F40" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F40" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F41" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F41" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F42" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F42" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F43" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F43" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F44" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F44" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F45" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F45" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F50" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F50" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3F51" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3F51" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3N06" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3N06" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3Q04" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3Q04" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3Q05" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3Q05" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3R02" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3R02" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+            <legConfiguration name="t2c_IE3R03" reliability="AS4Reliability" security="eDeliveryAS4Policy_BST_PKIP" receptionAwareness="receptionAwareness" service="t2c" action="IE3R03" defaultMpc="MPC_eu_ics2_t2c" propertySet="eDeliveryPropertySet" errorHandling="demoErrorHandling" compressPayloads="true"/>
+        </legConfigurations>
+        <process name="pushC2TProcessV2" initiatorRole="customsRole" responderRole="traderRole" agreement="agreementV2.0" mep="oneway" binding="push">
+            <initiatorParties>
+                <initiatorParty name="sti-taxud"/>
+            </initiatorParties>
+            <responderParties>
+                <responderParty name="BE0436501681"/>
+                <responderParty name="DE4608089"/>
+                <responderParty name="SI51454343"/>
+                <responderParty name="DE3311554"/>
+                <responderParty name="DE2443147"/>
+                <responderParty name="BE0678648226"/>
+                <responderParty name="iper@IT01114601006"/>
+                <responderParty name="BE0406383379"/>
+                <responderParty name="DE2393581"/>
+                <responderParty name="ICS2R2@DE4608089"/>
+                <responderParty name="ICS2R2@DE4608089@DA"/>
+                <responderParty name="glnprod@BE0467369853@IE"/>
+                <responderParty name="IPCPRD01@BE0436501681"/>
+                <responderParty name="PROD@BE0878535334"/>
+                <responderParty name="prod@ESA81333841"/>
+                <responderParty name="ESA78427499"/>
+                <responderParty name="DE2415712"/>
+                <responderParty name="R2UPS@DE2443147"/>
+                <responderParty name="AIM@BE0406383379"/>
+                <responderParty name="eTIM@BE0406383379"/>
+                <responderParty name="FR42049517800014"/>
+                <responderParty name="ZONSPRODR2@DE3311554"/>
+                <responderParty name="PL895000236000000"/>
+                <responderParty name="DK12316100"/>
+                <responderParty name="DE2691485"/>
+                <responderParty name="DE6974570"/>
+                <responderParty name="SE4442790772"/>
+                <responderParty name="LU19866820"/>
+                <responderParty name="CZ07880383"/>
+                <responderParty name="DE999233146726960"/>
+                <responderParty name="DK32345794"/>
+                <responderParty name="ESA61961488"/>
+                <responderParty name="NL865535528"/>
+                <responderParty name="DPDUKPROD1@DE3182894"/>
+                <responderParty name="MscIcs2@FR39054982200083"/>
+                <responderParty name="PROD@IE4263506QH"/>
+                <responderParty name="cdata@LUADHOC00117"/>
+                <responderParty name="NL811203992"/>
+                <responderParty name="corvedia@LUADHOC00117"/>
+                <responderParty name="prodDedalo@ESA81333841"/>
+                <responderParty name="wec@ESF20515086"/>
+                <responderParty name="suardiazvss@ESF20515086"/>
+                <responderParty name="suardiazvsm@ESF20515086"/>
+                <responderParty name="RMGUKPROD1@DE3182894"/>
+                <responderParty name="FR38315832600033"/>
+                <responderParty name="suardiazvsn@ESF20515086"/>
+                <responderParty name="ptm@ESF20515086"/>
+                <responderParty name="transkaladur@ESF20515086"/>
+                <responderParty name="sevitrade@ESF20515086"/>
+                <responderParty name="cdataprod@LUADHOC00117"/>
+                <responderParty name="SI85190586"/>
+                <responderParty name="gimeno@ESF20515086"/>
+                <responderParty name="SPRINGPROD1@DE3182894"/>
+                <responderParty name="DHLUKPROD1@DE3182894"/>
+                <responderParty name="PROCARRPROD1@DE3182894"/>
+                <responderParty name="FR33318673200058"/>
+                <responderParty name="ESA82218728"/>
+                <responderParty name="GEOPRO@DE966882266928828"/>
+                <responderParty name="JSCBWI@DE966882266928828"/>
+                <responderParty name="LAOPRD@DE966882266928828"/>
+                <responderParty name="FR32657845700029"/>
+                <responderParty name="LO0PRD@DE966882266928828"/>
+                <responderParty name="NU3PRD@DE966882266928828"/>
+                <responderParty name="MTRHST@DE966882266928828"/>
+                <responderParty name="H43PRD@DE966882266928828"/>
+                <responderParty name="WEIPRD@DE966882266928828"/>
+                <responderParty name="G73PRD@DE966882266928828"/>
+                <responderParty name="WEIAT1@DE966882266928828"/>
+                <responderParty name="EXKPRD@DE966882266928828"/>
+                <responderParty name="B52PRO@DE966882266928828"/>
+                <responderParty name="TSFMEL@DE966882266928828"/>
+                <responderParty name="M69PRD@DE966882266928828"/>
+                <responderParty name="DTKSGN@DE966882266928828"/>
+                <responderParty name="DE1JFK@DE966882266928828"/>
+                <responderParty name="AIVPRD@DE966882266928828"/>
+                <responderParty name="AIZPRD@DE966882266928828"/>
+                <responderParty name="AIYPR1@DE966882266928828"/>
+                <responderParty name="IF1PRD@DE966882266928828"/>
+                <responderParty name="PKDPRD@DE966882266928828"/>
+                <responderParty name="OECGRP@DE966882266928828"/>
+                <responderParty name="BWAMEL@DE966882266928828"/>
+                <responderParty name="MO6PRD@DE966882266928828"/>
+                <responderParty name="DE966882266928828"/>
+                <responderParty name="ULIPRD@DE966882266928828"/>
+                <responderParty name="COCHST@DE966882266928828"/>
+                <responderParty name="LMNPR1@DE966882266928828"/>
+                <responderParty name="NE4EAP@DE966882266928828"/>
+                <responderParty name="CL7LIO@DE966882266928828"/>
+                <responderParty name="EETPR1@DE966882266928828"/>
+                <responderParty name="MBVRID@DE966882266928828"/>
+                <responderParty name="LO3NBN@DE966882266928828"/>
+                <responderParty name="SEKCHI@DE966882266928828"/>
+                <responderParty name="UP3PRD@DE966882266928828"/>
+                <responderParty name="B90PRD@DE966882266928828"/>
+                <responderParty name="C34DUR@DE966882266928828"/>
+                <responderParty name="DBGPRD@DE966882266928828"/>
+                <responderParty name="NT1PRD@DE966882266928828"/>
+                <responderParty name="OSPAKL@DE966882266928828"/>
+                <responderParty name="ASPRD@DE966882266928828"/>
+                <responderParty name="EJZORD@DE966882266928828"/>
+                <responderParty name="GS8PRD@DE966882266928828"/>
+                <responderParty name="DGLCMB@DE966882266928828"/>
+                <responderParty name="ROHSYD@DE966882266928828"/>
+                <responderParty name="IL6PRD@DE966882266928828"/>
+                <responderParty name="SEIHAM@DE966882266928828"/>
+                <responderParty name="DFDPRD@DE966882266928828"/>
+                <responderParty name="BE0552912569"/>
+                <responderParty name="PL522294952300000"/>
+                <responderParty name="BGC202206339ZZZZ7"/>
+                <responderParty name="EM2PRD@DE966882266928828"/>
+                <responderParty name="SGLPRD@DE966882266928828"/>
+                <responderParty name="MEDMKE@DE966882266928828"/>
+                <responderParty name="MAKORD@DE966882266928828"/>
+                <responderParty name="FALMTR@DE966882266928828"/>
+                <responderParty name="AGSAGS@DE966882266928828"/>
+                <responderParty name="S1IPRD@DE966882266928828"/>
+                <responderParty name="FXLPRD@DE966882266928828"/>
+                <responderParty name="CVIOR1@DE966882266928828"/>
+                <responderParty name="SRKHKG@DE966882266928828"/>
+                <responderParty name="SG5PRD@DE966882266928828"/>
+                <responderParty name="ZONSPRODR1@DE3311554@DA"/>
+                <responderParty name="R1UPS@DE2443147"/>
+                <responderParty name="TE7PRD@DE966882266928828"/>
+                <responderParty name="MFICTI@DE966882266928828"/>
+                <responderParty name="MFILVE@DE966882266928828"/>
+                <responderParty name="B83PRD@DE966882266928828"/>
+                <responderParty name="YASPRD@DE966882266928828"/>
+                <responderParty name="MALMEM@DE966882266928828"/>
+                <responderParty name="H39PRD@DE966882266928828"/>
+                <responderParty name="MA3SGF@DE966882266928828"/>
+                <responderParty name="L41PRD@DE966882266928828"/>
+                <responderParty name="F64PRD@DE966882266928828"/>
+                <responderParty name="CLRLAX@DE966882266928828"/>
+                <responderParty name="JOIPRD@DE966882266928828"/>
+                <responderParty name="ANRPRD@DE966882266928828"/>
+                <responderParty name="PL645256792600000"/>
+                <responderParty name="LOPENT@DE966882266928828"/>
+                <responderParty name="WOCLAX@DE966882266928828"/>
+                <responderParty name="DHXLAX@DE966882266928828"/>
+                <responderParty name="MSCHST@DE966882266928828"/>
+                <responderParty name="CG0PRD@DE966882266928828"/>
+                <responderParty name="7SENDERSPROD1@DE3182894"/>
+                <responderParty name="TLRPDX@DE966882266928828"/>
+                <responderParty name="P15LAX@DE966882266928828"/>
+                <responderParty name="AG1SIN@DE966882266928828"/>
+                <responderParty name="DFOPRO@DE966882266928828"/>
+                <responderParty name="NLGMKC@DE966882266928828"/>
+                <responderParty name="NM0SOU@DE966882266928828"/>
+                <responderParty name="VIHMEL@DE966882266928828"/>
+                <responderParty name="MSLPRD@DE966882266928828"/>
+                <responderParty name="ETRUON@DE966882266928828"/>
+                <responderParty name="AFCATL@DE966882266928828"/>
+                <responderParty name="RADBOS@DE966882266928828"/>
+                <responderParty name="AD9PRD@DE966882266928828"/>
+                <responderParty name="AYTPRD@DE966882266928828"/>
+                <responderParty name="AEGHHH@DE966882266928828"/>
+                <responderParty name="PI2NBG@DE966882266928828"/>
+                <responderParty name="P30PRD@DE966882266928828"/>
+                <responderParty name="AJEPRD@DE966882266928828"/>
+                <responderParty name="CY0SYD@DE966882266928828"/>
+                <responderParty name="AWUJEC@DE966882266928828"/>
+                <responderParty name="ESB97131320"/>
+                <responderParty name="IT03839610106"/>
+                <responderParty name="F12JGX@DE966882266928828"/>
+                <responderParty name="G37PRD@DE966882266928828"/>
+                <responderParty name="W32PRD@DE966882266928828"/>
+                <responderParty name="E34PRD@DE966882266928828"/>
+                <responderParty name="YA2PRD@DE966882266928828"/>
+                <responderParty name="OTACLT@DE966882266928828"/>
+                <responderParty name="AOXPRD@DE966882266928828"/>
+                <responderParty name="OR1AKL@DE966882266928828"/>
+                <responderParty name="UN4CLE@DE966882266928828"/>
+                <responderParty name="MTIPRD@DE966882266928828"/>
+                <responderParty name="AYQPRD@DE966882266928828"/>
+                <responderParty name="ACWPRD@DE966882266928828"/>
+                <responderParty name="ESB46645503"/>
+                <responderParty name="x7trade@EE16162897"/>
+                <responderParty name="A2DPRD@DE966882266928828"/>
+                <responderParty name="AXIDFW@DE966882266928828"/>
+                <responderParty name="U29PRD@DE966882266928828"/>
+                <responderParty name="EE10238375"/>
+                <responderParty name="LGWPRD@DE966882266928828"/>
+                <responderParty name="CBPush@DE6373283"/>
+                <responderParty name="EE10232906"/>
+                <responderParty name="XI041484335000"/>
+                <responderParty name="LOJPRD@DE966882266928828"/>
+                <responderParty name="DEHPRD@DE966882266928828"/>
+                <responderParty name="ALUORD@DE966882266928828"/>
+                <responderParty name="KGMPRD@DE966882266928828"/>
+                <responderParty name="YA4PRD@DE966882266928828"/>
+                <responderParty name="F73PRD@DE966882266928828"/>
+                <responderParty name="EA8PRD@DE966882266928828"/>
+                <responderParty name="prod01@FR33057377500203"/>
+                <responderParty name="preprod@FR33057377500203"/>
+                <responderParty name="KHCLAX@DE966882266928828"/>
+                <responderParty name="CZ02713799"/>
+                <responderParty name="XXXOR1@DE966882266928828"/>
+                <responderParty name="AABMMX@DE966882266928828"/>
+                <responderParty name="JE5PRD@DE966882266928828"/>
+                <responderParty name="PICSYD@DE966882266928828"/>
+                <responderParty name="PROD1ICI@DE3182894"/>
+                <responderParty name="ML6PRD@DE966882266928828"/>
+                <responderParty name="CENMEM@DE966882266928828"/>
+                <responderParty name="PROD3ICI@DE3182894"/>
+                <responderParty name="OIAGLO@DE966882266928828"/>
+                <responderParty name="FFOATL@DE966882266928828"/>
+                <responderParty name="DE533685369866060"/>
+                <responderParty name="EXPORTOPROD1@DE3182894"/>
+                <responderParty name="TTIHST@DE966882266928828"/>
+                <responderParty name="WMIPRD@DE966882266928828"/>
+                <responderParty name="toroybetolaza@ESF20515086"/>
+                <responderParty name="AETPRD@DE966882266928828"/>
+                <responderParty name="CEVPRD@DE966882266928828"/>
+                <responderParty name="UNSPRD@DE966882266928828"/>
+                <responderParty name="CC1CCL@DE966882266928828"/>
+                <responderParty name="IJSXLX@DE966882266928828"/>
+            </responderParties>
+            <legs>
+                <leg name="c2t_IE3N01"/>
+                <leg name="c2t_IE3N02"/>
+                <leg name="c2t_IE3N03"/>
+                <leg name="c2t_IE3N04"/>
+                <leg name="c2t_IE3N05"/>
+                <leg name="c2t_IE3N07"/>
+                <leg name="c2t_IE3N08"/>
+                <leg name="c2t_IE3N09"/>
+                <leg name="c2t_IE3N10"/>
+                <leg name="c2t_IE3N11"/>
+                <leg name="c2t_IE3N99"/>
+                <leg name="c2t_IE3Q01"/>
+                <leg name="c2t_IE3Q02"/>
+                <leg name="c2t_IE3Q03"/>
+                <leg name="c2t_IE3R01"/>
+                <leg name="c2t_IE3R04"/>
+                <leg name="c2t_IE3R07"/>
+                <leg name="c2t_IE3R08"/>
+                <leg name="testServiceCase"/>
+            </legs>
+        </process>
+        <process name="pushC2TProcessV3" initiatorRole="customsRole" responderRole="traderRole" agreement="agreementV3.0" mep="oneway" binding="push">
+            <initiatorParties>
+                <initiatorParty name="sti-taxud"/>
+            </initiatorParties>
+            <responderParties>
+                <responderParty name="BE0436501681"/>
+                <responderParty name="DE4608089"/>
+                <responderParty name="SI51454343"/>
+                <responderParty name="DE3311554"/>
+                <responderParty name="DE2443147"/>
+                <responderParty name="BE0678648226"/>
+                <responderParty name="iper@IT01114601006"/>
+                <responderParty name="BE0406383379"/>
+                <responderParty name="DE2393581"/>
+                <responderParty name="ICS2R2@DE4608089"/>
+                <responderParty name="ICS2R2@DE4608089@DA"/>
+                <responderParty name="glnprod@BE0467369853@IE"/>
+                <responderParty name="IPCPRD01@BE0436501681"/>
+                <responderParty name="PROD@BE0878535334"/>
+                <responderParty name="prod@ESA81333841"/>
+                <responderParty name="ESA78427499"/>
+                <responderParty name="DE2415712"/>
+                <responderParty name="R2UPS@DE2443147"/>
+                <responderParty name="AIM@BE0406383379"/>
+                <responderParty name="eTIM@BE0406383379"/>
+                <responderParty name="FR42049517800014"/>
+                <responderParty name="ZONSPRODR2@DE3311554"/>
+                <responderParty name="PL895000236000000"/>
+                <responderParty name="DK12316100"/>
+                <responderParty name="DE2691485"/>
+                <responderParty name="DE6974570"/>
+                <responderParty name="SE4442790772"/>
+                <responderParty name="LU19866820"/>
+                <responderParty name="CZ07880383"/>
+                <responderParty name="DE999233146726960"/>
+                <responderParty name="DK32345794"/>
+                <responderParty name="ESA61961488"/>
+                <responderParty name="NL865535528"/>
+                <responderParty name="DPDUKPROD1@DE3182894"/>
+                <responderParty name="MscIcs2@FR39054982200083"/>
+                <responderParty name="PROD@IE4263506QH"/>
+                <responderParty name="cdata@LUADHOC00117"/>
+                <responderParty name="NL811203992"/>
+                <responderParty name="corvedia@LUADHOC00117"/>
+                <responderParty name="prodDedalo@ESA81333841"/>
+                <responderParty name="wec@ESF20515086"/>
+                <responderParty name="suardiazvss@ESF20515086"/>
+                <responderParty name="suardiazvsm@ESF20515086"/>
+                <responderParty name="RMGUKPROD1@DE3182894"/>
+                <responderParty name="FR38315832600033"/>
+                <responderParty name="suardiazvsn@ESF20515086"/>
+                <responderParty name="ptm@ESF20515086"/>
+                <responderParty name="transkaladur@ESF20515086"/>
+                <responderParty name="sevitrade@ESF20515086"/>
+                <responderParty name="cdataprod@LUADHOC00117"/>
+                <responderParty name="SI85190586"/>
+                <responderParty name="gimeno@ESF20515086"/>
+                <responderParty name="SPRINGPROD1@DE3182894"/>
+                <responderParty name="DHLUKPROD1@DE3182894"/>
+                <responderParty name="PROCARRPROD1@DE3182894"/>
+                <responderParty name="FR33318673200058"/>
+                <responderParty name="ESA82218728"/>
+                <responderParty name="GEOPRO@DE966882266928828"/>
+                <responderParty name="JSCBWI@DE966882266928828"/>
+                <responderParty name="LAOPRD@DE966882266928828"/>
+                <responderParty name="FR32657845700029"/>
+                <responderParty name="LO0PRD@DE966882266928828"/>
+                <responderParty name="NU3PRD@DE966882266928828"/>
+                <responderParty name="MTRHST@DE966882266928828"/>
+                <responderParty name="H43PRD@DE966882266928828"/>
+                <responderParty name="WEIPRD@DE966882266928828"/>
+                <responderParty name="G73PRD@DE966882266928828"/>
+                <responderParty name="WEIAT1@DE966882266928828"/>
+                <responderParty name="EXKPRD@DE966882266928828"/>
+                <responderParty name="B52PRO@DE966882266928828"/>
+                <responderParty name="TSFMEL@DE966882266928828"/>
+                <responderParty name="M69PRD@DE966882266928828"/>
+                <responderParty name="DTKSGN@DE966882266928828"/>
+                <responderParty name="DE1JFK@DE966882266928828"/>
+                <responderParty name="AIVPRD@DE966882266928828"/>
+                <responderParty name="AIZPRD@DE966882266928828"/>
+                <responderParty name="AIYPR1@DE966882266928828"/>
+                <responderParty name="IF1PRD@DE966882266928828"/>
+                <responderParty name="PKDPRD@DE966882266928828"/>
+                <responderParty name="OECGRP@DE966882266928828"/>
+                <responderParty name="BWAMEL@DE966882266928828"/>
+                <responderParty name="MO6PRD@DE966882266928828"/>
+                <responderParty name="DE966882266928828"/>
+                <responderParty name="ULIPRD@DE966882266928828"/>
+                <responderParty name="COCHST@DE966882266928828"/>
+                <responderParty name="LMNPR1@DE966882266928828"/>
+                <responderParty name="NE4EAP@DE966882266928828"/>
+                <responderParty name="CL7LIO@DE966882266928828"/>
+                <responderParty name="EETPR1@DE966882266928828"/>
+                <responderParty name="MBVRID@DE966882266928828"/>
+                <responderParty name="LO3NBN@DE966882266928828"/>
+                <responderParty name="SEKCHI@DE966882266928828"/>
+                <responderParty name="UP3PRD@DE966882266928828"/>
+                <responderParty name="B90PRD@DE966882266928828"/>
+                <responderParty name="C34DUR@DE966882266928828"/>
+                <responderParty name="DBGPRD@DE966882266928828"/>
+                <responderParty name="NT1PRD@DE966882266928828"/>
+                <responderParty name="OSPAKL@DE966882266928828"/>
+                <responderParty name="ASPRD@DE966882266928828"/>
+                <responderParty name="EJZORD@DE966882266928828"/>
+                <responderParty name="GS8PRD@DE966882266928828"/>
+                <responderParty name="DGLCMB@DE966882266928828"/>
+                <responderParty name="ROHSYD@DE966882266928828"/>
+                <responderParty name="IL6PRD@DE966882266928828"/>
+                <responderParty name="SEIHAM@DE966882266928828"/>
+                <responderParty name="DFDPRD@DE966882266928828"/>
+                <responderParty name="BE0552912569"/>
+                <responderParty name="PL522294952300000"/>
+                <responderParty name="BGC202206339ZZZZ7"/>
+                <responderParty name="EM2PRD@DE966882266928828"/>
+                <responderParty name="SGLPRD@DE966882266928828"/>
+                <responderParty name="MEDMKE@DE966882266928828"/>
+                <responderParty name="MAKORD@DE966882266928828"/>
+                <responderParty name="FALMTR@DE966882266928828"/>
+                <responderParty name="AGSAGS@DE966882266928828"/>
+                <responderParty name="S1IPRD@DE966882266928828"/>
+                <responderParty name="FXLPRD@DE966882266928828"/>
+                <responderParty name="CVIOR1@DE966882266928828"/>
+                <responderParty name="SRKHKG@DE966882266928828"/>
+                <responderParty name="SG5PRD@DE966882266928828"/>
+                <responderParty name="ZONSPRODR1@DE3311554@DA"/>
+                <responderParty name="R1UPS@DE2443147"/>
+                <responderParty name="TE7PRD@DE966882266928828"/>
+                <responderParty name="MFICTI@DE966882266928828"/>
+                <responderParty name="MFILVE@DE966882266928828"/>
+                <responderParty name="B83PRD@DE966882266928828"/>
+                <responderParty name="YASPRD@DE966882266928828"/>
+                <responderParty name="MALMEM@DE966882266928828"/>
+                <responderParty name="H39PRD@DE966882266928828"/>
+                <responderParty name="MA3SGF@DE966882266928828"/>
+                <responderParty name="L41PRD@DE966882266928828"/>
+                <responderParty name="F64PRD@DE966882266928828"/>
+                <responderParty name="CLRLAX@DE966882266928828"/>
+                <responderParty name="JOIPRD@DE966882266928828"/>
+                <responderParty name="ANRPRD@DE966882266928828"/>
+                <responderParty name="PL645256792600000"/>
+                <responderParty name="LOPENT@DE966882266928828"/>
+                <responderParty name="WOCLAX@DE966882266928828"/>
+                <responderParty name="DHXLAX@DE966882266928828"/>
+                <responderParty name="MSCHST@DE966882266928828"/>
+                <responderParty name="CG0PRD@DE966882266928828"/>
+                <responderParty name="7SENDERSPROD1@DE3182894"/>
+                <responderParty name="TLRPDX@DE966882266928828"/>
+                <responderParty name="P15LAX@DE966882266928828"/>
+                <responderParty name="AG1SIN@DE966882266928828"/>
+                <responderParty name="DFOPRO@DE966882266928828"/>
+                <responderParty name="NLGMKC@DE966882266928828"/>
+                <responderParty name="NM0SOU@DE966882266928828"/>
+                <responderParty name="VIHMEL@DE966882266928828"/>
+                <responderParty name="MSLPRD@DE966882266928828"/>
+                <responderParty name="ETRUON@DE966882266928828"/>
+                <responderParty name="AFCATL@DE966882266928828"/>
+                <responderParty name="RADBOS@DE966882266928828"/>
+                <responderParty name="AD9PRD@DE966882266928828"/>
+                <responderParty name="AYTPRD@DE966882266928828"/>
+                <responderParty name="AEGHHH@DE966882266928828"/>
+                <responderParty name="PI2NBG@DE966882266928828"/>
+                <responderParty name="P30PRD@DE966882266928828"/>
+                <responderParty name="AJEPRD@DE966882266928828"/>
+                <responderParty name="CY0SYD@DE966882266928828"/>
+                <responderParty name="AWUJEC@DE966882266928828"/>
+                <responderParty name="ESB97131320"/>
+                <responderParty name="IT03839610106"/>
+                <responderParty name="F12JGX@DE966882266928828"/>
+                <responderParty name="G37PRD@DE966882266928828"/>
+                <responderParty name="W32PRD@DE966882266928828"/>
+                <responderParty name="E34PRD@DE966882266928828"/>
+                <responderParty name="YA2PRD@DE966882266928828"/>
+                <responderParty name="OTACLT@DE966882266928828"/>
+                <responderParty name="AOXPRD@DE966882266928828"/>
+                <responderParty name="OR1AKL@DE966882266928828"/>
+                <responderParty name="UN4CLE@DE966882266928828"/>
+                <responderParty name="MTIPRD@DE966882266928828"/>
+                <responderParty name="AYQPRD@DE966882266928828"/>
+                <responderParty name="ACWPRD@DE966882266928828"/>
+                <responderParty name="ESB46645503"/>
+                <responderParty name="x7trade@EE16162897"/>
+                <responderParty name="A2DPRD@DE966882266928828"/>
+                <responderParty name="AXIDFW@DE966882266928828"/>
+                <responderParty name="U29PRD@DE966882266928828"/>
+                <responderParty name="EE10238375"/>
+                <responderParty name="LGWPRD@DE966882266928828"/>
+                <responderParty name="CBPush@DE6373283"/>
+                <responderParty name="EE10232906"/>
+                <responderParty name="XI041484335000"/>
+                <responderParty name="LOJPRD@DE966882266928828"/>
+                <responderParty name="DEHPRD@DE966882266928828"/>
+                <responderParty name="ALUORD@DE966882266928828"/>
+                <responderParty name="KGMPRD@DE966882266928828"/>
+                <responderParty name="YA4PRD@DE966882266928828"/>
+                <responderParty name="F73PRD@DE966882266928828"/>
+                <responderParty name="EA8PRD@DE966882266928828"/>
+                <responderParty name="prod01@FR33057377500203"/>
+                <responderParty name="preprod@FR33057377500203"/>
+                <responderParty name="KHCLAX@DE966882266928828"/>
+                <responderParty name="CZ02713799"/>
+                <responderParty name="XXXOR1@DE966882266928828"/>
+                <responderParty name="AABMMX@DE966882266928828"/>
+                <responderParty name="JE5PRD@DE966882266928828"/>
+                <responderParty name="PICSYD@DE966882266928828"/>
+                <responderParty name="PROD1ICI@DE3182894"/>
+                <responderParty name="ML6PRD@DE966882266928828"/>
+                <responderParty name="CENMEM@DE966882266928828"/>
+                <responderParty name="PROD3ICI@DE3182894"/>
+                <responderParty name="OIAGLO@DE966882266928828"/>
+                <responderParty name="DE533685369866060"/>
+                <responderParty name="AETPRD@DE966882266928828"/>
+                <responderParty name="CEVPRD@DE966882266928828"/>
+                <responderParty name="UNSPRD@DE966882266928828"/>
+                <responderParty name="CC1CCL@DE966882266928828"/>
+                <responderParty name="IJSXLX@DE966882266928828"/>
+            </responderParties>
+            <legs>
+                <leg name="c2t_IE3N01"/>
+                <leg name="c2t_IE3N02"/>
+                <leg name="c2t_IE3N03"/>
+                <leg name="c2t_IE3N04"/>
+                <leg name="c2t_IE3N05"/>
+                <leg name="c2t_IE3N07"/>
+                <leg name="c2t_IE3N08"/>
+                <leg name="c2t_IE3N09"/>
+                <leg name="c2t_IE3N10"/>
+                <leg name="c2t_IE3N11"/>
+                <leg name="c2t_IE3N12"/>
+                <leg name="c2t_IE3N99"/>
+                <leg name="c2t_IE3Q01"/>
+                <leg name="c2t_IE3Q02"/>
+                <leg name="c2t_IE3Q03"/>
+                <leg name="c2t_IE3R01"/>
+                <leg name="c2t_IE3R04"/>
+                <leg name="c2t_IE3R07"/>
+                <leg name="c2t_IE3R08"/>
+                <leg name="testServiceCase"/>
+            </legs>
+        </process>
+        <process name="pullC2TProcess" initiatorRole="traderRole" responderRole="customsRole" agreement="agreementV2.0" mep="oneway" binding="pull">
+            <responderParties>
+                <responderParty name="sti-taxud"/>
+            </responderParties>
+            <legs>
+                <leg name="c2t_IE3N01_pull"/>
+                <leg name="c2t_IE3N02_pull"/>
+                <leg name="c2t_IE3N03_pull"/>
+                <leg name="c2t_IE3N04_pull"/>
+                <leg name="c2t_IE3N05_pull"/>
+                <leg name="c2t_IE3N07_pull"/>
+                <leg name="c2t_IE3N08_pull"/>
+                <leg name="c2t_IE3N09_pull"/>
+                <leg name="c2t_IE3N10_pull"/>
+                <leg name="c2t_IE3N11_pull"/>
+                <leg name="c2t_IE3N99_pull"/>
+                <leg name="c2t_IE3Q01_pull"/>
+                <leg name="c2t_IE3Q02_pull"/>
+                <leg name="c2t_IE3Q03_pull"/>
+                <leg name="c2t_IE3R01_pull"/>
+                <leg name="c2t_IE3R04_pull"/>
+                <leg name="c2t_IE3R07_pull"/>
+                <leg name="c2t_IE3R08_pull"/>
+            </legs>
+        </process>
+        <process name="pullC2TProcessV3" initiatorRole="traderRole" responderRole="customsRole" agreement="agreementV3.0" mep="oneway" binding="pull">
+            <responderParties>
+                <responderParty name="sti-taxud"/>
+            </responderParties>
+            <legs>
+                <leg name="c2t_IE3N01_pull"/>
+                <leg name="c2t_IE3N02_pull"/>
+                <leg name="c2t_IE3N03_pull"/>
+                <leg name="c2t_IE3N04_pull"/>
+                <leg name="c2t_IE3N05_pull"/>
+                <leg name="c2t_IE3N07_pull"/>
+                <leg name="c2t_IE3N08_pull"/>
+                <leg name="c2t_IE3N09_pull"/>
+                <leg name="c2t_IE3N10_pull"/>
+                <leg name="c2t_IE3N11_pull"/>
+                <leg name="c2t_IE3N12_pull"/>
+                <leg name="c2t_IE3N99_pull"/>
+                <leg name="c2t_IE3Q01_pull"/>
+                <leg name="c2t_IE3Q02_pull"/>
+                <leg name="c2t_IE3Q03_pull"/>
+                <leg name="c2t_IE3R01_pull"/>
+                <leg name="c2t_IE3R04_pull"/>
+                <leg name="c2t_IE3R07_pull"/>
+                <leg name="c2t_IE3R08_pull"/>
+            </legs>
+        </process>
+        <process name="pushT2CProcessV2" initiatorRole="traderRole" responderRole="customsRole" agreement="agreementV2.0" mep="oneway" binding="push">
+            <initiatorParties>
+                <initiatorParty name="SI51454343"/>
+                <initiatorParty name="DE2443147"/>
+                <initiatorParty name="BE0406383379"/>
+                <initiatorParty name="BE0436501681"/>
+                <initiatorParty name="DE3311554"/>
+                <initiatorParty name="DE4608089"/>
+                <initiatorParty name="PULL@BE0878535334"/>
+                <initiatorParty name="iper@IT01114601006"/>
+                <initiatorParty name="DE2393581"/>
+                <initiatorParty name="ICS2R2@DE4608089"/>
+                <initiatorParty name="ICS2R2@DE4608089@DA"/>
+                <initiatorParty name="glnprod@BE0467369853@IE"/>
+                <initiatorParty name="IPCPRD01@BE0436501681"/>
+                <initiatorParty name="PROD@BE0878535334"/>
+                <initiatorParty name="prod@ESA81333841"/>
+                <initiatorParty name="ESA78427499"/>
+                <initiatorParty name="IE6400434Q"/>
+                <initiatorParty name="DE2415712"/>
+                <initiatorParty name="R2UPS@DE2443147"/>
+                <initiatorParty name="AIM@BE0406383379"/>
+                <initiatorParty name="eTIM@BE0406383379"/>
+                <initiatorParty name="FR42049517800014"/>
+                <initiatorParty name="ZONSPRODR2@DE3311554"/>
+                <initiatorParty name="DK37018562"/>
+                <initiatorParty name="PL895000236000000"/>
+                <initiatorParty name="SE4445462718"/>
+                <initiatorParty name="DK12316100"/>
+                <initiatorParty name="DE2691485"/>
+                <initiatorParty name="DE6974570"/>
+                <initiatorParty name="x7trade@EE16162897"/>
+                <initiatorParty name="SE4442790772"/>
+                <initiatorParty name="LU19866820"/>
+                <initiatorParty name="CZ07880383"/>
+                <initiatorParty name="DE999233146726960"/>
+                <initiatorParty name="DK32345794"/>
+                <initiatorParty name="MscIcs2@FR39054982200083"/>
+                <initiatorParty name="ESA61961488"/>
+                <initiatorParty name="CBPull@DE6373283"/>
+                <initiatorParty name="NL865535528"/>
+                <initiatorParty name="DPDUKPROD1@DE3182894"/>
+                <initiatorParty name="DE463238670901534"/>
+                <initiatorParty name="DE7759959"/>
+                <initiatorParty name="PROD@IE4263506QH"/>
+                <initiatorParty name="cdata@LUADHOC00117"/>
+                <initiatorParty name="NL811203992"/>
+                <initiatorParty name="corvedia@LUADHOC00117"/>
+                <initiatorParty name="FRHK1215902840001"/>
+                <initiatorParty name="transkaladur@ESF20515086"/>
+                <initiatorParty name="NL821606931"/>
+                <initiatorParty name="sevitrade@ESF20515086"/>
+                <initiatorParty name="ptm@ESF20515086"/>
+                <initiatorParty name="prodDedalo@ESA81333841"/>
+                <initiatorParty name="wec@ESF20515086"/>
+                <initiatorParty name="suardiazvss@ESF20515086"/>
+                <initiatorParty name="suardiazvsm@ESF20515086"/>
+                <initiatorParty name="ww4@IE6400434Q"/>
+                <initiatorParty name="ww3@IE6400434Q"/>
+                <initiatorParty name="ww2@IE6400434Q"/>
+                <initiatorParty name="RMGUKPROD1@DE3182894"/>
+                <initiatorParty name="ww1@IE6400434Q"/>
+                <initiatorParty name="FR38315832600033"/>
+                <initiatorParty name="suardiazvsn@ESF20515086"/>
+                <initiatorParty name="cdataprod@LUADHOC00117"/>
+                <initiatorParty name="SI85190586"/>
+                <initiatorParty name="IE4618356U"/>
+                <initiatorParty name="gimeno@ESF20515086"/>
+                <initiatorParty name="SPRINGPROD1@DE3182894"/>
+                <initiatorParty name="DHLUKPROD1@DE3182894"/>
+                <initiatorParty name="PROCARRPROD1@DE3182894"/>
+                <initiatorParty name="FR33318673200058"/>
+                <initiatorParty name="DK34461597"/>
+                <initiatorParty name="DK14137602"/>
+                <initiatorParty name="ESA82218728"/>
+                <initiatorParty name="GEOPRO@DE966882266928828"/>
+                <initiatorParty name="JSCBWI@DE966882266928828"/>
+                <initiatorParty name="LAOPRD@DE966882266928828"/>
+                <initiatorParty name="FR32657845700029"/>
+                <initiatorParty name="LO0PRD@DE966882266928828"/>
+                <initiatorParty name="NU3PRD@DE966882266928828"/>
+                <initiatorParty name="MTRHST@DE966882266928828"/>
+                <initiatorParty name="H43PRD@DE966882266928828"/>
+                <initiatorParty name="WEIPRD@DE966882266928828"/>
+                <initiatorParty name="G73PRD@DE966882266928828"/>
+                <initiatorParty name="WEIAT1@DE966882266928828"/>
+                <initiatorParty name="EXKPRD@DE966882266928828"/>
+                <initiatorParty name="B52PRO@DE966882266928828"/>
+                <initiatorParty name="TSFMEL@DE966882266928828"/>
+                <initiatorParty name="M69PRD@DE966882266928828"/>
+                <initiatorParty name="DTKSGN@DE966882266928828"/>
+                <initiatorParty name="DE1JFK@DE966882266928828"/>
+                <initiatorParty name="AIVPRD@DE966882266928828"/>
+                <initiatorParty name="AIZPRD@DE966882266928828"/>
+                <initiatorParty name="AIYPR1@DE966882266928828"/>
+                <initiatorParty name="IF1PRD@DE966882266928828"/>
+                <initiatorParty name="PKDPRD@DE966882266928828"/>
+                <initiatorParty name="OECGRP@DE966882266928828"/>
+                <initiatorParty name="BWAMEL@DE966882266928828"/>
+                <initiatorParty name="MO6PRD@DE966882266928828"/>
+                <initiatorParty name="DE966882266928828"/>
+                <initiatorParty name="bhapps@IE6593576U@IE"/>
+                <initiatorParty name="ULIPRD@DE966882266928828"/>
+                <initiatorParty name="COCHST@DE966882266928828"/>
+                <initiatorParty name="LMNPR1@DE966882266928828"/>
+                <initiatorParty name="NE4EAP@DE966882266928828"/>
+                <initiatorParty name="CL7LIO@DE966882266928828"/>
+                <initiatorParty name="EETPR1@DE966882266928828"/>
+                <initiatorParty name="MBVRID@DE966882266928828"/>
+                <initiatorParty name="LO3NBN@DE966882266928828"/>
+                <initiatorParty name="SEKCHI@DE966882266928828"/>
+                <initiatorParty name="UP3PRD@DE966882266928828"/>
+                <initiatorParty name="B90PRD@DE966882266928828"/>
+                <initiatorParty name="C34DUR@DE966882266928828"/>
+                <initiatorParty name="jmc@IE6593576U@IE"/>
+                <initiatorParty name="apps@IE6593576U@IE"/>
+                <initiatorParty name="bhapps3@IE6593576U@IE"/>
+                <initiatorParty name="iec@IE6593576U@IE"/>
+                <initiatorParty name="roche@IE6593576U@IE"/>
+                <initiatorParty name="DBGPRD@DE966882266928828"/>
+                <initiatorParty name="NT1PRD@DE966882266928828"/>
+                <initiatorParty name="OSPAKL@DE966882266928828"/>
+                <initiatorParty name="ASPRD@DE966882266928828"/>
+                <initiatorParty name="EJZORD@DE966882266928828"/>
+                <initiatorParty name="GS8PRD@DE966882266928828"/>
+                <initiatorParty name="DGLCMB@DE966882266928828"/>
+                <initiatorParty name="ROHSYD@DE966882266928828"/>
+                <initiatorParty name="IL6PRD@DE966882266928828"/>
+                <initiatorParty name="SEIHAM@DE966882266928828"/>
+                <initiatorParty name="DFDPRD@DE966882266928828"/>
+                <initiatorParty name="BE0552912569"/>
+                <initiatorParty name="PL522294952300000"/>
+                <initiatorParty name="BGC202206339ZZZZ7"/>
+                <initiatorParty name="EM2PRD@DE966882266928828"/>
+                <initiatorParty name="SGLPRD@DE966882266928828"/>
+                <initiatorParty name="MEDMKE@DE966882266928828"/>
+                <initiatorParty name="MAKORD@DE966882266928828"/>
+                <initiatorParty name="FALMTR@DE966882266928828"/>
+                <initiatorParty name="AGSAGS@DE966882266928828"/>
+                <initiatorParty name="S1IPRD@DE966882266928828"/>
+                <initiatorParty name="FXLPRD@DE966882266928828"/>
+                <initiatorParty name="CVIOR1@DE966882266928828"/>
+                <initiatorParty name="SRKHKG@DE966882266928828"/>
+                <initiatorParty name="SG5PRD@DE966882266928828"/>
+                <initiatorParty name="ZONSPRODR1@DE3311554@DA"/>
+                <initiatorParty name="R1UPS@DE2443147"/>
+                <initiatorParty name="TE7PRD@DE966882266928828"/>
+                <initiatorParty name="MFICTI@DE966882266928828"/>
+                <initiatorParty name="MFILVE@DE966882266928828"/>
+                <initiatorParty name="B83PRD@DE966882266928828"/>
+                <initiatorParty name="YASPRD@DE966882266928828"/>
+                <initiatorParty name="MALMEM@DE966882266928828"/>
+                <initiatorParty name="H39PRD@DE966882266928828"/>
+                <initiatorParty name="MA3SGF@DE966882266928828"/>
+                <initiatorParty name="L41PRD@DE966882266928828"/>
+                <initiatorParty name="F64PRD@DE966882266928828"/>
+                <initiatorParty name="CLRLAX@DE966882266928828"/>
+                <initiatorParty name="JOIPRD@DE966882266928828"/>
+                <initiatorParty name="ANRPRD@DE966882266928828"/>
+                <initiatorParty name="PL645256792600000"/>
+                <initiatorParty name="LOPENT@DE966882266928828"/>
+                <initiatorParty name="WOCLAX@DE966882266928828"/>
+                <initiatorParty name="DHXLAX@DE966882266928828"/>
+                <initiatorParty name="MSCHST@DE966882266928828"/>
+                <initiatorParty name="CG0PRD@DE966882266928828"/>
+                <initiatorParty name="7SENDERSPROD1@DE3182894"/>
+                <initiatorParty name="TLRPDX@DE966882266928828"/>
+                <initiatorParty name="P15LAX@DE966882266928828"/>
+                <initiatorParty name="AG1SIN@DE966882266928828"/>
+                <initiatorParty name="DFOPRO@DE966882266928828"/>
+                <initiatorParty name="HU0000001784"/>
+                <initiatorParty name="NLGMKC@DE966882266928828"/>
+                <initiatorParty name="NM0SOU@DE966882266928828"/>
+                <initiatorParty name="VIHMEL@DE966882266928828"/>
+                <initiatorParty name="MSLPRD@DE966882266928828"/>
+                <initiatorParty name="ETRUON@DE966882266928828"/>
+                <initiatorParty name="AFCATL@DE966882266928828"/>
+                <initiatorParty name="dec@IE6400434Q"/>
+                <initiatorParty name="fwi@IE6400434Q"/>
+                <initiatorParty name="gls@IE6400434Q"/>
+                <initiatorParty name="hlf@IE6400434Q"/>
+                <initiatorParty name="ple@IE6400434Q"/>
+                <initiatorParty name="tog@IE6400434Q"/>
+                <initiatorParty name="shk@IE6400434Q"/>
+                <initiatorParty name="RADBOS@DE966882266928828"/>
+                <initiatorParty name="AD9PRD@DE966882266928828"/>
+                <initiatorParty name="AYTPRD@DE966882266928828"/>
+                <initiatorParty name="ww5@IE6400434Q"/>
+                <initiatorParty name="cva@IE6400434Q"/>
+                <initiatorParty name="col@IE6400434Q"/>
+                <initiatorParty name="dpd@IE6400434Q"/>
+                <initiatorParty name="AEGHHH@DE966882266928828"/>
+                <initiatorParty name="PI2NBG@DE966882266928828"/>
+                <initiatorParty name="P30PRD@DE966882266928828"/>
+                <initiatorParty name="AJEPRD@DE966882266928828"/>
+                <initiatorParty name="CY0SYD@DE966882266928828"/>
+                <initiatorParty name="1@PL895000236000000"/>
+                <initiatorParty name="2@PL895000236000000"/>
+                <initiatorParty name="AWUJEC@DE966882266928828"/>
+                <initiatorParty name="ESB97131320"/>
+                <initiatorParty name="IT03839610106"/>
+                <initiatorParty name="F12JGX@DE966882266928828"/>
+                <initiatorParty name="G37PRD@DE966882266928828"/>
+                <initiatorParty name="W32PRD@DE966882266928828"/>
+                <initiatorParty name="E34PRD@DE966882266928828"/>
+                <initiatorParty name="YA2PRD@DE966882266928828"/>
+                <initiatorParty name="OTACLT@DE966882266928828"/>
+                <initiatorParty name="AOXPRD@DE966882266928828"/>
+                <initiatorParty name="OR1AKL@DE966882266928828"/>
+                <initiatorParty name="UN4CLE@DE966882266928828"/>
+                <initiatorParty name="MTIPRD@DE966882266928828"/>
+                <initiatorParty name="AYQPRD@DE966882266928828"/>
+                <initiatorParty name="ACWPRD@DE966882266928828"/>
+                <initiatorParty name="ESB46645503"/>
+                <initiatorParty name="A2DPRD@DE966882266928828"/>
+                <initiatorParty name="AXIDFW@DE966882266928828"/>
+                <initiatorParty name="U29PRD@DE966882266928828"/>
+                <initiatorParty name="EE10238375"/>
+                <initiatorParty name="LGWPRD@DE966882266928828"/>
+                <initiatorParty name="5803002@IE4885390P"/>
+                <initiatorParty name="5797002@IE4885390P"/>
+                <initiatorParty name="5757003@IE4885390P"/>
+                <initiatorParty name="5781002@IE4885390P"/>
+                <initiatorParty name="CBPush@DE6373283"/>
+                <initiatorParty name="EE10232906"/>
+                <initiatorParty name="XI041484335000"/>
+                <initiatorParty name="LOJPRD@DE966882266928828"/>
+                <initiatorParty name="5937002@IE4885390P"/>
+                <initiatorParty name="DEHPRD@DE966882266928828"/>
+                <initiatorParty name="3@PL895000236000000"/>
+                <initiatorParty name="4@PL895000236000000"/>
+                <initiatorParty name="5@PL895000236000000"/>
+                <initiatorParty name="6@PL895000236000000"/>
+                <initiatorParty name="7@PL895000236000000"/>
+                <initiatorParty name="8@PL895000236000000"/>
+                <initiatorParty name="9@PL895000236000000"/>
+                <initiatorParty name="10@PL895000236000000"/>
+                <initiatorParty name="11@PL895000236000000"/>
+                <initiatorParty name="12@PL895000236000000"/>
+                <initiatorParty name="13@PL895000236000000"/>
+                <initiatorParty name="14@PL895000236000000"/>
+                <initiatorParty name="15@PL895000236000000"/>
+                <initiatorParty name="17@PL895000236000000"/>
+                <initiatorParty name="18@PL895000236000000"/>
+                <initiatorParty name="19@PL895000236000000"/>
+                <initiatorParty name="20@PL895000236000000"/>
+                <initiatorParty name="21@PL895000236000000"/>
+                <initiatorParty name="22@PL895000236000000"/>
+                <initiatorParty name="23@PL895000236000000"/>
+                <initiatorParty name="24@PL895000236000000"/>
+                <initiatorParty name="25@PL895000236000000"/>
+                <initiatorParty name="26@PL895000236000000"/>
+                <initiatorParty name="27@PL895000236000000"/>
+                <initiatorParty name="28@PL895000236000000"/>
+                <initiatorParty name="30@PL895000236000000"/>
+                <initiatorParty name="29@PL895000236000000"/>
+                <initiatorParty name="ALUORD@DE966882266928828"/>
+                <initiatorParty name="KGMPRD@DE966882266928828"/>
+                <initiatorParty name="YA4PRD@DE966882266928828"/>
+                <initiatorParty name="F73PRD@DE966882266928828"/>
+                <initiatorParty name="EA8PRD@DE966882266928828"/>
+                <initiatorParty name="prod01@FR33057377500203"/>
+                <initiatorParty name="preprod@FR33057377500203"/>
+                <initiatorParty name="Avilda@LT133881262@LT"/>
+                <initiatorParty name="6015002@IE4885390P"/>
+                <initiatorParty name="5956002@IE4885390P"/>
+                <initiatorParty name="KHCLAX@DE966882266928828"/>
+                <initiatorParty name="5778002@IE4885390P"/>
+                <initiatorParty name="5758003@IE4885390P"/>
+                <initiatorParty name="5815002@IE4885390P"/>
+                <initiatorParty name="CZ02713799"/>
+                <initiatorParty name="5810002@IE4885390P"/>
+                <initiatorParty name="5983002@IE4885390P"/>
+                <initiatorParty name="5785002@IE4885390P"/>
+                <initiatorParty name="5972002@IE4885390P"/>
+                <initiatorParty name="5978003@IE4885390P"/>
+                <initiatorParty name="5995002@IE4885390P"/>
+                <initiatorParty name="XXXOR1@DE966882266928828"/>
+                <initiatorParty name="LU22055614"/>
+                <initiatorParty name="ccc@IE6400434Q"/>
+                <initiatorParty name="AABMMX@DE966882266928828"/>
+                <initiatorParty name="6043002@IE4885390P"/>
+                <initiatorParty name="JE5PRD@DE966882266928828"/>
+                <initiatorParty name="5778003@IE4885390P"/>
+                <initiatorParty name="PICSYD@DE966882266928828"/>
+                <initiatorParty name="PROD1ICI@DE3182894"/>
+                <initiatorParty name="ML6PRD@DE966882266928828"/>
+                <initiatorParty name="CENMEM@DE966882266928828"/>
+                <initiatorParty name="PROD3ICI@DE3182894"/>
+                <initiatorParty name="OIAGLO@DE966882266928828"/>
+                <initiatorParty name="DE842389764751816"/>
+                <initiatorParty name="HR42036198016"/>
+                <initiatorParty name="FFOATL@DE966882266928828"/>
+                <initiatorParty name="CW@IE4618356U"/>
+                <initiatorParty name="pull@DE533685369866060"/>
+                <initiatorParty name="DE533685369866060"/>
+                <initiatorParty name="EXPORTOPROD1@DE3182894"/>
+                <initiatorParty name="IE4618356U@CW"/>
+                <initiatorParty name="TTIHST@DE966882266928828"/>
+                <initiatorParty name="WMIPRD@DE966882266928828"/>
+                <initiatorParty name="Avilda@LT123189536@LT"/>
+                <initiatorParty name="toroybetolaza@ESF20515086"/>
+                <initiatorParty name="AETPRD@DE966882266928828"/>
+                <initiatorParty name="CEVPRD@DE966882266928828"/>
+                <initiatorParty name="UNSPRD@DE966882266928828"/>
+                <initiatorParty name="Avilda@LT301742242@LT"/>
+                <initiatorParty name="33@PL895000236000000"/>
+                <initiatorParty name="31@PL895000236000000"/>
+                <initiatorParty name="34@PL895000236000000"/>
+                <initiatorParty name="35@PL895000236000000"/>
+                <initiatorParty name="37@PL895000236000000"/>
+                <initiatorParty name="36@PL895000236000000"/>
+                <initiatorParty name="38@PL895000236000000"/>
+                <initiatorParty name="39@PL895000236000000"/>
+                <initiatorParty name="40@PL895000236000000"/>
+                <initiatorParty name="CC1CCL@DE966882266928828"/>
+                <initiatorParty name="IJSXLX@DE966882266928828"/>
+            </initiatorParties>
+            <responderParties>
+                <responderParty name="sti-taxud"/>
+            </responderParties>
+            <legs>
+                <leg name="t2c_IE3A20"/>
+                <leg name="t2c_IE3A21"/>
+                <leg name="t2c_IE3A23"/>
+                <leg name="t2c_IE3A24"/>
+                <leg name="t2c_IE3A26"/>
+                <leg name="t2c_IE3A27"/>
+                <leg name="t2c_IE3A28"/>
+                <leg name="t2c_IE3A29"/>
+                <leg name="t2c_IE3A30"/>
+                <leg name="t2c_IE3A31"/>
+                <leg name="t2c_IE3A32"/>
+                <leg name="t2c_IE3A33"/>
+                <leg name="t2c_IE3A34"/>
+                <leg name="t2c_IE3A40"/>
+                <leg name="t2c_IE3A41"/>
+                <leg name="t2c_IE3A42"/>
+                <leg name="t2c_IE3A43"/>
+                <leg name="t2c_IE3A44"/>
+                <leg name="t2c_IE3A45"/>
+                <leg name="t2c_IE3F20"/>
+                <leg name="t2c_IE3F21"/>
+                <leg name="t2c_IE3F22"/>
+                <leg name="t2c_IE3F23"/>
+                <leg name="t2c_IE3F24"/>
+                <leg name="t2c_IE3F25"/>
+                <leg name="t2c_IE3F26"/>
+                <leg name="t2c_IE3F27"/>
+                <leg name="t2c_IE3F28"/>
+                <leg name="t2c_IE3F29"/>
+                <leg name="t2c_IE3F30"/>
+                <leg name="t2c_IE3F31"/>
+                <leg name="t2c_IE3F32"/>
+                <leg name="t2c_IE3F33"/>
+                <leg name="t2c_IE3F34"/>
+                <leg name="t2c_IE3F40"/>
+                <leg name="t2c_IE3F41"/>
+                <leg name="t2c_IE3F42"/>
+                <leg name="t2c_IE3F43"/>
+                <leg name="t2c_IE3F44"/>
+                <leg name="t2c_IE3F45"/>
+                <leg name="t2c_IE3N06"/>
+                <leg name="t2c_IE3Q04"/>
+                <leg name="t2c_IE3Q05"/>
+                <leg name="t2c_IE3R02"/>
+                <leg name="t2c_IE3R03"/>
+                <leg name="t2c_IE3A10"/>
+                <leg name="t2c_IE3A11"/>
+                <leg name="t2c_IE3A12"/>
+                <leg name="t2c_IE3A13"/>
+                <leg name="t2c_IE3A14"/>
+                <leg name="t2c_IE3A15"/>
+                <leg name="t2c_IE3A16"/>
+                <leg name="t2c_IE3A17"/>
+                <leg name="t2c_IE3A50"/>
+                <leg name="t2c_IE3A51"/>
+                <leg name="t2c_IE3F10"/>
+                <leg name="t2c_IE3F11"/>
+                <leg name="t2c_IE3F12"/>
+                <leg name="t2c_IE3F13"/>
+                <leg name="t2c_IE3F14"/>
+                <leg name="t2c_IE3F15"/>
+                <leg name="t2c_IE3F16"/>
+                <leg name="t2c_IE3F17"/>
+                <leg name="t2c_IE3F50"/>
+                <leg name="t2c_IE3F51"/>
+                <leg name="testServiceCase"/>
+            </legs>
+        </process>
+        <process name="pushT2CProcessV3" initiatorRole="traderRole" responderRole="customsRole" agreement="agreementV3.0" mep="oneway" binding="push">
+            <initiatorParties>
+                <initiatorParty name="SI51454343"/>
+                <initiatorParty name="DE2443147"/>
+                <initiatorParty name="BE0406383379"/>
+                <initiatorParty name="BE0436501681"/>
+                <initiatorParty name="DE3311554"/>
+                <initiatorParty name="DE4608089"/>
+                <initiatorParty name="PULL@BE0878535334"/>
+                <initiatorParty name="iper@IT01114601006"/>
+                <initiatorParty name="DE2393581"/>
+                <initiatorParty name="ICS2R2@DE4608089"/>
+                <initiatorParty name="ICS2R2@DE4608089@DA"/>
+                <initiatorParty name="glnprod@BE0467369853@IE"/>
+                <initiatorParty name="IPCPRD01@BE0436501681"/>
+                <initiatorParty name="PROD@BE0878535334"/>
+                <initiatorParty name="prod@ESA81333841"/>
+                <initiatorParty name="ESA78427499"/>
+                <initiatorParty name="IE6400434Q"/>
+                <initiatorParty name="DE2415712"/>
+                <initiatorParty name="R2UPS@DE2443147"/>
+                <initiatorParty name="AIM@BE0406383379"/>
+                <initiatorParty name="eTIM@BE0406383379"/>
+                <initiatorParty name="FR42049517800014"/>
+                <initiatorParty name="ZONSPRODR2@DE3311554"/>
+                <initiatorParty name="DK37018562"/>
+                <initiatorParty name="PL895000236000000"/>
+                <initiatorParty name="SE4445462718"/>
+                <initiatorParty name="DK12316100"/>
+                <initiatorParty name="DE2691485"/>
+                <initiatorParty name="DE6974570"/>
+                <initiatorParty name="x7trade@EE16162897"/>
+                <initiatorParty name="SE4442790772"/>
+                <initiatorParty name="LU19866820"/>
+                <initiatorParty name="CZ07880383"/>
+                <initiatorParty name="DE999233146726960"/>
+                <initiatorParty name="DK32345794"/>
+                <initiatorParty name="MscIcs2@FR39054982200083"/>
+                <initiatorParty name="ESA61961488"/>
+                <initiatorParty name="CBPull@DE6373283"/>
+                <initiatorParty name="NL865535528"/>
+                <initiatorParty name="DPDUKPROD1@DE3182894"/>
+                <initiatorParty name="DE463238670901534"/>
+                <initiatorParty name="DE7759959"/>
+                <initiatorParty name="PROD@IE4263506QH"/>
+                <initiatorParty name="cdata@LUADHOC00117"/>
+                <initiatorParty name="NL811203992"/>
+                <initiatorParty name="corvedia@LUADHOC00117"/>
+                <initiatorParty name="FRHK1215902840001"/>
+                <initiatorParty name="transkaladur@ESF20515086"/>
+                <initiatorParty name="NL821606931"/>
+                <initiatorParty name="sevitrade@ESF20515086"/>
+                <initiatorParty name="ptm@ESF20515086"/>
+                <initiatorParty name="prodDedalo@ESA81333841"/>
+                <initiatorParty name="wec@ESF20515086"/>
+                <initiatorParty name="suardiazvss@ESF20515086"/>
+                <initiatorParty name="suardiazvsm@ESF20515086"/>
+                <initiatorParty name="ww4@IE6400434Q"/>
+                <initiatorParty name="ww3@IE6400434Q"/>
+                <initiatorParty name="ww2@IE6400434Q"/>
+                <initiatorParty name="RMGUKPROD1@DE3182894"/>
+                <initiatorParty name="ww1@IE6400434Q"/>
+                <initiatorParty name="FR38315832600033"/>
+                <initiatorParty name="suardiazvsn@ESF20515086"/>
+                <initiatorParty name="cdataprod@LUADHOC00117"/>
+                <initiatorParty name="SI85190586"/>
+                <initiatorParty name="IE4618356U"/>
+                <initiatorParty name="gimeno@ESF20515086"/>
+                <initiatorParty name="SPRINGPROD1@DE3182894"/>
+                <initiatorParty name="DHLUKPROD1@DE3182894"/>
+                <initiatorParty name="PROCARRPROD1@DE3182894"/>
+                <initiatorParty name="FR33318673200058"/>
+                <initiatorParty name="DK34461597"/>
+                <initiatorParty name="DK14137602"/>
+                <initiatorParty name="ESA82218728"/>
+                <initiatorParty name="GEOPRO@DE966882266928828"/>
+                <initiatorParty name="JSCBWI@DE966882266928828"/>
+                <initiatorParty name="LAOPRD@DE966882266928828"/>
+                <initiatorParty name="FR32657845700029"/>
+                <initiatorParty name="LO0PRD@DE966882266928828"/>
+                <initiatorParty name="NU3PRD@DE966882266928828"/>
+                <initiatorParty name="MTRHST@DE966882266928828"/>
+                <initiatorParty name="H43PRD@DE966882266928828"/>
+                <initiatorParty name="WEIPRD@DE966882266928828"/>
+                <initiatorParty name="G73PRD@DE966882266928828"/>
+                <initiatorParty name="WEIAT1@DE966882266928828"/>
+                <initiatorParty name="EXKPRD@DE966882266928828"/>
+                <initiatorParty name="B52PRO@DE966882266928828"/>
+                <initiatorParty name="TSFMEL@DE966882266928828"/>
+                <initiatorParty name="M69PRD@DE966882266928828"/>
+                <initiatorParty name="DTKSGN@DE966882266928828"/>
+                <initiatorParty name="DE1JFK@DE966882266928828"/>
+                <initiatorParty name="AIVPRD@DE966882266928828"/>
+                <initiatorParty name="AIZPRD@DE966882266928828"/>
+                <initiatorParty name="AIYPR1@DE966882266928828"/>
+                <initiatorParty name="IF1PRD@DE966882266928828"/>
+                <initiatorParty name="PKDPRD@DE966882266928828"/>
+                <initiatorParty name="OECGRP@DE966882266928828"/>
+                <initiatorParty name="BWAMEL@DE966882266928828"/>
+                <initiatorParty name="MO6PRD@DE966882266928828"/>
+                <initiatorParty name="DE966882266928828"/>
+                <initiatorParty name="bhapps@IE6593576U@IE"/>
+                <initiatorParty name="ULIPRD@DE966882266928828"/>
+                <initiatorParty name="COCHST@DE966882266928828"/>
+                <initiatorParty name="LMNPR1@DE966882266928828"/>
+                <initiatorParty name="NE4EAP@DE966882266928828"/>
+                <initiatorParty name="CL7LIO@DE966882266928828"/>
+                <initiatorParty name="EETPR1@DE966882266928828"/>
+                <initiatorParty name="MBVRID@DE966882266928828"/>
+                <initiatorParty name="LO3NBN@DE966882266928828"/>
+                <initiatorParty name="SEKCHI@DE966882266928828"/>
+                <initiatorParty name="UP3PRD@DE966882266928828"/>
+                <initiatorParty name="B90PRD@DE966882266928828"/>
+                <initiatorParty name="C34DUR@DE966882266928828"/>
+                <initiatorParty name="jmc@IE6593576U@IE"/>
+                <initiatorParty name="apps@IE6593576U@IE"/>
+                <initiatorParty name="bhapps3@IE6593576U@IE"/>
+                <initiatorParty name="iec@IE6593576U@IE"/>
+                <initiatorParty name="roche@IE6593576U@IE"/>
+                <initiatorParty name="DBGPRD@DE966882266928828"/>
+                <initiatorParty name="NT1PRD@DE966882266928828"/>
+                <initiatorParty name="OSPAKL@DE966882266928828"/>
+                <initiatorParty name="ASPRD@DE966882266928828"/>
+                <initiatorParty name="EJZORD@DE966882266928828"/>
+                <initiatorParty name="GS8PRD@DE966882266928828"/>
+                <initiatorParty name="DGLCMB@DE966882266928828"/>
+                <initiatorParty name="ROHSYD@DE966882266928828"/>
+                <initiatorParty name="IL6PRD@DE966882266928828"/>
+                <initiatorParty name="SEIHAM@DE966882266928828"/>
+                <initiatorParty name="DFDPRD@DE966882266928828"/>
+                <initiatorParty name="BE0552912569"/>
+                <initiatorParty name="PL522294952300000"/>
+                <initiatorParty name="BGC202206339ZZZZ7"/>
+                <initiatorParty name="EM2PRD@DE966882266928828"/>
+                <initiatorParty name="SGLPRD@DE966882266928828"/>
+                <initiatorParty name="MEDMKE@DE966882266928828"/>
+                <initiatorParty name="MAKORD@DE966882266928828"/>
+                <initiatorParty name="FALMTR@DE966882266928828"/>
+                <initiatorParty name="AGSAGS@DE966882266928828"/>
+                <initiatorParty name="S1IPRD@DE966882266928828"/>
+                <initiatorParty name="FXLPRD@DE966882266928828"/>
+                <initiatorParty name="CVIOR1@DE966882266928828"/>
+                <initiatorParty name="SRKHKG@DE966882266928828"/>
+                <initiatorParty name="SG5PRD@DE966882266928828"/>
+                <initiatorParty name="ZONSPRODR1@DE3311554@DA"/>
+                <initiatorParty name="R1UPS@DE2443147"/>
+                <initiatorParty name="TE7PRD@DE966882266928828"/>
+                <initiatorParty name="MFICTI@DE966882266928828"/>
+                <initiatorParty name="MFILVE@DE966882266928828"/>
+                <initiatorParty name="B83PRD@DE966882266928828"/>
+                <initiatorParty name="YASPRD@DE966882266928828"/>
+                <initiatorParty name="MALMEM@DE966882266928828"/>
+                <initiatorParty name="H39PRD@DE966882266928828"/>
+                <initiatorParty name="MA3SGF@DE966882266928828"/>
+                <initiatorParty name="L41PRD@DE966882266928828"/>
+                <initiatorParty name="F64PRD@DE966882266928828"/>
+                <initiatorParty name="CLRLAX@DE966882266928828"/>
+                <initiatorParty name="JOIPRD@DE966882266928828"/>
+                <initiatorParty name="ANRPRD@DE966882266928828"/>
+                <initiatorParty name="PL645256792600000"/>
+                <initiatorParty name="LOPENT@DE966882266928828"/>
+                <initiatorParty name="WOCLAX@DE966882266928828"/>
+                <initiatorParty name="DHXLAX@DE966882266928828"/>
+                <initiatorParty name="MSCHST@DE966882266928828"/>
+                <initiatorParty name="CG0PRD@DE966882266928828"/>
+                <initiatorParty name="7SENDERSPROD1@DE3182894"/>
+                <initiatorParty name="TLRPDX@DE966882266928828"/>
+                <initiatorParty name="P15LAX@DE966882266928828"/>
+                <initiatorParty name="AG1SIN@DE966882266928828"/>
+                <initiatorParty name="DFOPRO@DE966882266928828"/>
+                <initiatorParty name="HU0000001784"/>
+                <initiatorParty name="NLGMKC@DE966882266928828"/>
+                <initiatorParty name="NM0SOU@DE966882266928828"/>
+                <initiatorParty name="VIHMEL@DE966882266928828"/>
+                <initiatorParty name="MSLPRD@DE966882266928828"/>
+                <initiatorParty name="ETRUON@DE966882266928828"/>
+                <initiatorParty name="AFCATL@DE966882266928828"/>
+                <initiatorParty name="dec@IE6400434Q"/>
+                <initiatorParty name="fwi@IE6400434Q"/>
+                <initiatorParty name="gls@IE6400434Q"/>
+                <initiatorParty name="hlf@IE6400434Q"/>
+                <initiatorParty name="ple@IE6400434Q"/>
+                <initiatorParty name="tog@IE6400434Q"/>
+                <initiatorParty name="shk@IE6400434Q"/>
+                <initiatorParty name="RADBOS@DE966882266928828"/>
+                <initiatorParty name="AD9PRD@DE966882266928828"/>
+                <initiatorParty name="AYTPRD@DE966882266928828"/>
+                <initiatorParty name="ww5@IE6400434Q"/>
+                <initiatorParty name="cva@IE6400434Q"/>
+                <initiatorParty name="col@IE6400434Q"/>
+                <initiatorParty name="dpd@IE6400434Q"/>
+                <initiatorParty name="AEGHHH@DE966882266928828"/>
+                <initiatorParty name="PI2NBG@DE966882266928828"/>
+                <initiatorParty name="P30PRD@DE966882266928828"/>
+                <initiatorParty name="AJEPRD@DE966882266928828"/>
+                <initiatorParty name="CY0SYD@DE966882266928828"/>
+                <initiatorParty name="1@PL895000236000000"/>
+                <initiatorParty name="2@PL895000236000000"/>
+                <initiatorParty name="AWUJEC@DE966882266928828"/>
+                <initiatorParty name="ESB97131320"/>
+                <initiatorParty name="IT03839610106"/>
+                <initiatorParty name="F12JGX@DE966882266928828"/>
+                <initiatorParty name="G37PRD@DE966882266928828"/>
+                <initiatorParty name="W32PRD@DE966882266928828"/>
+                <initiatorParty name="E34PRD@DE966882266928828"/>
+                <initiatorParty name="YA2PRD@DE966882266928828"/>
+                <initiatorParty name="OTACLT@DE966882266928828"/>
+                <initiatorParty name="AOXPRD@DE966882266928828"/>
+                <initiatorParty name="OR1AKL@DE966882266928828"/>
+                <initiatorParty name="UN4CLE@DE966882266928828"/>
+                <initiatorParty name="MTIPRD@DE966882266928828"/>
+                <initiatorParty name="AYQPRD@DE966882266928828"/>
+                <initiatorParty name="ACWPRD@DE966882266928828"/>
+                <initiatorParty name="ESB46645503"/>
+                <initiatorParty name="A2DPRD@DE966882266928828"/>
+                <initiatorParty name="AXIDFW@DE966882266928828"/>
+                <initiatorParty name="U29PRD@DE966882266928828"/>
+                <initiatorParty name="EE10238375"/>
+                <initiatorParty name="LGWPRD@DE966882266928828"/>
+                <initiatorParty name="5803002@IE4885390P"/>
+                <initiatorParty name="5797002@IE4885390P"/>
+                <initiatorParty name="5757003@IE4885390P"/>
+                <initiatorParty name="5781002@IE4885390P"/>
+                <initiatorParty name="CBPush@DE6373283"/>
+                <initiatorParty name="EE10232906"/>
+                <initiatorParty name="XI041484335000"/>
+                <initiatorParty name="LOJPRD@DE966882266928828"/>
+                <initiatorParty name="5937002@IE4885390P"/>
+                <initiatorParty name="DEHPRD@DE966882266928828"/>
+                <initiatorParty name="3@PL895000236000000"/>
+                <initiatorParty name="4@PL895000236000000"/>
+                <initiatorParty name="5@PL895000236000000"/>
+                <initiatorParty name="6@PL895000236000000"/>
+                <initiatorParty name="7@PL895000236000000"/>
+                <initiatorParty name="8@PL895000236000000"/>
+                <initiatorParty name="9@PL895000236000000"/>
+                <initiatorParty name="10@PL895000236000000"/>
+                <initiatorParty name="11@PL895000236000000"/>
+                <initiatorParty name="12@PL895000236000000"/>
+                <initiatorParty name="13@PL895000236000000"/>
+                <initiatorParty name="14@PL895000236000000"/>
+                <initiatorParty name="15@PL895000236000000"/>
+                <initiatorParty name="17@PL895000236000000"/>
+                <initiatorParty name="18@PL895000236000000"/>
+                <initiatorParty name="19@PL895000236000000"/>
+                <initiatorParty name="20@PL895000236000000"/>
+                <initiatorParty name="21@PL895000236000000"/>
+                <initiatorParty name="22@PL895000236000000"/>
+                <initiatorParty name="23@PL895000236000000"/>
+                <initiatorParty name="24@PL895000236000000"/>
+                <initiatorParty name="25@PL895000236000000"/>
+                <initiatorParty name="26@PL895000236000000"/>
+                <initiatorParty name="27@PL895000236000000"/>
+                <initiatorParty name="28@PL895000236000000"/>
+                <initiatorParty name="30@PL895000236000000"/>
+                <initiatorParty name="29@PL895000236000000"/>
+                <initiatorParty name="ALUORD@DE966882266928828"/>
+                <initiatorParty name="KGMPRD@DE966882266928828"/>
+                <initiatorParty name="YA4PRD@DE966882266928828"/>
+                <initiatorParty name="F73PRD@DE966882266928828"/>
+                <initiatorParty name="EA8PRD@DE966882266928828"/>
+                <initiatorParty name="prod01@FR33057377500203"/>
+                <initiatorParty name="preprod@FR33057377500203"/>
+                <initiatorParty name="Avilda@LT133881262@LT"/>
+                <initiatorParty name="6015002@IE4885390P"/>
+                <initiatorParty name="5956002@IE4885390P"/>
+                <initiatorParty name="KHCLAX@DE966882266928828"/>
+                <initiatorParty name="5778002@IE4885390P"/>
+                <initiatorParty name="5758003@IE4885390P"/>
+                <initiatorParty name="5815002@IE4885390P"/>
+                <initiatorParty name="CZ02713799"/>
+                <initiatorParty name="5810002@IE4885390P"/>
+                <initiatorParty name="5983002@IE4885390P"/>
+                <initiatorParty name="5785002@IE4885390P"/>
+                <initiatorParty name="5972002@IE4885390P"/>
+                <initiatorParty name="5978003@IE4885390P"/>
+                <initiatorParty name="5995002@IE4885390P"/>
+                <initiatorParty name="XXXOR1@DE966882266928828"/>
+                <initiatorParty name="LU22055614"/>
+                <initiatorParty name="ccc@IE6400434Q"/>
+                <initiatorParty name="AABMMX@DE966882266928828"/>
+                <initiatorParty name="6043002@IE4885390P"/>
+                <initiatorParty name="JE5PRD@DE966882266928828"/>
+                <initiatorParty name="5778003@IE4885390P"/>
+                <initiatorParty name="PICSYD@DE966882266928828"/>
+                <initiatorParty name="PROD1ICI@DE3182894"/>
+                <initiatorParty name="ML6PRD@DE966882266928828"/>
+                <initiatorParty name="CENMEM@DE966882266928828"/>
+                <initiatorParty name="PROD3ICI@DE3182894"/>
+                <initiatorParty name="OIAGLO@DE966882266928828"/>
+                <initiatorParty name="DE842389764751816"/>
+                <initiatorParty name="HR42036198016"/>
+                <initiatorParty name="pull@DE533685369866060"/>
+                <initiatorParty name="DE533685369866060"/>
+                <initiatorParty name="XI493948289000"/>
+                <initiatorParty name="Avilda@LT123189536@LT"/>
+                <initiatorParty name="AETPRD@DE966882266928828"/>
+                <initiatorParty name="CEVPRD@DE966882266928828"/>
+                <initiatorParty name="UNSPRD@DE966882266928828"/>
+                <initiatorParty name="Avilda@LT301742242@LT"/>
+                <initiatorParty name="33@PL895000236000000"/>
+                <initiatorParty name="31@PL895000236000000"/>
+                <initiatorParty name="34@PL895000236000000"/>
+                <initiatorParty name="35@PL895000236000000"/>
+                <initiatorParty name="37@PL895000236000000"/>
+                <initiatorParty name="36@PL895000236000000"/>
+                <initiatorParty name="38@PL895000236000000"/>
+                <initiatorParty name="39@PL895000236000000"/>
+                <initiatorParty name="40@PL895000236000000"/>
+                <initiatorParty name="CC1CCL@DE966882266928828"/>
+                <initiatorParty name="IJSXLX@DE966882266928828"/>
+            </initiatorParties>
+            <responderParties>
+                <responderParty name="sti-taxud"/>
+            </responderParties>
+            <legs>
+                <leg name="t2c_IE3A20"/>
+                <leg name="t2c_IE3A21"/>
+                <leg name="t2c_IE3A23"/>
+                <leg name="t2c_IE3A24"/>
+                <leg name="t2c_IE3A26"/>
+                <leg name="t2c_IE3A27"/>
+                <leg name="t2c_IE3A28"/>
+                <leg name="t2c_IE3A29"/>
+                <leg name="t2c_IE3A30"/>
+                <leg name="t2c_IE3A31"/>
+                <leg name="t2c_IE3A32"/>
+                <leg name="t2c_IE3A33"/>
+                <leg name="t2c_IE3A34"/>
+                <leg name="t2c_IE3A40"/>
+                <leg name="t2c_IE3A41"/>
+                <leg name="t2c_IE3A42"/>
+                <leg name="t2c_IE3A43"/>
+                <leg name="t2c_IE3A44"/>
+                <leg name="t2c_IE3A45"/>
+                <leg name="t2c_IE3F20"/>
+                <leg name="t2c_IE3F21"/>
+                <leg name="t2c_IE3F22"/>
+                <leg name="t2c_IE3F23"/>
+                <leg name="t2c_IE3F24"/>
+                <leg name="t2c_IE3F25"/>
+                <leg name="t2c_IE3F26"/>
+                <leg name="t2c_IE3F27"/>
+                <leg name="t2c_IE3F28"/>
+                <leg name="t2c_IE3F29"/>
+                <leg name="t2c_IE3F30"/>
+                <leg name="t2c_IE3F31"/>
+                <leg name="t2c_IE3F32"/>
+                <leg name="t2c_IE3F33"/>
+                <leg name="t2c_IE3F34"/>
+                <leg name="t2c_IE3F40"/>
+                <leg name="t2c_IE3F41"/>
+                <leg name="t2c_IE3F42"/>
+                <leg name="t2c_IE3F43"/>
+                <leg name="t2c_IE3F44"/>
+                <leg name="t2c_IE3F45"/>
+                <leg name="t2c_IE3N06"/>
+                <leg name="t2c_IE3Q04"/>
+                <leg name="t2c_IE3Q05"/>
+                <leg name="t2c_IE3R02"/>
+                <leg name="t2c_IE3R03"/>
+                <leg name="t2c_IE3A10"/>
+                <leg name="t2c_IE3A11"/>
+                <leg name="t2c_IE3A12"/>
+                <leg name="t2c_IE3A13"/>
+                <leg name="t2c_IE3A14"/>
+                <leg name="t2c_IE3A15"/>
+                <leg name="t2c_IE3A16"/>
+                <leg name="t2c_IE3A17"/>
+                <leg name="t2c_IE3A50"/>
+                <leg name="t2c_IE3A51"/>
+                <leg name="t2c_IE3F10"/>
+                <leg name="t2c_IE3F11"/>
+                <leg name="t2c_IE3F12"/>
+                <leg name="t2c_IE3F13"/>
+                <leg name="t2c_IE3F14"/>
+                <leg name="t2c_IE3F15"/>
+                <leg name="t2c_IE3F16"/>
+                <leg name="t2c_IE3F17"/>
+                <leg name="t2c_IE3F50"/>
+                <leg name="t2c_IE3F51"/>
+                <leg name="testServiceCase"/>
+            </legs>
+        </process>
+    </businessProcesses>
+    <mpcs>
+        <mpc name="MPC_eu_ics2_c2t" retention_downloaded="10080" retention_undownloaded="10080" retention_sent="10080" delete_message_metadata="false" max_batch_delete="-1" default="true" enabled="true" qualifiedName="urn:fdc:ec.europa.eu:2019:eu_ics2_c2t"/>
+        <mpc name="MPC_eu_ics2_t2c" retention_downloaded="10080" retention_undownloaded="10080" retention_sent="10080" delete_message_metadata="false" max_batch_delete="-1" default="true" enabled="true" qualifiedName="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC"/>
+    </mpcs>
+</ns2:configuration>

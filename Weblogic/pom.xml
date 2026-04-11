@@ -8,16 +8,12 @@
     <parent>
         <groupId>eu.domibus</groupId>
         <artifactId>domibus</artifactId>
-        <version>5.1.9</version>
+        <version>5.2-JEE10</version>
     </parent>
 
     <artifactId>weblogic</artifactId>
     <packaging>pom</packaging>
     <name>Weblogic modules</name>
-
-    <properties>
-        <com.oracle.weblogic.version>12.2.1.4.0</com.oracle.weblogic.version>
-    </properties>
 
     <modules>
         <module>Domibus-MSH-taskexecutor-weblogic</module>
@@ -28,15 +24,27 @@
     <profiles>
         <profile>
             <id>weblogic</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Domibus-MSH-weblogic</module>
             </modules>
+            <properties>
+                <com.oracle.weblogic.version>14.1.2.0</com.oracle.weblogic.version>
+            </properties>
         </profile>
         <profile>
             <id>weblogic-ecas</id>
+            <activation>
+                <activeByDefault>false</activeByDefault>
+            </activation>
             <modules>
                 <module>Domibus-MSH-weblogic-eu-login</module>
             </modules>
+            <properties>
+                <com.oracle.weblogic.version>14.1.2.0</com.oracle.weblogic.version>
+            </properties>
         </profile>
     </profiles>
 </project>

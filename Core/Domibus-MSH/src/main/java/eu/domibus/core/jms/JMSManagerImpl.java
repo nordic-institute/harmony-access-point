@@ -8,7 +8,6 @@ import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
@@ -34,10 +33,10 @@ import org.springframework.jms.core.MessagePostProcessor;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
 import org.springframework.stereotype.Component;
 
-import javax.jms.Destination;
-import javax.jms.JMSException;
-import javax.jms.Queue;
-import javax.jms.Topic;
+import jakarta.jms.Destination;
+import jakarta.jms.JMSException;
+import jakarta.jms.Queue;
+import jakarta.jms.Topic;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -91,9 +90,6 @@ public class JMSManagerImpl implements JMSManager {
     @Autowired
     @Qualifier("jsonJmsTemplate")
     private JmsTemplate jmsTemplate;
-
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     protected AuthUtils authUtils;
@@ -478,7 +474,7 @@ public class JMSManagerImpl implements JMSManager {
     }
 
     protected String retrieveDomainFromJMSMessage(String source, String jmsMessageId) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.trace("JMS message [{}] doesn't have a domain property", jmsMessageId);
             return null;
         }
@@ -517,7 +513,7 @@ public class JMSManagerImpl implements JMSManager {
      */
     protected boolean jmsQueueInOtherDomain(final String jmsQueueInternalName) {
         /* multi-tenancy but not super-admin*/
-        if (domibusConfigurationService.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
+        if (domibusPropertyProvider.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
             List<Domain> domainsList = domainService.getDomains();
             Domain currentDomain = domainContextProvider.getCurrentDomainSafely();
 
@@ -620,7 +616,7 @@ public class JMSManagerImpl implements JMSManager {
     }
 
     protected String getDomainSelector(String selector) {
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             return selector;
         }
         if (authUtils.isSuperAdmin()) {

@@ -29,19 +29,19 @@ public class PullRetryWorker extends DomibusQuartzJobBean {
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         try {
-            retryService.bulkExpirePullMessages();
+            retryService.bulkExpirePullMessages(() -> !isSchedulerRunning(context));
         } catch (Exception e) {
             LOG.error("Error while bulk expiring pull messages.", e);
         }
 
         try {
-            retryService.resetWaitingForReceiptPullMessages();
+            retryService.resetWaitingForReceiptPullMessages(() -> !isSchedulerRunning(context));
         } catch (Exception e) {
             LOG.error("Error while resetting waiting for receipt.", e);
         }
 
         try {
-            retryService.bulkDeletePullMessages();
+            retryService.bulkDeletePullMessages(() -> !isSchedulerRunning(context));
         } catch (Exception e) {
             LOG.error("Error while bulk deleting messages.", e);
         }

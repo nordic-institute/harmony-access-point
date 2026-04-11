@@ -1,9 +1,14 @@
 <?xml version="1.1" encoding="UTF-8" standalone="no"?>
 <databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.15.xsd">
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <!-- IMPORTANT: this is the full script, add your changes inside in the right section -->
+
+    <!--
+        IMPORTANT:
+            This file is used for the integration tests (H2 database). Make the same changes in the domibus-sql repo.
+    -->
 
     <!-- properties - to be used in column definitions -->
     <include file="common/changelog-properties-v2.xml" relativeToChangelogFile="true"/>
@@ -45,6 +50,7 @@
             <column name="MESSAGE_ID" type="VARCHAR(255)">
                 <constraints nullable="false"/>
             </column>
+            <column name="MESSAGE_ENTITY_ID" type="BIGINT"/>
             <column name="CONVERSATION_ID" type="VARCHAR(255)"/>
             <column name="REF_TO_MESSAGE_ID" type="VARCHAR(255)"/>
             <column name="FROM_PARTY_ID" type="VARCHAR(255)"/>
@@ -81,7 +87,7 @@
                 <constraints nullable="true"/>
             </column>
             <column name="MESSAGE_ENTITY_ID" type="BIGINT">
-                <constraints nullable="true"/>
+                <constraints nullable="false"/>
             </column>
             <column name="FINAL_RECIPIENT" type="VARCHAR(255)"/>
             <column name="ORIGINAL_SENDER" type="VARCHAR(255)"/>
@@ -635,7 +641,7 @@
             <column name="FK_TIMEZONE_OFFSET" type="BIGINT"/>
             <column name="SEND_ATTEMPTS" type="INT"/>
             <column name="SEND_ATTEMPTS_MAX" type="INT"/>
-            <column name="SCHEDULED" type="BOOLEAN" remarks="true if the message is already scheduled to be sent" />
+            <column name="SCHEDULED" type="TIMESTAMP" remarks="the moment when the message was scheduled to be sent" />
             <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
                 <constraints nullable="false"/>
             </column>
@@ -646,6 +652,8 @@
                 <constraints nullable="false"/>
             </column>
             <column name="NOTIFICATION_STATUS_ID_FK" type="BIGINT"/>
+            <column name="ASYNC_NOTIFICATION_OVERRIDE" type="BOOLEAN"/>
+            <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
 
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
@@ -656,6 +664,7 @@
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
             <column name="PROCESSING_TYPE" type="VARCHAR(255)"/>
+            <column name="DYNAMIC_DISCOVERY_VALUE_SOURCE" type="VARCHAR(255)"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="MESSAGE_STATUS_ID_FK" baseTableName="TB_USER_MESSAGE_LOG"
                                  constraintName="FK_MSG_LOG_MSG_STATUS" deferrable="false" initiallyDeferred="false"
@@ -712,7 +721,17 @@
             <column name="ID_PK"/>
             <column name="MESSAGE_STATUS_ID_FK"/>
         </createIndex>
-
+        <createIndex indexName="IDX_UML_REC_IDPK" tableName="TB_USER_MESSAGE_LOG" >
+            <column name="ID_PK"/>
+            <column name="RECEIVED"/>
+        </createIndex>
+        <createIndex indexName="IDX_UML_STATUS_BACKEND" tableName="TB_USER_MESSAGE_LOG" >
+            <column name="MESSAGE_STATUS_ID_FK"/>
+            <column name="BACKEND"/>
+            <column name="DELETED"/>
+            <column name="EXPORTED"/>
+            <column name="ID_PK"/>
+        </createIndex>
 
         <createTable tableName="TB_MESSAGING_LOCK">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
@@ -748,11 +767,9 @@
             <column name="MESSAGE_STATE"/>
             <column name="NEXT_ATTEMPT"/>
         </createIndex>
-        <createIndex indexName="IDX_MESSAGE_LOCK_INIT" tableName="TB_MESSAGING_LOCK">
+        <createIndex indexName="IDX_MESSAGE_LOCK_PARTIAL_SEARCH" tableName="TB_MESSAGING_LOCK">
+            <column name="MPC"/>
             <column name="INITIATOR"/>
-        </createIndex>
-        <createIndex indexName="IDX_MESSAGE_LOCK_STATE" tableName="TB_MESSAGING_LOCK">
-            <column name="MESSAGE_STATE"/>
         </createIndex>
         <createIndex indexName="IDX_MESSAGE_LOCK_UNIQUE_ID" tableName="TB_MESSAGING_LOCK" unique="true">
             <column name="MESSAGE_ID"/>
@@ -765,6 +782,7 @@
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
                 <constraints primaryKey="true" primaryKeyName="PK_PART_INFO"/>
             </column>
+            <column name="PAYLOAD_MANAGER_SPI" type="VARCHAR(255)"/>
             <column name="BINARY_DATA" type="LONGBLOB"/>
             <column name="DESCRIPTION_LANG" type="VARCHAR(255)"/>
             <column name="DESCRIPTION_VALUE" type="VARCHAR(255)"/>
@@ -1370,6 +1388,10 @@
             <column name="PASSWORD" type="VARCHAR(255)"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="FK_BUSINESSPROCESS" type="BIGINT"/>
+            <column name="IS_DYNAMIC" type="BOOLEAN" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+            <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -1386,7 +1408,7 @@
         <createIndex indexName="IDX_FK_PARTY_BP" tableName="TB_PM_PARTY">
             <column name="FK_BUSINESSPROCESS"/>
         </createIndex>
-
+        <addUniqueConstraint columnNames="NAME" constraintName="UK_PM_PARTY_NAME" tableName="TB_PM_PARTY"/>
 
         <createTable tableName="TB_PM_CONFIGURATION">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
@@ -1394,6 +1416,10 @@
             </column>
             <column name="FK_BUSINESSPROCESSES" type="BIGINT"/>
             <column name="FK_PARTY" type="BIGINT"/>
+            <column name="VERSION" type="INT" defaultValueNumeric="0" remarks="Used for optimistic locking mechanism" >
+                <constraints nullable="false"/>
+            </column>
+            <column name="VERSION_SUPPORT" type="VARCHAR(255)" remarks="Used for optimistic locking mechanism"/>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -1497,6 +1523,7 @@
             </column>
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
+            <column name="DEFAULT_ERROR_HANDLING" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="FK_BUSINESSPROCESS" baseTableName="TB_PM_ERROR_HANDLING"
                                  constraintName="FK_ERROR_HANDLING_BP" deferrable="false"
@@ -1747,7 +1774,7 @@
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PROCESS"/>
         <addForeignKeyConstraint baseColumnNames="PARTY_FK" baseTableName="TB_PM_JOIN_PROCESS_INIT_PARTY"
                                  constraintName="FK_JOIN_INIT_PARTY" deferrable="false"
-                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 initiallyDeferred="false" onDelete="CASCADE" onUpdate="RESTRICT"
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PARTY"/>
         <createIndex indexName="IDX_FK_JOIN_INIT_PARTY_PRS" tableName="TB_PM_JOIN_PROCESS_INIT_PARTY">
             <column name="PROCESS_FK"/>
@@ -1872,6 +1899,12 @@
             <column name="RETENTION_UNDOWNLOADED" type="INT"/>
             <column name="RETENTION_SENT"
                     remarks="Retention time for sent messages (both send success and send failure)" type="INT"
+                    defaultValueNumeric="-1"/>
+            <column name="RETENTION_SENT_SUCCESS"
+                    remarks="Retention time for sent success (acknowledged) messages" type="INT"
+                    defaultValueNumeric="-1"/>
+            <column name="RETENTION_SENT_FAILURE"
+                    remarks="Retention time for sent failure messages" type="INT"
                     defaultValueNumeric="-1"/>
             <column name="DELETE_MESSAGE_METADATA"
                     remarks="Specifies whether the message metadata should be deleted or not." type="BOOLEAN"
@@ -2098,7 +2131,7 @@
         </createTable>
         <addForeignKeyConstraint baseColumnNames="PARTY_FK" baseTableName="TB_PM_JOIN_PROCESS_RESP_PARTY"
                                  constraintName="FK_JOIN_PROC_RESP_PARTY" deferrable="false"
-                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 initiallyDeferred="false" onDelete="CASCADE" onUpdate="RESTRICT"
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PARTY"/>
         <addForeignKeyConstraint baseColumnNames="PROCESS_FK" baseTableName="TB_PM_JOIN_PROCESS_RESP_PARTY"
                                  constraintName="FK_JN_PROC_RESP_PRT_PROC" deferrable="false"
@@ -2222,6 +2255,10 @@
             <column name="PASSWORD_MOD" type="BOOLEAN"/>
             <column name="USERNAME" type="VARCHAR(255)"/>
             <column name="USERNAME_MOD" type="BOOLEAN"/>
+            <column name="IS_DYNAMIC" type="BOOLEAN"/>
+            <column name="ISDYNAMIC_MOD" type="BOOLEAN"/>
+            <column name="SECURITY_PROFILE" type="VARCHAR(50)"/>
+            <column name="SECURITYPROFILE_MOD" type="BOOLEAN"/>
         </createTable>
         <addForeignKeyConstraint baseColumnNames="REV" baseTableName="TB_PM_PARTY_AUD" constraintName="FK_PARTY_AUD_REV"
                                  deferrable="false" initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
@@ -2272,7 +2309,7 @@
         </createTable>
         <addForeignKeyConstraint baseColumnNames="FK_PARTY" baseTableName="TB_PM_PARTY_IDENTIFIER"
                                  constraintName="FK_PARTY_IDENT_PARTY" deferrable="false"
-                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 initiallyDeferred="false" onDelete="CASCADE" onUpdate="RESTRICT"
                                  referencedColumnNames="ID_PK" referencedTableName="TB_PM_PARTY"/>
         <addForeignKeyConstraint baseColumnNames="FK_PARTY_ID_TYPE" baseTableName="TB_PM_PARTY_IDENTIFIER"
                                  constraintName="FK_PARTY_IDENT_ID_TYPE" deferrable="false"
@@ -2438,6 +2475,9 @@
             <column name="DTYPE" type="VARCHAR(31)"/>
             <column name="STRING_VALUE" type="VARCHAR(255)"/>
             <column name="DATE_VALUE" type="TIMESTAMP"/>
+            <column name="EVENT_TYPE" type="VARCHAR(50)">
+                <constraints nullable="false"/>
+            </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
@@ -2453,6 +2493,12 @@
                                  referencedTableName="TB_EVENT"/>
         <createIndex indexName="IDX_FK_EVENT_PROPERTY" tableName="TB_EVENT_PROPERTY">
             <column name="FK_EVENT"/>
+        </createIndex>
+        <createIndex indexName="IDX_EVENT_TYPE_PROPERTY_VALUE" tableName="TB_EVENT_PROPERTY">
+            <column name="DTYPE"/>
+            <column name="EVENT_TYPE"/>
+            <column name="PROPERTY_TYPE"/>
+            <column name="STRING_VALUE"/>
         </createIndex>
     </changeSet>
     <!-- End Alert Tables -->
@@ -2471,6 +2517,7 @@
             <column name="REQUEST_TYPE" type="VARCHAR(255)"/>
             <column name="BATCH_STATUS" type="VARCHAR(255)"/>
             <column name="DATE_REQUESTED" type="TIMESTAMP"/>
+            <column name="DATE_DELETED" type="TIMESTAMP"/>
             <column name="LAST_PK_USER_MESSAGE" type="BIGINT"/>
             <column name="FIRST_PK_USER_MESSAGE" type="BIGINT"/>
             <column name="DOMIBUS_CODE" type="VARCHAR(255)"/>
@@ -3020,9 +3067,9 @@
     <changeSet author="Soumya Chandran " id="EDELIVERY-10091">
         <createTable tableName="TB_MESSAGES_TO_RESEND">
             <column name="ID_PK" type="BIGINT" autoIncrement="true">
-                <constraints primaryKey="true" primaryKeyName="PK_MESSAGES_TO_RESEND"/>
+                <constraints primaryKey="true" primaryKeyName="PK_MESSAGES_TO_RESEND_NEW"/>
             </column>
-            <column name="MESSAGE_ID" type="VARCHAR(255)">
+            <column name="MESSAGE_ENTITY_ID" type="BIGINT">
                 <constraints nullable="false"/>
             </column>
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
@@ -3034,8 +3081,9 @@
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
         </createTable>
-        <addUniqueConstraint columnNames="MESSAGE_ID" constraintName="UK_MESSAGE_ID" tableName="TB_MESSAGES_TO_RESEND"/>
+        <addUniqueConstraint columnNames="MESSAGE_ENTITY_ID" constraintName="UK_MESSAGES_TO_RESEND_ENTITY_ID" tableName="TB_MESSAGES_TO_RESEND"/>
     </changeSet>
+
     <changeSet dbms="oracle" author="idragusa" id="EDELIVERY-10924">
         <sql>
             DROP INDEX IDX_USER_LOG_RECEIVED;
@@ -3082,6 +3130,7 @@
             </column>
             <!-- The last time when the certificate was discovered from SMP -->
             <column name="DDC_LOOKUP_TIME" type="TIMESTAMP"/>
+            <column name="DYNAMIC_DISCOVERY_VALUE_SOURCE" type="VARCHAR(255)"/>
 
             <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
                 <constraints nullable="false"/>
@@ -3092,8 +3141,12 @@
             <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
             <column name="MODIFIED_BY" type="VARCHAR(255)"/>
         </createTable>
-        <!-- only one entry allowed per final recipient -->
-        <addUniqueConstraint columnNames="FINAL_RECIPIENT" constraintName="UK_DDC_FINAL_RECIPIENT" tableName="TB_DDC_LOOKUP"/>
+        <!--
+        - only one entry allowed per final recipient and party name
+        - in a cluster environment, an entity associated for a final recipient and party can be created in parallel. A unique constraint is raised
+            in case a constraint violation occurs, we don't do anything because the other node added the latest data in parallel.
+        -->
+        <addUniqueConstraint columnNames="FINAL_RECIPIENT,PARTY_NAME" constraintName="UK_DDC_FINAL_RECIPIENT_PARTY" tableName="TB_DDC_LOOKUP"/>
 
         <!-- we add an index for columns used for filtering entries in the table -->
         <createIndex indexName="IDX_DDC_PARTY_NAME" tableName="TB_DDC_LOOKUP">
@@ -3108,7 +3161,7 @@
     </changeSet>
     <changeSet dbms="mysql" author="Cosmin Baciu" id="12066-1"> <!-- oracle creates index for the unique constraint -->
         <createIndex indexName="IDX_DDC_FINAL_RECIPIENT" tableName="TB_DDC_LOOKUP">
-            <column name="FINAL_RECIPIENT"/>
+            <column name="FINAL_RECIPIENT"/> <!-- We only need an index on the final_recipient, there is no query to retrieve records based on the party name -->
         </createIndex>
     </changeSet>
 
@@ -3161,6 +3214,12 @@
             /
             ALTER TABLE TB_VERSION
                 ADD CONSTRAINT PK_TB_VERSION PRIMARY KEY (ID_PK)
+            /
+            ALTER TABLE TB_USER_ROLES_AUD
+                ADD ID_PK NUMBER(38, 0) GENERATED BY DEFAULT ON NULL AS IDENTITY
+            /
+            ALTER TABLE TB_USER_ROLES_AUD
+                ADD CONSTRAINT PK_TB_USER_ROLES_AUD PRIMARY KEY (ID_PK)
         </sql>
     </changeSet>
 
@@ -3211,13 +3270,39 @@
                 <constraints primaryKey="true" primaryKeyName="PK_TB_VERSION"/>
             </column>
         </addColumn>
+        <addColumn tableName="TB_USER_ROLES_AUD">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="PK_TB_USER_ROLES_AUD"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet dbms="h2" author="perpeio" id="EDELIVERY-14266">
+        <addColumn tableName="TB_PM_JOIN_PROCESS_INIT_PARTY">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
+        </addColumn>
+        <addColumn tableName="TB_PM_JOIN_PROCESS_RESP_PARTY">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet dbms="h2" author="perpeio" id="EDELIVERY-14185">
+        <createTable tableName="TB_CLUSTER_NODE_ID">
+            <column name="NODE_NAME" type="VARCHAR(255)">
+                <constraints primaryKey="true" primaryKeyName="PK_CLUSTER_NODE_ID"/>
+            </column>
+            <column name="NODE_ID" type="INT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint columnNames="NODE_ID" constraintName="UK_CLUSTER_NODE_ID" tableName="TB_CLUSTER_NODE_ID"/>
     </changeSet>
 
     <changeSet dbms="oracle" author="perpeio" id="EDELIVERY-14338">
         <sql endDelimiter="\n/">
             CREATE OR REPLACE PROCEDURE LOCK_MESSAGE_SKIP_BLOCKED (
-                p_MPC IN NVARCHAR2,
-                p_INITIATOR IN NVARCHAR2,
+                p_MPC IN VARCHAR2,
+                p_INITIATOR IN VARCHAR2,
                 p_CURRENT_TIMESTAMP IN DATE,
                 p_ROW OUT SYS_REFCURSOR
             ) IS

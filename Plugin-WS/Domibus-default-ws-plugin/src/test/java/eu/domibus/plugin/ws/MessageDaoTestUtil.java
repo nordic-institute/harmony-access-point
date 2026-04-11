@@ -64,8 +64,8 @@ public class MessageDaoTestUtil {
 
 
     final static String PARTY_ID_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
-    final static String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator";
-    final static String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    final static String SENDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender";
+    final static String RECEIVER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
 
     public UserMessageLog createUserMessageLog(String msgId, Date received, MSHRole mshRole, MessageStatus messageStatus, boolean isTestMessage, boolean properties, String mpc, Date archivedAndExported) {
         UserMessage userMessage = new UserMessage();
@@ -112,7 +112,7 @@ public class MessageDaoTestUtil {
                 userMessageLog.setNextAttempt(new DateUtilImpl().fromString("2019-01-01T12:00:00Z"));
                 userMessageLog.setSendAttempts(1);
                 userMessageLog.setSendAttemptsMax(5);
-                userMessageLog.setScheduled(false);
+                userMessageLog.setScheduled(null);
                 break;
         }
         userMessageLog.setExported(archivedAndExported);
@@ -149,14 +149,14 @@ public class MessageDaoTestUtil {
 
     private To createTo() {
         To to = new To();
-        to.setToRole(partyRoleDao.findOrCreateRole(MessageDaoTestUtil.RESPONDER_ROLE));
+        to.setToRole(partyRoleDao.findOrCreateRole(MessageDaoTestUtil.RECEIVER_ROLE));
         to.setToPartyId(partyIdDao.findOrCreateParty("domibus-red", PARTY_ID_TYPE));
         return to;
     }
 
     private From createFrom() {
         From from = new From();
-        from.setFromRole(partyRoleDao.findOrCreateRole(MessageDaoTestUtil.INITIATOR_ROLE));
+        from.setFromRole(partyRoleDao.findOrCreateRole(MessageDaoTestUtil.SENDER_ROLE));
         from.setFromPartyId(partyIdDao.findOrCreateParty("domibus-blue", PARTY_ID_TYPE));
         return from;
     }

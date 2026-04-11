@@ -29,6 +29,7 @@ public class DiagnosticsJob extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(final JobExecutionContext context, final Domain domain) throws JobExecutionException {
+        // Fast job. No shouldStop needed
         diagnosticsService.logDiagnosticInfo();
     }
 

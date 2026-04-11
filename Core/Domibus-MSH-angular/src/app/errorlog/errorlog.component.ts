@@ -34,7 +34,7 @@ export class ErrorLogComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ServerSortableListMixin, ServerPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly ERROR_LOG_URL: string = 'rest/errorlogs';
+  static readonly ERROR_LOG_URL: string = 'rest/internal/user/errorlogs';
   static readonly ERROR_LOG_CSV_URL: string = ErrorLogComponent.ERROR_LOG_URL + '/csv?';
 
   @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
@@ -87,8 +87,8 @@ export class ErrorLogComponent extends mix(BaseListComponent)
       {
         name: 'Signal Message Id',
         prop: 'errorSignalMessageId',
-        width: 200,
-        minWidth: 190
+        width: 300,
+        minWidth: 290
       },
       {
         name: 'AP Role',
@@ -100,8 +100,8 @@ export class ErrorLogComponent extends mix(BaseListComponent)
         name: 'Message Id',
         cellTemplate: this.rawTextTpl,
         prop: 'messageInErrorId',
-        width: 350,
-        minWidth: 340
+        width: 300,
+        minWidth: 290
       },
       {
         name: 'Error Code',

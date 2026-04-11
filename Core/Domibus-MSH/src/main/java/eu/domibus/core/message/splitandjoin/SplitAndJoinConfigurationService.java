@@ -17,13 +17,13 @@ import org.springframework.stereotype.Service;
 public class SplitAndJoinConfigurationService {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SplitAndJoinConfigurationService.class);
 
-    public boolean mayUseSplitAndJoin(LegConfiguration legConfiguration) {
+    public boolean useSplitAndJoin(LegConfiguration legConfiguration) {
         final Splitting splitting = legConfiguration.getSplitting();
         if (splitting == null) {
             LOG.debug("SplitAndJoin is not applicable for the leg [{}]", legConfiguration);
             return false;
         }
-        LOG.debug("SplitAndJoin is applicable for the leg [{}]", legConfiguration);
+        LOG.debug("SplitAndJoin is applicable for the leg [{}]: [{}]", legConfiguration, legConfiguration.getSplitting());
         return true;
     }
 

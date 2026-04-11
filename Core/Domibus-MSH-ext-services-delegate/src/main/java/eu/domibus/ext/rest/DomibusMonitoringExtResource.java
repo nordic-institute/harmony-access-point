@@ -10,8 +10,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,11 +29,15 @@ import java.util.List;
 public class DomibusMonitoringExtResource {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusMonitoringExtResource.class);
 
-    @Autowired
-    DomibusMonitoringExtService domibusMonitoringExtService;
+    private final DomibusMonitoringExtService domibusMonitoringExtService;
 
-    @Autowired
-    ExtExceptionHelper extExceptionHelper;
+    private final ExtExceptionHelper extExceptionHelper;
+
+    public DomibusMonitoringExtResource(DomibusMonitoringExtService domibusMonitoringExtService, ExtExceptionHelper extExceptionHelper) {
+        this.domibusMonitoringExtService = domibusMonitoringExtService;
+        this.extExceptionHelper = extExceptionHelper;
+    }
+
 
     @ExceptionHandler(DomibusMonitoringExtException.class)
     public ResponseEntity<ErrorDTO> handleDomibusMonitoringExtException(DomibusMonitoringExtException e) {
@@ -41,17 +45,25 @@ public class DomibusMonitoringExtResource {
     }
 
     /**
-     * Get Monitoring Details by checking the DB, JMS Broker and Quarter Trigger based on the filters
+     * Get Monitoring Details by checking the DB, JMS Broker and Quartz based on the filters
      *
      * @param filters The filters for which monitoring status are retrieved
      * @return MonitoringInfoDTO with the status of monitoring services specific to the filter
      */
-    @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz Trigger",
+    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
+    @Operation(summary = "Check Domibus is Alive ", description = "Shows the accessibility and status of Domibus Database, JMS broker and Quartz",
             security = @SecurityRequirement(name ="DomibusBasicAuth"))
     @GetMapping(path = "status")
     public MonitoringInfoDTO getMonitoringDetails(@RequestParam(value = "filter", defaultValue = "all") List<String> filters) {
         LOG.debug("Getting Domibus status for the filters [{}]", filters);
-        return domibusMonitoringExtService.getMonitoringDetails(filters);
+        try {
+            return domibusMonitoringExtService.getMonitoringDetails(filters);
+        } catch (DomibusMonitoringExtException e) {
+            // Will be handled by the @ExceptionHandler
+            throw e;
+        } catch (Exception e) {
+            throw new DomibusMonitoringExtException(e);
+        }
     }
 }
 

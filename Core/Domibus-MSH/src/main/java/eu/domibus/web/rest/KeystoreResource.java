@@ -3,10 +3,9 @@ package eu.domibus.web.rest;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.KeyStoreContentInfo;
-import eu.domibus.api.pki.KeystorePersistenceService;
-import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.pki.*;
+import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.MultiPartFileUtil;
 import eu.domibus.api.validators.SkipWhiteListed;
@@ -16,7 +15,9 @@ import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
-import eu.domibus.web.rest.ro.TrustStoreRO;
+import eu.domibus.web.rest.ro.TrustStoreListRO;
+import eu.domibus.web.rest.ro.ValidationResponseRO;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,15 +32,13 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTO
  * @since 5.0
  */
 @RestController
-@RequestMapping(value = "/rest/keystore")
+@RequestMapping(value = "/rest/internal/admin/keystore")
 public class KeystoreResource extends TruststoreResourceBase {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(KeystoreResource.class);
 
     private final MultiDomainCryptoService multiDomainCertificateProvider;
 
     private final DomainContextProvider domainProvider;
-
-    private final ErrorHandlerService errorHandlerService;
 
     public KeystoreResource(MultiDomainCryptoService multiDomainCertificateProvider,
                             DomainContextProvider domainProvider,
@@ -48,21 +47,23 @@ public class KeystoreResource extends TruststoreResourceBase {
                             MultiPartFileUtil multiPartFileUtil,
                             AuditService auditService,
                             DomainContextProvider domainContextProvider,
-                            DomibusConfigurationService domibusConfigurationService,
+                            DomibusPropertyProvider domibusPropertyProvider,
                             CertificateHelper certificateHelper,
-                            KeystorePersistenceService keystorePersistenceService) {
+                            KeystorePersistenceService keystorePersistenceService,
+                            SecurityProfileService securityProfileService,
+                            SecurityProfileProvider securityProfileProvider) {
         super(partyConverter, errorHandlerService, multiPartFileUtil, auditService, domainContextProvider,
-                domibusConfigurationService, certificateHelper, keystorePersistenceService);
+                domibusPropertyProvider, certificateHelper, keystorePersistenceService, securityProfileProvider, securityProfileService);
 
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;
-        this.errorHandlerService = errorHandlerService;
     }
 
     @Override
-    protected void doUploadStore(KeyStoreContentInfo storeInfo) {
+    protected List<ValidationIssue> doUploadStore(KeyStoreContentInfo storeInfo) {
         Domain currentDomain = domainProvider.getCurrentDomain();
-        multiDomainCertificateProvider.replaceKeyStore(currentDomain, storeInfo);
+        List<ValidationIssue> issues = multiDomainCertificateProvider.replaceKeyStore(currentDomain, storeInfo);
+        return issues;
     }
 
     @Override
@@ -78,9 +79,13 @@ public class KeystoreResource extends TruststoreResourceBase {
     }
 
     @GetMapping(value = {"/list"})
-    public List<TrustStoreRO> listEntries() {
+    public TrustStoreListRO listEntries() {
         LOG.debug("Listing entries of the keystore for the current domain");
-        return getTrustStoreEntries();
+        KeystorePersistenceInfo keyStorePersistenceInfo = multiDomainCertificateProvider.getKeyStorePersistenceInfo(domainProvider.getCurrentDomain());
+        return new TrustStoreListRO()
+                .setTrustStoreList(getTrustStoreEntries())
+                .setReadOnly(keyStorePersistenceInfo.isReadOnly())
+                .setDownloadable(keyStorePersistenceInfo.isDownloadable());
     }
 
     @GetMapping(value = "/changedOnDisk")
@@ -108,13 +113,18 @@ public class KeystoreResource extends TruststoreResourceBase {
     }
 
     @PostMapping(value = "/save")
-    public String uploadKeystoreFile(@RequestPart("file") MultipartFile keystoreFile,
-                                     @SkipWhiteListed @RequestParam("password") String password) throws RequestValidationException {
+    public ValidationResponseRO uploadKeystoreFile(@RequestPart("file") MultipartFile keystoreFile,
+                                                   @SkipWhiteListed @RequestParam("password") String password,
+                                                   @RequestParam("allowChangingDiskStoreProps") Boolean allowChangingDiskStoreProps) throws RequestValidationException {
         LOG.debug("Uploading file [{}] as the keystore for the current domain ", keystoreFile.getName());
 
-        uploadStore(keystoreFile, password);
+        List<ValidationIssue> issues = uploadStore(keystoreFile, password, allowChangingDiskStoreProps);
 
-        return "Keystore file has been successfully replaced.";
+        String message = "Keystore file has been successfully replaced.";
+        if (CollectionUtils.isNotEmpty(issues)) {
+            message += " Some issues were detected:";
+        }
+        return new ValidationResponseRO(message, issues);
     }
 
     @Override

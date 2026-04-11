@@ -3,40 +3,42 @@ package eu.domibus.web.rest;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.jms.JMSDestination;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.jms.MessagesActionRequest;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.jms.spi.InternalJMSException;
 import eu.domibus.web.rest.error.ErrorHandlerService;
-import eu.domibus.web.rest.ro.*;
+import eu.domibus.web.rest.ro.DestinationsResponseRO;
+import eu.domibus.web.rest.ro.MessagesActionRequestRO;
+import eu.domibus.web.rest.ro.MessagesActionResponseRO;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * @author Tiago Miguel
  * @since 3.3
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class JmsResourceTest {
 
     public static final List<String> MESSAGES_IDS = Arrays.asList("message1", "message2");
     public static final String DOMIBUS_QUEUE_1 = "domibus.queue1";
     public static final String SOURCE_1 = "source1";
 
-    @Mocked
+    @Injectable
     private MessagesActionRequestRO messagesActionRequestRO;
 
-    @Mocked
+    @Injectable
     private MessagesActionRequest messagesActionRequest;
 
     @Tested
@@ -70,8 +72,8 @@ public class JmsResourceTest {
         DestinationsResponseRO destinations = jmsResource.destinations();
 
         // Then
-        Assert.assertNotNull(destinations);
-        Assert.assertEquals(dests, destinations.getJmsDestinations());
+        Assertions.assertNotNull(destinations);
+        Assertions.assertEquals(dests, destinations.getJmsDestinations());
 
         new FullVerifications() {
         };
@@ -88,7 +90,7 @@ public class JmsResourceTest {
         // When
         try {
             jmsResource.action(messagesActionRequestRO);
-            Assert.fail();
+            Assertions.fail();
         } catch (RequestValidationException e) {
             //do nothing
         }
@@ -98,9 +100,7 @@ public class JmsResourceTest {
     }
 
     @Test
-    public void testActionMove_ok(final @Mocked SortedMap<String, JMSDestination> dests,
-                                  final @Mocked JMSDestination queue1,
-                                  final @Mocked JMSDestination queue2) {
+    public void testActionMove_ok() {
         // Given
         new Expectations() {{
             messagesActionRequestRO.getSelectedMessages();
@@ -119,8 +119,8 @@ public class JmsResourceTest {
         MessagesActionResponseRO responseEntity = jmsResource.action(messagesActionRequestRO);
 
         // Then
-        Assert.assertNotNull(responseEntity);
-        Assert.assertEquals("Success", responseEntity.getOutcome());
+        Assertions.assertNotNull(responseEntity);
+        Assertions.assertEquals("Success", responseEntity.getOutcome());
 
         new FullVerifications() {{
             jmsManager.moveMessages(SOURCE_1, DOMIBUS_QUEUE_1, MESSAGES_IDS.toArray(new String[0]));
@@ -146,8 +146,8 @@ public class JmsResourceTest {
         MessagesActionResponseRO responseEntity = jmsResource.action(messagesActionRequestRO);
 
         // Then
-        Assert.assertNotNull(responseEntity);
-        Assert.assertEquals("Success", responseEntity.getOutcome());
+        Assertions.assertNotNull(responseEntity);
+        Assertions.assertEquals("Success", responseEntity.getOutcome());
 
         new FullVerifications() {{
             jmsManager.deleteMessages(anyString, (String[]) any);

@@ -3,6 +3,7 @@ package eu.domibus.plugin.ws.backend.rules;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.ws.backend.WSBackendMessageType;
 import eu.domibus.plugin.ws.backend.reliability.strategy.WSPluginRetryStrategyType;
 import eu.domibus.plugin.ws.exception.WSPluginException;
@@ -36,6 +37,9 @@ public class WSPluginDispatchRulesService {
     public static final String PUSH_RULE_RETRY = ".retry";
 
     public static final String PUSH_RULE_TYPE = ".type";
+    private static final String PUSH_RULE_ACTION = ".action";
+    private static final String PUSH_RULE_SERVICE_TYPE = ".serviceType";
+    private static final String PUSH_RULE_SERVICE_VALUE = ".serviceValue";
 
     private final DomibusPropertyExtService domibusPropertyExtService;
     private final Map<String, List<WSPluginDispatchRule>> rules = new HashMap<>();
@@ -77,6 +81,9 @@ public class WSPluginDispatchRulesService {
         for (WSPluginDispatchRuleBuilder ruleBuilder : builderSortedByIndex) {
             ruleBuilder.withDescription(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName()));
             ruleBuilder.withRecipient(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_RECIPIENT));
+            ruleBuilder.withAction(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_ACTION));
+            ruleBuilder.withServiceType(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_SERVICE_TYPE));
+            ruleBuilder.withServiceValue(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_SERVICE_VALUE));
             ruleBuilder.withEndpoint(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_ENDPOINT));
             ruleBuilder.withType(getTypes(domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_TYPE)));
             setRetryInformation(ruleBuilder, domibusPropertyExtService.getProperty(PUSH_RULE_PREFIX + ruleBuilder.getRuleName() + PUSH_RULE_RETRY));
@@ -93,7 +100,7 @@ public class WSPluginDispatchRulesService {
                 .stream()
                 .filter(s -> !containsIgnoreCase(s, "."))
                 .collect(toList());
-        if(LOG.isDebugEnabled()){
+        if (LOG.isDebugEnabled()) {
             for (String nestedProperty : ruleNames) {
                 LOG.debug("rule name found: [{}]", nestedProperty);
             }
@@ -123,24 +130,15 @@ public class WSPluginDispatchRulesService {
     }
 
     /**
-     * @param finalRecipient of a message
-     * @return order set of rules for a given {@param finalRecipient}
-     */
-    public List<WSPluginDispatchRule> getRulesByRecipient(String finalRecipient) {
-        return getRules()
-                .stream()
-                .filter(wsPluginDispatchRule -> isAMatch(finalRecipient, wsPluginDispatchRule.getRecipient()))
-                .collect(Collectors.toList());
-    }
-
-    /**
-     *
-     * @param finalRecipient recipient of the message.
-     * @param recipientRule recipient defined in the rule (if empty, sends to all recipient)
+     * @param propertyValue recipient of the message.
+     * @param ruleValue     recipient defined in the rule (if empty, sends to all recipient)
      * @return true if the {@param finalRecipient} matches the {@param recipientRule} or if {@param recipientRule} is empty
      */
-    private boolean isAMatch(String finalRecipient, String recipientRule) {
-        return StringUtils.isBlank(recipientRule) || equalsAnyIgnoreCase(finalRecipient, recipientRule);
+    private boolean isAMatch(String propertyName, String propertyValue, String ruleValue) {
+        boolean isMatch = isBlank(ruleValue) ||
+                equalsIgnoreCase(propertyValue, ruleValue);
+        LOG.debug("Matched propertyValue [{}] to ruleValue [{}] for property [{}]: [{}]", propertyValue, ruleValue, propertyName, isMatch ? "OK" : "KO");
+        return isMatch;
     }
 
     protected List<WSPluginDispatchRule> getRulesByName(String ruleName) {
@@ -171,5 +169,17 @@ public class WSPluginDispatchRulesService {
                             "is incorrect :[" + property + "]. " +
                             "Format: retryTimeout;retryCount;(CONSTANT - SEND_ONCE) (ex: 4;12;CONSTANT)", e);
         }
+    }
+
+    public List<WSPluginDispatchRule> filterRulesByCriteria(WSPluginDispatchCriteria wsPluginDispatchCriteria) {
+        List<WSPluginDispatchRule> dispatchRules = getRules();
+        LOG.debug("All push rules are: [{}]", dispatchRules);
+        return dispatchRules
+                .stream()
+                .filter(rule -> isAMatch(MessageConstants.FINAL_RECIPIENT, wsPluginDispatchCriteria.getRecipient(), rule.getRecipient()))
+                .filter(rule -> isAMatch(MessageConstants.ACTION, wsPluginDispatchCriteria.getAction(), rule.getAction()))
+                .filter(rule -> isAMatch(MessageConstants.SERVICE_TYPE, wsPluginDispatchCriteria.getServiceType(), rule.getServiceType()))
+                .filter(rule -> isAMatch(MessageConstants.SERVICE, wsPluginDispatchCriteria.getServiceValue(), rule.getServiceValue()))
+                .collect(Collectors.toList());
     }
 }

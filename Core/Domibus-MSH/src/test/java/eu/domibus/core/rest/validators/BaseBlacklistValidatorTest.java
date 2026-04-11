@@ -7,10 +7,10 @@ import mockit.Injectable;
 import mockit.Mocked;
 import mockit.Tested;
 import org.apache.commons.collections4.CollectionUtils;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
-import javax.validation.ConstraintValidatorContext;
+import jakarta.validation.ConstraintValidatorContext;
 import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -32,7 +32,7 @@ public class BaseBlacklistValidatorTest {
         Pattern whitelistPattern = Pattern.compile("\\w*");
 
         List<Character> result = validator.findNonMatchingCharacters(inputValue, whitelistPattern, null);
-        Assert.assertTrue(result.containsAll(Arrays.asList('.', ' ')));
+        Assertions.assertTrue(result.containsAll(Arrays.asList('.', ' ')));
     }
 
     @Test
@@ -42,7 +42,7 @@ public class BaseBlacklistValidatorTest {
         String additionalWhitelist = " .";
 
         List<Character> result = validator.findNonMatchingCharacters(inputValue, whitelistPattern, additionalWhitelist);
-        Assert.assertTrue(CollectionUtils.isEmpty(result));
+        Assertions.assertTrue(CollectionUtils.isEmpty(result));
     }
 
     @Test
@@ -52,17 +52,17 @@ public class BaseBlacklistValidatorTest {
         String additionalWhitelist = " .";
 
         List<Character> result = validator.findNonMatchingCharacters(inputValue, whitelistPattern, additionalWhitelist);
-        Assert.assertTrue(CollectionUtils.isEmpty(result));
+        Assertions.assertTrue(CollectionUtils.isEmpty(result));
     }
 
     @Test
     public void testIsValidWhenValidationIsDisabled(@Mocked String testValue, @Mocked ConstraintValidatorContext mockContext) {
         boolean result = validator.isValid(testValue, mockContext);
-        Assert.assertEquals(true, result);
+        Assertions.assertEquals(true, result);
     }
 
     @Test
-    public void testIsValidWithInvalidValue(@Mocked ConstraintValidatorContext mockContext) {
+    public void testValidateWithEmptyWhitelistWithInvalidValue(@Mocked ConstraintValidatorContext mockContext) {
         String testValue = "'";
 
         new Expectations() {{
@@ -74,6 +74,6 @@ public class BaseBlacklistValidatorTest {
         validator.reset();
 
         boolean result = validator.isValid(testValue, mockContext);
-        Assert.assertEquals(false, result);
+        Assertions.assertEquals(false, result);
     }
 }

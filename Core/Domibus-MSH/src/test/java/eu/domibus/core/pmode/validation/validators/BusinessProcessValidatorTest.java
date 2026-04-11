@@ -3,17 +3,18 @@ package eu.domibus.core.pmode.validation.validators;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.common.model.configuration.Process;
 import eu.domibus.common.model.configuration.*;
+import eu.domibus.core.message.pull.PullProcessValidator;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.lang.reflect.Field;
 import java.util.*;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author Ion Perpegel
@@ -21,7 +22,7 @@ import static org.junit.Assert.assertTrue;
  * @since 4.2
  * <p>
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class BusinessProcessValidatorTest {
 
     @Tested
@@ -29,6 +30,9 @@ public class BusinessProcessValidatorTest {
 
     @Injectable
     PModeValidationHelper pModeValidationHelper;
+
+    @Injectable
+    PullProcessValidator pullProcessValidator;
 
     @Test
     public void validate_test(final @Injectable Configuration configuration, final @Injectable BusinessProcesses businessProcesses) throws NoSuchFieldException, IllegalAccessException {
@@ -72,6 +76,9 @@ public class BusinessProcessValidatorTest {
         //tested method
         final List<ValidationIssue> results = businessProcessValidator.validate(configuration);
 
+        Assertions.assertNotNull(results);
+        Assertions.assertEquals(7, results.size());
+
         new Verifications() {{
             pModeValidationHelper.createValidationIssue("Mep [%s] of process [%s] not found in business process meps.", null, processName);
             pModeValidationHelper.createValidationIssue("Mep binding [%s] of process [%s] not found in business process bindings.", null, processName);
@@ -79,9 +86,6 @@ public class BusinessProcessValidatorTest {
             pModeValidationHelper.createValidationIssue("Responder role [%s] of process [%s] not found in business process roles.", null, processName);
             pModeValidationHelper.createValidationIssue("Initiator party [%s] of process [%s] not found in business process parties", "testInitiatorParty", processName);
         }};
-
-        Assert.assertNotNull(results);
-        Assert.assertTrue(results.size() == 6);
     }
 
     @Test
@@ -172,7 +176,8 @@ public class BusinessProcessValidatorTest {
             result = validResponderParties;
 
             process.getResponderPartiesXml();
-            result = responderPartiesXml;;
+            result = responderPartiesXml;
+            ;
 
             responderPartiesXml.getResponderParty();
             result = allResponderParties;
@@ -223,13 +228,12 @@ public class BusinessProcessValidatorTest {
         businessProcessValidator.checkPartyIdentifiers(issues, process, partyIdTypes, party, message);
 
         new FullVerifications(businessProcessValidator) {{
-            businessProcessValidator.createIssue(issues, process, anyString , anyString);
+            businessProcessValidator.createIssue(issues, process, anyString, anyString);
         }};
     }
 
     @Test
-    public void test_validateAgreement(final @Injectable List<ValidationIssue> validationIssues,
-                                       final @Injectable Process process) {
+    public void test_validateAgreement(final @Injectable Process process) {
         new Expectations(businessProcessValidator) {{
             process.getAgreement();
             result = null;
@@ -239,10 +243,10 @@ public class BusinessProcessValidatorTest {
         }};
 
         //tested method
-        businessProcessValidator.validateAgreement(validationIssues, process);
+        businessProcessValidator.validateAgreement(new ArrayList<>(), process);
 
         new FullVerifications(businessProcessValidator) {{
-           businessProcessValidator.createIssue(validationIssues, process, anyString, "Agreement [%s] of process [%s] not found in business process agreements.");
+            businessProcessValidator.createIssue((List<ValidationIssue>) any, process, anyString, "Agreement [%s] of process [%s] not found in business process agreements.");
         }};
     }
 
@@ -254,7 +258,7 @@ public class BusinessProcessValidatorTest {
         List<ValidationIssue> issues = new ArrayList<>();
         issues.add(validationIssue);
 
-        Set<LegConfiguration> legConfigurations=new HashSet<>();
+        Set<LegConfiguration> legConfigurations = new HashSet<>();
 
         new Expectations(businessProcessValidator) {{
             process.getLegs();
@@ -277,7 +281,6 @@ public class BusinessProcessValidatorTest {
     @Test
     public void test_validateEmptyLegs(final @Injectable ValidationIssue validationIssue,
                                        final @Injectable Process process,
-                                       final @Injectable Set<LegConfiguration> legConfigurations,
                                        final @Injectable Legs legs) {
         List<ValidationIssue> issues = new ArrayList<>();
         issues.add(validationIssue);
@@ -286,7 +289,7 @@ public class BusinessProcessValidatorTest {
 
         new Expectations(businessProcessValidator) {{
             process.getLegs();
-            result = legConfigurations;
+            result = new HashSet<>();
 
             pModeValidationHelper.getAttributeValue(process, "legsXml", Legs.class);
             result = legs;
@@ -344,10 +347,10 @@ public class BusinessProcessValidatorTest {
 
     @Test
     public void test_validateLegConfigurationCaseInsensitive(final @Injectable ValidationIssue validationIssue,
-                                                       final @Injectable Process process,
-                                                       final @Injectable LegConfiguration legConfiguration,
-                                                       final @Injectable Legs legs,
-                                                       final @Injectable Leg leg) {
+                                                             final @Injectable Process process,
+                                                             final @Injectable LegConfiguration legConfiguration,
+                                                             final @Injectable Legs legs,
+                                                             final @Injectable Leg leg) {
         List<ValidationIssue> issues = new ArrayList<>();
         issues.add(validationIssue);
         List<Leg> allLegs = new ArrayList<>();
@@ -380,13 +383,12 @@ public class BusinessProcessValidatorTest {
     }
 
     @Test
-    public void test_validateResponderPartiesCaseInsensitive(final @Injectable ValidationIssue validationIssue,
-                                                             final @Injectable Process process,
-                                                             final @Injectable Set<PartyIdType> partyIdTypes,
+    public void test_validateResponderPartiesCaseInsensitive(final @Injectable Process process,
                                                              final @Injectable Party validResponderParty,
+                                                             final @Injectable ValidationIssue validationIssue,
                                                              final @Injectable ResponderParties responderPartiesXml,
                                                              final @Injectable ResponderParty responderParty
-                                                             ) {
+    ) {
         List<ValidationIssue> issues = new ArrayList<>();
         issues.add(validationIssue);
         List<ResponderParty> allResponderParties = new ArrayList<>();
@@ -412,7 +414,7 @@ public class BusinessProcessValidatorTest {
         }};
 
         //tested method
-        businessProcessValidator.validateResponderParties(issues, process, partyIdTypes);
+        businessProcessValidator.validateResponderParties(issues, process, new HashSet<>());
 
         new FullVerifications(businessProcessValidator) {{
         }};
@@ -421,13 +423,12 @@ public class BusinessProcessValidatorTest {
     @Test
     public void test_validateInitiatorPartiesCaseInsensitive(final @Injectable ValidationIssue validationIssue,
                                                              final @Injectable Process process,
-                                                             final @Injectable Set<PartyIdType> partyIdTypes,
                                                              final @Injectable Party validInitiatorParty,
                                                              final @Injectable InitiatorParties initiatorPartiesXml,
                                                              final @Injectable InitiatorParty InitiatorParty) {
         List<ValidationIssue> issues = new ArrayList<>();
         issues.add(validationIssue);
-        List<InitiatorParty> allInitiatorParties= new ArrayList<>();
+        List<InitiatorParty> allInitiatorParties = new ArrayList<>();
         allInitiatorParties.add(InitiatorParty);
         Set<Party> initiatorParties = new HashSet<>();
         initiatorParties.add(validInitiatorParty);
@@ -450,7 +451,7 @@ public class BusinessProcessValidatorTest {
         }};
 
         //tested method
-        businessProcessValidator.validateInitiatorParties(issues, process, partyIdTypes);
+        businessProcessValidator.validateInitiatorParties(issues, process, new HashSet<>());
 
         new FullVerifications(businessProcessValidator) {{
         }};

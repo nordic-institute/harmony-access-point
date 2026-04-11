@@ -57,17 +57,23 @@
         <!-- springdoc and spring dependencies to run MockMVC with RESTAPI-->
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
-            <artifactId>swagger-jaxrs2</artifactId>
+            <artifactId>swagger-jaxrs2-jakarta</artifactId>
             <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-core</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-webmvc-core</artifactId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>javax.servlet</groupId>
-            <artifactId>javax.servlet-api</artifactId>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -81,14 +87,24 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-core</artifactId>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <version>${guava.version}</version>
         </dependency>
         <!-- Jackson-->
         <dependency>
@@ -139,6 +155,14 @@
                     <webappDirectory>${openapi.output}</webappDirectory>
                 </configuration>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
             <!-- Purpose of the ANT plugin is to download and extract swagger-ui pages to folder ${project.basedir}/src/main/webapp-->
             <plugin>
                 <artifactId>maven-antrun-plugin</artifactId>
@@ -162,27 +186,27 @@
                                 </move>
                                 <echo message="Set openapi.json as default file (openapi.json is generated in test OpenApiGenerator.java)"/>
                                 <replace file="${openapi.output}/swagger-initializer.js"
-                                         token="https://petstore.swagger.io/v2/swagger.json" value="openapi.json" />
-                               <replace file="${openapi.output}/swagger-ui.js"
-                                         token="https://petstore.swagger.io/v2/swagger.json" value="openapi.json" />
-                               <!-- generate openAPI document using springdoc -->
-<!-- start maven plugin with java instead of mvn because some maven applications does not have execute permission as example
-   maven in intellij -->
+                                         token="https://petstore.swagger.io/v2/swagger.json" value="openapi.json"/>
+                                <replace file="${openapi.output}/swagger-ui.js"
+                                         token="https://petstore.swagger.io/v2/swagger.json" value="openapi.json"/>
+                                <!-- generate openAPI document using springdoc -->
+                                <!-- start maven plugin with java instead of mvn because some maven applications does not have execute permission as example
+                                   maven in intellij -->
                                 <exec dir="${project.basedir}" executable="${java.home}/bin/java">
                                     <arg value="-cp"/>
                                     <!--suppress UnresolvedMavenProperty -->
                                     <arg value='${maven.home}/boot/*'/>
                                     <!--suppress UnresolvedMavenProperty -->
-                                    <arg value="-Dmaven.multiModuleProjectDirectory=${maven.multiModuleProjectDirectory}" />
+                                    <arg value="-Dmaven.multiModuleProjectDirectory=${maven.multiModuleProjectDirectory}"/>
                                     <!--suppress UnresolvedMavenProperty -->
-                                    <arg value="-Dmaven.home=${maven.home}" />
+                                    <arg value="-Dmaven.home=${maven.home}"/>
                                     <!--suppress UnresolvedMavenProperty -->
-                                    <arg value="-Dclassworlds.conf=${maven.home}/bin/m2.conf" />
-                                    <arg value="-Dfile.encoding=UTF-8" />
-                                    <arg value="-Dproject.reporting.outputEncoding=UTF-8" />
-                                    <arg value="org.codehaus.classworlds.Launcher" />
-                                    <arg value="org.apache.maven.plugins:maven-failsafe-plugin:${maven-failsafe-plugin.version}:integration-test" />
-                                    <arg value="-Dit.test=OpenApiGenerator" />
+                                    <arg value="-Dclassworlds.conf=${maven.home}/bin/m2.conf"/>
+                                    <arg value="-Dfile.encoding=UTF-8"/>
+                                    <arg value="-Dproject.reporting.outputEncoding=UTF-8"/>
+                                    <arg value="org.codehaus.classworlds.Launcher"/>
+                                    <arg value="org.apache.maven.plugins:maven-failsafe-plugin:${maven-failsafe-plugin.version}:integration-test"/>
+                                    <arg value="-Dit.test=OpenApiGeneratorTest"/>
                                 </exec>
                             </target>
                         </configuration>

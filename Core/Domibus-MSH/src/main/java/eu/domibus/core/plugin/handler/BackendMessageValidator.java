@@ -3,12 +3,14 @@ package eu.domibus.core.plugin.handler;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
+import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.common.model.configuration.Role;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.payload.PayloadProfileValidator;
+import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.validators.MessagePropertyValidator;
 import eu.domibus.core.pmode.validation.validators.PropertyProfileValidator;
 import eu.domibus.core.util.DomibusStringUtilImpl;
@@ -84,6 +86,8 @@ public class BackendMessageValidator {
     @Autowired
     private DomibusStringUtilImpl domibusStringUtil;
 
+    @Autowired
+    private PModeProvider pModeProvider;
 
     /**
      * Validations pertaining to the field - UserMessage/MessageInfo/MessageId<br><br>
@@ -176,17 +180,15 @@ public class BackendMessageValidator {
         }
     }
 
-    /**
-     * Verifies that the initiator and the responder parties are different.
-     *
-     * @param from the initiator party.
-     * @param to   the responder party.
-     * @throws NullPointerException if either initiator party or responder party is null
-     */
-    public void validateParties(Party from, Party to) {
+    public void validateMessageFromSubmission(UserMessage userMessage, List<PartInfo> partInfos) throws EbMS3Exception {
+        Party from = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getFromParty());
+        Party to = pModeProvider.getPartyByIdentifier(userMessage.getPartyInfo().getToParty());
+        Party gatewayParty = pModeProvider.getGatewayParty();
 
-        Validate.notNull(from, "Initiator party was not found");
-        Validate.notNull(to, "Responder party was not found");
+        validateSenderParty(gatewayParty, from);
+        validateReceiverParty(gatewayParty, to);
+
+        validatePayloads(partInfos);
     }
 
     /**
@@ -197,7 +199,7 @@ public class BackendMessageValidator {
      * @throws NullPointerException if either gatewayParty or initiator party is null
      * @throws EbMS3Exception       if the initiator party name does not correspond to the access point's name
      */
-    public void validateInitiatorParty(Party gatewayParty, Party from) throws EbMS3Exception {
+    public void validateSenderParty(Party gatewayParty, Party from) throws EbMS3Exception {
 
         Validate.notNull(gatewayParty, "Access point party was not found");
         Validate.notNull(from, "Initiator party was not found");
@@ -218,7 +220,7 @@ public class BackendMessageValidator {
      * @param to           the responder party.
      * @throws NullPointerException if either access point party or responder party is null
      */
-    public void validateResponderParty(Party gatewayParty, Party to) {
+    public void validateReceiverParty(Party gatewayParty, Party to) {
 
         Validate.notNull(gatewayParty, "Access point party was not found");
         Validate.notNull(to, "Responder party was not found");
@@ -522,12 +524,12 @@ public class BackendMessageValidator {
         validateSubmissionPayload(submission, MSHRole.SENDING);
     }
 
-    public void validatePayloadProfile(UserMessage userMessage, List<PartInfo> partInfos, String pModeKey) throws EbMS3Exception {
-        payloadProfileValidator.validate(userMessage, partInfos, pModeKey);
+    public void validatePayloadProfile(UserMessage userMessage, List<PartInfo> partInfos, LegConfiguration legConfiguration) throws EbMS3Exception {
+        payloadProfileValidator.validate(userMessage, partInfos, legConfiguration);
     }
 
-    public void validatePropertyProfile(UserMessage userMessage, String pModeKey) throws EbMS3Exception {
-        propertyProfileValidator.validate(userMessage, pModeKey);
+    public void validatePropertyProfile(UserMessage userMessage, LegConfiguration legConfiguration) throws EbMS3Exception {
+        propertyProfileValidator.validate(userMessage, legConfiguration);
     }
 
     public void validateMessageIsUnique(String messageId, MSHRole mshRole) throws DuplicateMessageException {
@@ -583,4 +585,6 @@ public class BackendMessageValidator {
                     .build();
         }
     }
+
+
 }

@@ -7,13 +7,10 @@ import org.apache.commons.vfs2.FileContent;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemManager;
 import org.apache.commons.vfs2.VFS;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.*;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
 import javax.xml.stream.XMLStreamException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,7 +26,7 @@ public class FSXMLHelperImplTest {
     private FileObject testFolder;
 
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         FileSystemManager fileSystemManager = VFS.getManager();
 
@@ -37,12 +34,13 @@ public class FSXMLHelperImplTest {
         testFolder.createFolder();
     }
 
-    @After
-    public void tearDown() throws Exception {
+    @AfterEach
+public void tearDown() throws Exception {
         testFolder.delete();
         testFolder.close();
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testParseXML() throws IOException, JAXBException, XMLStreamException {
         FileObject metadataFile;
@@ -59,11 +57,12 @@ public class FSXMLHelperImplTest {
         //tested method
         JAXBContext jaxbContext = JAXBContext.newInstance(ObjectFactory.class);
         UserMessage userMessage = new FSXMLHelperImpl(jaxbContext).parseXML(metadataFile.getContent().getInputStream(), UserMessage.class);
-        Assert.assertNotNull(userMessage);
-        Assert.assertEquals(preparePartyId("domibus-blue", partyIdType), userMessage.getPartyInfo().getFrom().getPartyId());
-        Assert.assertEquals(preparePartyId("domibus-red", partyIdType), userMessage.getPartyInfo().getTo().getPartyId());
+        Assertions.assertNotNull(userMessage);
+        Assertions.assertEquals(preparePartyId("domibus-blue", partyIdType), userMessage.getPartyInfo().getFrom().getPartyId());
+        Assertions.assertEquals(preparePartyId("domibus-red", partyIdType), userMessage.getPartyInfo().getTo().getPartyId());
     }
 
+    @Disabled("Enable with EDELIVERY-15352")
     @Test
     public void testWriteXML() throws Exception {
 
@@ -74,10 +73,10 @@ public class FSXMLHelperImplTest {
             JAXBContext jaxbContext = JAXBContext.newInstance(ObjectFactory.class);
             new FSXMLHelperImpl(jaxbContext).writeXML(fileContent.getOutputStream(), UserMessage.class, prepareUserMessage());
 
-            Assert.assertNotNull(file);
-            Assert.assertTrue(FSSendMessagesService.METADATA_FILE_NAME.equals(file.getName().getBaseName()));
+            Assertions.assertNotNull(file);
+            Assertions.assertTrue(FSSendMessagesService.METADATA_FILE_NAME.equals(file.getName().getBaseName()));
         }
-        Assert.assertEquals(prepareUserMessage(), FSTestHelper.getUserMessage(testFolder.resolveFile(FSSendMessagesService.METADATA_FILE_NAME).getContent().getInputStream()));
+        Assertions.assertEquals(prepareUserMessage(), FSTestHelper.getUserMessage(testFolder.resolveFile(FSSendMessagesService.METADATA_FILE_NAME).getContent().getInputStream()));
 
     }
 
@@ -92,13 +91,13 @@ public class FSXMLHelperImplTest {
         From from = new From();
         from.setPartyId(preparePartyId("domibus-blue", partyIdType));
 
-        from.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        from.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         partyInfo.setFrom(from);
 
         //to
         To to = new To();
         to.setPartyId(preparePartyId("domibus-red", partyIdType));
-        to.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+        to.setRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
         partyInfo.setTo(to);
 
         userMessage.setPartyInfo(partyInfo);

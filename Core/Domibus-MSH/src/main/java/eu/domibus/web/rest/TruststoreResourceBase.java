@@ -6,10 +6,11 @@ import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.pki.DomibusCertificateException;
-import eu.domibus.api.pki.KeyStoreContentInfo;
-import eu.domibus.api.pki.KeystorePersistenceService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.pki.*;
+import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.security.CertificatePurpose;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.MultiPartFileUtil;
@@ -36,7 +37,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Base class for TrustStore resources common functionality
+ * Base class for Store(Keystore/TrustStore) resources common functionality
  *
  * @author Ion Perpegel
  * @since 5.0
@@ -56,24 +57,31 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected final DomainContextProvider domainContextProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final CertificateHelper certificateHelper;
 
     protected final KeystorePersistenceService keystorePersistenceService;
 
+    protected final SecurityProfileProvider securityProfileProvider;
+
+    protected final SecurityProfileService securityProfileService;
+
     public TruststoreResourceBase(PartyCoreMapper partyConverter, ErrorHandlerService errorHandlerService,
                                   MultiPartFileUtil multiPartFileUtil, AuditService auditService,
-                                  DomainContextProvider domainContextProvider, DomibusConfigurationService domibusConfigurationService,
-                                  CertificateHelper certificateHelper, KeystorePersistenceService keystorePersistenceService) {
+                                  DomainContextProvider domainContextProvider, DomibusPropertyProvider domibusPropertyProvider,
+                                  CertificateHelper certificateHelper, KeystorePersistenceService keystorePersistenceService, SecurityProfileProvider securityProfileProvider,
+                                  SecurityProfileService securityProfileService) {
         this.partyConverter = partyConverter;
         this.errorHandlerService = errorHandlerService;
         this.multiPartFileUtil = multiPartFileUtil;
         this.auditService = auditService;
         this.domainContextProvider = domainContextProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateHelper = certificateHelper;
         this.keystorePersistenceService = keystorePersistenceService;
+        this.securityProfileProvider = securityProfileProvider;
+        this.securityProfileService = securityProfileService;
     }
 
     @ExceptionHandler({CryptoException.class})
@@ -85,18 +93,24 @@ public abstract class TruststoreResourceBase extends BaseResource {
         return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
     }
 
-    protected void uploadStore(MultipartFile truststoreFile, String password) {
-        byte[] truststoreFileContent = multiPartFileUtil.validateAndGetFileContent(truststoreFile);
+    protected List<ValidationIssue> uploadStore(MultipartFile storeFile, String password, Boolean allowChangingDiskStoreProps) {
+        byte[] storeFileContent = multiPartFileUtil.validateAndGetFileContent(storeFile);
 
         if (StringUtils.isBlank(password)) {
             throw new RequestValidationException(ERROR_MESSAGE_EMPTY_TRUSTSTORE_PASSWORD);
         }
 
-        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(getStoreName(), truststoreFile.getOriginalFilename(), truststoreFileContent, password);
-        doUploadStore(storeInfo);
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(
+                getStoreName(), storeFile.getOriginalFilename(), storeFileContent, password, allowChangingDiskStoreProps);
+
+        List<ValidationIssue> issues = doUploadStore(storeInfo);
+
+        auditService.addStoreReplacedAudit(storeInfo.getName());
+
+        return issues;
     }
 
-    protected abstract void doUploadStore(KeyStoreContentInfo storeInfo);
+    protected abstract List<ValidationIssue> doUploadStore(KeyStoreContentInfo storeInfo);
 
     protected ResponseEntity<ByteArrayResource> downloadTruststoreContent() {
         KeyStoreContentInfo storeInfo = getTrustStoreContent();
@@ -143,6 +157,14 @@ public abstract class TruststoreResourceBase extends BaseResource {
                 Arrays.asList("fingerprints", "certificateExpiryAlertDays"), moduleName);
     }
 
+    protected String addCertificate(MultipartFile certificateFile, String partyName,
+                                    String securityProfile, CertificatePurpose certificatePurpose) {
+        final SecurityProfileConfiguration securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(securityProfile);
+        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfileConfiguration, certificatePurpose);
+
+        return addCertificate(certificateFile, alias);
+    }
+
     protected String addCertificate(MultipartFile certificateFile, String alias) {
         if (StringUtils.isBlank(alias)) {
             throw new RequestValidationException("Please provide an alias for the certificate.");
@@ -161,6 +183,12 @@ public abstract class TruststoreResourceBase extends BaseResource {
 
     protected abstract boolean doAddCertificate(String alias, byte[] fileContent);
 
+//    protected String removeCertificate(String partyName, SecurityProfile securityProfile, CertificatePurpose certificatePurpose) {
+//        String alias = securityProfileService.getCertificateAliasForPurpose(partyName, securityProfile, certificatePurpose);
+//
+//        return removeCertificate(alias);
+//    }
+
     protected String removeCertificate(String alias) {
         if (StringUtils.isBlank(alias)) {
             throw new RequestValidationException("Please provide an alias for the certificate.");
@@ -169,7 +197,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
         alias = StringUtils.trim(alias);
         boolean removed = doRemoveCertificate(alias);
         if (removed) {
-            return "Certificate [" + alias + "] has been successfully removed from the [" + getStoreName() + "] truststore.";
+            return "Certificate [" + alias + "] has been successfully removed from the [" + getStoreName() + "].";
         }
         throw new DomibusCertificateException("Certificate [" + alias + "] was not removed from the [" + getStoreName() + "] because it does not exist.");
     }
@@ -179,7 +207,7 @@ public abstract class TruststoreResourceBase extends BaseResource {
     protected String getFileName(KeyStoreContentInfo storeInfo) {
         String fileName = getStoreName();
         Domain domain = domainContextProvider.getCurrentDomainSafely();
-        if (domibusConfigurationService.isMultiTenantAware() && domain != null) {
+        if (domibusPropertyProvider.isMultiTenantAware() && domain != null) {
             fileName = fileName + "_" + domain.getName();
         }
 

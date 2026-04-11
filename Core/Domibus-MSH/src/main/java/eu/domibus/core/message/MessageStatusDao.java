@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Service;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -64,7 +64,7 @@ public class MessageStatusDao extends SingleValueDictionaryDao<MessageStatusEnti
                 .collect(Collectors.toList());
     }
 
-    private MessageStatusEntity getEntity(Object messageStatus) {
+    public MessageStatusEntity getEntity(Object messageStatus) {
         TypedQuery<MessageStatusEntity> query = em.createNamedQuery("MessageStatusEntity.findByStatus", MessageStatusEntity.class);
         query.setParameter("MESSAGE_STATUS", messageStatus);
         query.setParameter("DOMAIN", domainProvider.getCurrentDomain().getCode());

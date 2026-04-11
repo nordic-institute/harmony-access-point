@@ -8,17 +8,18 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemException;
 import org.apache.commons.vfs2.FileSystemManager;
 import org.apache.commons.vfs2.VFS;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.IOException;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.plugin.fs.FSFileNameHelper.LOCK_SUFFIX;
 
@@ -26,7 +27,7 @@ import static eu.domibus.plugin.fs.FSFileNameHelper.LOCK_SUFFIX;
  * @author Ion Perpegel
  * @since 4.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class FSPurgeLocksServiceTest {
 
     @Tested
@@ -50,7 +51,7 @@ public class FSPurgeLocksServiceTest {
     private String dataFileName1 = "invoice.pdf";
     private String lockFileName1 = "invoice.pdf" + LOCK_SUFFIX;
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException {
         String location = "ram:///FSPurgeLocksServiceTest";
 
@@ -65,8 +66,8 @@ public class FSPurgeLocksServiceTest {
         lockFile1.createFile();
     }
 
-    @After
-    public void tearDown() throws FileSystemException {
+    @AfterEach
+public void tearDown() throws FileSystemException {
         rootDir.close();
         outFolder.close();
     }
@@ -74,16 +75,17 @@ public class FSPurgeLocksServiceTest {
     @Test
     public void testPurge() {
         String domain = "DOMAIN1";
+        BooleanSupplier shouldStop = () -> false;
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsMultiTenancyService.getFSPluginDomain();
             result = domain;
         }};
 
-        instance.purge();
+        instance.purge(shouldStop);
 
         new Verifications() {{
-            instance.purgeForDomain("DOMAIN1");
+            instance.purgeForDomain("DOMAIN1", shouldStop);
         }};
     }
 
@@ -91,8 +93,9 @@ public class FSPurgeLocksServiceTest {
     public void testPurgeForDomain_OldAndOrphan() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
             result = expiredLimit;
 
@@ -118,9 +121,9 @@ public class FSPurgeLocksServiceTest {
             result = false;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
-        new Verifications(1) {{
+        new Verifications() {{
             fsFilesManager.deleteFile(lockFile1);
         }};
     }
@@ -129,8 +132,9 @@ public class FSPurgeLocksServiceTest {
     public void testPurgeForDomain_OldAndNotOrphan() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
             result = expiredLimit;
 
@@ -156,7 +160,7 @@ public class FSPurgeLocksServiceTest {
             result = true;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(lockFile1);
@@ -168,8 +172,9 @@ public class FSPurgeLocksServiceTest {
     public void testPurgeForDomain_NotOld() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
             result = expiredLimit;
 
@@ -189,7 +194,7 @@ public class FSPurgeLocksServiceTest {
             result = false;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(lockFile1);
@@ -205,8 +210,9 @@ public class FSPurgeLocksServiceTest {
     public void testPurgeForDomain_NotLock() throws FileSystemException, FSSetUpException {
         Integer expiredLimit = 600;
         String domain = FSSendMessagesService.DEFAULT_DOMAIN;
+        BooleanSupplier shouldStop = () -> false;
 
-        new Expectations(1, instance) {{
+        new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired(domain);
             result = expiredLimit;
 
@@ -223,7 +229,7 @@ public class FSPurgeLocksServiceTest {
             result = false;
         }};
 
-        instance.purgeForDomain(domain);
+        instance.purgeForDomain(domain, shouldStop);
 
         new Verifications() {{
             fsFilesManager.isFileOlderThan(lockFile1, expiredLimit);
@@ -239,14 +245,16 @@ public class FSPurgeLocksServiceTest {
 
     @Test
     public void testPurgeForDOmain_Domain1_BadConfiguration() throws FileSystemException, FSSetUpException {
-        new Expectations(1, instance) {{
+        BooleanSupplier shouldStop = () -> false;
+
+        new Expectations( instance) {{
             fsPluginProperties.getLocksPurgeExpired("DOMAIN1");
             result = 100;
             fsFilesManager.setUpFileSystem("DOMAIN1");
             result = new FSSetUpException("Test-forced exception");
         }};
 
-        instance.purgeForDomain("DOMAIN1");
+        instance.purgeForDomain("DOMAIN1", shouldStop);
 
         new Verifications() {{
             fsFilesManager.deleteFile(withAny(lockFile1));

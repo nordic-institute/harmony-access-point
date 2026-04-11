@@ -94,7 +94,13 @@ public final class JMSMessageConstants {
 
     public static final String MESSAGE_NOTIFICATIONS = JMS_PLUGIN_PROPERTY_PREFIX + "." + "messages.notifications";
     public static final String PROCESSING_TYPE = "processingType";
+    public static final String DYNAMIC_DISCOVERY_VALUE_SOURCE = "dynamicDiscovery.valueSource";
 
     public static final String JMSPLUGIN_DOMAIN_ENABLED = "jmsplugin.domain.enabled";
+    public static final String JMSPLUGIN_DOMAINS_DISABLED = "jmsplugin.domains.disabled";
+
     public static final String JMS_CORRELATION_ID = "jmsCorrelationId";
+
+    public static final String SUBMISSION_PROCESSING_TYPE_DEFAULT = "submission.processingType.default";
+    public static final String SUBMISSION_PROCESSING_TYPE_RULES = "submission.processingType.rules";
 }

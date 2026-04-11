@@ -1,41 +1,36 @@
 
 package eu.domibus.core.ebms3.sender.retry;
 
-import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JmsMessage;
+import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
-import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.pull.MessagingLockDao;
 import eu.domibus.core.message.pull.PullMessageService;
-import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.Queue;
-import java.time.ZoneOffset;
-import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ioana Dragusanu,
@@ -43,7 +38,7 @@ import static org.junit.Assert.assertEquals;
  * @author Cosmin Baciu
  * @since 4.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class RetryDefaultServiceTest {
 
     public static final String MESSAGE_ID_1 = "queued123@domibus.eu";
@@ -56,16 +51,13 @@ public class RetryDefaultServiceTest {
     private RetryDefaultService retryService;
 
     @Injectable
-    private BackendNotificationService backendNotificationService;
+    TsidUtil tsidUtil;
+
+    @Injectable
+    DateUtil dateUtil;
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    private Queue sendMessageQueue;
-
-    @Injectable
-    private Queue sendLargeMessageQueue;
 
     @Injectable
     UserMessageDefaultService userMessageService;
@@ -74,16 +66,7 @@ public class RetryDefaultServiceTest {
     private UserMessageLogDao userMessageLogDao;
 
     @Injectable
-    private UserMessageDao userMessageDao;
-
-    @Injectable
     private PullMessageService pullMessageService;
-
-    @Injectable
-    private JMSManager jmsManager;
-
-    @Injectable
-    private UserMessageRawEnvelopeDao rawEnvelopeLogDao;
 
     @Injectable
     private MessagingLockDao messagingLockDao;
@@ -93,9 +76,6 @@ public class RetryDefaultServiceTest {
 
     @Injectable
     UpdateRetryLoggingService updateRetryLoggingService;
-
-    @Injectable
-    DateUtil dateUtil;
 
     private List<JmsMessage> getQueuedMessages() {
         List<JmsMessage> jmsMessages = new ArrayList<>();
@@ -116,54 +96,35 @@ public class RetryDefaultServiceTest {
             result = 12;
             userMessageLogDao.findRetryMessages(anyLong, anyLong, anyInt);
             result = new ArrayList<>(retryMessageIds);
-
-            userMessageLogDao.findByEntityId(123L);
-            result = getUserMessageLog(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(5));
-            userMessageLogDao.findByEntityId(456L);
-            result = getUserMessageLog(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(10));
-            userMessageLogDao.findByEntityId(789L);
-            result = getUserMessageLog(ZonedDateTime.now(ZoneOffset.UTC).minusMinutes(15));
         }};
 
         List<Long> result = retryService.getMessagesNotAlreadyScheduled();
-        assertEquals(2, result.size());
+        assertEquals(3, result.size());
 
-        assertEquals(result, Arrays.asList(123L, 456L));
-    }
-
-    private UserMessageLog getUserMessageLog(ZonedDateTime localDateTime) {
-        UserMessageLog userMessageLog = new UserMessageLog();
-        userMessageLog.setCreationTime(asDate(localDateTime));
-        return userMessageLog;
-    }
-
-    private Date asDate(ZonedDateTime zonedDateTime) {
-        return Date.from(zonedDateTime.toInstant());
+        assertEquals(result, retryMessageIds);
     }
 
     @Test
-    public void doEnqueueMessageWithExpiredMessage(@Injectable UserMessage userMessage,
-                                                   @Injectable UserMessageLog userMessageLog,
+    public void doEnqueueMessageWithExpiredMessage(@Injectable UserMessageLog userMessageLog,
+                                                   @Injectable ProcessingType processingType,
                                                    @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
 
+
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageId(messageId);
+        userMessage.setSourceMessage(false);
+
         new Expectations() {{
-
-            userMessage.getMessageId();
-            result = messageId;
-
-            userMessageDao.findByEntityId(messageEntityId);
+            userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
 
-            userMessageLogDao.findByEntityIdSafely(messageEntityId);
+            userMessageLogDao.findByEntityId(messageEntityId);
             result = userMessageLog;
 
             userMessageLog.getMessageStatus();
             result = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY;
-
-            updateRetryLoggingService.getLegConfiguration(userMessage);
-            result = legConfiguration;
 
             updateRetryLoggingService.failIfInvalidConfig(userMessage, userMessageLog, legConfiguration);
             result = false;
@@ -171,11 +132,20 @@ public class RetryDefaultServiceTest {
             updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
             result = true;
 
-            userMessage.isSourceMessage();
-            result = false;
+            userMessageLogDao.findByEntityId(messageEntityId);
+            result = userMessageLog;
+
+            userMessageLog.getProcessingType();
+            result = processingType;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, processingType);
+            result = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
+
+            pModeProvider.getLegConfigurationByName("leg");
+            result = legConfiguration;
 
             userMessageLog.getScheduled();
-            result = Boolean.FALSE;
+            result = null;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);
@@ -187,27 +157,20 @@ public class RetryDefaultServiceTest {
     }
 
     @Test
-    public void doEnqueueMessage(@Injectable UserMessage userMessage,
-                                 @Injectable UserMessageLog userMessageLog,
+    public void doEnqueueMessage(@Injectable UserMessageLog userMessageLog,
                                  @Injectable LegConfiguration legConfiguration) throws EbMS3Exception {
         String messageId = "123";
         long messageEntityId = 123L;
 
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageId(messageId);
+        userMessage.setSourceMessage(false);
         new Expectations() {{
-            userMessage.getMessageId();
-            result = messageId;
-
-            userMessageDao.findByEntityId(messageEntityId);
+            userMessageService.getMessageEntity(messageEntityId);
             result = userMessage;
-
-            userMessageLogDao.findByEntityIdSafely(messageEntityId);
-            result = userMessageLog;
 
             userMessageLog.getMessageStatus();
             result = eu.domibus.api.model.MessageStatus.WAITING_FOR_RETRY;
-
-            updateRetryLoggingService.getLegConfiguration(userMessage);
-            result = legConfiguration;
 
             updateRetryLoggingService.failIfInvalidConfig(userMessage, userMessageLog, legConfiguration);
             result = false;
@@ -215,14 +178,20 @@ public class RetryDefaultServiceTest {
             updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
             result = false;
 
-            userMessageLogDao.findByEntityIdSafely(messageEntityId);
+            userMessageLogDao.findByEntityId(messageEntityId);
             result = userMessageLog;
 
-            userMessage.isSourceMessage();
-            result = false;
+            userMessageLog.getProcessingType();
+            result = ProcessingType.PUSH;
+
+            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH);
+            result = new MessageExchangeConfiguration("OAE", "blue_gw", "red_gw", "service", "action", "leg");
+
+            pModeProvider.getLegConfigurationByName("leg");
+            result = legConfiguration;
 
             userMessageLog.getScheduled();
-            result = Boolean.FALSE;
+            result = null;
         }};
 
         retryService.doEnqueueMessage(messageEntityId);

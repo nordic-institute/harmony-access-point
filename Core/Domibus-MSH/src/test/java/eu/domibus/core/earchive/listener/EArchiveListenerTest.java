@@ -1,24 +1,21 @@
 package eu.domibus.core.earchive.listener;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import eu.domibus.api.earchive.DomibusEArchiveException;
-import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.api.earchive.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
-import eu.domibus.core.earchive.*;
+import eu.domibus.core.earchive.BatchEArchiveDTO;
+import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.core.earchive.eark.DomibusEARKSIPResult;
 import eu.domibus.core.earchive.eark.FileSystemEArchivePersistence;
-import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.Message;
+import jakarta.jms.Message;
 import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVING_NOTIFICATION_DETAILS_ENABLED;
@@ -28,11 +25,14 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @since 5.0
  */
 @SuppressWarnings({"ResultOfMethodCallIgnored", "unchecked", "DataFlowIssue"})
-@RunWith(JMockit.class)
-public class EArchiveListenerTest {
+@ExtendWith(JMockitExtension.class)
+class EArchiveListenerTest {
 
     @Tested
     private EArchiveListener eArchiveListener;
+
+    @Injectable
+    private EArchiveErrorHandler eArchiveErrorHandler;
 
     @Injectable
     private FileSystemEArchivePersistence fileSystemEArchivePersistence;
@@ -47,19 +47,10 @@ public class EArchiveListenerTest {
     private JmsUtil jmsUtil;
 
     @Injectable
-    private ObjectMapper jsonMapper;
-
-    @Injectable
-    private EArchiveBatchUtils eArchiveBatchUtils;
+    private EArchiveBatchUtil eArchiveBatchUtil;
 
     @Injectable
     private DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    private UserMessageLogDao userMessageLogDao;
-
-    @Injectable
-    private EArchiveErrorHandler eArchiveErrorHandler;
 
     private String batchId;
 
@@ -67,7 +58,7 @@ public class EArchiveListenerTest {
 
     private List<EArchiveBatchUserMessage> batchUserMessages;
 
-    @Before
+    @BeforeEach
     public void setUp() {
         batchId = UUID.randomUUID().toString();
         entityId = new Random().nextLong();
@@ -78,7 +69,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_noBatchInfo(@Injectable Message message) {
+    void onMessage_noBatchInfo(@Injectable Message message) {
         new Expectations() {{
             databaseUtil.getDatabaseUserName();
             result = "unitTest";
@@ -97,7 +88,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_noBatchFound(@Injectable Message message) {
+    void onMessage_noBatchFound(@Injectable Message message) {
         new Expectations() {{
             databaseUtil.getDatabaseUserName();
             result = "unitTest";
@@ -123,14 +114,14 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_noMessages(@Injectable Message message,
+    void onMessage_noMessages(@Injectable Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable DomibusEARKSIPResult domibusEARKSIPResult) {
         Long firstUserMessageEntityId = 220511070000001204L;
 
         Long lastUserMessageEntityId = 220511080000001204L;
 
-        new NonStrictExpectations(eArchiveListener) {{
+        new Expectations() {{
             databaseUtil.getDatabaseUserName();
             result = "unitTest";
 
@@ -158,17 +149,14 @@ public class EArchiveListenerTest {
             eArchiveBatch.getRequestType();
             result = EArchiveRequestType.CONTINUOUS;
 
-            eArchiveBatchUtils.getMessageStartDate(batchUserMessages, 0);
+            eArchiveBatchUtil.getMessageStartDate(null, 0);
             result = firstUserMessageEntityId;
 
-            eArchiveBatchUtils.getMessageStartDate(batchUserMessages, eArchiveBatchUtils.getLastIndex(batchUserMessages));
+            eArchiveBatchUtil.getLastIndex(null);
+            result = 100;
+
+            eArchiveBatchUtil.getMessageStartDate(null, 100);
             result = lastUserMessageEntityId;
-
-            userMessageLogDao.findByEntityId(firstUserMessageEntityId).getReceived();
-            result = new Date();
-
-            userMessageLogDao.findByEntityId(lastUserMessageEntityId).getReceived();
-            result = new Date();
 
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVING_NOTIFICATION_DETAILS_ENABLED);
             result = true;
@@ -189,7 +177,7 @@ public class EArchiveListenerTest {
             eArchivingDefaultService.setStatus(eArchiveBatch, EArchiveBatchStatus.STARTED);
             times = 1;
 
-            eArchiveBatchUtils.getMessageIds((List<EArchiveBatchUserMessage>) any);
+            eArchiveBatchUtil.getMessageIds((List<EArchiveBatchUserMessage>) any);
             times = 1;
 
             eArchiveBatch.setManifestChecksum("sha256:test");
@@ -203,14 +191,14 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_ok(@Injectable Message message,
+    void onMessage_ok(@Injectable Message message,
                              @Injectable EArchiveBatchEntity eArchiveBatch,
                              @Injectable DomibusEARKSIPResult domibusEARKSIPResult) {
 
         Long firstUserMessageEntityId = 220511070000001204L;
         Long lastUserMessageEntityId = 220511080000001204L;
 
-        new NonStrictExpectations(eArchiveListener) {{
+        new Expectations(eArchiveListener) {{
             databaseUtil.getDatabaseUserName();
             result = "unitTest";
 
@@ -238,16 +226,19 @@ public class EArchiveListenerTest {
             domibusEARKSIPResult.getManifestChecksum();
             result = "sha256:test";
 
-            eArchiveBatchUtils.getMessageStartDate(batchUserMessages, 0);
+            eArchiveBatchUtil.getMessageStartDate(batchUserMessages, 0);
             result = firstUserMessageEntityId;
 
-            eArchiveBatchUtils.getMessageStartDate(batchUserMessages, eArchiveBatchUtils.getLastIndex(batchUserMessages));
+            eArchiveBatchUtil.getLastIndex(batchUserMessages);
+            result = 100;
+
+            eArchiveBatchUtil.getMessageStartDate(batchUserMessages, 100);
             result = lastUserMessageEntityId;
 
-            userMessageLogDao.findByEntityId(firstUserMessageEntityId).getReceived();
+            eArchiveBatchUtil.getBatchMessageDate(firstUserMessageEntityId);
             result = new Date();
 
-            userMessageLogDao.findByEntityId(lastUserMessageEntityId).getReceived();
+            eArchiveBatchUtil.getBatchMessageDate(lastUserMessageEntityId);
             result = new Date();
 
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVING_NOTIFICATION_DETAILS_ENABLED);
@@ -270,7 +261,7 @@ public class EArchiveListenerTest {
             eArchivingDefaultService.executeBatchIsExported(((EArchiveBatchEntity) any), (List<EArchiveBatchUserMessage>) any);
             times = 1;
 
-            eArchiveBatchUtils.getMessageIds((List<EArchiveBatchUserMessage>) any);
+            eArchiveBatchUtil.getMessageIds((List<EArchiveBatchUserMessage>) any);
             times = 1;
 
             eArchiveBatch.setManifestChecksum("sha256:test");
@@ -286,7 +277,7 @@ public class EArchiveListenerTest {
     }
 
     @Test
-    public void onMessage_ArchiveOK(@Injectable Message message,
+    void onMessage_ArchiveOK(@Injectable Message message,
                                     @Injectable EArchiveBatchEntity eArchiveBatch) {
         new Expectations() {{
             databaseUtil.getDatabaseUserName();

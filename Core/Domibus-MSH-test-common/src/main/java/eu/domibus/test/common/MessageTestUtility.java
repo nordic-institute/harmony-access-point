@@ -1,11 +1,14 @@
 package eu.domibus.test.common;
 
+import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.ext.domain.SecurityProfileDTO;
 import org.apache.cxf.staxutils.StaxUtils;
 import org.w3c.dom.Document;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
 import javax.xml.stream.XMLStreamException;
 import java.io.InputStream;
 import java.util.*;
@@ -20,6 +23,9 @@ public class MessageTestUtility {
     private static final String STRING_TYPE = "string";
     private static final String RED = "red_gw";
     private static final String BLUE = "blue_gw";
+
+    public static final SecurityProfile SECURITY_PROFILE_RSA = new SecurityProfile(SecurityProfile.RSA, SecurityProfile.RSA, 1);
+    public static final SecurityProfileDTO SECURITY_PROFILE_DTO_RSA = new SecurityProfileDTO(SecurityProfile.RSA, SecurityProfile.RSA, 1);
 
     public UserMessage createSampleUserMessage() {
         UserMessage userMessage = new UserMessage();
@@ -70,6 +76,14 @@ public class MessageTestUtility {
         return userMessage;
     }
 
+    // same as createSampleUserMessage but with default mpc and no agreement ref
+    public UserMessage createSampleDefaultUserMessage() {
+        UserMessage userMessage = createSampleUserMessage();
+        userMessage.getMpc().setValue(Ebms3Constants.DEFAULT_MPC);
+        userMessage.setAgreementRef(null);
+        return userMessage;
+    }
+
     public PartyId createSenderPartyId() {
         PartyId sender = new PartyId();
         sender.setValue(BLUE);
@@ -86,13 +100,13 @@ public class MessageTestUtility {
 
     public PartyRole createReceiverPartyRole() {
         PartyRole toRole = new PartyRole();
-        toRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder");
+        toRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver");
         return toRole;
     }
 
     public PartyRole createSenderPartyRole() {
         PartyRole fromRole = new PartyRole();
-        fromRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        fromRole.setValue("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         return fromRole;
     }
 

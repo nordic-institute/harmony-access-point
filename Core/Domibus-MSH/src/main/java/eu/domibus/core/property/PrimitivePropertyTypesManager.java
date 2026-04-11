@@ -4,15 +4,10 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.BooleanUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Properties;
-import java.util.stream.Collectors;
 
 @Service
 public class PrimitivePropertyTypesManager {
@@ -24,7 +19,7 @@ public class PrimitivePropertyTypesManager {
         this.domibusDefaultProperties = domibusDefaultProperties;
     }
 
-    protected Integer getIntegerInternal(String propertyName, String customValue) {
+    public Integer getIntegerValue(String propertyName, String customValue) {
         if (customValue != null) {
             try {
                 return Integer.valueOf(customValue);
@@ -36,7 +31,7 @@ public class PrimitivePropertyTypesManager {
         return getDefaultIntegerValue(propertyName);
     }
 
-    protected Long getLongInternal(String propertyName, String customValue) {
+    public Long getLongValue(String propertyName, String customValue) {
         if (customValue != null) {
             try {
                 return Long.valueOf(customValue);
@@ -48,7 +43,7 @@ public class PrimitivePropertyTypesManager {
         return getDefaultLongValue(propertyName);
     }
 
-    public double getDecimalInternal(String propertyName, String propertyValue) {
+    public double getDecimalValue(String propertyName, String propertyValue) {
         if (propertyValue == null) {
             return getDefaultDoubleValue(propertyName);
         }
@@ -61,22 +56,22 @@ public class PrimitivePropertyTypesManager {
         }
     }
 
-    protected Integer getDefaultIntegerValue(String propertyName) {
+    public Integer getDefaultIntegerValue(String propertyName) {
         Integer defaultValue = MapUtils.getInteger(domibusDefaultProperties, propertyName);
         return checkDefaultValue(propertyName, defaultValue);
     }
 
-    protected Long getDefaultLongValue(String propertyName) {
+    public Long getDefaultLongValue(String propertyName) {
         Long defaultValue = MapUtils.getLong(domibusDefaultProperties, propertyName);
         return checkDefaultValue(propertyName, defaultValue);
     }
 
-    protected Double getDefaultDoubleValue(String propertyName) {
+    public Double getDefaultDoubleValue(String propertyName) {
         Double defaultValue = MapUtils.getDouble(domibusDefaultProperties, propertyName);
         return checkDefaultValue(propertyName, defaultValue);
     }
 
-    protected Boolean getBooleanInternal(String propertyName, String customValue) {
+    public Boolean getBooleanValue(String propertyName, String customValue) {
         if (customValue != null) {
             Boolean customBoolean = BooleanUtils.toBooleanObject(customValue);
             if (customBoolean != null) {
@@ -88,7 +83,7 @@ public class PrimitivePropertyTypesManager {
         return getDefaultBooleanValue(propertyName);
     }
 
-    protected Boolean getDefaultBooleanValue(String propertyName) {
+    public Boolean getDefaultBooleanValue(String propertyName) {
         // We need to fetch the Boolean value in two steps as the MapUtils#getBoolean(Properties, String) does not return "null" when the value is an invalid Boolean.
         String defaultValue = MapUtils.getString(domibusDefaultProperties, propertyName);
         Boolean defaultBooleanValue = BooleanUtils.toBooleanObject(defaultValue);

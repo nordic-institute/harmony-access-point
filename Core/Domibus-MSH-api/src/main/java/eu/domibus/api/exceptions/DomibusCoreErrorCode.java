@@ -54,6 +54,24 @@ public enum DomibusCoreErrorCode {
      * Duplicate found exception
      */
     DOM_011("011"),
+    /**
+     * Xml processing exception
+     */
+    DOM_012("012"),
+    /**
+     * Security profile exception
+     */
+    DOM_013("013"),
+
+    /**
+     * Payload exception
+     */
+    DOM_014("014"),
+
+    /**
+     * Vault exception
+     */
+    DOM_015("015"),
     ;
 
     private final String errorCode;

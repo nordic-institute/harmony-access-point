@@ -188,8 +188,10 @@ export class JmsComponent extends mix(BaseListComponent)
     this._selectedSource = this.queues.find(el => el.name == this.filter.source);
   }
 
+  private url = 'rest/internal/admin/jms/';
+
   private getDestinations(): Observable<any> {
-    return this.http.get<any>('rest/jms/destinations')
+    return this.http.get<any>(this.url + 'destinations')
       .map(response => response.jmsDestinations)
       .catch((error) => this.alertService.exception('Could not load queues ', error));
   }
@@ -266,7 +268,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   protected get GETUrl(): string {
-    return 'rest/jms/messages';
+    return this.url + 'messages';
   }
 
   protected async onBeforeGetData(): Promise<any> {
@@ -448,9 +450,9 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   async serverMoveSelected(payload: MessagesRequestRO) {
-    super.isSaving = true;
     try {
-      await this.http.post('rest/jms/messages/action', payload).toPromise();
+      this.isSaving = true;
+      await this.http.post(this.url + 'messages/action', payload).toPromise();
       // refresh destinations
       this.refreshDestinations().subscribe(res => {
         this.setDefaultQueue(this.currentSearchSelectedSource.name);
@@ -464,13 +466,13 @@ export class JmsComponent extends mix(BaseListComponent)
     } catch (error) {
       this.alertService.exception('The operation \'move messages\' could not be completed: ', error);
     } finally {
-      super.isSaving = false;
+      this.isSaving = false;
     }
   }
 
   async serverRemove(source: string, messageIds: Array<any>): Promise<void> {
     try {
-      const res = await this.http.post('rest/jms/messages/action', {
+      const res = await this.http.post(this.url + 'messages/action', {
         source: source,
         selectedMessages: messageIds,
         action: 'REMOVE'
@@ -484,12 +486,16 @@ export class JmsComponent extends mix(BaseListComponent)
 
   async serverRemoveAll(source: string): Promise<any> {
     try {
+      this.isSaving = true;
       const messageIds = this.rows.map(el => el.id);
       await this.serverRemove(source, messageIds);
       super.rows = [];
+      this.alertService.success('Messages were deleted.')
     } catch (ex) {
       this.alertService.exception('Exception trying to delete filtered messages:', ex);
-      return null
+      return null;
+    } finally {
+      this.isSaving = false;
     }
   }
 
@@ -503,7 +509,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   get csvUrl(): string {
-    return 'rest/jms/csv?' + this.createAndSetParameters();
+    return this.url + 'csv?' + this.createAndSetParameters();
   }
 
   isDirty(): boolean {
@@ -527,7 +533,7 @@ export class JmsComponent extends mix(BaseListComponent)
   }
 
   canDeleteAll() {
-    return this.rows.length > 0;
+    return this.rows.length > 0 && !this.isBusy();
   }
 
   private atLeastOneRowSelected() {

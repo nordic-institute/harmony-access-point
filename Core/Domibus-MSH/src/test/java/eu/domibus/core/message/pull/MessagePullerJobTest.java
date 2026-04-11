@@ -3,6 +3,7 @@ package eu.domibus.core.message.pull;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
@@ -11,17 +12,19 @@ import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Mocked;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Soumya Chandran
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessagePullerJobTest {
 
     @Tested
@@ -42,6 +45,8 @@ public class MessagePullerJobTest {
     @Injectable
     private DatabaseUtil databaseUtil;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Mocked JobExecutionContext context, @Mocked Domain domain) throws JobExecutionException {
@@ -49,7 +54,7 @@ public class MessagePullerJobTest {
         messagePullerJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            messageExchangeService.initiatePullRequest();
+            messageExchangeService.initiatePullRequests((BooleanSupplier)any);
         }};
     }
 

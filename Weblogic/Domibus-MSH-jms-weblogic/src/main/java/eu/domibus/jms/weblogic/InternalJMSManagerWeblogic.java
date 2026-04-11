@@ -4,7 +4,6 @@ import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.cluster.CommandService;
 import eu.domibus.api.jms.JMSDestinationHelper;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
@@ -14,7 +13,6 @@ import eu.domibus.jms.spi.helper.JMSSelectorUtil;
 import eu.domibus.jms.spi.helper.JmsMessageCreator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.activemq.filter.BooleanExpression;
 import org.apache.activemq.selector.SelectorParser;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -29,10 +27,10 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import weblogic.messaging.runtime.MessageInfo;
 
-import javax.annotation.Resource;
-import javax.jms.Destination;
-import javax.jms.InvalidSelectorException;
-import javax.jms.Topic;
+import jakarta.annotation.Resource;
+import jakarta.jms.Destination;
+import jakarta.jms.InvalidSelectorException;
+import jakarta.jms.Topic;
 import javax.management.*;
 import javax.management.openmbean.CompositeData;
 import javax.naming.NamingException;
@@ -43,6 +41,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.util.*;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 import static eu.domibus.jms.spi.InternalJMSConstants.*;
 
 /**
@@ -78,6 +77,7 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
     private static final String ATTR_UNIFORM_DISTRIBUTED_QUEUES = "UniformDistributedQueues";
 
     private static final String LOG_INTERNAL_DESTINATION_FOUND_FOR_SOURCE = "Internal destination found for source [{}]";
+    protected static final String JMS_CORRELATION_ID = "JMSCorrelationID";
 
     /**
      * queues map including the distributed ones
@@ -110,9 +110,6 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
 
     @Autowired
     private AuthUtils authUtils;
-
-    @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
 
     @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
@@ -328,7 +325,7 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
     }
 
     protected long getMessagesTotalCount(MBeanServerConnection mbsc, ObjectName jmsDestination) {
-        if (domibusConfigurationService.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
+        if (domibusPropertyProvider.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
             //in multi-tenancy mode we show the number of messages only to super admin
             return NB_MESSAGES_ADMIN;
         }
@@ -449,7 +446,7 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
     }
 
     protected void sendMessage(InternalJmsMessage internalJmsMessage, Topic destination) {
-        final boolean isClusterDeployment = domibusConfigurationService.isClusterDeployment();
+        final boolean isClusterDeployment = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED);
         if (!isClusterDeployment) {
             LOG.debug("Sending JMS message to topic");
             sendMessage(internalJmsMessage, destination, jmsSender);
@@ -825,6 +822,11 @@ public class InternalJMSManagerWeblogic implements InternalJMSManager {
         String id = jmsMessageId.getTextContent();
         message.setId(id);
         message.getProperties().put("JMSMessageID", id);
+        Element jmsCorrelationID = getChildElement(header, JMS_CORRELATION_ID);
+        if (jmsCorrelationID != null) {
+            message.setJmsCorrelationId(jmsCorrelationID.getTextContent());
+            message.getProperties().put(JMS_CORRELATION_ID, jmsCorrelationID.getTextContent());
+        }
         Element jmsTimestamp = getChildElement(header, "JMSTimestamp");
         String timestamp = jmsTimestamp.getTextContent();
         message.setTimestamp(new Date(Long.parseLong(timestamp)));

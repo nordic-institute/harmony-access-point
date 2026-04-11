@@ -5,10 +5,10 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.EntityManager;
-import javax.persistence.PersistenceContext;
-import javax.persistence.Query;
-import javax.persistence.TypedQuery;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
 
 /**
  * @author Thomas Dussart
@@ -21,17 +21,19 @@ public class PullRequestDao {
     @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
     protected EntityManager em;
 
+    @Transactional(propagation = Propagation.REQUIRED)
     public void savePullRequest(PullRequest pullRequest) {
         em.persist(pullRequest);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void deletePullRequest(String pullRequestId) {
+    public void deletePullRequest(String pullRequestUUID) {
         Query query = this.em.createNamedQuery("PullRequest.delete");
-        query.setParameter("UUID",pullRequestId);
+        query.setParameter("UUID",pullRequestUUID);
         query.executeUpdate();
     }
 
+    @Transactional(propagation = Propagation.REQUIRED)
     public Long countPendingPullRequest() {
         final TypedQuery<Long> query = this.em.createNamedQuery("PullRequest.count", Long.class);
         return query.getSingleResult();

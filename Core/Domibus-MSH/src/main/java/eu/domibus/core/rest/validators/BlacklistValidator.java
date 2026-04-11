@@ -2,7 +2,7 @@ package eu.domibus.core.rest.validators;
 
 import eu.domibus.api.validators.CustomWhiteListed;
 
-import javax.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidator;
 import java.lang.annotation.Annotation;
 
 /**
@@ -17,19 +17,19 @@ public interface BlacklistValidator<A extends Annotation, T> extends ConstraintV
 
     void init();
 
-    void validate(T value);
+    void validateWithEmptyWhitelist(T value);
 
     String getErrorMessage();
 
-    boolean isValid(T value, CustomWhiteListed customAnnotation);
+    ValidationResult validateWithEmptyWhitelist(T value, CustomWhiteListed customAnnotation);
 
-    boolean isValid(T value);
+    ValidationResult validate(T value);
 
-    boolean isValidValue(String value);
+    ValidationResult validateValue(String value);
 
-    boolean isValidValue(String value, CustomWhiteListed customAnnotation);
+    ValidationResult validateValue(String value, CustomWhiteListed customAnnotation);
 
-    boolean isWhiteListValid(String value, CustomWhiteListed customAnnotation);
+    ValidationResult whiteListValidate(String value, CustomWhiteListed customAnnotation);
 
-    boolean isBlackListValid(String value, CustomWhiteListed customAnnotation);
+    ValidationResult blackListValidate(String value, CustomWhiteListed customAnnotation);
 }

@@ -1,7 +1,7 @@
 package eu.domibus.core.user.multitenancy;
 
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.core.multitenancy.dao.UserDomainDao;
 import eu.domibus.core.multitenancy.dao.UserDomainEntity;
@@ -26,13 +26,13 @@ public class SuperUserManagementServiceImpl extends UserManagementServiceImpl {
 
     public static final String BEAN_NAME = "superUserManagementService";
 
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
     private final UserDomainDao userDomainDao;
 
     private final DomainService domainService;
 
-    public SuperUserManagementServiceImpl(DomainTaskExecutor domainTaskExecutor, UserDomainDao userDomainDao, DomainService domainService) {
+    public SuperUserManagementServiceImpl(DomibusTaskExecutor domainTaskExecutor, UserDomainDao userDomainDao, DomainService domainService) {
         this.domainTaskExecutor = domainTaskExecutor;
         this.userDomainDao = userDomainDao;
         this.domainService = domainService;
@@ -45,6 +45,7 @@ public class SuperUserManagementServiceImpl extends UserManagementServiceImpl {
      * @return the list of users from the general schema
      */
     @Override
+    @Transactional(readOnly = true) 
     public List<eu.domibus.api.user.User> findUsers() {
         LOG.debug("Searching for super users");
         return domainTaskExecutor.submit(() -> super.findUsers(this::getPreferredDomainForUser));
@@ -61,6 +62,7 @@ public class SuperUserManagementServiceImpl extends UserManagementServiceImpl {
      * @return the list of users from the general schema
      */
     @Override
+    @Transactional(readOnly = true) 
     public List<eu.domibus.api.user.User> findUsersWithFilters(AuthRole authRole, String userName, String deleted, int page, int pageSize) {
         LOG.debug("Searching for super users");
         return domainTaskExecutor.submit(() -> super.findUsersWithFilters(authRole, userName, deleted, page, pageSize, this::getPreferredDomainForUser));

@@ -8,22 +8,22 @@ import eu.domibus.plugin.ws.generated.StatusFault;
 import eu.domibus.plugin.ws.generated.WebServicePluginInterface;
 import eu.domibus.plugin.ws.generated.body.*;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.BeforeClass;
-import org.junit.Test;
+import jakarta.activation.DataHandler;
+import jakarta.activation.FileDataSource;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.ws.Holder;
+import jakarta.xml.ws.soap.SOAPFaultException;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
-import javax.activation.DataHandler;
-import javax.activation.FileDataSource;
-import javax.xml.ws.Holder;
-import javax.xml.ws.soap.SOAPFaultException;
+import javax.xml.namespace.QName;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Properties;
-import java.util.UUID;
 
 import static eu.domibus.plugin.ws.client.WebserviceClient.DEFAULT_WEBSERVICE_LOCATION;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Created by muellers on 7/1/16.
@@ -35,12 +35,11 @@ public class WebserviceClientTest {
     private static final String TEST_SUBMIT_MESSAGE_SUBMITREQUEST = "submitMessage_submitRequest.xml";
 
     private static final String TEST_SUBMIT_MESSAGE_MESSAGING = "submitMessage_messaging.xml";
-
-    static final String SAMPLE_MSH_MESSAGE = "sampleMSHMessage.xml";
+    private static final String TEST_SUBMIT_MESSAGE_MESSAGING_SELFSEND = "submitMessage_messaging_selfsend.xml";
 
     private static final String CONFIG_PROPERTIES = "config.properties";
 
-    private WebserviceClient webserviceExample;
+    private final WebserviceClient webserviceExample;
 
     private WebServicePluginInterface webServicePluginInterface;
 
@@ -71,36 +70,12 @@ public class WebserviceClientTest {
         }
     }
 
-    @BeforeClass
+    @BeforeAll
     public static void initialize() {
-        DataHandler.setDataContentHandlerFactory(stream -> {
-            try {
-                return new XmlDataContentHandler();
-            } catch (ClassNotFoundException e) {
-                System.out.println("Could not initialize DataContentHandler due to exception: " + e);
-                return null;
-            }
-        });
+        DataHandler.setDataContentHandlerFactory(stream -> new XmlDataContentHandler());
     }
 
-    @After
-    public void cleanUp() throws Exception {
-        ListPendingMessagesResponse listPendingMessagesResponse = webServicePluginInterface.listPendingMessages(new ListPendingMessagesRequest());
-
-        sleep(2000);
-
-        for (String messageIdCurrentMessage : listPendingMessagesResponse.getMessageID()) {
-            RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-            retrieveMessageRequest.setMessageID(messageIdCurrentMessage);
-
-            Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
-            Holder<Messaging> messagingHolder = new Holder<>();
-
-            webServicePluginInterface.retrieveMessage(retrieveMessageRequest, responseHolder, messagingHolder);
-        }
-    }
-
-    @Before
+    @BeforeEach
     public void prepare() throws Exception {
         sleep(5000);
         LOG.info("Prepare BackendInterface");
@@ -117,6 +92,22 @@ public class WebserviceClientTest {
         assertNotNull(result);
         assertNotNull(result.getMessageID());
         assertNotEquals(0, result.getMessageID().size());
+    }
+
+    @Test
+    public void testSubmitMessage_CorrectRequest_NoErrorsExpected_selfSend() throws Exception {
+        SubmitResponse result = sendSelfSendMessage();
+        assertNotNull(result);
+        assertNotNull(result.getMessageID());
+        assertNotEquals(0, result.getMessageID().size());
+    }
+
+    private SubmitResponse sendSelfSendMessage() throws Exception {
+        SubmitRequest submitRequest = WebserviceHelper.parseSendRequestXML(getClass().getClassLoader().getResourceAsStream(TEST_SUBMIT_MESSAGE_SUBMITREQUEST));
+
+        Messaging messaging = WebserviceHelper.parseMessagingXML(getClass().getClassLoader().getResourceAsStream(TEST_SUBMIT_MESSAGE_MESSAGING_SELFSEND));
+
+        return webServicePluginInterface.submitMessage(submitRequest, messaging);
     }
 
 
@@ -141,24 +132,28 @@ public class WebserviceClientTest {
     @Test
     public void testRetrieveMessage_MessageIdProvided_MessageWithMessageIDExpected() throws Exception {
         //create new unique messageId
-        String messageId = UUID.randomUUID().toString();
 
         //send message to domibus instance, but on the MSH side, in order to have a message that is available for download
-        WebserviceHelper.prepareMSHTestMessage(messageId, SAMPLE_MSH_MESSAGE);
+        SubmitResponse result = sendSelfSendMessage();
+
+        String messageId = result.getMessageID().getFirst();
 
         //wait until the message should be received
         sleep(2000);
 
         //send an additional message that would be the next message instead of the first one
-        WebserviceHelper.prepareMSHTestMessage(UUID.randomUUID().toString(), null);
+        sendSelfSendMessage();
 
         //wait until the message should be received
         sleep(2000);
 
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
         //the messageId has been set. In this case, only the messageID corresponding to this messageID must be downloaded
-        retrieveMessageRequest.setMessageID(messageId);
-
+//        retrieveMessageRequest.setMessageID(
+//                new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+//
+//                        String.class, messageId));
+        retrieveMessageRequest.setMessageID(new ObjectFactory().createRetrieveMessageRequestMessageID(messageId));
         //Since this method has two return values the response objects are passed over as method parameters.
         Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
         Holder<Messaging> messagingHolder = new Holder<>();
@@ -199,7 +194,10 @@ public class WebserviceClientTest {
     public void testRetrieveMessage_MessageIdEmpty_SOAPFaultExpected() {
         RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
         //the messageId has been set. In this case, only the messageID corresponding to this messageID must be downloaded
-        retrieveMessageRequest.setMessageID("");
+        retrieveMessageRequest.setMessageID(
+                new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                        String.class, ""));
 
         //Since this method has two return values the response objects are passed over as method parameters.
         Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
@@ -208,7 +206,7 @@ public class WebserviceClientTest {
             webServicePluginInterface.retrieveMessage(retrieveMessageRequest, responseHolder, messagingHolder);
             fail("One of the following exceptions was expected: SOAPFaultException for XSD validation enabled or RetrieveMessageFault when the XSD validation is disabled");
         } catch (RetrieveMessageFault retrieveMessageFault) {
-            assertEquals("Message ID is empty", retrieveMessageFault.getMessage());
+            assertEquals("Please provide message id or message entity id", retrieveMessageFault.getMessage());
         } catch (SOAPFaultException ssfe) {
             assertTrue(ssfe.getMessage().contains("Unmarshalling Error: cvc-minLength-valid:"));
         }
@@ -218,26 +216,23 @@ public class WebserviceClientTest {
     @Test
     public void testListPendingMessages_CorrectRequest_NoErrorsExpected() throws Exception {
         //create new unique messageId
-        String messageId = UUID.randomUUID().toString();
+        SubmitResponse submitResponse = sendSelfSendMessage();
 
-        //send message to domibus instance, but on the MSH side, in order to have a message that is available for download
-        WebserviceHelper.prepareMSHTestMessage(messageId, SAMPLE_MSH_MESSAGE);
+        String messageId = submitResponse.getMessageID().getFirst();
 
         //wait until the message should be received
         sleep(2000);
 
         ListPendingMessagesResponse listPendingMessagesResponse = webServicePluginInterface.listPendingMessages(new ListPendingMessagesRequest());
-        assertEquals(1, listPendingMessagesResponse.getMessageID().size());
-        assertEquals(messageId, listPendingMessagesResponse.getMessageID().get(0));
+        assertTrue(listPendingMessagesResponse.getMessageID().size() > 1);
+        assertEquals(messageId, listPendingMessagesResponse.getMessageID().getLast());
     }
 
     @Test
     public void testGetStatus_MessageIdProvided_NoErrorsExpected() throws Exception {
-        //create new unique messageId
-        String messageId = UUID.randomUUID().toString();
+        SubmitResponse submitResponse = sendSelfSendMessage();
 
-        //send message to domibus instance, but on the MSH side, in order to have a message that is available for download
-        WebserviceHelper.prepareMSHTestMessage(messageId, SAMPLE_MSH_MESSAGE);
+        String messageId = submitResponse.getMessageID().getFirst();
 
         //wait until the message should be received
         sleep(2000);
@@ -272,18 +267,18 @@ public class WebserviceClientTest {
 
     @Test
     public void testGetMessageErrors_MessageIdProvided_ErrorForMessageExpected() throws Exception {
-        //create new unique messageId
-        String messageId = UUID.randomUUID().toString();
+        SubmitResponse submitResponse = sendSelfSendMessage();
 
-        //send message to domibus instance, but on the MSH side, in order to have a message that is available for download
-        WebserviceHelper.prepareMSHTestMessage(messageId, SAMPLE_MSH_MESSAGE);
-
+        //Cannot use a messageId because the message is self-sent and thus two messages are created with the same messageId
+//        String messageId = submitResponse.getMessageID().get(0);
+        Long entityId = submitResponse.getMessageEntityID().getFirst();
         //wait until the message should be received
         sleep(2000);
 
         GetErrorsRequest messageErrorsRequest = new GetErrorsRequest();
         //The messageId determines the message for which the list of errors is requested
-        messageErrorsRequest.setMessageID(messageId);
+//        messageErrorsRequest.setMessageID(messageId);
+        messageErrorsRequest.setMessageEntityID(entityId);
 
         ErrorResultImplArray response = webServicePluginInterface.getMessageErrors(messageErrorsRequest);
 

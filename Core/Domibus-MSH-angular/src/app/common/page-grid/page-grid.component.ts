@@ -14,7 +14,6 @@ import {DatatableComponent, SelectionType} from '@swimlane/ngx-datatable';
 export class PageGridComponent {
   @ViewChild('tableWrapper') tableWrapper;
   @ViewChild(DatatableComponent) table: DatatableComponent;
-
   private currentComponentWidth;
 
   messages = {};

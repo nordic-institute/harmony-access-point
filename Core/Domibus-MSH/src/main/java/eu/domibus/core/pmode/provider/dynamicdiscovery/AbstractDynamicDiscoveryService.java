@@ -1,57 +1,65 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.cache.DomibusLocalCacheService;
+import eu.domibus.api.crypto.TLSMshCertificateManager;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
+import eu.domibus.api.pki.KeyStoreContentInfo;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.proxy.DomibusProxy;
 import eu.domibus.api.proxy.DomibusProxyService;
-import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.security.X509CertificateService;
+import eu.domibus.api.spring.SpringContextProvider;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.DomibusStringUtil;
 import eu.domibus.common.DomibusCacheConstants;
-import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.crypto.TLSGenericSSLContextImpl;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscovery;
-import eu.europa.ec.dynamicdiscovery.DynamicDiscoveryBuilder;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
+import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.JWTAuthorizationTokenFetcher;
+import eu.europa.ec.dynamicdiscovery.core.locator.IPublisherLocator;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
-import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
+import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
+import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultDocumentRequestProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultProxy;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultSignatureValidator;
+import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtTokenCredentialProvider;
 import eu.europa.ec.dynamicdiscovery.enums.DNSLookupType;
 import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import eu.europa.ec.dynamicdiscovery.exception.TechnicalException;
 import eu.europa.ec.dynamicdiscovery.model.SMPEndpoint;
-import eu.europa.ec.dynamicdiscovery.model.SMPServiceMetadata;
-import eu.europa.ec.dynamicdiscovery.model.SMPTransportProfile;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
-import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateFormatUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.ApplicationContext;
 
-import java.security.KeyStore;
+import javax.net.ssl.SSLContext;
+import java.security.*;
 import java.security.cert.X509Certificate;
 import java.time.OffsetDateTime;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
-import static eu.domibus.api.cache.DomibusLocalCacheService.DYNAMIC_DISCOVERY_ENDPOINT;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static org.apache.commons.lang3.StringUtils.trim;
 
 /**
  * Abstract class implement common methods for Oasis and Peppol dynamic discovery
@@ -60,16 +68,10 @@ import static org.apache.commons.lang3.StringUtils.trim;
  * @author Cosmin Baciu
  * @since 5.0
  */
+// TODO: this class has a per-domain map, it needs to implement DomainAware interface: EDELIVERY-15709
 public abstract class AbstractDynamicDiscoveryService implements DynamicDiscoveryService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractDynamicDiscoveryService.class);
-
-    protected static final Map<SecurityProfile, String> SECURITY_PROFILE_TRANSPORT_PROFILE_MAP = new HashMap<>();
-
-    static {
-        SECURITY_PROFILE_TRANSPORT_PROFILE_MAP.put(SecurityProfile.RSA, "bdxr-transport-ebms3-as4-v1p0");
-        SECURITY_PROFILE_TRANSPORT_PROFILE_MAP.put(SecurityProfile.ECC, "bdxr-transport-ebms3-as4-EC-sample");
-    }
 
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("^(?<scheme>.+?)::(?<value>.+)$");
 
@@ -81,6 +83,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     @Autowired
     DateUtil dateUtil;
+
+    @Autowired
+    DomibusStringUtil domibusStringUtil;
 
     @Autowired
     protected DynamicDiscoveryUtil dynamicDiscoveryUtil;
@@ -104,6 +109,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
     private X509CertificateService x509CertificateService;
 
     @Autowired
+    protected TLSGenericSSLContextImpl tlsGenericSSLContext;
+
+    @Autowired
     protected ObjectProvider<SMPDocumentIdentifier> documentIdentifiers;
 
     @Autowired
@@ -111,6 +119,9 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     @Autowired
     protected ObjectProvider<DefaultProxy> proxies;
+
+    @Autowired
+    protected ObjectProvider<StaticMapMetadataLocator> staticMapMetadataLocators;
 
     @Autowired
     protected ObjectProvider<DefaultBDXRLocator> bdxrLocators;
@@ -125,13 +136,18 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
     protected ObjectProvider<DefaultBDXRReader> bdxrReaders;
 
     @Autowired
-    protected ObjectProvider<DefaultProvider> defaultProviders;
+    protected ObjectProvider<DefaultDocumentRequestProvider> defaultProviders;
 
     @Autowired
     protected ObjectProvider<DefaultSignatureValidator> signatureValidators;
 
     @Autowired
     protected ObjectProvider<EndpointInfo> endpointInfos;
+
+    @Autowired
+    TLSMshCertificateManager tlsMshCertificateManager;
+
+    protected final Map<Domain, eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService> dynamicDiscoveryClientPerDomainMap = new HashMap<>();
 
     /**
      * Get Default Discovery partyId type specific to implementation of the dynamic discovery service
@@ -149,51 +165,33 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
 
     protected abstract String getRegexCertificateSubjectValidationPropertyName();
 
-    protected abstract List<IExtension> getSMPDocumentExtensions();
+    protected abstract List<IExtension> getSMPExtensions();
 
-    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DYNAMIC_DISCOVERY_ENDPOINT, key = "#lookupKey")
+
+    @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DomibusLocalCacheService.DYNAMIC_DISCOVERY_ENDPOINT, key = "#lookupKey")
     public EndpointInfo lookupInformation(final String lookupKey,
-                                          final String finalRecipientValue,
-                                          final String finalRecipientType,
+                                          final String dynamicDiscoveryIdentifierValue,
+                                          final String dynamicDiscoveryIdentifierType,
                                           final String documentId,
                                           final String processId,
-                                          final String processIdScheme) throws EbMS3Exception {
+                                          final String processIdScheme) {
 
         LOG.info("[SMP] Do the lookup by participant identifier [{}] and scheme [{}], document identifier [{}], process identifier [{}] and scheme [{}]",
-                finalRecipientValue,
-                finalRecipientType,
+                dynamicDiscoveryIdentifierValue,
+                dynamicDiscoveryIdentifierType,
                 documentId,
                 processId,
                 processIdScheme);
 
         try {
-            SMPServiceMetadata serviceMetadata = getServiceMetadata(finalRecipientValue, finalRecipientType, documentId, processId, processIdScheme);
+            final SMPEndpoint endpoint = discoverEndpoint(dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType, documentId, processId, processIdScheme);
 
-            LOG.debug("ServiceMetadata Response: [{}]", serviceMetadata.getEndpoints());
+            final Map<String, X509Certificate> certificates = endpoint.getCertificates();
+            checkForEmptyCertificates(certificates, dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType);
 
-            List<SMPEndpoint> smpEndpoints = serviceMetadata.getEndpoints();
+            x509CertificateService.validateClientX509Certificates(certificates.values().toArray(new X509Certificate[0]));
 
-            List<String> transportProfiles = dynamicDiscoveryUtil.retrieveTransportProfilesFromProcesses(smpEndpoints);
-
-            //retrieve the transport profile available for the highest ranking Security Profile
-            String transportProfile = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile(transportProfiles, SECURITY_PROFILE_TRANSPORT_PROFILE_MAP);
-            LOG.debug("Getting the endpoint for [{}]", transportProfile);
-
-            final SMPEndpoint endpoint = getEndpoint(smpEndpoints, processId, processIdScheme, transportProfile);
-            LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfile, endpoint);
-            if (endpoint == null || StringUtils.isBlank(endpoint.getAddress())) {
-                throw new ConfigurationException("Could not fetch metadata for: " + finalRecipientValue + " " + finalRecipientType + " " + documentId +
-                        " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfile);
-            }
-
-            X509Certificate certificate = endpoint.getCertificate();
-            if (certificate == null) {
-                throw new ConfigurationException("Could not validate certificate: certificate is empty for participant identifier [" + finalRecipientValue + "] and scheme [" + finalRecipientType + "]");
-            }
-
-            x509CertificateService.validateClientX509Certificates(certificate);
-            return endpointInfos.getObject(endpoint.getAddress(), certificate);
-
+            return endpointInfos.getObject(endpoint.getTransportProfile().getIdentifier(), endpoint.getAddress(), certificates);
         } catch (TechnicalException exc) {
             String msg = "Could not fetch metadata from SMP for documentId [" + documentId + "] and processId [" + processId + "]";
             // log error, because cause in ConfigurationException is consumed.
@@ -202,27 +200,71 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         }
     }
 
-    protected SMPServiceMetadata getServiceMetadata(String participantId, String participantIdScheme, String documentId, String processId, String processIdScheme) throws TechnicalException {
-        DynamicDiscovery smpClient = createDynamicDiscoveryClient();
+    protected SMPEndpoint discoverEndpoint(String dynamicDiscoveryIdentifierValue, String dynamicDiscoveryIdentifierType, String documentId, String processId, String processIdScheme) throws TechnicalException {
+        eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService smpClientService = getDynamicDiscoveryClient();
 
         LOG.debug("Getting Request details for ServiceMetadata");
-        final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(participantId, participantIdScheme);
+        final SMPParticipantIdentifier participantIdentifier = participantIdentifiers.getObject(dynamicDiscoveryIdentifierValue, dynamicDiscoveryIdentifierType);
         final SMPDocumentIdentifier documentIdentifier = createDocumentIdentifier(documentId);
         LOG.debug("Getting ServiceMetadata using Participant Identifier [{}] and scheme [{}], Document Identifier [{}] and scheme [{}]",
                 participantIdentifier.getIdentifier(),
                 participantIdentifier.getScheme(),
                 documentIdentifier.getIdentifier(),
                 documentIdentifier.getScheme());
-        return smpClient.getServiceMetadata(participantIdentifier, documentIdentifier);
+
+        List<String> transportProfiles = dynamicDiscoveryUtil.getAvailableTransportProfileForHighestRankingSecurityProfile();
+        LOG.debug("Getting the endpoint for {}", transportProfiles);
+
+        final SMPEndpoint endpoint = smpClientService.discoverEndpoint(participantIdentifier, documentIdentifier, processId, processIdScheme, transportProfiles);
+        LOG.debug("Endpoint for transport profile [{}] - [{}]", transportProfiles, endpoint);
+
+        if (endpoint == null || StringUtils.isBlank(endpoint.getAddress())) {
+            throw new ConfigurationException("Could not fetch metadata for: " + dynamicDiscoveryIdentifierValue + " " + dynamicDiscoveryIdentifierType + " " + documentId +
+                    " " + processId + " " + processIdScheme + " using the AS4 Protocol " + transportProfiles);
+        }
+        return endpoint;
     }
 
-    protected DynamicDiscovery createDynamicDiscoveryClient() {
-        final String smlInfo = domibusPropertyProvider.getProperty(DOMIBUS_SMLZONE);
-        if (StringUtils.isBlank(smlInfo)) {
-            throw new ConfigurationException("SML Zone missing. Configure property [" + DOMIBUS_SMLZONE + "] in domibus configuration!");
+    @Override
+    public void clearDynamicDiscoveryClientCache() {
+        Domain currentDomain = domainProvider.getCurrentDomain();
+        LOG.info("Clearing the dynamic discovery client cache for domain [{}]", currentDomain);
+
+        synchronized (this.dynamicDiscoveryClientPerDomainMap) {
+            this.dynamicDiscoveryClientPerDomainMap.remove(currentDomain);
         }
+    }
 
+    protected eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService getDynamicDiscoveryClient() {
+        Domain currentDomain = domainProvider.getCurrentDomain();
+        LOG.debug("Retrieving dynamic discovery client for domain: [{}]", currentDomain);
+        if (this.dynamicDiscoveryClientPerDomainMap.get(currentDomain) == null) {
+            synchronized (this.dynamicDiscoveryClientPerDomainMap) {
+                if (this.dynamicDiscoveryClientPerDomainMap.get(currentDomain) == null) {
+                    eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService client = createDynamicDiscoveryClient();
+                    this.dynamicDiscoveryClientPerDomainMap.put(currentDomain, client);
+                }
+            }
+        }
+        eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService dynamicDiscoveryService = this.dynamicDiscoveryClientPerDomainMap.get(currentDomain);
+        LOG.debug("Retrieved dynamic discovery client for domain: [{}]", currentDomain);
+        return dynamicDiscoveryService;
+    }
 
+    protected void checkForEmptyCertificates(Map<String, X509Certificate> certificates, String finalRecipientValue, String finalRecipientType) {
+        if (MapUtils.isEmpty(certificates)) {
+            throw new ConfigurationException("Could not validate certificate: certificate is empty for participant identifier [" + finalRecipientValue + "] and scheme [" + finalRecipientType + "]");
+        }
+        for (Map.Entry<String, X509Certificate> entry : certificates.entrySet()) {
+            if (entry.getValue() == null) {
+                String message = String.format("Could not validate certificate: certificate is empty for code [%s], participant identifier [%s], and scheme [%s]",
+                        entry.getKey(), finalRecipientValue, finalRecipientType);
+                throw new ConfigurationException(message);
+            }
+        }
+    }
+
+    protected eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService createDynamicDiscoveryClient() {
         final String regexCertificateSubjectValidationPropertyName = getRegexCertificateSubjectValidationPropertyName();
         final String certRegex = domibusPropertyProvider.getProperty(regexCertificateSubjectValidationPropertyName);
         if (StringUtils.isBlank(certRegex)) {
@@ -234,35 +276,154 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         LOG.debug("Load truststore for the smpClient");
         KeyStore trustStore = multiDomainCertificateProvider.getTrustStore(domainProvider.getCurrentDomain());
         try {
-            DefaultProxy defaultProxy = getConfiguredProxy();
             DomibusCertificateValidator domibusSMPCertificateValidator = domibusCertificateValidators.getObject(certificateService, trustStore, certRegex, allowedCertificatePolicyIDs);
 
-            LOG.debug("Creating SMP client [{}] proxy.", (defaultProxy != null ? "with" : "without"));
-            final List<DNSLookupType> dnsLookupTypes = getDnsLookupTypes();
-            if (CollectionUtils.isEmpty(dnsLookupTypes)) {
-                throw new ConfigurationException("DNS lookup types must be specified");
-            }
+            final IPublisherLocator metadataLocator = createMetadataLocator();
+            final DefaultURLFetcher urlFetcher = createDefaultURLFetcher();
 
-            final DefaultBDXRLocator bdxrLocators = this.bdxrLocators.getObject(smlInfo, dnsLookupTypes);
-            final DefaultURLFetcher urlFetcher = urlFetchers.getObject(domibusHttpRoutePlanner, defaultProxy);
-
-            final List<IExtension> smpDocumentExtensions = getSMPDocumentExtensions();
-            LOG.debug("Using SMP document extensions [{}]", smpDocumentExtensions);
             final DefaultSignatureValidator defaultSignatureValidator = signatureValidators.getObject(domibusSMPCertificateValidator);
-            final DefaultBDXRReader metadataReader = bdxrReaders.getObject(defaultSignatureValidator, smpDocumentExtensions);
+            final DefaultBDXRReader metadataReader = bdxrReaders.getObject(defaultSignatureValidator);
 
-            final List<String> wildcardDocumentSchemes = getWildcardDocumentSchemes();
+            final DefaultDocumentRequestProvider defaultProvider = defaultProviders.getObject();
+
+            final List<IExtension> smpDocumentExtensions = getSMPExtensions();
+            LOG.debug("Using SMP document extensions [{}]", smpDocumentExtensions);
+
+            final String[] wildcardDocumentSchemes = getWildcardDocumentSchemes();
             LOG.debug("Creating the dynamic discovery client using wildcard document schemes [{}]", wildcardDocumentSchemes);
-            final DefaultProvider defaultProvider = defaultProviders.getObject(urlFetcher, metadataReader, wildcardDocumentSchemes);
-            return DynamicDiscoveryBuilder.newInstance()
-                    .fetcher(urlFetcher)
-                    .locator(bdxrLocators)
-                    .reader(metadataReader)
-                    .provider(defaultProvider)
+
+            eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService service = new eu.europa.ec.dynamicdiscovery.service.impl.DynamicDiscoveryService.Builder()
+                    .documentFetcher(urlFetcher)
+                    .publisherLocator(metadataLocator)
+                    .documentReader(metadataReader)
+                    .documentRequestProvider(defaultProvider)
+                    .wildcardSubresourceSchemes(wildcardDocumentSchemes)
+                    .addExtensions(smpDocumentExtensions)
                     .build();
-        } catch (TechnicalException exc) {
+
+            final boolean redirectionEnabled = domibusPropertyProvider.getBooleanProperty(domainProvider.getCurrentDomain(), DOMIBUS_DYNAMICDISCOVERY_REDIRECTION_ENABLED);
+            service.setRedirectionEnabled(redirectionEnabled);
+
+            return service;
+        } catch (TechnicalException | NoSuchAlgorithmException | KeyManagementException exc) {
             throw new ConfigurationException("Could not create smp client to fetch metadata from SMP", exc);
         }
+    }
+
+    protected DefaultURLFetcher createDefaultURLFetcher() throws NoSuchAlgorithmException, KeyManagementException, ConnectionException {
+        LOG.debug("Creating default URLFetcher");
+
+        SSLContext sslContext = tlsGenericSSLContext.getNewTLSGenericSSLContext();
+        String[] supportedProtocols = tlsGenericSSLContext.getSupportedProtocols();
+        DefaultProxy defaultProxy = getConfiguredProxy();
+        LOG.debug("Creating SMP client [{}] proxy.", (defaultProxy != null ? "with" : "without"));
+
+        KeyStore mTlsKeystore = null;
+        String mTlsPrivateCertificateAlias = null;
+        char[] mTlsPrivateCertificatePasswordBytes = null;
+        KeyStore mTlsTruststore = null;
+
+        final Boolean smpMtlsActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_ACTIVE);
+        if (BooleanUtils.toBoolean(smpMtlsActive)) {
+            LOG.debug("Using SMP mtls enabled");
+
+            final KeyStoreContentInfo truststoreContent = tlsMshCertificateManager.getTruststoreContent();
+            mTlsTruststore = truststoreContent.loadKeyStore();
+
+            mTlsPrivateCertificateAlias = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_ALIAS);
+            LOG.debug("Using the mTLS for connecting to the SMP with private certificate alias [{}] ", mTlsPrivateCertificateAlias);
+            mTlsKeystore = tlsMshCertificateManager.getKeyStore();
+            String mTlsPrivateCertificatePassword = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_SMP_MTLS_PRIVATE_CERTIFICATE_PASSWORD);
+
+            if (StringUtils.isNotBlank(mTlsPrivateCertificatePassword)) {
+                LOG.debug("Configuring the mTLS certificate password for the URL fetcher");
+                mTlsPrivateCertificatePasswordBytes = mTlsPrivateCertificatePassword.toCharArray();
+            }
+        }
+
+        JwtTokenCredentialProvider jwtCredentialProvider = null;
+        final Boolean jwtAuthorization = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_ACTIVE);
+        if (BooleanUtils.toBoolean(jwtAuthorization)) {
+            LOG.debug("Using JWT authorization enabled");
+
+            String clientId = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_CLIENT_ID);
+            LOG.debug("Using JWT authorization id [{}]", clientId);
+
+            String scope = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SCOPE);
+            LOG.debug("Using JWT authorization scope [{}]", scope);
+
+            String authorizationUrl = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_SERVER_URL);
+            LOG.debug("Using JWT authorization url [{}]", authorizationUrl);
+
+            // configure JWT authorization token fetcher
+            final JWTAuthorizationTokenFetcher.Builder jWTAuthorizationTokenFetcherBuilder = new JWTAuthorizationTokenFetcher.Builder()
+                    .clientId("clientId")
+                    .scopes(scope);
+
+
+            final Boolean jwtAuthorizationMtlsActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DYNAMICDISCOVERY_CLIENT_JWT_AUTHORIZATION_MTLS_ACTIVE);
+            if (BooleanUtils.toBoolean(jwtAuthorizationMtlsActive)) {
+                LOG.debug("JWT authorization mtls is enabled");
+                try {
+                    jWTAuthorizationTokenFetcherBuilder
+                            .tlsKeystore(mTlsKeystore, mTlsPrivateCertificateAlias, mTlsPrivateCertificatePasswordBytes)
+                            .tlsTruststore(mTlsTruststore);
+                } catch (NoSuchAlgorithmException | KeyStoreException | UnrecoverableKeyException e) {
+                    throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not read the keytstore for mTLS authentication", e);
+                }
+            }
+
+            JWTAuthorizationTokenFetcher fetcher = jWTAuthorizationTokenFetcherBuilder.build();
+            // configure JWTCredentialProvider
+            jwtCredentialProvider = new JwtTokenCredentialProvider.Builder()
+                    .jwtFetcher(fetcher)
+                    .authorizationServerURI(authorizationUrl)
+                    .build();
+        }
+
+        final DefaultURLFetcher urlFetcher = urlFetchers.getObject(
+                domibusHttpRoutePlanner,
+                defaultProxy,
+                sslContext,
+                supportedProtocols,
+                mTlsKeystore,
+                mTlsPrivateCertificateAlias,
+                mTlsPrivateCertificatePasswordBytes,
+                mTlsTruststore,
+                jwtCredentialProvider);
+        return urlFetcher;
+    }
+
+    protected IPublisherLocator createMetadataLocator() {
+        LOG.debug("Getting the dynamic discovery metadata locator");
+        final String smpUrl = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_SMP_URL);
+        if (StringUtils.isNotBlank(smpUrl)) {
+            LOG.debug("Getting the dynamic discovery static metadata locator");
+            return createStaticMapMetadataLocator(smpUrl);
+        }
+        LOG.debug("Getting the dynamic discovery  metadata locator");
+        return createDefaultBDXRLocator();
+    }
+
+    protected StaticMapMetadataLocator createStaticMapMetadataLocator(String smpUrl) {
+        return this.staticMapMetadataLocators.getObject(smpUrl);
+    }
+
+    protected DefaultBDXRLocator createDefaultBDXRLocator() {
+        final List<String> smlInfoList = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_SMLZONE);
+        if (CollectionUtils.isEmpty(smlInfoList)) {
+            throw new ConfigurationException("SML Zone missing. Configure property [" + DOMIBUS_SMLZONE + "] in domibus configuration!");
+        }
+        final List<DNSLookupType> dnsLookupTypes = getDnsLookupTypes();
+        if (CollectionUtils.isEmpty(dnsLookupTypes)) {
+            throw new ConfigurationException("DNS lookup types must be specified");
+        }
+
+        final String dnsServer = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_DNS_SERVER);
+        final String dnsPort = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_DNS_PORT);
+
+        final DefaultBDXRLocator bdxrLocator = this.bdxrLocators.getObject(smlInfoList, dnsLookupTypes, dnsServer, dnsPort);
+        return bdxrLocator;
     }
 
     protected SMPDocumentIdentifier createDocumentIdentifier(String documentId) {
@@ -295,121 +456,14 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         return proxies.getObject(domibusProxy.getHttpProxyHost(), domibusProxy.getHttpProxyPort(), domibusProxy.getHttpProxyUser(), domibusProxy.getHttpProxyPassword(), domibusProxy.getNonProxyHosts());
     }
 
-    /**
-     * Return valid endpoint from processes for process identifier and  transport profiles
-     *
-     * @param smpEndpoints     - list of processes
-     * @param processId        target process identifier
-     * @param processIdScheme  target process identifier scheme
-     * @param transportProfile list of targeted transport profiles
-     * @return valid endpoint
-     * @throws ConfigurationException
-     */
-    public SMPEndpoint getEndpoint(List<SMPEndpoint> smpEndpoints, String processId, String processIdScheme, String transportProfile) {
-
-        if (StringUtils.isBlank(transportProfile)) {
-            throw new ConfigurationException("Unable to find endpoint information: transport profile not found or empty");
-        }
-
-        if (StringUtils.isBlank(processId)) {
-            throw new ConfigurationException("Unable to find endpoint information for null process identifier!");
-        }
-
-        LOG.debug("Search for a valid Endpoint for process  id: [{}], process scheme [{}] and TransportProfile: [{}]]!", processId, processIdScheme, transportProfile);
-
-        List<SMPEndpoint> filteredSmpEndpoints = smpEndpoints.stream()
-                .filter(this::hasValidProcessIdentifiers)
-                .filter(processType -> smpEndpointMatchesProcessValues(processType, processId, processIdScheme))
-                .collect(Collectors.toList());
-        LOG.debug("Got [{}] Endpoints for processes with  id: [{}] and scheme [{}] !", filteredSmpEndpoints.size(), processId, processIdScheme);
-
-        return filteredSmpEndpoints.stream()
-                .filter(endpointType -> matchesEndpointTransport(endpointType, transportProfile))
-                .filter(this::isValidEndpoint)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * This method exists to be used to filter invalid ProcessTypes from list of ProcessType. Methods validates if process
-     * has defined endpoints.
-     *
-     * @param smpEndpoint
-     * @return true if endpoint's is valid
-     */
-    protected boolean hasValidProcessIdentifiers(SMPEndpoint smpEndpoint) {
-        boolean emptyList = smpEndpoint.getProcessIdentifiers() == null || smpEndpoint.getProcessIdentifiers().isEmpty();
-        if (emptyList) {
-            LOG.warn("Found SMP endpoint with empty process identifiers [{}]", smpEndpoint);
-        }
-        return !emptyList;
-
-    }
-
-    /**
-     * This method exists to be used to filter out ProcessTypes which do not match searched criteria
-     *
-     * @param smpEndpoint
-     * @param filterProcessId
-     * @param filterProcessIdScheme
-     * @return true if endpoint's is valid
-     */
-    protected boolean smpEndpointMatchesProcessValues(SMPEndpoint smpEndpoint, String filterProcessId, String filterProcessIdScheme) {
-        final List<SMPProcessIdentifier> matchedProcessIdentifiers = smpEndpoint.getProcessIdentifiers().stream().filter(smpProcessIdentifier -> {
-            boolean match = StringUtils.equals(smpProcessIdentifier.getIdentifier(), filterProcessId)
-                    && StringUtils.equals(smpProcessIdentifier.getScheme(), filterProcessIdScheme);
-
-            LOG.debug("Search for process id [{}] with scheme [{}], found: [{}] with scheme [{}] which match [{}] to the search parameters!",
-                    filterProcessId,
-                    filterProcessIdScheme,
-                    smpProcessIdentifier.getIdentifier(),
-                    smpProcessIdentifier.getScheme(),
-                    match);
-
-            return match;
-        }).collect(Collectors.toList());
-        return CollectionUtils.isNotEmpty(matchedProcessIdentifiers);
-    }
-
-    /**
-     * This method exists to be used to filter invalid EndpointTypes from list of endpointType.
-     *
-     * @param endpointType
-     * @return true if endpoint's is valid
-     */
-    protected boolean isValidEndpoint(SMPEndpoint endpointType) {
-        return isValidEndpoint(endpointType.getActivationDate(), endpointType.getExpirationDate());
-    }
-
-    /**
-     * This method exists to be used to filter list of endpointType for particular transportProfile.
-     *
-     * @param endpointType
-     * @param transportProfileValue
-     * @return true if endpoint's transport equals to search transport identifier
-     */
-    protected boolean matchesEndpointTransport(SMPEndpoint endpointType, String transportProfileValue) {
-        final SMPTransportProfile transportProfile = endpointType.getTransportProfile();
-        if (transportProfile == null) {
-            return false;
-        }
-
-        boolean isValidTransport = StringUtils.equals(trim(transportProfile.getIdentifier()), trim(transportProfileValue));
-        if (!isValidTransport) {
-            LOG.debug("Search for endpoint with transport [{}], but found [{}]", transportProfileValue, transportProfile);
-        }
-        return isValidTransport;
-    }
-
-
-    protected List<String> getWildcardDocumentSchemes() {
+    protected String[] getWildcardDocumentSchemes() {
         final String wildcardDocumentSchemePropertyName = DOMIBUS_DYNAMICDISCOVERY_CLIENT_WILDCARD_DOCUMENT_SCHEMES;
         final List<String> wildcardSchemes = domibusPropertyProvider.getCommaSeparatedPropertyValues(wildcardDocumentSchemePropertyName);
         if (CollectionUtils.isEmpty(wildcardSchemes)) {
             LOG.debug("No wildcard schemes were configured for property [{}]", wildcardDocumentSchemePropertyName);
             return null;
         }
-        return wildcardSchemes;
+        return wildcardSchemes.toArray(new String[0]);
     }
 
     /**
@@ -469,10 +523,27 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
      * Method returns cache key for dynamic discovery lookup.
      *
      * @param userMessage
-     * @return cache key string with format: #domain + #participantId + #participantIdScheme + #documentId + #processId + #processIdScheme";
+     * @return the lookup cache key for dynamic discovery.
      */
     @Override
-    public String getFinalRecipientCacheKeyForDynamicDiscovery(UserMessage userMessage) {
+    public String getLookupKeyCacheKeyForDynamicDiscovery(UserMessage userMessage, DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        if (DynamicDiscoveryValueSource.FINAL_RECIPIENT == dynamicDiscoveryValueSource) {
+            return getFinalRecipientLookupKeyForDynamicDiscovery(userMessage);
+        }
+        if (DynamicDiscoveryValueSource.PARTY_TO == dynamicDiscoveryValueSource) {
+            return getPartyToLookupKeyForDynamicDiscovery(userMessage);
+        }
+        throw new ConfigurationException("Could not get lookup key for dynamic discovery. Unrecognized DynamicDiscoveryValueSource: " + dynamicDiscoveryValueSource);
+    }
+
+
+    /**
+     * Method returns cache key for dynamic discovery lookup when using final recipient.
+     *
+     * @param userMessage
+     * @return cache key string with format: #domain + #participantId + #participantIdScheme + #documentId + #processId + #processIdScheme";
+     */
+    protected String getFinalRecipientLookupKeyForDynamicDiscovery(UserMessage userMessage) {
         final String finalRecipientValue = userMessageServiceHelper.getFinalRecipientValue(userMessage);
         final String finalRecipientType = userMessageServiceHelper.getFinalRecipientType(userMessage);
 
@@ -487,9 +558,27 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         return cacheKey;
     }
 
+    /**
+     * Method returns cache key for dynamic discovery lookup when using final recipient.
+     *
+     * @param userMessage
+     * @return cache key string with format: #domain + #partyTo + #documentId + #processId + #processIdScheme";
+     */
+    private String getPartyToLookupKeyForDynamicDiscovery(UserMessage userMessage) {
+        final String toParty = userMessage.getPartyInfo().getToParty();
+
+        // create key
+        //"#domain + #partyTo + #documentId + #processId + #processIdScheme";
+        String cacheKey = domainProvider.getCurrentDomain().getCode() +
+                toParty +
+                userMessage.getActionValue() +
+                userMessage.getService().getValue() +
+                userMessage.getService().getType();
+        return cacheKey;
+    }
+
     protected List<DNSLookupType> getDnsLookupTypes() {
-        String dnsLookupTypePropertyName = DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_TYPES;
-        final List<String> dnsLookupTypesListString = domibusPropertyProvider.getCommaSeparatedPropertyValues(dnsLookupTypePropertyName);
+        final List<String> dnsLookupTypesListString = domibusPropertyProvider.getCommaSeparatedPropertyValues(DOMIBUS_DYNAMICDISCOVERY_CLIENT_DNS_LOOKUP_TYPES);
 
         List<DNSLookupType> result = new ArrayList<>();
         dnsLookupTypesListString.stream()
@@ -498,6 +587,69 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
                     result.add(dnsLookupType);
                 });
         LOG.debug("Using DNS custom lookup schemes [{}]", result);
+        return result;
+    }
+
+    protected List<IExtension> getSMPExtensions(String documentExtensionsPropertyName) {
+        List<IExtension> result = new ArrayList<>();
+
+        final Map<String, List<String>> extensionConfigurationList = parseLookupExtensions(documentExtensionsPropertyName);
+        LOG.info("Found [{}] extension bean names: [{}] retrieved using property [{}]", extensionConfigurationList.size(), extensionConfigurationList.keySet(), documentExtensionsPropertyName);
+
+        final Set<Map.Entry<String, List<String>>> extensionConfigurationEntries = extensionConfigurationList.entrySet();
+        for (Map.Entry<String, List<String>> extensionConfigurationEntry : extensionConfigurationEntries) {
+            final String extensionBeanName = extensionConfigurationEntry.getKey();
+            final List<String> extensionServices = extensionConfigurationEntry.getValue();
+            final ApplicationContext applicationContext = SpringContextProvider.getApplicationContext();
+            LOG.info("Retrieving extension bean [{}] from application context using services [{}]", extensionBeanName, extensionServices);
+            final IExtension documentExtension = (IExtension) applicationContext.getBean(extensionBeanName, extensionServices);
+            result.add(documentExtension);
+        }
+
+        return result;
+    }
+
+    private Map<String, List<String>> parseLookupExtensions(String extensionPropertyName) {
+        LOG.debug("Parsing document extensions for property [{}]", extensionPropertyName);
+
+        final String propertyValue = domibusPropertyProvider.getProperty(extensionPropertyName);
+
+        Map<String, List<String>> result = new HashMap<>();
+
+        if (propertyValue == null || propertyValue.trim().isEmpty()) {
+            LOG.warn("Input string is null or empty. Returning empty extensions map.");
+            return result;
+        }
+
+        // Split by semicolon to separate different extensions
+        String[] extensionConfigurations = propertyValue.split(";");
+        LOG.debug("Found [{}] extension configurations in the input.", extensionConfigurations.length);
+
+        for (String extension : extensionConfigurations) {
+            LOG.debug("Found [{}] extension configuration in the input.", extension);
+
+            // Split by equals to separate key and value
+            String[] parts = extension.split("=", 2);
+            if (parts.length != 2) {
+                LOG.warn("Invalid extension in the input [{}], skipping it.", extension);
+                continue; // Skip malformed entries
+            }
+
+            String extensionBeanName = parts[0].trim();
+            // Remove square brackets and split values by comma
+            String extensionServiceValue = parts[1].trim();
+            List<String> extensionServiceList = new ArrayList<>();
+
+            if (!extensionServiceValue.isEmpty()) {
+                for (String value : extensionServiceValue.split(",")) {
+                    extensionServiceList.add(value.trim());
+                }
+            }
+
+            LOG.debug("Added extension [{}] with services [{}]", extensionBeanName, extensionServiceList);
+            result.put(extensionBeanName, extensionServiceList);
+        }
+
         return result;
     }
 }

@@ -41,6 +41,9 @@ export class PartyComponent extends mix(BaseListComponent)
   implements OnInit, DirtyOperations, AfterViewInit, AfterViewChecked {
 
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('partyTypeTpl') public partyTypeTpl: TemplateRef<any>;
+  @ViewChild('securityProfileTpl') public securityProfileTpl: TemplateRef<any>;
 
   allRows: PartyResponseRo[];
 
@@ -51,6 +54,8 @@ export class PartyComponent extends mix(BaseListComponent)
   allProcesses: string[];
 
   pModeExists: boolean;
+
+  types = [{title: 'ALL', value: 'ALL'}, {title: 'STATIC', value: 'STATIC'}, {title: 'DYNAMIC', value: 'DYNAMIC'}];
 
   constructor(private applicationService: ApplicationContextService, private dialogsService: DialogsService,
               public partyService: PartyService, public alertService: AlertService, private http: HttpClient,
@@ -66,6 +71,8 @@ export class PartyComponent extends mix(BaseListComponent)
     this.newParties = [];
     this.updatedParties = [];
     this.deletedParties = [];
+
+    super.filter = {type: 'ALL'};
 
     const res = await this.http.get<any>(CurrentPModeComponent.PMODE_URL + '/current').toPromise();
     if (res) {
@@ -95,6 +102,7 @@ export class PartyComponent extends mix(BaseListComponent)
   }
 
   async getDataAndSetResults(): Promise<any> {
+    // console.log('this.activeFilter=', this.activeFilter)
     return this.partyService.getData(this.activeFilter).then(data => {
       const partiesRes: PartyFilteredResult = data[0];
       const processes: ProcessRo[] = data[1];
@@ -118,6 +126,13 @@ export class PartyComponent extends mix(BaseListComponent)
         minWidth: 190,
       },
       {
+        name: 'Type',
+        prop: 'dynamic',
+        cellTemplate: this.partyTypeTpl,
+        width: 100,
+        minWidth: 100,
+      },
+      {
         name: 'End Point',
         prop: 'endpoint',
         width: 450,
@@ -136,6 +151,20 @@ export class PartyComponent extends mix(BaseListComponent)
         minWidth: 340,
       },
       {
+        name: 'Modified',
+        prop: 'modificationTime',
+        cellTemplate: this.rowWithDateFormatTpl,
+        width: 200,
+        minWidth: 190
+      },
+      {
+        name: 'Security Profile',
+        prop: 'securityProfile',
+        cellTemplate: this.securityProfileTpl,
+        width: 120,
+        minWidth: 120,
+      },
+      {
         cellTemplate: this.rowActions,
         name: 'Actions',
         prop: 'actions',
@@ -146,7 +175,7 @@ export class PartyComponent extends mix(BaseListComponent)
       }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['name', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
+      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'securityProfile', 'actions']
         .indexOf(col.prop) !== -1
     })
   }
@@ -162,6 +191,14 @@ export class PartyComponent extends mix(BaseListComponent)
 
   canEdit() {
     return !!this.pModeExists && super.canEdit();
+  }
+
+  canEditRow(row: any) {
+    return true;
+  }
+
+  canDelete(): boolean {
+    return super.canEdit();
   }
 
   async doSave(): Promise<any> {
@@ -243,7 +280,8 @@ export class PartyComponent extends mix(BaseListComponent)
     const dialogRef = this.dialogsService.open(PartyDetailsComponent, {
       data: {
         edit: edited,
-        allProcesses: allProcessesCopy
+        allProcesses: allProcessesCopy,
+        readOnly: row.dynamic
       }
     });
 
@@ -253,6 +291,11 @@ export class PartyComponent extends mix(BaseListComponent)
       // just for the sake of comparison
       rowCopy.processesWithPartyAsInitiator.forEach(el => el.entityId = 0);
       rowCopy.processesWithPartyAsResponder.forEach(el => el.entityId = 0);
+
+      // normalize securityProfile for comparison: treat '' and null as equivalent
+      const normalizeSecurityProfile = (sp: any) => (sp === '' || sp === undefined) ? null : sp;
+      rowCopy.securityProfile = normalizeSecurityProfile(rowCopy.securityProfile);
+      edited.securityProfile = normalizeSecurityProfile(edited.securityProfile);
 
       if (JSON.stringify(rowCopy) === JSON.stringify(edited)) {
         // nothing changed
@@ -298,4 +341,10 @@ export class PartyComponent extends mix(BaseListComponent)
     super.resetFilters();
   }
 
+  getEditText() {
+    if (!this.selected || this.selected.length == 0) {
+      return 'Edit';
+    }
+    return this.selected[0].dynamic ? 'View' : 'Edit';
+  }
 }

@@ -2,33 +2,29 @@ package eu.domibus.jms.weblogic;
 
 import mockit.Expectations;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.File;
 import java.util.Map;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Created by Cosmin Baciu on 30-Sep-16.
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class SecurityHelperTest {
 
     @Tested
     SecurityHelper securityHelper;
 
     @Test
-    public void testGetBootIdentityWithUserAndPasswordProvidedAsSystemVariables() throws Exception {
-        new Expectations(System.class) {{
-            System.getProperty("weblogic.management.username");
-            result = "myusername";
+    public void testGetBootIdentityWithUserAndPasswordProvidedAsSystemVariables() {
+        System.setProperty("weblogic.management.username", "myusername");
 
-            System.getProperty("weblogic.management.password");
-            result = "mypwd";
-        }};
+        System.setProperty("weblogic.management.password", "mypwd");
 
         final Map<String, String> bootIdentity = securityHelper.getBootIdentity();
         assertEquals("myusername", bootIdentity.get("username"));
@@ -39,17 +35,7 @@ public class SecurityHelperTest {
     public void testGetBootIdentityWithUserAndPasswordFromTheBootFile() throws Exception {
         File bootPropertiesFile = new File(getClass().getClassLoader().getResource("jms/boot.properties").toURI());
         final String bootPropertiesPath = bootPropertiesFile.getAbsolutePath();
-
-        new Expectations(System.class) {{
-            System.getProperty("weblogic.management.username");
-            result = null;
-
-            System.getProperty("weblogic.management.password");
-            result = null;
-
-            System.getProperty("weblogic.system.BootIdentityFile");
-            result = bootPropertiesPath;
-        }};
+        System.setProperty("weblogic.system.BootIdentityFile", bootPropertiesPath);
 
         new Expectations(securityHelper) {{
             securityHelper.decrypt("{AES}myuser");
@@ -63,6 +49,4 @@ public class SecurityHelperTest {
         assertEquals("{AES}myuser", bootIdentity.get("username"));
         assertEquals("{AES}mypwd", bootIdentity.get("password"));
     }
-
-
 }

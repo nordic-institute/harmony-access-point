@@ -3,10 +3,13 @@ package eu.domibus.core.property.encryption;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionContextAbstract;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.property.GlobalPropertyMetadataManager;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE;
 
 /**
  * @author Cosmin Baciu
@@ -14,6 +17,7 @@ import eu.domibus.core.property.GlobalPropertyMetadataManager;
  */
 public class PasswordEncryptionContextDomain extends PasswordEncryptionContextAbstract {
 
+    private final DomibusPropertyProvider domibusPropertyProvider;
     protected Domain domain;
 
     private final DomibusRawPropertyProvider domibusRawPropertyProvider;
@@ -23,9 +27,11 @@ public class PasswordEncryptionContextDomain extends PasswordEncryptionContextAb
     public PasswordEncryptionContextDomain(PasswordEncryptionService passwordEncryptionService,
                                            DomibusRawPropertyProvider domibusRawPropertyProvider,
                                            DomibusConfigurationService domibusConfigurationService,
+                                           DomibusPropertyProvider domibusPropertyProvider,
                                            GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                            Domain domain) {
         super(passwordEncryptionService, domibusConfigurationService);
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.domain = domain;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
@@ -33,7 +39,7 @@ public class PasswordEncryptionContextDomain extends PasswordEncryptionContextAb
 
     @Override
     public boolean isPasswordEncryptionActive() {
-        return domibusConfigurationService.isPasswordEncryptionActive(domain);
+        return domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PASSWORD_ENCRYPTION_ACTIVE);
     }
 
     @Override

@@ -1,7 +1,6 @@
 package eu.domibus.core.util;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
-import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,9 +9,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
 import java.time.format.ResolverStyle;
 import java.time.temporal.ChronoField;
+import java.util.Locale;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATE_TIME_PATTERN_ON_RECEIVING;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATE_TIME_PATTERN_ON_RECEIVING_USE_STANDARD_FORMAT;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATE_TIME_PATTERN_ON_SENDING;
 
 /**
@@ -34,42 +32,35 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 @Configuration
 public class DateTimeFormatterConfiguration {
 
+    public static final String DOMIBUS_DATE_TIME_FORMATTER_ON_RECEIVING_BEAN = "domibusDateTimeFormatterOnReceiving";
+
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
     public DateTimeFormatterConfiguration(DomibusPropertyProvider domibusPropertyProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
-    private static final DateTimeFormatter XSD_DATE_TIME_FORMATTER = new DateTimeFormatterBuilder()
-        .appendValue(ChronoField.YEAR, 4)
-        .appendLiteral('-')
-        .appendValue(ChronoField.MONTH_OF_YEAR, 2)
-        .appendLiteral('-')
-        .appendValue(ChronoField.DAY_OF_MONTH, 2)
-        .appendLiteral('T')
-        .appendValue(ChronoField.HOUR_OF_DAY, 2)
-        .appendLiteral(':')
-        .appendValue(ChronoField.MINUTE_OF_HOUR, 2)
-        .appendLiteral(':')
-        .appendValue(ChronoField.SECOND_OF_MINUTE, 2)
-        .optionalStart()
-        .appendFraction(ChronoField.NANO_OF_SECOND, 1, 9, true)
-        .optionalEnd()
-        .optionalStart()
-        .appendOffset("+HH:mm", "Z")
-        .optionalEnd()
-        .toFormatter()
-        .withResolverStyle(ResolverStyle.STRICT);
-
-    @Bean
+    @Bean(DOMIBUS_DATE_TIME_FORMATTER_ON_RECEIVING_BEAN)
     public DateTimeFormatter dateTimeFormatter() {
-        boolean useStandardFormat = domibusPropertyProvider.getBooleanProperty(DOMIBUS_DATE_TIME_PATTERN_ON_RECEIVING_USE_STANDARD_FORMAT);
-
-        if (useStandardFormat) {
-            return XSD_DATE_TIME_FORMATTER;
-        }
-
-        return DateTimeFormatter.ofPattern(domibusPropertyProvider.getProperty(DOMIBUS_DATE_TIME_PATTERN_ON_RECEIVING));
+        return new DateTimeFormatterBuilder()
+                .parseCaseInsensitive()
+                .append(DateTimeFormatter.ISO_LOCAL_DATE)
+                .appendLiteral('T')
+                .appendValue(ChronoField.HOUR_OF_DAY, 2)
+                .appendLiteral(':')
+                .appendValue(ChronoField.MINUTE_OF_HOUR, 2)
+                .appendLiteral(':')
+                .appendValue(ChronoField.SECOND_OF_MINUTE, 2)
+                .optionalStart()
+                // "." + 1..9 digits (up to nanos)
+                .appendFraction(ChronoField.NANO_OF_SECOND, 1, 9, true)
+                .optionalEnd()
+                .optionalStart()
+                // "Z" or "+/-HH:MM"
+                .appendOffsetId()
+                .optionalEnd()
+                .toFormatter(Locale.getDefault(Locale.Category.FORMAT))
+                .withResolverStyle(ResolverStyle.STRICT);
     }
 
     @Bean("xmlDateTimeFormat")

@@ -5,20 +5,21 @@ import eu.domibus.api.ebms3.model.ObjectFactory;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBElement;
-import javax.xml.bind.JAXBException;
-import javax.xml.soap.Node;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.soap.Node;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 import javax.xml.transform.TransformerException;
-import javax.xml.ws.handler.soap.SOAPHandler;
-import javax.xml.ws.handler.soap.SOAPMessageContext;
+import jakarta.xml.ws.handler.soap.SOAPHandler;
+import jakarta.xml.ws.handler.soap.SOAPMessageContext;
 import java.util.NoSuchElementException;
 
 /**
@@ -30,7 +31,8 @@ import java.util.NoSuchElementException;
 public abstract class AbstractFaultHandler implements SOAPHandler<SOAPMessageContext> {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(AbstractFaultHandler.class);
 
-    @Qualifier("jaxbContextEBMS")
+//    @Qualifier("jaxbContextEBMS")
+    @Resource(name = "jaxbContextEBMS")
     @Autowired
     protected JAXBContext jaxbContext;
 
@@ -38,7 +40,7 @@ public abstract class AbstractFaultHandler implements SOAPHandler<SOAPMessageCon
     protected XMLUtil xmlUtil;
 
     /**
-     * This method extracts a ebMS3 messaging header {@link Ebms3Messaging} from a {@link javax.xml.soap.SOAPMessage}
+     * This method extracts a ebMS3 messaging header {@link Ebms3Messaging} from a {@link jakarta.xml.soap.SOAPMessage}
      * It is possible that the Messaging header is missing:
      *
      *      Reporting with Fault Sending: An MSH may generate a SOAP Fault for reporting ebMS processing errors of severity "failure",

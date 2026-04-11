@@ -30,13 +30,14 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(defaultPasswordInterceptor())
                 .addPathPatterns("/rest/**")
-                .excludePathPatterns("/rest/security/user")
-                .excludePathPatterns("/rest/security/user/connected")
-                .excludePathPatterns("/rest/security/authentication")
-                .excludePathPatterns("/rest/security/user/domain")
-                .excludePathPatterns("/rest/security/user/password")
-                .excludePathPatterns("/rest/userdomains")
-                .excludePathPatterns("/rest/application/**");
+                .excludePathPatterns("/rest/public/**")
+                .excludePathPatterns("/rest/internal/user/security/user/connected")
+                .excludePathPatterns("/rest/internal/user/application/info")
+                .excludePathPatterns("/rest/internal/user/application/multitenancy")
+                .excludePathPatterns("/rest/internal/user/application/passwordPolicy")
+                .excludePathPatterns("/rest/internal/user/security/user")
+                .excludePathPatterns("/rest/internal/user/security/user/password")
+        ;
 
         registry.addInterceptor(restQueryParamsValidationInterceptor())
                 .addPathPatterns("/rest/**");
@@ -48,17 +49,23 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        registry.addViewController("/").setViewName("forward:/index.html");
+        // server forwarding doesn't update the URL in the client so we use client redirection instead (i.e. HTTP 302 Found redirection response status code)
+        registry.addRedirectViewController("/", "/console/index.html")
+                .setKeepQueryParams(true)
+                .setStatusCode(org.springframework.http.HttpStatus.FOUND);
+        registry.addRedirectViewController("/console", "/console/index.html")
+                .setKeepQueryParams(true)
+                .setStatusCode(org.springframework.http.HttpStatus.FOUND);
     }
 
     @Override
     public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
-        converters.add(0, customMappingJackson2HttpMessageConverter());
+        converters.addFirst(customMappingJackson2HttpMessageConverter());
     }
 
     @Override
     public void addResourceHandlers(final ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/**").addResourceLocations("/");
+        registry.addResourceHandler("/console/**").addResourceLocations("/");
     }
 
     @Bean
@@ -84,7 +91,7 @@ public class DomibusWebConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    public javax.validation.Validator localValidatorFactoryBean() {
+    public jakarta.validation.Validator localValidatorFactoryBean() {
         return new LocalValidatorFactoryBean();
     }
 

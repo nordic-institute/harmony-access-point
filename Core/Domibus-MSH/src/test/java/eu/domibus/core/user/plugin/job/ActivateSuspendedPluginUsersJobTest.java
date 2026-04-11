@@ -3,6 +3,7 @@ package eu.domibus.core.user.plugin.job;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
@@ -12,17 +13,19 @@ import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Mocked;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class ActivateSuspendedPluginUsersJobTest {
 
     @Tested
@@ -46,13 +49,16 @@ public class ActivateSuspendedPluginUsersJobTest {
     @Injectable
     protected AuthUtils authUtils;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Test
     public void executeJob(@Mocked JobExecutionContext context, @Mocked Domain domain) throws JobExecutionException {
 
         activateSuspendedPluginUsersJob.executeJob(context, domain);
 
         new FullVerifications() {{
-            pluginUserService.reactivateSuspendedUsers();
+            pluginUserService.reactivateSuspendedUsers((BooleanSupplier)any);
         }};
     }
 

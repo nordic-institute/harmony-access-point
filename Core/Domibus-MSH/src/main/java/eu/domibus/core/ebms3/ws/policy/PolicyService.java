@@ -1,8 +1,7 @@
 
 package eu.domibus.core.ebms3.ws.policy;
 
-import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import org.apache.neethi.Policy;
 
@@ -12,13 +11,9 @@ import org.apache.neethi.Policy;
  */
 public interface PolicyService {
 
-    boolean isNoSecurityPolicy(Policy policy);
+    boolean isSecurityPolicySet(SecurityProfileConfiguration securityProfileConfiguration);
 
-    boolean isNoEncryptionPolicy(Policy policy);
+    boolean isNoSecurityPolicy(SecurityProfileConfiguration securityAlgorithm);
 
-    Policy parsePolicy(final String location, final SecurityProfile securityProfile) throws ConfigurationException;
-
-    Policy getPolicy(final LegConfiguration legConfiguration) throws ConfigurationException;
-
-
+    boolean isNoEncryptionPolicy(SecurityProfileConfiguration securityProfileConfiguration);
 }

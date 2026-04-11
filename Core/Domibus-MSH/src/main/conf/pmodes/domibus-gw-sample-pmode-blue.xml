@@ -8,7 +8,8 @@
 			 default="true"
 			 retention_downloaded="0"
 			 retention_undownloaded="14400"
-			 retention_sent="14400"
+			 retention_sent_success="14400"
+			 retention_sent_failure="14400"
 			 retention_metadata_offset="0"
 		     delete_message_metadata="false"
 		     max_batch_delete="1000"/>
@@ -18,17 +19,18 @@
 			 default="true"
 			 retention_downloaded="0"
 			 retention_undownloaded="14400"
-			 retention_sent="14400"
+			 retention_sent_success="14400"
+			 retention_sent_failure="14400"
 			 retention_metadata_offset="0"
 		     delete_message_metadata="false"
 		     max_batch_delete="1000"/>
 	</mpcs>
 	<businessProcesses>
 		<roles>
-			<role name="defaultInitiatorRole" 
-					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator"/>
-			<role name="defaultResponderRole" 
-					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"/>
+			<role name="defaultSenderRole" 
+					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"/>
+			<role name="defaultReceiverRole" 
+					value="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"/>
 		</roles>
 		<parties>
 			<partyIdTypes>
@@ -64,25 +66,32 @@
 		</properties>				
 		<payloadProfiles>
 			<payload name="businessContentPayload"
-					cid="cid:message"
-					required="true"
-					mimeType="text/xml"/>
+					 cid="cid:message"
+					 required="true"
+					 mimeType="text/xml"/>
+			<!--					 max Size = 5MB			-->
 			<payload name="businessContentAttachment"
-					cid="cid:attachment" 
+					cid="regex((cid):([A-Za-z0-9._-])*)"
 					required="false"
-					mimeType="application/octet-stream"/>
+					mimeType="regex(.*)"
+					maxSize="5000"/>
 			<payloadProfile name="MessageProfile" maxSize="2147483647">
 				<attachment name="businessContentPayload"/>
+				<attachment name="businessContentAttachment"/>
+			</payloadProfile>
+			<payloadProfile name="MessageProfileAllMessages" maxSize="2147483647">
 				<attachment name="businessContentAttachment"/>
 			</payloadProfile>
 		</payloadProfiles>
 		<securities>
 			<security name="eDeliveryAS4Policy"
-					policy="eDeliveryAS4Policy.xml"
-					signatureMethod="RSA_SHA256" />
+					  profile="rsa" />
+			<security name="eDeliveryAS4Policy_BST"
+					  policy="rsa_no_signagture" />
 		</securities>
 		<errorHandlings>
-			<errorHandling name="demoErrorHandling" 
+			<errorHandling name="demoErrorHandling"
+						   default="true"
 					errorAsResponse="true" 
 					businessErrorNotifyProducer="true"
 					businessErrorNotifyConsumer="true"
@@ -103,6 +112,7 @@
 		</actions>
 		<as4>
 			<receptionAwareness name="receptionAwareness" retry="12;4;CONSTANT" duplicateDetection="true"/>
+			<receptionAwareness name="receptionAwarenessPull" retry="60;4;CONSTANT" duplicateDetection="true"/>
 			<receptionAwareness name="receptionAwarenessTest" retry="0;0;SEND_ONCE" duplicateDetection="true"/>
 			<reliability name="AS4Reliability" nonRepudiation="true" replyPattern="response"/>
 		</as4>
@@ -128,13 +138,13 @@
 					payloadProfile="MessageProfile"
 					errorHandling="demoErrorHandling"
 					compressPayloads="true"/>
-			<legConfiguration name="pullTestcase2tc2Action" 
+			<legConfiguration name="pullTestcase2tc2Action"
 					service="testService2" 
 					action="tc2Action" 
 					defaultMpc="defaultMpcPull" 
 					reliability="AS4Reliability" 
 					security="eDeliveryAS4Policy"
-					receptionAwareness="receptionAwareness" 
+					receptionAwareness="receptionAwarenessPull"
 					propertySet="eDeliveryPropertySet"
 					payloadProfile="MessageProfile"
 					errorHandling="demoErrorHandling"
@@ -154,8 +164,8 @@
 <process name="tc1Process"
          mep="oneway"
          binding="push"
-         initiatorRole="defaultInitiatorRole"
-         responderRole="defaultResponderRole">
+         initiatorRole="defaultSenderRole"
+         responderRole="defaultReceiverRole">
 	<initiatorParties>
 		<initiatorParty name="blue_gw"/>
 		<initiatorParty name="red_gw"/>
@@ -172,8 +182,8 @@
 <process name="tc2Process"
          mep="oneway"
          binding="pull"
-		 initiatorRole="defaultResponderRole"
-		 responderRole="defaultInitiatorRole">
+		 initiatorRole="defaultReceiverRole"
+		 responderRole="defaultSenderRole">
 	<initiatorParties>
 		<initiatorParty name="red_gw"/>
 	</initiatorParties>

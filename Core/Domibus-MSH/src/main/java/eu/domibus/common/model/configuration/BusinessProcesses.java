@@ -2,8 +2,8 @@ package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.model.AbstractBaseEntity;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.*;
 
 /**

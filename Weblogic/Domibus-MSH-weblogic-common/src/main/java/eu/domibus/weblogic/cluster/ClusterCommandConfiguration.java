@@ -3,10 +3,9 @@ package eu.domibus.weblogic.cluster;
 import eu.domibus.api.cluster.ClusterDeploymentCondition;
 import eu.domibus.api.cluster.CommandExecutorService;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,16 +34,13 @@ public class ClusterCommandConfiguration {
     protected DomainService domainService;
 
     @Autowired
-    protected DomainContextProvider domainContextProvider;
-
-    @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected CommandExecutorService commandExecutorService;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Scheduled(fixedDelay = 5000)
     public void scheduleClusterCommandExecution() {
@@ -60,7 +56,7 @@ public class ClusterCommandConfiguration {
             domainTaskExecutor.submit(() -> commandExecutorService.executeCommands(serverName), domain);
         }
 
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             domainTaskExecutor.submit(() -> commandExecutorService.executeCommands(serverName));
         }
     }

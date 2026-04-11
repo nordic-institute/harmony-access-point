@@ -1,7 +1,6 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.model.MessageType;
-import eu.domibus.web.rest.ro.MessageLogRO;
 import eu.domibus.web.rest.ro.MessageLogResultRO;
 
 import java.util.List;
@@ -18,4 +17,5 @@ public interface MessagesLogService {
 
     List<MessageLogInfo> findAllInfoCSV(MessageType messageType, int max, String orderByColumn, boolean asc, Map<String, Object> filters, List<String> fields);
 
+    List<Long> findMessageEntityIds(MessageType messageType, Map<String, Object> filters, int max);
 }

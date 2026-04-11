@@ -61,6 +61,7 @@ public class CronExpressionChangeListener implements DomibusPropertyChangeListen
             {DOMIBUS_EARCHIVE_RETENTION_CRON, EARCHIVE_CLEANUP_JOB},
             {DOMIBUS_MESSAGES_STUCK_CRON, "stuckMessagesJob"},
             {DOMIBUS_EARCHIVE_STUCK_CRON, "eArchivingStuckJob"},
+            {DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON, "dynamicDiscoveryPartiesCleanupJob"},
             {DOMIBUS_DIAGNOSTICS_CRON, "diagnosticsJob"},
     }).collect(Collectors.toMap(data -> data[0], data -> data[1]));
 
@@ -82,7 +83,7 @@ public class CronExpressionChangeListener implements DomibusPropertyChangeListen
         try {
             domibusScheduler.rescheduleJob(domain, jobName, propertyValue);
         } catch (DomibusSchedulerException ex) {
-            LOGGER.error("Could not reschedule [{}] ", propertyName, ex);
+            LOGGER.error("Could not reschedule job [{}] with cron property name [{}] and value [{}]", jobName, propertyName, propertyValue, ex);
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not reschedule job: " + jobName, ex);
         }
     }

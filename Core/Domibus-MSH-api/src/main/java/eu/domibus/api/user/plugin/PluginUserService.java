@@ -4,6 +4,7 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthType;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Ion Perpegel
@@ -46,7 +47,7 @@ public interface PluginUserService {
      */
     void updateUsers(List<AuthenticationEntity> addedUsers, List<AuthenticationEntity> updatedUsers, List<AuthenticationEntity> removedUsers);
 
-    void triggerPasswordAlerts();
+    void triggerPasswordAlerts(BooleanSupplier shouldStop);
 
-    void reactivateSuspendedUsers();
+    void reactivateSuspendedUsers(BooleanSupplier shouldStop);
 }

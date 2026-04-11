@@ -8,17 +8,17 @@ import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.jms.spi.InternalJmsMessage;
 import eu.domibus.jms.spi.helper.JMSSelectorUtil;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.activemq.artemis.api.core.RoutingType;
 import org.apache.activemq.artemis.api.core.management.ActiveMQServerControl;
 import org.apache.activemq.artemis.api.core.management.AddressControl;
 import org.apache.activemq.artemis.api.core.management.ObjectNameBuilder;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.jms.core.JmsOperations;
 
-import javax.jms.MapMessage;
+import jakarta.jms.MapMessage;
 import javax.management.*;
 import java.util.*;
 import java.util.function.Function;
@@ -26,14 +26,15 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_ARTEMIS_BROKER;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_JMS_INTERNAL_ADDRESS_EXPRESSION;
+import static eu.domibus.jms.wildfly.InternalJMSManagerWildFlyArtemis.JMS_CORRELATION_ID;
 import static org.apache.activemq.artemis.api.core.SimpleString.toSimpleString;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Ion Perpegel
  * @since 4.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class InternalJMSManagerWildFlyArtemisTest {
 
     @Tested
@@ -87,6 +88,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
         final Date jmsTimestamp = new Date();
         final String jmsId1 = "jmsId1";
         final List<String> allPropertyNames = Arrays.asList("JMSProp1", "totalNumberOfPayloads");
+        String theCorrelationId = "theCorrelationId";
 
         new Expectations() {
             {
@@ -105,6 +107,9 @@ public class InternalJMSManagerWildFlyArtemisTest {
                 mapMessage.getStringProperty("JMSProp1");
                 result = "JMSValue1";
 
+                mapMessage.getJMSCorrelationID();
+                result = theCorrelationId;
+
                 mapMessage.getStringProperty("totalNumberOfPayloads");
                 result = "5";
             }
@@ -112,14 +117,16 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         InternalJmsMessage internalJmsMessage = jmsManager.convert(mapMessage);
 
-        assertEquals(internalJmsMessage.getType(), jmsType);
+        assertEquals(jmsType, internalJmsMessage.getType());
         assertEquals(internalJmsMessage.getTimestamp(), jmsTimestamp);
-        assertEquals(internalJmsMessage.getId(), jmsId1);
+        assertEquals(jmsId1, internalJmsMessage.getId());
+        assertEquals(theCorrelationId, internalJmsMessage.getJmsCorrelationId());
 
         Map<String, String> properties = internalJmsMessage.getProperties();
-        assertEquals(properties.size(), 2);
-        assertEquals(properties.get("JMSProp1"), "JMSValue1");
-        assertEquals(properties.get("totalNumberOfPayloads"), "5");
+        assertEquals(3, properties.size());
+        assertEquals("JMSValue1", properties.get("JMSProp1"));
+        assertEquals("5", properties.get("totalNumberOfPayloads"));
+        assertEquals(theCorrelationId, properties.get(JMS_CORRELATION_ID));
         assertNull(properties.get("payload_1"));
     }
 
@@ -174,14 +181,15 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         // THEN
         new Verifications() {{
-            Assert.assertEquals("Should have built the map of queue object names from the provided addresses",
+            Assertions.assertEquals(
                     new HashSet(Arrays.asList(
                             "jms.queue.DomibusSendMessageQueue1->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue1\"",
                             "jms.queue.DomibusSplitAndJoinQueue1->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSplitAndJoinQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSplitAndJoinQueue1\"",
                             "jms.queue.DomibusSendMessageQueue2->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue2\"")),
                     queues.entrySet().stream()
                             .map(entry -> entry.getKey() + "->" + entry.getValue().toString())
-                            .collect(Collectors.toSet())
+                            .collect(Collectors.toSet()),
+                    "Should have built the map of queue object names from the provided addresses"
             );
         }};
     }
@@ -325,13 +333,14 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         // THEN
         new Verifications() {{
-            Assert.assertEquals("Should have built the map of queue object names from the provided addresses",
+            Assertions.assertEquals(
                     new HashSet(Arrays.asList(
                             "jms.queue.DomibusSendMessageQueue1->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue1\"",
                             "jms.queue.DomibusSendMessageQueue2->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue2\"")),
                     queues.entrySet().stream()
                             .map(entry -> entry.getKey() + "->" + entry.getValue().toString())
-                            .collect(Collectors.toSet())
+                            .collect(Collectors.toSet()),
+                    "Should have built the map of queue object names from the provided addresses"
             );
         }};
     }
@@ -386,12 +395,13 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         // THEN
         new Verifications() {{
-            Assert.assertEquals("Should have built the map of queue object names from the provided addresses",
+            Assertions.assertEquals(
                     new HashSet(Arrays.asList(
                             "jms.queue.DomibusSplitAndJoinQueue1->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSplitAndJoinQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSplitAndJoinQueue1\"")),
                     queues.entrySet().stream()
                             .map(entry -> entry.getKey() + "->" + entry.getValue().toString())
-                            .collect(Collectors.toSet())
+                            .collect(Collectors.toSet()),
+                    "Should have built the map of queue object names from the provided addresses"
             );
         }};
     }
@@ -412,7 +422,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         // THEN
         new Verifications() {{
-            Assert.assertEquals("Should have returned the correct queue object names", queueObjectNames, queues);
+            Assertions.assertEquals(queueObjectNames, queues, "Should have returned the correct queue object names");
         }};
     }
 
@@ -432,7 +442,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         // THEN
         new Verifications() {{
-            Assert.assertEquals("Should have returned the correct topic object names", topicObjectNames, topics);
+            Assertions.assertEquals(topicObjectNames, topics, "Should have returned the correct topic object names");
         }};
     }
 
@@ -455,7 +465,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
 
         // THEN
         new Verifications() {{
-            Assert.assertEquals("Should have built the map of queue object names for the provided address",
+            Assertions.assertEquals(
                     new HashSet(Arrays.asList(
                             "jms.queue.DomibusSendMessageQueue1->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue1\"",
                             "DomibusSendMessageQueue1->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue1\"",
@@ -463,12 +473,12 @@ public class InternalJMSManagerWildFlyArtemisTest {
                             "DomibusSendMessageQueue2->org.apache.activemq.artemis:broker=\"localhost\",component=addresses,address=\"jms.queue.DomibusSendMessageQueue\",subcomponent=queues,routing-type=\"anycast\",queue=\"jms.queue.DomibusSendMessageQueue2\"")),
                     queues.entrySet().stream()
                             .map(entry -> entry.getKey() + "->" + entry.getValue().toString())
-                            .collect(Collectors.toSet())
+                            .collect(Collectors.toSet()), "Should have built the map of queue object names for the provided address"
             );
-            Assert.assertSame("Should have created entries for both the fully qualified and the non qualified queue names (first queue)",
-                    queues.get("jms.queue.DomibusSendMessageQueue1"), queues.get("DomibusSendMessageQueue1"));
-            Assert.assertSame("Should have created entries for both the fully qualified and the non qualified queue names (first queue)",
-                    queues.get("jms.queue.DomibusSendMessageQueue2"), queues.get("DomibusSendMessageQueue2"));
+            Assertions.assertSame(
+                    queues.get("jms.queue.DomibusSendMessageQueue1"), queues.get("DomibusSendMessageQueue1"), "Should have created entries for both the fully qualified and the non qualified queue names (first queue)");
+            Assertions.assertSame(
+                    queues.get("jms.queue.DomibusSendMessageQueue2"), queues.get("DomibusSendMessageQueue2"), "Should have created entries for both the fully qualified and the non qualified queue names (first queue)");
         }};
     }
 
@@ -494,7 +504,7 @@ public class InternalJMSManagerWildFlyArtemisTest {
         }};
     }
 
-    @Test(expected = DomibusJMXException.class)
+    @Test
     public void testGetAddressQueueMap_throwsException(@Injectable ObjectNameBuilder objectNameBuilder) throws Exception {
         // GIVEN
         final String addressName = "jms.queue.DomibusSendMessageQueue";
@@ -509,7 +519,8 @@ public class InternalJMSManagerWildFlyArtemisTest {
         }};
 
         // WHEN
-        jmsManager.getAddressQueueMap(addressName, queueNames, null, RoutingType.ANYCAST, objectNameBuilder);
+        Assertions.assertThrows(DomibusJMXException.class, () -> jmsManager.getAddressQueueMap(addressName, queueNames, null, RoutingType.ANYCAST, objectNameBuilder));
+
     }
 
     private ObjectName getQueueObjectName(String addressName, String queueName) throws RuntimeException {

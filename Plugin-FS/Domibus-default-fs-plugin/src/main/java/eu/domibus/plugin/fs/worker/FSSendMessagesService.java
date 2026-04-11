@@ -1,6 +1,5 @@
 package eu.domibus.plugin.fs.worker;
 
-import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.JMSMessageDTOBuilder;
 import eu.domibus.ext.domain.JmsMessageDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
@@ -11,11 +10,13 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.messaging.MessagingProcessingException;
+import eu.domibus.plugin.fs.FSErrorMessageHelper;
 import eu.domibus.plugin.fs.FSFileNameHelper;
 import eu.domibus.plugin.fs.FSFilesManager;
-import eu.domibus.plugin.fs.exception.FSPluginException;
 import eu.domibus.plugin.fs.exception.FSSetUpException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
+import jakarta.jms.Queue;
+import jakarta.xml.bind.JAXBException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemException;
@@ -23,19 +24,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.xml.bind.JAXBException;
 import javax.xml.stream.XMLStreamException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -48,8 +46,6 @@ public class FSSendMessagesService {
 
     public static final String METADATA_FILE_NAME = "metadata.xml";
     public static final String DEFAULT_DOMAIN = "default";
-    public static final String ERROR_EXTENSION = ".error";
-    private static final String LS = System.lineSeparator();
 
     @Autowired
     protected FSPluginProperties fsPluginProperties;
@@ -77,48 +73,42 @@ public class FSSendMessagesService {
     protected FSFileNameHelper fsFileNameHelper;
 
     @Autowired
+    protected FSErrorMessageHelper fsErrorMessageHelper;
+
+    @Autowired
     protected FSAuthenticationService fsAuthenticationService;
 
     protected Map<String, FileInfo> observedFilesInfo = new ConcurrentHashMap<>();
+
+    protected final Map<String, Optional<Pattern>> sendExcludeRegexPatternCache = new HashMap<>();
 
     /**
      * Triggering the send messages means that the message files from the OUT directory
      * will be processed to be sent
      */
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void sendMessages() {
+    public void sendMessages(BooleanSupplier shouldStop) {
         final String domain = fsDomainService.getFSPluginDomain();
-
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
 
         LOG.debug("Sending file system messages...");
 
-        sendMessagesSafely(domain);
+        sendMessagesSafely(domain, shouldStop);
 
         clearObservedFiles(domain);
     }
 
     @MDCKey(value = DomibusLogger.MDC_DOMAIN, cleanOnStart = true)
-    protected void sendMessagesSafely(String domain) {
+    protected void sendMessagesSafely(String domain, BooleanSupplier shouldStop) {
         if (StringUtils.isNotEmpty(domain)) {
             LOG.putMDC(DomibusLogger.MDC_DOMAIN, domain);
         }
         try {
-            sendMessages(domain);
+            sendMessages(domain, shouldStop);
         } catch (AuthenticationExtException ex) {
             LOG.error("Authentication error for domain [{}]", domain, ex);
         }
     }
 
-    protected void sendMessages(final String domain) {
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
-
+    protected void sendMessages(final String domain, BooleanSupplier shouldStop) {
         LOG.debug("Sending messages for domain [{}]", domain);
 
         fsAuthenticationService.authenticateForDomain(domain);
@@ -130,12 +120,22 @@ public class FSSendMessagesService {
             contentFiles = fsFilesManager.findAllDescendantFiles(outgoingFolder);
             LOG.trace("Found descendant files [{}] for output folder [{}]", contentFiles, outgoingFolder.getName().getPath());
 
-            List<FileObject> processableFiles = filterProcessableFiles(outgoingFolder, contentFiles, domain);
+            List<FileObject> processableFiles = filterProcessableFiles(outgoingFolder, contentFiles, domain, shouldStop);
             LOG.debug("Processable files [{}]", processableFiles);
 
-            //we send the thread context manually since it will be lost in threads created by parallel stream
-            Map<String, String> context = LOG.getCopyOfContextMap();
-            processableFiles.parallelStream().forEach(file -> enqueueProcessableFileWithContext(file, context));
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Send messages needs to stop now.");
+            } else {
+                //we send the thread context manually since it will be lost in threads created by parallel stream
+                Map<String, String> context = LOG.getCopyOfContextMap();
+                processableFiles.parallelStream().forEach(file -> {
+                    if (shouldStop != null && shouldStop.getAsBoolean()) {
+                        LOG.trace("Skipping file [{}] because send messages needs to stop now.", file);
+                    } else {
+                        enqueueProcessableFileWithContext(file, context);
+                    }
+                });
+            }
 
         } catch (FileSystemException ex) {
             LOG.error("Error sending messages", ex);
@@ -168,93 +168,22 @@ public class FSSendMessagesService {
         try {
             fsProcessFileService.processFile(processableFile, domain);
         } catch (JAXBException ex) {
-            errorMessage = buildErrorMessage("Invalid metadata file: " + ex.toString()).toString();
+            errorMessage = fsErrorMessageHelper.buildErrorMessage("Invalid metadata file: " + ex.toString()).toString();
             LOG.error(errorMessage, ex);
         } catch (MessagingProcessingException | XMLStreamException ex) {
-            errorMessage = buildErrorMessage("Error occurred submitting message to Domibus: " + ex.getMessage()).toString();
+            errorMessage = fsErrorMessageHelper.buildErrorMessage("Error occurred submitting message to Domibus: " + ex.getMessage()).toString();
             LOG.error(errorMessage, ex);
         } catch (RuntimeException | IOException ex) {
-            errorMessage = buildErrorMessage("Error processing file. Skipped it. Error message is: " + ex.getMessage()).toString();
+            errorMessage = fsErrorMessageHelper.buildErrorMessage("Error processing file. Skipped it. Error message is: " + ex.getMessage()).toString();
             LOG.error(errorMessage, ex);
         } finally {
             if (errorMessage != null) {
-                handleSendFailedMessage(processableFile, domain, errorMessage);
+                fsFilesManager.handleSendFailedMessage(processableFile, domain, errorMessage);
             }
         }
     }
 
-    public void handleSendFailedMessage(FileObject processableFile, String domain, String errorMessage) {
-        if (processableFile == null) {
-            LOG.error("The send failed message file was not found in domain [{}]", domain);
-            return;
-        }
-        try {
-            fsFilesManager.deleteLockFile(processableFile);
-        } catch (FileSystemException e) {
-            LOG.error("Error deleting lock file", e);
-        }
-
-        try (FileObject rootDir = fsFilesManager.setUpFileSystem(domain)) {
-            String baseName = processableFile.getName().getBaseName();
-            String errorFileName = fsFileNameHelper.stripStatusSuffix(baseName) + ERROR_EXTENSION;
-
-            String processableFileMessageURI = processableFile.getParent().getName().getPath();
-            String failedDirectoryLocation = fsFileNameHelper.deriveFailedDirectoryLocation(processableFileMessageURI);
-            try (FileObject failedDirectory = fsFilesManager.getEnsureChildFolder(rootDir, failedDirectoryLocation)) {
-                try {
-                    if (fsPluginProperties.isFailedActionDelete(domain)) {
-                        // Delete
-                        fsFilesManager.deleteFile(processableFile);
-                        LOG.debug("Send failed message file [{}] was deleted", processableFile.getName().getBaseName());
-                    } else if (fsPluginProperties.isFailedActionArchive(domain)) {
-                        // Archive
-                        String archivedFileName = fsFileNameHelper.stripStatusSuffix(baseName);
-                        try (FileObject archivedFile = failedDirectory.resolveFile(archivedFileName)) {
-                            fsFilesManager.moveFile(processableFile, archivedFile);
-                            LOG.debug("Send failed message file [{}] was archived into [{}]", processableFile, archivedFile.getName().getURI());
-                        }
-                    }
-                } finally {
-                    // Create error file
-                    fsFilesManager.createFile(failedDirectory, errorFileName, errorMessage);
-                }
-            }
-        } catch (IOException e) {
-            throw new FSPluginException("Error handling the send failed message file " + processableFile, e);
-        }
-    }
-
-    public StringBuilder buildErrorMessage(String errorDetail) {
-        return buildErrorMessage(null, errorDetail, null, null, null, null);
-    }
-
-    public StringBuilder buildErrorMessage(String errorCode, String errorDetail, String messageId, String mshRole, String notified, String timestamp) {
-        StringBuilder sb = new StringBuilder();
-        if (errorCode != null) {
-            sb.append("errorCode: ").append(errorCode).append(LS);
-        }
-        sb.append("errorDetail: ").append(errorDetail).append(LS);
-        if (messageId != null) {
-            sb.append("messageInErrorId: ").append(messageId).append(LS);
-        }
-        if (mshRole != null) {
-            sb.append("mshRole: ").append(mshRole).append(LS);
-        } else {
-            sb.append("mshRole: ").append(MSHRole.SENDING).append(LS);
-        }
-        if (notified != null) {
-            sb.append("notified: ").append(notified).append(LS);
-        }
-        if (timestamp != null) {
-            sb.append("timestamp: ").append(timestamp).append(LS);
-        } else {
-            sb.append("timestamp: ").append(LocalDateTime.now()).append(LS);
-        }
-
-        return sb;
-    }
-
-    protected List<FileObject> filterProcessableFiles(FileObject rootFolder, FileObject[] files, String domain) {
+    protected List<FileObject> filterProcessableFiles(FileObject rootFolder, FileObject[] files, String domain, BooleanSupplier shouldStop) {
         List<FileObject> filteredFiles = new LinkedList<>();
 
         List<String> lockedFileNames = Arrays.stream(files)
@@ -264,8 +193,12 @@ public class FSSendMessagesService {
                 .map(fname -> fsFileNameHelper.stripLockSuffix(fname.get()))
                 .collect(Collectors.toList());
 
+
+        Optional<Pattern> sendExcludeRegexPattern = getSendExcludeRegexPattern(domain);
+
         for (FileObject file : files) {
             String fileName = file.getName().getBaseName();
+            Optional<String> fileRelativePath = fsFileNameHelper.getRelativeName(rootFolder, file);
 
             if (!isMetadata(fileName)
                     && !fsFileNameHelper.isAnyState(fileName)
@@ -273,7 +206,9 @@ public class FSSendMessagesService {
                     // exclude lock files:
                     && !fsFileNameHelper.isLockFile(fileName)
                     // exclude locked files:
-                    && !isLocked(lockedFileNames, fsFileNameHelper.getRelativeName(rootFolder, file))
+                    && !isLocked(lockedFileNames, fileRelativePath)
+                    // exclude files based on send exclude regex
+                    && !isExcludedFile(fileRelativePath, sendExcludeRegexPattern)
                     // exclude files that are (or could be) in use by other processes:
                     && canReadFileSafely(file, domain)) {
                 filteredFiles.add(file);
@@ -468,4 +403,40 @@ public class FSSendMessagesService {
         jmsExtService.sendMessageToQueue(jmsMessage, fsPluginSendQueue);
     }
 
+    protected Optional<Pattern> getSendExcludeRegexPattern(String domain) {
+        if (this.sendExcludeRegexPatternCache.containsKey(domain)) {
+            return sendExcludeRegexPatternCache.get(domain);
+        }
+        synchronized (this.sendExcludeRegexPatternCache) {
+            // check again in case the pattern was created by another thread
+            if (this.sendExcludeRegexPatternCache.containsKey(domain)) {
+                return sendExcludeRegexPatternCache.get(domain);
+            }
+            return createSendExcludeRegexPattern(domain);
+        }
+    }
+
+    protected Optional<Pattern> createSendExcludeRegexPattern(String domain) {
+        String sendExcludeRegex = fsPluginProperties.getSendExcludeRegex(domain);
+        LOG.debug("sendExcludeRegex for domain [{}] is [{}]", domain, sendExcludeRegex);
+        Optional<Pattern> result;
+        if (StringUtils.isNotBlank(sendExcludeRegex)) {
+            result = Optional.of(Pattern.compile(sendExcludeRegex));
+        } else {
+            result = Optional.empty();
+        }
+        sendExcludeRegexPatternCache.put(domain, result);
+        return result;
+    }
+
+    protected boolean isExcludedFile(Optional<String> relativeFileName, Optional<Pattern> sendExcludeRegexPattern) {
+        boolean isExcluded;
+        if ((!relativeFileName.isPresent()) || (!sendExcludeRegexPattern.isPresent())) {
+            isExcluded = false;
+        } else {
+            isExcluded = sendExcludeRegexPattern.get().matcher(relativeFileName.get()).find();
+        }
+        LOG.info("Checking if file is excluded. relativeFileName: [{}] isExcluded: [{}]", relativeFileName, isExcluded);
+        return isExcluded;
+    }
 }

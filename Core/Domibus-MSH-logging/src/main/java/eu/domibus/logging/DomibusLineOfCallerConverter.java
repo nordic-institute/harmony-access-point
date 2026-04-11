@@ -15,15 +15,10 @@ public class DomibusLineOfCallerConverter extends LineOfCallerConverter {
 
     @Override
     public String convert(ILoggingEvent event) {
-        String lineNumber = super.convert(event);
-        if (CoreConstants.NA.equals(lineNumber) || !lineNumber.startsWith("-")) {
-            return lineNumber;
-        }
-
         //because the DomibusLoggers are proxies over actual Loggers we can get incorrect line numbers (negative values)
         //we need to exclude the first few levels of the caller stack to get to the actual invocation of the logger method
         StackTraceElement[] callerStack = event.getCallerData();
-        if (callerStack == null) {
+        if (callerStack == null || callerStack.length == 0) {
             return CoreConstants.NA;
         }
         for (int i = 0; i < callerStack.length; i++) {
@@ -33,6 +28,6 @@ public class DomibusLineOfCallerConverter extends LineOfCallerConverter {
                 return String.valueOf(callerStack[indexOfMethodCallingTheProxy].getLineNumber());
             }
         }
-        return CoreConstants.NA;
+        return String.valueOf(callerStack[0].getLineNumber());
     }
 }

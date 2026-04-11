@@ -2,6 +2,8 @@ package eu.domibus.ext.services;
 
 import eu.domibus.ext.domain.PModeArchiveInfoDTO;
 import eu.domibus.ext.domain.ValidationIssueDTO;
+import eu.domibus.plugin.ProcessingType;
+import eu.domibus.plugin.Submission;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -18,6 +20,8 @@ import java.util.List;
  * @since 4.1.1
  */
 public interface PModeExtService {
+
+    public static final String MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES = "Multiple Processes with different processing types.";
 
     /**
      * Get PMode file as {@code byte[]}
@@ -42,4 +46,7 @@ public interface PModeExtService {
      * @return List<String> as errors
      */
     List<ValidationIssueDTO> updatePModeFile(MultipartFile file, String description);
+
+
+    public ProcessingType findProcessingType(Submission submission) throws Exception;
 }

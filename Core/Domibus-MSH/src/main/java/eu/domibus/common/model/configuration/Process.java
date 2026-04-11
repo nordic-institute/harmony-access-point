@@ -6,8 +6,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
@@ -293,6 +293,22 @@ public class Process extends AbstractBaseEntity {
             Party party = iterator.next();
             if (StringUtils.equalsIgnoreCase(partyName, party.getName())) {
                 LOG.debug("Removing responder [{}] from process [{}]", partyName, name);
+                iterator.remove();
+                return party;
+            }
+        }
+        return null;
+    }
+
+    public synchronized Party removeInitiator(String partyName) {
+        if (CollectionUtils.isEmpty(initiatorParties)) {
+            return null;
+        }
+        final Iterator<Party> iterator = initiatorParties.iterator();
+        while (iterator.hasNext()) {
+            Party party = iterator.next();
+            if (StringUtils.equalsIgnoreCase(partyName, party.getName())) {
+                LOG.debug("Removing initiator [{}] from process [{}]", partyName, name);
                 iterator.remove();
                 return party;
             }

@@ -1,10 +1,7 @@
 package eu.domibus.core.plugin.routing;
 
-import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.multitenancy.DomainsAware;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.multitenancy.*;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.exception.ConfigurationException;
@@ -26,20 +23,20 @@ public class BackendFilterInitializerService implements DomainsAware {
 
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(BackendFilterInitializerService.class);
 
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
     protected BackendConnectorProvider backendConnectorProvider;
     protected AuthUtils authUtils;
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
     protected DomainService domainService;
     protected RoutingService routingService;
 
-    public BackendFilterInitializerService(DomibusConfigurationService domibusConfigurationService,
+    public BackendFilterInitializerService(DomibusPropertyProvider domibusPropertyProvider,
                                            BackendConnectorProvider backendConnectorProvider,
                                            AuthUtils authUtils,
-                                           DomainTaskExecutor domainTaskExecutor,
+                                           DomibusTaskExecutor domainTaskExecutor,
                                            DomainService domainService,
                                            RoutingService routingService) {
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.backendConnectorProvider = backendConnectorProvider;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -57,12 +54,14 @@ public class BackendFilterInitializerService implements DomainsAware {
             throw new ConfigurationException("No Plugin available! Please configure at least one backend plugin in order to run domibus");
         }
 
-        if (domibusConfigurationService.isSingleTenantAware()) {
-            LOG.debug("Creating plugin backend filters in Non MultiTenancy environment");
+        if (domibusPropertyProvider.isSingleTenantAware()) {
+            LOG.info("Creating plugin backend filters in single tenancy environment");
             authUtils.runWithDomibusSecurityContext(routingService::createBackendFilters, AuthRole.ROLE_ADMIN, true);
+            LOG.info("Finished checking and updating the configured plugins");
             return;
         }
 
+        LOG.info("Creating plugin backend filters in multi tenancy environment");
         // multitenancy
         final List<Domain> domains = domainService.getDomains();
         createBackendFilters(domains);
@@ -81,25 +80,26 @@ public class BackendFilterInitializerService implements DomainsAware {
     }
 
     protected void createBackendFilters(List<Domain> domains) {
-        LOG.debug("Checking and updating the configured plugins for all the domains in MultiTenancy environment");
+        LOG.info("Checking and updating the configured plugins for all the domains in MultiTenancy environment");
         for (Domain domain : domains) {
             createBackendFilters(domain);
         }
+        LOG.info("Finished checking and updating the configured plugins for all the domains in MultiTenancy environment");
     }
 
     protected void createBackendFilters(Domain domain) {
-        LOG.debug("Checking and updating the configured plugins for domain [{}]", domain);
+        LOG.info("Checking and updating the configured plugins for domain [{}]", domain);
 
         Runnable wrappedCreateBackendFilters = () -> authUtils.runWithDomibusSecurityContext(routingService::createBackendFilters, AuthRole.ROLE_AP_ADMIN, true);
         //wait 3 minutes to complete the task; the actual execution of the business logic is fast but
         //sometime at server startup it might take a while to have enough threads available
-        domainTaskExecutor.submit(wrappedCreateBackendFilters, domain, true, 3L, TimeUnit.MINUTES);
+        domainTaskExecutor.submit(wrappedCreateBackendFilters, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
 
-        LOG.debug("Finished checking and updating the configured plugins for domain [{}]", domain);
+        LOG.info("Finished checking and updating the configured plugins for domain [{}]", domain);
     }
 
     protected void removeBackendFilters(Domain domain) {
         Runnable task = () -> authUtils.runWithDomibusSecurityContext(routingService::removeBackendFilters, AuthRole.ROLE_AP_ADMIN, true);
-        domainTaskExecutor.submit(task, domain, true, 3L, TimeUnit.MINUTES);
+        domainTaskExecutor.submit(task, domain, ExecutorWaitPolicy.WAIT, 3L, TimeUnit.MINUTES);
     }
 }

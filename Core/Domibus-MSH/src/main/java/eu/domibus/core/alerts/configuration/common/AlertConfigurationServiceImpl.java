@@ -2,10 +2,10 @@ package eu.domibus.core.alerts.configuration.common;
 
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.alerts.configuration.generic.*;
+import eu.domibus.core.alerts.configuration.global.CommonConfiguration;
 import eu.domibus.core.alerts.configuration.global.CommonConfigurationManager;
 import eu.domibus.core.alerts.model.common.AlertCategory;
 import eu.domibus.core.alerts.model.common.AlertType;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -57,6 +57,11 @@ public class AlertConfigurationServiceImpl implements AlertConfigurationService 
     }
 
     @Override
+    public CommonConfiguration getCommonConfiguration() {
+        return commonConfigurationManager.getConfiguration();
+    }
+
+    @Override
     public String getMailSubject(AlertType alertType) {
         return getConfiguration(alertType).getMailSubject();
     }
@@ -71,6 +76,9 @@ public class AlertConfigurationServiceImpl implements AlertConfigurationService 
     public AlertConfigurationManager getConfigurationManager(AlertType alertType) {
         if (!alertConfigurationManagers.containsKey(alertType)) {
             AlertConfigurationManager configurationManager = createConfigurationManager(alertType);
+            if (configurationManager == null) {
+                return null;
+            }
             applicationContext.getBean(DefaultAlertConfigurationChangeListener.class, alertType, this);
             alertConfigurationManagers.put(alertType, configurationManager);
         }
@@ -108,7 +116,7 @@ public class AlertConfigurationServiceImpl implements AlertConfigurationService 
             return applicationContext.getBean(DefaultFrequencyAlertConfigurationManager.class, alertType);
         }
 
-        LOG.info("Could not create a configuration manager for alert [{}] because the category [{}] doesn't have a configuration manager.", alertType, alertCategory);
+        LOG.info("Could not create a configuration manager for alert [{}] because the category [{}] doesn't have a configuration manager or property specified.", alertType, alertCategory);
         return null;
     }
 

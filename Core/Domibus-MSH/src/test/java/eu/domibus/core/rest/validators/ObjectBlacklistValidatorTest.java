@@ -8,8 +8,8 @@ import eu.domibus.web.rest.ro.MessageFilterRO;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 
@@ -44,9 +44,9 @@ public class ObjectBlacklistValidatorTest {
 
         blacklistValidator.init();
 
-        boolean actualValid = blacklistValidator.isValid(ro);
+        ValidationResult actualValid = blacklistValidator.validate(ro);
 
-        Assert.assertEquals(true, actualValid);
+        Assertions.assertTrue(actualValid.isValid());
     }
 
     @Test()
@@ -70,9 +70,9 @@ public class ObjectBlacklistValidatorTest {
 
         blacklistValidator.init();
 
-        boolean actualValid = blacklistValidator.isValid(ro);
+        ValidationResult actualValid = blacklistValidator.validate(ro);
 
-        Assert.assertEquals(false, actualValid);
+        Assertions.assertFalse(actualValid.isValid());
     }
 
     @Test()
@@ -98,13 +98,13 @@ public class ObjectBlacklistValidatorTest {
         blacklistValidator.init();
 
         Thread t2 = new Thread(() -> {
-            boolean actualValid2 = blacklistValidator.isValid(ro2);
+            ValidationResult actualValid2 = blacklistValidator.validate(ro2);
             String mess2 = blacklistValidator.getErrorMessage();
-            Assert.assertEquals("Forbidden character detected in property routingCriterias[1]->name", mess2);
+            Assertions.assertEquals("Forbidden character detected in property routingCriterias[1]->name", mess2);
         });
 
 
-        boolean actualValid1 = blacklistValidator.isValid(ro1);
+        ValidationResult actualValid1 = blacklistValidator.validate(ro1);
         t2.start();
         try {
             Thread.currentThread().sleep(100);
@@ -113,7 +113,7 @@ public class ObjectBlacklistValidatorTest {
         }
 
         String mess1 = blacklistValidator.getErrorMessage();
-        Assert.assertEquals("Forbidden character detected in property routingCriterias[1]->expression", mess1);
+        Assertions.assertEquals("Forbidden character detected in property routingCriterias[1]->expression", mess1);
         t2.join();
     }
 }

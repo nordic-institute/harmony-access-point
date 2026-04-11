@@ -12,7 +12,7 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.Date;
 
 /**
@@ -23,12 +23,13 @@ import java.util.Date;
 @Entity
 @Table(name = "TB_ERROR_LOG")
 @NamedQuery(name = "ErrorLogEntry.findUnnotifiedErrorsByMessageId", query = "select e from ErrorLogEntry e where e.messageInErrorId = :MESSAGE_ID and e.notified is null")
-@NamedQuery(name = "ErrorLogEntry.findErrorsByMessageIdAndRole", query = "select e from ErrorLogEntry e where e.messageInErrorId = :MESSAGE_ID and e.mshRole = :MSH_ROLE order by e.timestamp desc")
+@NamedQuery(name = "ErrorLogEntry.findErrorsByMessageIdAndRole", query = "select e from ErrorLogEntry e where e.messageInErrorId = :MESSAGE_ID and e.mshRole.role = :MSH_ROLE order by e.timestamp desc")
 @NamedQuery(name = "ErrorLogEntry.findErrorsByMessageId", query = "select e from ErrorLogEntry e where e.messageInErrorId = :MESSAGE_ID order by e.timestamp desc")
+@NamedQuery(name = "ErrorLogEntry.findErrorsByMessageEntityId", query = "select e from ErrorLogEntry e where e.userMessage.entityId = :MESSAGE_ENTITY_ID order by e.timestamp desc")
 @NamedQuery(name = "ErrorLogEntry.findEntries", query = "select e from ErrorLogEntry e")
 @NamedQuery(name = "ErrorLogEntry.countEntries", query = "select count(e.entityId)  from ErrorLogEntry e")
 @NamedQuery(name = "ErrorLogEntry.deleteByMessageEntityIdsInError", query = "delete from ErrorLogEntry e where e.userMessage.entityId IN :MESSAGE_ENTITY_IDS")
-@NamedQuery(name = "ErrorLogEntry.findErrorsWithoutMessageIds", query = "select e.entityId from ErrorLogEntry e where e.messageInErrorId is null and e.timestamp<:DELETION_DATE")
+@NamedQuery(name = "ErrorLogEntry.findErrorsWithoutUserMessage", query = "select e.entityId from ErrorLogEntry e where e.userMessage.entityId = :DEFAULT_USER_MESSAGE_ENTITY_ID and e.timestamp<:DELETION_DATE")
 @NamedQuery(name = "ErrorLogEntry.deleteErrorsWithoutMessageIds", query = "delete from ErrorLogEntry e where e.entityId IN :ENTITY_IDS")
 public class ErrorLogEntry extends AbstractBaseEntity {
 
@@ -38,9 +39,8 @@ public class ErrorLogEntry extends AbstractBaseEntity {
     @Column(name = "MESSAGE_IN_ERROR_ID")
     private String messageInErrorId;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "ERROR_CODE")
-    private ErrorCode errorCode;
+    private String errorCode;
 
     @Column(name = "ERROR_DETAIL")
     private String errorDetail;
@@ -70,12 +70,12 @@ public class ErrorLogEntry extends AbstractBaseEntity {
     public ErrorLogEntry(final EbMS3Exception ebms3Exception) {
         this.messageInErrorId = ebms3Exception.getRefToMessageId();
         this.errorSignalMessageId = ebms3Exception.getSignalMessageId();
-        this.errorCode = ebms3Exception.getErrorCodeObject();
+        this.errorCode = ebms3Exception.getErrorCode();
         this.errorDetail = ebms3Exception.getErrorDetail();
         this.timestamp = new Date();
     }
 
-    public ErrorLogEntry(MSHRoleEntity mshRole, String messageInErrorId, ErrorCode errorCode, String errorDetail) {
+    public ErrorLogEntry(MSHRoleEntity mshRole, String messageInErrorId, String errorCode, String errorDetail) {
         this.mshRole = mshRole;
         this.messageInErrorId = messageInErrorId;
         this.errorCode = errorCode;
@@ -87,7 +87,6 @@ public class ErrorLogEntry extends AbstractBaseEntity {
      * Creates an ErrorLogEntry from an ebMS3 signal message
      *
      * @param messaging Signal message containing the error
-     * @param role      Role of the MSH
      * @return the new error log entry
      */
     public static ErrorLogEntry parse(final Ebms3Messaging messaging) {
@@ -96,7 +95,7 @@ public class ErrorLogEntry extends AbstractBaseEntity {
         final ErrorLogEntry errorLogEntry = new ErrorLogEntry();
         errorLogEntry.setTimestamp(messaging.getSignalMessage().getMessageInfo().getTimestamp());
         errorLogEntry.setErrorSignalMessageId(messaging.getSignalMessage().getMessageInfo().getMessageId());
-        errorLogEntry.setErrorCode(ErrorCode.findBy(error.getErrorCode()));
+        errorLogEntry.setErrorCode(error.getErrorCode());
         errorLogEntry.setMessageInErrorId(error.getRefToMessageInError());
         errorLogEntry.setErrorDetail(error.getErrorDetail());
 
@@ -173,11 +172,11 @@ public class ErrorLogEntry extends AbstractBaseEntity {
         this.messageInErrorId = refToMessageId;
     }
 
-    public ErrorCode getErrorCode() {
+    public String getErrorCode() {
         return this.errorCode;
     }
 
-    public void setErrorCode(final ErrorCode errorCode) {
+    public void setErrorCode(final String errorCode) {
         this.errorCode = errorCode;
     }
 

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import eu.domibus.api.spring.DomibusWebContext;
 import eu.domibus.ext.domain.archive.BatchDTO;
 import eu.domibus.ext.web.interceptor.AuthenticationInterceptor;
+import eu.domibus.ext.web.interceptor.CleanMDCKeysInterceptor;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -34,13 +35,20 @@ public class DomibusExtWebConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
 
-        registry.addInterceptor(authenticationInterceptor())
+        registry.addInterceptor(cleanMDCKeyInterceptor()).order(1)
+                .addPathPatterns("/ext/**");
+        registry.addInterceptor(authenticationInterceptor()).order(2)
                 .addPathPatterns("/ext/**");
     }
 
     @Bean
     AuthenticationInterceptor authenticationInterceptor() {
         return new AuthenticationInterceptor();
+    }
+
+    @Bean
+    CleanMDCKeysInterceptor cleanMDCKeyInterceptor() {
+        return new CleanMDCKeysInterceptor();
     }
 
     @Override
@@ -54,6 +62,6 @@ public class DomibusExtWebConfiguration implements WebMvcConfigurer {
         objectMapper.registerModule(new Jdk8Module());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         converter.setObjectMapper(objectMapper);
-        converters.add(0, converter);
+        converters.addFirst(converter);
     }
 }

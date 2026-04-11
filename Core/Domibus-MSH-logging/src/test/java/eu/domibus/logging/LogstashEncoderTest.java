@@ -5,9 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.OutputStreamAppender;
 import net.logstash.logback.encoder.LogstashEncoder;
-import org.junit.After;
-import org.junit.Before;
-import org.junit.Test;
+import org.junit.jupiter.api.*;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
@@ -18,7 +16,7 @@ import java.util.Map;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class LogstashEncoderTest {
 
@@ -27,8 +25,8 @@ public class LogstashEncoderTest {
     private OutputStreamAppender<ILoggingEvent> appender;
     private LogstashEncoder encoder;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    void setUp() {
         testLogger = (Logger) LoggerFactory.getLogger("test-logger");
         testLogger.setLevel(Level.INFO);
 
@@ -49,8 +47,8 @@ public class LogstashEncoderTest {
         MDC.put("d_domain", "domainA");
     }
 
-    @After
-    public void tearDown() {
+    @AfterEach
+    void tearDown() {
         testLogger.detachAppender(appender);
         appender.stop();
         encoder.stop();
@@ -58,7 +56,7 @@ public class LogstashEncoderTest {
     }
 
     @Test
-    public void testLoggingEventCompositeJsonEncoder() throws IOException {
+    void testLoggingEventCompositeJsonEncoder() throws IOException {
         String message = "Test log message";
         testLogger.info(message);
 

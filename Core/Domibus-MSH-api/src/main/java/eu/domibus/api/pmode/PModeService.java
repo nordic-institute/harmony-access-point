@@ -1,5 +1,7 @@
 package eu.domibus.api.pmode;
 
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.pmode.domain.LegConfiguration;
 
 import java.util.List;
@@ -10,7 +12,7 @@ import java.util.List;
  */
 public interface PModeService {
 
-    LegConfiguration getLegConfiguration(Long messageEntityId) throws PModeException;
+    LegConfiguration getLegConfiguration(String legName) throws PModeException;
 
     byte[] getPModeFile(long id);
 
@@ -18,7 +20,8 @@ public interface PModeService {
 
     /**
      * Uploads a new pMode file that becames the current one
-     * @param bytes The byte array representing the pMode content
+     *
+     * @param bytes       The byte array representing the pMode content
      * @param description a description of the upload operation
      * @return a list of issues( notes or warnings) if any encountered
      * @throws PModeException In case there are any validation errors amongst the issues, an exception is raised
@@ -27,14 +30,16 @@ public interface PModeService {
 
     /**
      * Find the pmode configured name of a party from its partyId value and type.
-     * @param partyId the party id value.
+     *
+     * @param partyId     the party id value.
      * @param partyIdType the party type.
      * @return the party name.
      */
-    String findPartyName(String partyId,String partyIdType);
+    String findPartyName(String partyId, String partyIdType);
 
     /**
      * Find the pmode configured name of an action from its value.
+     *
      * @param action the action value.
      * @return the action name.
      */
@@ -42,7 +47,8 @@ public interface PModeService {
 
     /**
      * Find the pmode configured name of a service from its value and type.
-     * @param service the service value.
+     *
+     * @param service     the service value.
      * @param serviceType the service type.
      * @return the service name.
      */
@@ -50,6 +56,7 @@ public interface PModeService {
 
     /**
      * Find the pmode configured name of a mpc from its value.
+     *
      * @param mpc the mpc value.
      * @return the mpc name.
      */
@@ -57,7 +64,9 @@ public interface PModeService {
 
 
     /**
-     * It returns the endpoint URL for the receiver party. When using dynamic discovery, it will get the URL of the party discovered from SMP. The party discovery is based on the final recipient value
+     * It returns the endpoint URL for the receiver party. When using dynamic discovery, it will get the URL of the party discovered from SMP. The party discovery is based on the dynamicDiscoveryValueSource value
      */
-    String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient);
+    String getReceiverPartyEndpoint(String partyName, String partyEndpoint, String finalRecipient, DynamicDiscoveryValueSource dynamicDiscoveryValueSource);
+
+    String findProcessingType(UserMessage userMessage) throws Exception;
 }

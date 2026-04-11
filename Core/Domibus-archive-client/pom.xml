@@ -11,40 +11,49 @@
 
     <build>
         <plugins>
-        <!-- Generation of the OpenApi client -->
-        <plugin>
-            <groupId>io.swagger.codegen.v3</groupId>
-            <artifactId>swagger-codegen-maven-plugin</artifactId>
-            <executions>
-                <execution>
-                    <id>archive-client-api</id>
-                    <goals>
-                        <goal>generate</goal>
-                    </goals>
-                    <configuration>
-                        <inputSpec>${project.basedir}/../Domibus-archive-webhook-swagger/src/main/resources/domibus-archive-webhook-openapi.json</inputSpec>
-                        <language>java</language>
-                        <modelPackage>eu.domibus.archive.client.model</modelPackage>
-                        <apiPackage>eu.domibus.archive.client.api</apiPackage>
-                        <invokerPackage>eu.domibus.archive.client.invoker</invokerPackage>
-                        <generateApiTests>false</generateApiTests>
-                        <generateApiDocumentation>false</generateApiDocumentation>
-                        <output>${project.build.directory}/generated-sources</output>
-                        <configOptions>
-                            <groupId>${project.groupId}</groupId>
-                            <artifactId>${project.artifactId}</artifactId>
-                            <artifactVersion>${project.version}</artifactVersion>
-                            <library>resttemplate</library>
-                            <java8>true</java8>
-                            <dateLibrary>java8</dateLibrary>
-                            <licenseName>EUPL 1.2</licenseName>
-                            <licenseUrl>https://www.eupl.eu/</licenseUrl>
-                        </configOptions>
-                    </configuration>
-                </execution>
-            </executions>
-        </plugin>
-    </plugins>
+            <!-- Generation of the OpenApi client -->
+            <plugin>
+                <groupId>org.openapitools</groupId>
+                <artifactId>openapi-generator-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>archive-client-api</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <phase>generate-sources</phase>
+                        <configuration>
+                            <inputSpec>${project.basedir}/../Domibus-archive-webhook-swagger/src/main/resources/domibus-archive-webhook-openapi.json</inputSpec>
+                            <generatorName>java</generatorName>
+                            <output>${project.build.directory}/generated-sources</output>
+                            <modelPackage>eu.domibus.archive.client.model</modelPackage>
+                            <apiPackage>eu.domibus.archive.client.api</apiPackage>
+                            <invokerPackage>eu.domibus.archive.client.invoker</invokerPackage>
+                            <generateApiTests>false</generateApiTests>
+                            <generateApiDocumentation>false</generateApiDocumentation>
+                            <generateModelTests>false</generateModelTests>
+                            <configOptions>
+                                <useJakartaEe>true</useJakartaEe>
+                                <jakarta>true</jakarta>
+                                <groupId>${project.groupId}</groupId>
+                                <artifactId>${project.artifactId}</artifactId>
+                                <artifactVersion>${project.version}</artifactVersion>
+                                <library>resttemplate</library>
+                                <licenseName>EUPL 1.2</licenseName>
+                                <licenseUrl>https://www.eupl.eu/</licenseUrl>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>license-maven-plugin</artifactId>
+                <configuration>
+                    <licenseResolver>${project.baseUri}../../license</licenseResolver>
+                </configuration>
+            </plugin>
+        </plugins>
     </build>
 
     <dependencies>
@@ -59,11 +68,6 @@
             <version>${project.version}</version>
         </dependency>
 
-        <dependency>
-            <groupId>org.apache.httpcomponents</groupId>
-            <artifactId>httpclient</artifactId>
-        </dependency>
-
         <!--Spring dependencies-->
         <dependency>
             <groupId>org.springframework</groupId>
@@ -72,6 +76,11 @@
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-context</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.httpcomponents.client5</groupId>
+            <artifactId>httpclient5</artifactId>
         </dependency>
 
         <!--Jackson dependencies-->
@@ -83,17 +92,31 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>jakarta.platform</groupId>
+            <artifactId>jakarta.jakartaee-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
 
         <!--Swagger dependencies-->
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
-            <artifactId>swagger-annotations</artifactId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
         </dependency>
 
         <!--Test dependencies-->
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
         </dependency>
         <dependency>
             <groupId>org.jmockit</groupId>

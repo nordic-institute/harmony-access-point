@@ -46,6 +46,8 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   protected canHandleCertificates = false;
   protected storeExists: boolean;
   showResetOperation: boolean;
+  private isReadOnly = false;
+  private isDownloadable = true;
 
   @ViewChild('rowWithDateFormatTpl') rowWithDateFormatTpl: TemplateRef<any>;
 
@@ -114,13 +116,16 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   async getTrustStoreEntries() {
-    const trustStoreEntries: TrustStoreEntry[] = await this.trustStoreService.getEntries(this.LIST_ENTRIES_URL);
+    const trustStoreList = await this.trustStoreService.getEntries(this.LIST_ENTRIES_URL);
+    const trustStoreEntries: TrustStoreEntry[] = trustStoreList['trustStoreList'];
 
     this.storeExists = true;
+    this.isReadOnly = trustStoreList['readOnly'];
+    this.isDownloadable = trustStoreList['downloadable'];
 
     for (const el of trustStoreEntries) {
-      var dateDiffToExpiry = (new Date(el.validUntil).getTime() - new Date().getTime());
-      var certificateExpiryAlertDaysInMillis = (el.certificateExpiryAlertDays * 24 * 60 * 60 * 1000);
+      const dateDiffToExpiry = (new Date(el.validUntil).getTime() - new Date().getTime());
+      const certificateExpiryAlertDaysInMillis = (el.certificateExpiryAlertDays * 24 * 60 * 60 * 1000);
       if ((dateDiffToExpiry > 0) && (dateDiffToExpiry < certificateExpiryAlertDaysInMillis)) {
         el.isAboutToExpire = true;
       } else if (dateDiffToExpiry <= 0) {
@@ -133,14 +138,23 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   showDetails(selectedRow: any) {
-    this.dialogsService.open(TruststoreDialogComponent, {data: {trustStoreEntry: selectedRow}})
+    this.dialogsService.open(TruststoreDialogComponent, {
+      data: {
+        trustStoreEntry: selectedRow,
+        title: this.name
+      }
+    })
       .afterClosed().subscribe(result => {
     });
   }
 
   async uploadTrustStore() {
     const comp: ComponentType<unknown> = TrustStoreUploadComponent;
-    await this.uploadFile(comp, this.UPLOAD_URL);
+    await this.uploadFile(comp, this.getUploadStoreUrl);
+  }
+
+  protected getUploadStoreUrl() {
+    return this.UPLOAD_URL;
   }
 
   downloadCurrentTrustStore() {
@@ -173,11 +187,11 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
   }
 
   canDownload(): boolean {
-    return this.rows && this.rows.length > 0 && !this.isBusy();
+    return this.rows && this.rows.length > 0 && !this.isBusy() && this.isDownloadable;
   }
 
   canUpload() {
-    return !this.isBusy();
+    return !this.isBusy() && !this.isReadOnly;
   }
 
   public showCertificateOperations() {
@@ -194,7 +208,11 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
 
   async addCertificate() {
     const comp: ComponentType<unknown> = CertificateUploadComponent;
-    this.uploadFile(comp, this.ADD_CERTIFICATE_URL);
+    this.uploadFile(comp, this.getAddCertificateUrl);
+  }
+
+  protected getAddCertificateUrl(params: Object) {
+    return this.ADD_CERTIFICATE_URL;
   }
 
   async removeCertificate() {
@@ -202,6 +220,12 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     if (!cert) {
       return;
     }
+
+    const confirm = await this.dialogsService.openYesNoDialog('Are you sure you want to delete the selected certificate?');
+    if (!confirm) {
+      return;
+    }
+
     try {
       super.isLoading = true;
       let res = await this.truststoreService.removeCertificate(this.REMOVE_CERTIFICATE_URL, cert);
@@ -214,28 +238,32 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     }
   }
 
-  protected async uploadFile(comp: ComponentType<unknown>, url: string) {
+  protected async uploadFile(comp: ComponentType<unknown>, getUrlFn: Function) {
     let config = {data: this.getUploadDialogParams()};
     let params = await this.dialogsService.open(comp, config).afterClosed().toPromise();
-    if (params != null) {
-      try {
-        super.isLoading = true;
-        await this.fileUploadValidatorService.validateFileSize(params.file);
-
-        let res = await this.truststoreService.uploadFile(url, params);
-        this.alertService.success(res);
-
-        await this.getTrustStoreEntries();
-      } catch (err) {
-        this.alertService.exception(`Error updating trustStore file [${params.file.name}]`, err);
-      } finally {
-        super.isLoading = false;
-      }
+    if (params == null) {
+      return;
     }
+
+    try {
+      super.isLoading = true;
+      await this.fileUploadValidatorService.validateFileSize(params.file);
+      console.log('uploadFile params=', params);
+      let boundGetUrlFn = getUrlFn.bind(this); // Bind the function to the original context
+      let res = await this.truststoreService.uploadFile(boundGetUrlFn(params), params);
+      this.alertService.success(res, 10000);
+
+      await this.getTrustStoreEntries();
+    } catch (err) {
+      this.alertService.exception(`Error updating trustStore file [${params.file.name}]`, err);
+    } finally {
+      super.isLoading = false;
+    }
+
   }
 
   protected getUploadDialogParams() {
-    return {title: 'Upload truststore', description: ''};
+    return null;
   }
 
   async reloadStore() {

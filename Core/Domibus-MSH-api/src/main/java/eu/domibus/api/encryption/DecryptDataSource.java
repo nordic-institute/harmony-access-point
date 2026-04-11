@@ -5,7 +5,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.activation.DataSource;
+import jakarta.activation.DataSource;
 import javax.crypto.Cipher;
 import javax.crypto.CipherInputStream;
 import java.io.IOException;

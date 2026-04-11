@@ -1,5 +1,8 @@
 package eu.domibus.api.pki;
 
+import org.apache.commons.lang3.NotImplementedException;
+import org.apache.commons.lang3.StringUtils;
+
 /**
  * Interface describing the persistence of a keyStore
  *
@@ -43,7 +46,38 @@ public interface KeystorePersistenceInfo {
      */
     String getPassword();
 
+    void updatePassword(String password);
+
+    void updateType(String type);
+
+    void updateFileLocation(String fileLocation);
+
+    /**
+     * KeyStoreContentInfo can be associated to a truststore or to a keystore.
+     * While truststores would normally support all access operations, keystores can have limited support (e.g. HSM keystores)
+     * This flag indicates the keystore supports download operations.
+     * @return true if the keystore is downloadable
+     */
+    boolean isDownloadable();
+
+    /**
+     * KeyStoreContentInfo can be associated to a truststore or to a keystore.
+     * While truststores would normally support all access operations, keystores can have limited support (e.g. HSM keystores)
+     * This flag indicates the keystore doesn't support write operations.
+     * @return true if the keystore is read only
+     */
+    boolean isReadOnly();
+
     default String getKeyEntryPassword() {
         return null;
+    }
+
+    default boolean exists() {
+        return StringUtils.isNotBlank(getFileLocation());
+    }
+
+    default KeystorePersistenceInfo createDefault(String storeFileName, String password) {
+        // createDefault needs to be implemented only for the optional keystores that can be missing from start
+        throw new NotImplementedException("createDefault is not implemented");
     }
 }

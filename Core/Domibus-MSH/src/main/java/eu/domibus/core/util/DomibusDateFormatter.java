@@ -23,8 +23,7 @@ public class DomibusDateFormatter {
     }
 
     /**
-     * Obtains an instance of {@link Date} from a text string using a specific formatter
-     * (see property {@link eu.domibus.api.property.DomibusPropertyMetadataManagerSPI#DOMIBUS_DATE_TIME_PATTERN_ON_RECEIVING}).
+     * Obtains an instance of {@link Date} from a text string using the formatter used for incoming User Messages
      * The text is parsed using the formatter, returning a date-time ({@link ZoneOffset#UTC})
      *
      * @param dateString the text to parse, not null

@@ -41,5 +41,7 @@ public interface ErrorLogService {
 
     List<ErrorLogEntry> getErrorsForMessage(String messageId);
 
+    List<? extends ErrorResult> getErrorsForMessage(Long messageEntityId);
+
     ErrorResultImpl convert(ErrorLogEntry errorLogEntry);
 }

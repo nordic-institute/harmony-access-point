@@ -1,13 +1,9 @@
 package eu.domibus.plugin.fs.property.encryption;
 
 import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.DomibusConfigurationExtService;
-import eu.domibus.ext.services.PasswordEncryptionExtService;
-import eu.domibus.ext.services.PluginPasswordEncryptionContext;
-import eu.domibus.ext.services.PluginPropertyEncryptionListenerAbstract;
+import eu.domibus.ext.services.*;
 import eu.domibus.plugin.encryption.PluginPropertyEncryptionListener;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -19,13 +15,16 @@ public class FSPluginPropertyEncryptionListener extends PluginPropertyEncryption
         implements PluginPropertyEncryptionListener {
 
     protected FSPluginProperties propertyProvider;
+    protected DomibusConfigurationExtService domibusConfigurationExtService;
 
     public FSPluginPropertyEncryptionListener(FSPluginProperties propertyProvider,
                                               PasswordEncryptionExtService pluginPasswordEncryptionService,
-                                              DomibusConfigurationExtService domibusConfigurationExtService) {
-        super(pluginPasswordEncryptionService, domibusConfigurationExtService);
+                                              DomibusConfigurationExtService domibusConfigurationExtService,
+                                              DomibusPropertyExtService domibusPropertyExtService) {
+        super(pluginPasswordEncryptionService, domibusPropertyExtService);
 
         this.propertyProvider = propertyProvider;
+        this.domibusConfigurationExtService = domibusConfigurationExtService;
     }
 
     @Override

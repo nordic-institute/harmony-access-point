@@ -1,6 +1,7 @@
 package eu.domibus.core.time;
 
 import eu.domibus.api.model.TimezoneOffset;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.core.dao.BasicDao;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,7 +10,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 
 /**
  * @author Sebastian-Ion TINCU
@@ -59,7 +60,13 @@ public class TimezoneOffsetDao extends BasicDao<TimezoneOffset> {
         TypedQuery<TimezoneOffset> query = em.createNamedQuery("TimezoneOffset.findByTimezoneIdAndOffsetSeconds", TimezoneOffset.class);
         query.setParameter("TIMEZONE_ID", timezoneId);
         query.setParameter("OFFSET_SECONDS", offsetSeconds);
-        query.setParameter("DOMAIN", domainProvider.getCurrentDomain().getCode());
+        Domain currentDomainSafely = domainProvider.getCurrentDomainSafely();
+        if(currentDomainSafely != null) {
+            query.setParameter("DOMAIN", currentDomainSafely.getCode());
+        } else {
+            // The domain is used for the hibernate caching, it does not impact the result of the query.
+            query.setParameter("DOMAIN", "-");
+        }
         return DataAccessUtils.singleResult(query.getResultList());
     }
 }

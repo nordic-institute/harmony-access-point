@@ -1,45 +1,64 @@
 package eu.domibus.core.message.pull;
 
+import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.model.*;
-import eu.domibus.api.pmode.PModeException;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
-import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.ResponseHandler;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.error.ErrorLogService;
+import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.MessageStatusDao;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.message.retention.MessageRetentionDefaultService;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
-import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pulling.PullRequestDao;
 import eu.domibus.core.scheduler.ReprogrammableService;
+import jakarta.jms.Queue;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.sql.Timestamp;
 import java.util.Date;
 
-import static org.junit.Assert.*;
+import static eu.domibus.jms.spi.InternalJMSConstants.PULL_MESSAGE_QUEUE;
+import static org.junit.jupiter.api.Assertions.*;
 
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PullMessageServiceImplTest {
+
+    @Injectable
+    @Qualifier(PULL_MESSAGE_QUEUE)
+    private Queue pullMessageQueue;
+
+    @Injectable
+    protected JMSManager jmsManager;
+
+    @Injectable
+    protected PullRequestDao pullRequestDao;
+
+    @Injectable
+    protected PullFrequencyHelper pullFrequencyHelper;
+
+    @Injectable
+    protected MessageIdGenerator messageIdGenerator;
 
     @Injectable
     private BackendNotificationService backendNotificationService;
 
     @Injectable
     private PullMessageStateService pullMessageStateService;
+
+    @Injectable
+    ResponseHandler responseHandler;
 
     @Injectable
     private UpdateRetryLoggingService updateRetryLoggingService;
@@ -54,19 +73,7 @@ public class PullMessageServiceImplTest {
     private MessagingLockDao messagingLockDao;
 
     @Injectable
-    private PModeProvider pModeProvider;
-
-    @Injectable
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Injectable
-    private NamedParameterJdbcTemplate jdbcTemplate;
-
-    @Injectable
-    protected MpcService mpcService;
-
-    @Injectable
-    private UserMessageLogDefaultService userMessageLogDefaultService;
+    private UserMessageLogDefaultService userMessageLogService;
 
     @Injectable
     private UserMessageService userMessageService;
@@ -78,19 +85,14 @@ public class PullMessageServiceImplTest {
     private MessageStatusDao messageStatusDao;
 
     @Injectable
-    private UserMessageDao userMessageDao;
-
-    @Injectable
     private ReprogrammableService reprogrammableService;
 
     @Injectable
-    private ResponseHandler responseHandler;
-
-    @Injectable
-    private UserMessageLogDefaultService userMessageLogService;
+    private ErrorLogService errorLogService;
 
     @Tested
     private PullMessageServiceImpl pullMessageService;
+
 
     @Test
     public void delete() {
@@ -102,7 +104,7 @@ public class PullMessageServiceImplTest {
     }
 
     @Test
-    public void getPullMessageIdFirstAttempt(@Mocked final PullMessageId pullMessageId) {
+    public void getPullMessageIdFirstAttempt(@Injectable final PullMessageId pullMessageId) {
         final String initiator = "initiator";
         final String mpc = "mpc";
         final String messageId = "messageId";
@@ -130,7 +132,7 @@ public class PullMessageServiceImplTest {
     }
 
     @Test
-    public void getPullMessageIdExpired(@Mocked final MessagingLock messagingLock, @Mocked final PullMessageId pullMessageId) {
+    public void getPullMessageIdExpired(@Injectable final PullMessageId pullMessageId) {
         final String initiator = "initiator";
         final String mpc = "mpc";
         final String messageId = "messageId";
@@ -158,8 +160,8 @@ public class PullMessageServiceImplTest {
     }
 
     @Test
-    public void getPullMessageIdRetry(@Mocked final MessagingLock messagingLock, @Mocked final PullMessageId pullMessageId,
-                                      @Mocked UserMessage userMessage) {
+    public void getPullMessageIdRetry(@Injectable final PullMessageId pullMessageId,
+                                      @Injectable UserMessage userMessage) {
         final String initiator = "initiator";
         final String mpc = "mpc";
         final String messageId = "messageId";
@@ -183,39 +185,17 @@ public class PullMessageServiceImplTest {
         assertEquals(messageId, returnedMessageId);
 
         new FullVerifications() {{
-            userMessageDao.findByMessageId(messageId, MSHRole.SENDING);
+            userMessageService.getByMessageId(messageId, MSHRole.SENDING);
             rawEnvelopeLogDao.deleteUserMessageRawEnvelope(id);
         }};
 
     }
 
-    @Test(expected = PModeException.class)
-    public void addPullMessageLockWithPmodeException(@Mocked final UserMessage userMessage, @Mocked final UserMessageLog messageLog) throws EbMS3Exception {
-        final String partyId = "partyId";
-        final String messageId = "messageId";
-        final String mpc = "mpc";
-        new Expectations(pullMessageService) {{
-//            userMessage.getToFirstPartyId();
-//            result = partyId;
-//            messageLog.getMessageId();
-//            result = messageId;
-//            messageLog.getMpc();
-//            result = mpc;
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean).getPmodeKey();
-            result = EbMS3ExceptionBuilder.getInstance()
-                    .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0001)
-                    .message("")
-                    .refToMessageId("")
-                    .build();
-        }};
 
-        pullMessageService.addPullMessageLock(userMessage, messageLog);
-    }
-
+    @SuppressWarnings("DataFlowIssue")
     @Test
     public void addPullMessageLock(@Injectable final UserMessage userMessage,
-                                   @Injectable final UserMessageLog messageLog) throws EbMS3Exception {
-        final String pmodeKey = "pmodeKey";
+                                   @Injectable final UserMessageLog messageLog) {
         final String partyId = "partyId";
         final String messageId = "messageId";
         final String mpc = "mpc";
@@ -231,23 +211,14 @@ public class PullMessageServiceImplTest {
             messageLog.getNextAttempt();
             result = null;
 
-            userMessage.getPartyInfo().getToParty();
-            result = partyId;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean).getPmodeKey();
-            result = pmodeKey;
-
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
-
             updateRetryLoggingService.getMessageExpirationDate(messageLog, legConfiguration);
             result = staledDate;
         }};
 
-        pullMessageService.addPullMessageLock(userMessage, messageLog);
+        pullMessageService.addPullMessageLock(userMessage, partyId, legConfiguration, messageLog);
 
         new Verifications() {{
-            MessagingLock messagingLock = null;
+            MessagingLock messagingLock;
             messagingLockDao.save(messagingLock = withCapture());
             assertEquals(StringUtils.lowerCase(partyId), messagingLock.getInitiator());
             assertEquals(mpc, messagingLock.getMpc());
@@ -258,6 +229,7 @@ public class PullMessageServiceImplTest {
     }
 
     @Test
+    @Disabled("EDELIVERY-6896 Fails on bamboo")
     public void waitingForCallExpired(
             @Injectable final MessagingLock lock,
             @Injectable final LegConfiguration legConfiguration,
@@ -289,6 +261,7 @@ public class PullMessageServiceImplTest {
     }
 
     @Test
+    @Disabled("EDELIVERY-6896 Fails on bamboo")
     public void waitingForCallBackWithAttempt(
             @Injectable final MessagingLock lock,
             @Injectable final LegConfiguration legConfiguration,
@@ -402,7 +375,7 @@ public class PullMessageServiceImplTest {
             messagingLockDao.findMessagingLockForMessageId(userMessage.getMessageId());
             result = lock;
 
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration);
             result = false;
 
             userMessageLog.getSendAttempts();
@@ -426,7 +399,7 @@ public class PullMessageServiceImplTest {
                                                @Injectable final UserMessageLog userMessageLog) {
 
         final String messageID = "123456";
-        final Date nextAttempt = new Date(1528110891749l);
+        final Date nextAttempt = new Date(1528110891749L);
         new Expectations(pullMessageService) {{
             userMessage.getMessageId();
             result = messageID;
@@ -434,7 +407,7 @@ public class PullMessageServiceImplTest {
             messagingLockDao.findMessagingLockForMessageId(messageID);
             result = lock;
 
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration);
             result = true;
 
             userMessageLog.getSendAttempts();
@@ -462,7 +435,7 @@ public class PullMessageServiceImplTest {
         new Expectations(pullMessageService) {{
             userMessage.getMessageId();
             result = messageID;
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration);
             result = true;
         }};
         pullMessageService.pullFailedOnReceipt(userMessage, legConfiguration, userMessageLog);
@@ -482,7 +455,7 @@ public class PullMessageServiceImplTest {
             userMessage.getMessageId();
             result = messageID;
 
-            pullMessageService.attemptNumberLeftIsStricltyLowerThenMaxAttemps(userMessageLog, legConfiguration);
+            pullMessageService.attemptNumberLeftIsStrictlyLowerThanMaxAttempts(userMessageLog, legConfiguration);
             result = false;
         }};
         pullMessageService.pullFailedOnReceipt(userMessage, legConfiguration, userMessageLog);

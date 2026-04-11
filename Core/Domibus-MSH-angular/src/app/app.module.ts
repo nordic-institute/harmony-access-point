@@ -108,6 +108,7 @@ import {
   AddNestedPropertyDialogComponent
 } from './properties/support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {TLSTruststoreComponent} from './truststore/tls.truststore.component';
+import {TLSGenericTruststoreComponent} from './truststore/tls.generic.truststore.component';
 import {TruststoreComponent} from './truststore/truststore.component';
 import {KeystoreComponent} from './truststore/keystore.component';
 import {CertificateUploadComponent} from './truststore/certificate-upload/certificate-upload.component';
@@ -115,6 +116,7 @@ import {PluginUserValidatorService} from './pluginuser/support/pluginuservalidat
 import {DomibusFutureDatePipe} from './common/customDate/domibusFutureDatePipe';
 import {DomainsComponent} from './domains/domains.component';
 import {DataTablePagerComponent} from './common/page-grid/datatable-pager.comonent';
+import {ManageBackendsComponent} from './messagefilter/manageBackends-form/manageBackends-form.component';
 import {LandingPageGuard} from './common/guards/landing-page.guard';
 import {OkDialogComponent} from './common/dialogs/ok-dialog/ok-dialog.component';
 import {
@@ -124,9 +126,8 @@ import {
 } from '@angular-material-components/datetime-picker';
 import {NgxMatMomentModule} from '@angular-material-components/moment-adapter';
 import {MatDatepickerModule} from '@angular/material/datepicker';
-import {ManageBackendsComponent} from './messagefilter/manageBackends-form/manageBackends-form.component';
 import {DateService} from './common/customDate/date.service';
-import {HelperService} from './common/helper.service';
+import { CacheManagementComponent } from './cachemanagement/cachemanagement.component';
 
 const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
   parse: {
@@ -145,7 +146,6 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     AppComponent,
     LoginComponent,
     MessageFilterComponent,
-    ManageBackendsComponent,
     MessageLogComponent,
     UserComponent,
     ErrorLogComponent,
@@ -154,6 +154,7 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     PModeArchiveComponent,
     BaseTruststoreComponent,
     TLSTruststoreComponent,
+    TLSGenericTruststoreComponent,
     TruststoreComponent,
     KeystoreComponent,
     PmodeUploadComponent,
@@ -170,6 +171,7 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     SanitizeHtmlPipe,
     DefaultPasswordDialogComponent,
     EditMessageFilterComponent,
+    ManageBackendsComponent,
     MessagelogDetailsComponent,
     ErrorlogDetailsComponent,
     EditUserComponent,
@@ -207,7 +209,8 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     SessionExpiredDialogComponent,
     AddNestedPropertyDialogComponent,
     DomainsComponent,
-    DataTablePagerComponent
+    DataTablePagerComponent,
+    CacheManagementComponent
   ],
   imports: [
     NgxMatDatetimePickerModule,
@@ -239,7 +242,7 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     MatSnackBarModule,
     MatDatepickerModule,
     NgxMatDatetimePickerModule,
-    NgxMatMomentModule
+    NgxMatMomentModule,
   ],
   providers: [
     MatDatepickerModule,
@@ -269,13 +272,12 @@ const CUSTOM_MOMENT_FORMATS: NgxMatDateFormats = {
     PluginUserValidatorService,
     DialogsService,
     PropertiesService,
-    HelperService,
     FileUploadValidatorService,
     ApplicationContextService,
     DatePipe,
     DecimalPipe,
     DateService,
-    {provide: NGX_MAT_DATE_FORMATS, useValue: CUSTOM_MOMENT_FORMATS}
+    {provide: NGX_MAT_DATE_FORMATS, useValue: CUSTOM_MOMENT_FORMATS},
   ],
   bootstrap: [AppComponent]
 })

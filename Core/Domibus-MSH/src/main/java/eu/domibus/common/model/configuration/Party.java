@@ -8,8 +8,8 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.hibernate.envers.AuditJoinTable;
 import org.hibernate.envers.Audited;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.*;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,12 +52,6 @@ import static org.hibernate.envers.RelationTargetAuditMode.NOT_AUDITED;
 @XmlType(name = "", propOrder = "identifiers")
 @Entity
 @Table(name = "TB_PM_PARTY")
-@NamedQueries({@NamedQuery(name = "Party.findPartyByIdentifier", query = "select p.name from Party p where :PARTY_IDENTIFIER member of p.identifiers"),
-        @NamedQuery(name = "Party.findByName", query = "select p from Party p where p.name = :NAME"),
-        @NamedQuery(name = "Party.findAll", query = "select p from Party p"),
-        @NamedQuery(name = "Party.findPartyIdentifiersByEndpoint", query = "select p.identifiers from Party p where p.endpoint = :ENDPOINT"),
-        @NamedQuery(name = "Party.deleteAll", query = "delete from Party"),
-        @NamedQuery(name = "Party.findByPartyId", query = "select p from Party p, Identifier i where p.entityId = i.entityId and i.partyId = :PARTY_ID")})
 @Audited(withModifiedFlag = true)
 @RevisionLogicalName(value = "Party", auditOrder = 1)
 public class Party extends AbstractBaseEntity {
@@ -68,19 +62,31 @@ public class Party extends AbstractBaseEntity {
     @Audited(targetAuditMode = NOT_AUDITED)
     @AuditJoinTable(name = "TB_PM_PARTY_IDENTIFIER_AUD")
     protected List<Identifier> identifiers; //NOSONAR
+
     @XmlAttribute(name = "name", required = true)
     @Column(name = "NAME")
     protected String name;
+
     @XmlAttribute(name = "userName")
     @Column(name = "USERNAME")
     protected String userName;
+
     @XmlAttribute(name = "password")
     @Column(name = "PASSWORD")//TODO:HASH!
     protected String password;
+
     @XmlAttribute(name = "endpoint", required = true)
     @XmlSchemaType(name = "anyURI")
     @Column(name = "ENDPOINT")
     protected String endpoint;
+
+    @XmlTransient
+    @Column(name = "IS_DYNAMIC")
+    protected boolean isDynamic;
+
+    @XmlAttribute(name = "securityProfile")
+    @Column(name = "SECURITY_PROFILE")
+    protected String securityProfile;
 
     /**
      * Gets the value of the identifier property.
@@ -195,6 +201,21 @@ public class Party extends AbstractBaseEntity {
         this.endpoint = value;
     }
 
+    public boolean isDynamic() {
+        return isDynamic;
+    }
+
+    public void setDynamic(boolean isDynamic) {
+        this.isDynamic = isDynamic;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
+    }
 
     public void init(final Configuration configuration) {
         for (final Identifier identifier : this.identifiers) {
@@ -256,5 +277,10 @@ public class Party extends AbstractBaseEntity {
             result = 31 * result + name.hashCode();
         }
         return result;
+    }
+
+    @Override
+    public String toString() {
+        return "Party(entityId=" + this.getEntityId() + ", name=" + this.getName() + ", endpoint=" + this.getEndpoint() + ", dynamic=" + this.isDynamic() + ", securityProfile=" + this.getSecurityProfile() + ")";
     }
 }

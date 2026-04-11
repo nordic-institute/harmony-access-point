@@ -18,6 +18,6 @@ public class AlertRetrySuperJob extends GeneralQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context){
-        alertService.retrieveAndResendFailedAlerts();
+        alertService.retrieveAndResendFailedAlerts(() -> !isSchedulerRunning(context));
     }
 }

@@ -2,9 +2,12 @@ package eu.domibus.openapi;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
-import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.message.validation.UserMessageValidatorServiceDelegate;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
+import eu.domibus.api.pki.SecurityProfileService;
 import eu.domibus.api.util.MultiPartFileUtil;
+import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.ext.delegate.mapper.DomibusExtMapper;
 import eu.domibus.ext.services.*;
 import eu.domibus.logging.DomibusLogger;
@@ -17,14 +20,11 @@ import org.mockito.Mockito;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.util.MimeType;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
-import java.util.List;
 import java.util.Properties;
 
 /**
@@ -72,13 +72,13 @@ public class OpenApiConfig {
 
     private Properties getProperties() {
         Properties properties = new Properties();
-        try (InputStream is = getClass().getClassLoader().getResourceAsStream(DOMIBUS_PROPERTIES)){
+        try (InputStream is = getClass().getClassLoader().getResourceAsStream(DOMIBUS_PROPERTIES)) {
             if (is == null) {
                 LOG.warn("[{}] not found", DOMIBUS_PROPERTIES);
             }
             properties.load(is);
         } catch (IOException e) {
-            throw new IllegalStateException("Could not find the properties in file "+ DOMIBUS_PROPERTIES, e);
+            throw new IllegalStateException("Could not find the properties in file " + DOMIBUS_PROPERTIES, e);
         }
         return properties;
     }
@@ -95,6 +95,10 @@ public class OpenApiConfig {
         return jacksonObjectMapper;
     }
 
+    @Bean
+    public SecurityProfileProvider securityProfileProvider() {
+        return Mockito.mock(SecurityProfileProvider.class);
+    }
     /**
      * Mocked beans for starting up REST API services!
      */
@@ -154,11 +158,6 @@ public class OpenApiConfig {
     }
 
     @Bean
-    public PayloadExtService beanPayloadExtService() {
-        return Mockito.mock(PayloadExtService.class);
-    }
-
-    @Bean
     public UserMessageValidatorServiceDelegate userMessageValidatorServiceDelegate() {
         return Mockito.mock(UserMessageValidatorServiceDelegate.class);
     }
@@ -174,8 +173,13 @@ public class OpenApiConfig {
     }
 
     @Bean
-    public TLSTrustStoreExtService tlsTruststoreExtService() {
-        return Mockito.mock(TLSTrustStoreExtService.class);
+    public DomibusExtMapper domibusExtMapper() {
+        return Mockito.mock(DomibusExtMapper.class);
+    }
+
+    @Bean
+    public TLSMshTrustStoreExtService tlsMshTruststoreExtService() {
+        return Mockito.mock(TLSMshTrustStoreExtService.class);
     }
 
     @Bean
@@ -189,21 +193,38 @@ public class OpenApiConfig {
     }
 
     @Bean
+    public SecurityProfileService securityProfileService() {
+        return Mockito.mock(SecurityProfileService.class);
+    }
+
+    @Bean
     public MultiPartFileUtil multiPartFileUtil() {
         return Mockito.mock(MultiPartFileUtil.class);
     }
 
-    @Bean DomainContextExtService domainContextExtService() {
+    @Bean
+    DomainContextExtService domainContextExtService() {
         return Mockito.mock(DomainContextExtService.class);
     }
 
-    @Bean DomibusConfigurationExtService domibusConfigurationExtService() {
+    @Bean
+    DomibusConfigurationExtService domibusConfigurationExtService() {
         return Mockito.mock(DomibusConfigurationExtService.class);
     }
 
     @Bean
     public TrustedListExtService beanTrustedListExtService() {
         return Mockito.mock(TrustedListExtService.class);
+    }
+
+    @Bean
+    public DomainContextProvider domainContextProvider() {
+        return Mockito.mock(DomainContextProvider.class);
+    }
+
+    @Bean
+    public DomibusPropertyExtService domibusPropertyExtService() {
+        return Mockito.mock(DomibusPropertyExtService.class);
     }
 
     @Bean
@@ -216,8 +237,13 @@ public class OpenApiConfig {
         return Mockito.mock(eu.domibus.api.property.DomibusConfigurationService.class);
     }
 
-    @Bean("domibusExtMapper")
-    public DomibusExtMapper domibusExtMapper() {
-        return Mockito.mock(DomibusExtMapper.class);
+    @Bean
+    public SecurityProfileExtService securityProfileExtService() {
+        return Mockito.mock(SecurityProfileExtService.class);
+    }
+
+    @Bean
+    public DomibusScheduler domibusScheduler() {
+        return Mockito.mock(DomibusScheduler.class);
     }
 }

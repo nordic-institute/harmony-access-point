@@ -46,7 +46,7 @@ public class SplitAndJoinExpirationWorker extends DomibusQuartzJobBean {
             return;
         }
 
-        splitAndJoinService.handleExpiredGroups();
+        splitAndJoinService.handleExpiredGroups(() -> !isSchedulerRunning(context));
     }
 
     @Override

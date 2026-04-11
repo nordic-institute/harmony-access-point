@@ -7,7 +7,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,7 +21,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
  */
 @Conditional(SecurityExternalAuthProviderCondition.class)
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity
 @Configuration
 /*
  * Please ensure updating eu.domibus.core.spring.DomibusSessionInitializer whenever renaming or moving this class to a
@@ -47,14 +46,18 @@ public class ECASSecurityConfiguration extends AbstractWebSecurityConfigurerAdap
     }
 
     @Override
+    protected void configureHttpAuthorization(HttpSecurity httpSecurity) throws Exception {
+        httpSecurity
+                .authorizeHttpRequests()
+                .antMatchers( "/rest/internal/super/security/user/domain").authenticated();
+    }
+
+    @Override
     public void configureHttpSecurity(HttpSecurity http) throws Exception {
         http
                 .jee().authenticatedUserDetailsService(ecasUserDetailsService)
                 .and()
-                .sessionManagement().sessionFixation().none()
-                .and()
-                // in EuLogin version, any user can change the current domain
-                .authorizeRequests().antMatchers(HttpMethod.PUT, "/rest/security/user/domain").authenticated();
+                .sessionManagement().sessionFixation().none();
 
     }
 

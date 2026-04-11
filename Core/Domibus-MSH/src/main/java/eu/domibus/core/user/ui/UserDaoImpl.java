@@ -5,8 +5,8 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.core.dao.BasicDao;
 import org.springframework.stereotype.Repository;
 
-import javax.persistence.NoResultException;
-import javax.persistence.TypedQuery;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.TypedQuery;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Date;

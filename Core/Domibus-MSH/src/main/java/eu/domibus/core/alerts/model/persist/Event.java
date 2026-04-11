@@ -5,8 +5,8 @@ import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.slf4j.Logger;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -17,6 +17,9 @@ import java.util.*;
 @Entity
 @Table(name = "TB_EVENT")
 
+@NamedQueries({
+        @NamedQuery(name = "Event.deleteEvents", query = "DELETE FROM Event e where e.creationTime<:EVENT_LIMIT_DATE")
+})
 public class Event extends AbstractBaseEntity {
 
     private final static Logger LOG = DomibusLoggerFactory.getLogger(Event.class);
@@ -74,6 +77,9 @@ public class Event extends AbstractBaseEntity {
 
     public void setType(EventType type) {
         this.type = type;
+        if (properties != null && !properties.isEmpty()) {
+            properties.values().forEach(property -> property.setEventType(type));
+        }
     }
 
     public Date getReportingTime() {
@@ -109,8 +115,8 @@ public class Event extends AbstractBaseEntity {
                 "id="+getEntityId()+
                 "  type='" + type + '\'' +
                 ", reportingTime=" + reportingTime +
+                ", lastAlertDate=" + lastAlertDate +
                 ", properties=" + properties +
-                ", alerts=" + alerts +
                 '}';
     }
 

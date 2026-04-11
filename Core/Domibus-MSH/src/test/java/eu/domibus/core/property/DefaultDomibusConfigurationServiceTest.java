@@ -6,25 +6,22 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.Expectations;
 import mockit.Injectable;
-import mockit.Mocked;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.slf4j.ext.LoggerWrapper;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import java.io.File;
-
-import static eu.domibus.api.property.DomibusConfigurationService.PASSWORD_ENCRYPTION_ACTIVE_PROPERTY;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.DOMAINS_HOME;
 
 /**
  * @author Cosmin Baciu
  * @since 4.1.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class DefaultDomibusConfigurationServiceTest {
+    
+    protected static final String FILE_SEPARATOR = "/";
 
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -42,63 +39,25 @@ public class DefaultDomibusConfigurationServiceTest {
     DefaultDomibusConfigurationService defaultDomibusConfigurationService;
 
     @Test
-    public void isPasswordEncryptionActive() {
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.getBooleanProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-            result = true;
-        }};
-
-        Assert.assertTrue(defaultDomibusConfigurationService.isPasswordEncryptionActive());
-
-    }
-
-    @Test
-    public void isPasswordEncryptionActive1(@Injectable Domain domain) {
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.getBooleanProperty(domain, PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-            result = true;
-        }};
-
-        Assert.assertTrue(defaultDomibusConfigurationService.isPasswordEncryptionActive(domain));
-    }
-
-    @Test
     public void getConfigurationFileName() {
-        Assert.assertEquals(DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE, defaultDomibusConfigurationService.getConfigurationFileName());
+        Assertions.assertEquals(DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE, defaultDomibusConfigurationService.getConfigurationFileName());
     }
 
     @Test
     public void getConfigurationFileNameDefaultDomain() {
-        String domainConfigFile = "default.key";
-
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.isSingleTenantAware();
-            result = false;
-
-            defaultDomibusConfigurationService.getDomainConfigurationFileName(DomainService.DEFAULT_DOMAIN);
-            result = domainConfigFile;
-        }};
+        String domainConfigFile = "domains"+FILE_SEPARATOR+"default"+FILE_SEPARATOR+"default-domibus.properties";
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(DomainService.DEFAULT_DOMAIN);
-        Assert.assertEquals(domainConfigFile, configurationFileName);
+        Assertions.assertEquals(domainConfigFile, configurationFileName);
     }
 
     @Test
-    public void getConfigurationFileNameCustomDomain(@Injectable Domain domain,
-                                                     @Mocked DomibusLoggerFactory domibusLoggerFactory,
-                                                     @Mocked LoggerWrapper loggerWrapper) {
-
-        String domainConfigFile = "/homecustom.key";
-
-        new Expectations(defaultDomibusConfigurationService) {{
-            defaultDomibusConfigurationService.isSingleTenantAware();
-            result = false;
-            defaultDomibusConfigurationService.getDomainConfigurationFileName(domain);
-            result = domainConfigFile;
-        }};
+    public void getConfigurationFileNameCustomDomain() {
+        String domainConfigFile = "domains"+FILE_SEPARATOR+"custom"+FILE_SEPARATOR+"custom-domibus.properties";
+        Domain domain = new Domain("custom", "My Custom Domain");
 
         final String configurationFileName = defaultDomibusConfigurationService.getConfigurationFileName(domain);
-        Assert.assertEquals(domainConfigFile, configurationFileName);
+        Assertions.assertEquals(domainConfigFile, configurationFileName);
     }
 
     @Test
@@ -110,6 +69,6 @@ public class DefaultDomibusConfigurationServiceTest {
         }};
 
         final String domainConfigurationFileName = defaultDomibusConfigurationService.getDomainConfigurationFileName(domain);
-        Assert.assertEquals(DOMAINS_HOME + File.separator + "myDomain" + File.separator + "myDomain-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE, domainConfigurationFileName);
+        Assertions.assertEquals(DOMAINS_HOME + FILE_SEPARATOR + "myDomain" + FILE_SEPARATOR + "myDomain-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE, domainConfigurationFileName);
     }
 }

@@ -1,7 +1,7 @@
 package eu.domibus.core.earchive.listener;
 
 import eu.domibus.api.earchive.EArchiveBatchStatus;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.core.earchive.EArchivingDefaultService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -10,16 +10,16 @@ import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
-@RunWith(JMockit.class)
-public class EArchiveErrorHandlerTest {
+@ExtendWith(JMockitExtension.class)
+class EArchiveErrorHandlerTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveErrorHandlerTest.class);
 
@@ -32,7 +32,7 @@ public class EArchiveErrorHandlerTest {
     private final long entityId = 1L;
 
     @Test
-    public void handleError_ok(@Injectable EArchiveBatchEntity eArchiveBatch) {
+    void handleError_ok(@Injectable EArchiveBatchEntity eArchiveBatch) {
 
         new Expectations() {{
 

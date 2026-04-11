@@ -9,7 +9,7 @@ import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 import java.util.Date;
 import java.util.List;
 
@@ -33,6 +33,16 @@ public class DynamicDiscoveryLookupDao extends BasicDao<DynamicDiscoveryLookupEn
 
         final TypedQuery<DynamicDiscoveryLookupEntity> query = this.em.createNamedQuery("DynamicDiscoveryLookupEntity.findByFinalRecipient", DynamicDiscoveryLookupEntity.class);
         query.setParameter("FINAL_RECIPIENT", finalRecipient);
+        return DataAccessUtils.singleResult(query.getResultList());
+    }
+
+    public DynamicDiscoveryLookupEntity findByPartyName(String partyName) {
+        if (StringUtils.isBlank(partyName)) {
+            return null;
+        }
+
+        final TypedQuery<DynamicDiscoveryLookupEntity> query = this.em.createNamedQuery("DynamicDiscoveryLookupEntity.findByPartyName", DynamicDiscoveryLookupEntity.class);
+        query.setParameter("PARTY_NAME", partyName);
         return DataAccessUtils.singleResult(query.getResultList());
     }
 

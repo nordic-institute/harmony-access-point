@@ -20,17 +20,17 @@ import org.springframework.stereotype.Service;
 public class TestMessageValidator {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(TestMessageValidator.class);
 
-    public Boolean checkTestMessage(final UserMessage message) {
+    public boolean checkTestMessage(final UserMessage message) {
         return checkTestMessage(message.getServiceValue(), message.getActionValue());
     }
 
-    public Boolean checkTestMessage(final String service, final String action) {
+    public boolean checkTestMessage(final String service, final String action) {
         LOG.debug("Checking if the user message represented by the service [{}] and the action [{}] is a test message", service, action);
 
         return Ebms3Constants.TEST_SERVICE.equalsIgnoreCase(service) && Ebms3Constants.TEST_ACTION.equalsIgnoreCase(action);
     }
 
-    public Boolean checkTestMessage(final LegConfiguration legConfiguration) {
+    public boolean checkTestMessage(final LegConfiguration legConfiguration) {
         if (legConfiguration == null) {
             LOG.debug("No leg configuration found");
             return false;

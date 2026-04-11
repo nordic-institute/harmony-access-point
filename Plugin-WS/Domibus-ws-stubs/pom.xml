@@ -21,10 +21,18 @@
             <version>${project.version}</version>
         </dependency>
 
+        <dependency>
+            <groupId>jakarta.xml.ws</groupId>
+            <artifactId>jakarta.xml.ws-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.xml.bind</groupId>
+            <artifactId>jakarta.xml.bind-api</artifactId>
+        </dependency>
         <!-- Tests -->
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -32,37 +40,15 @@
             <artifactId>jmockit</artifactId>
             <scope>test</scope>
         </dependency>
-
-        <!-- these dependencies are not included in jdk11 -->
-        <dependency>
-            <groupId>jakarta.xml.bind</groupId>
-            <artifactId>jakarta.xml.bind-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.activation</groupId>
-            <artifactId>jakarta.activation-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.xml.ws</groupId>
-            <artifactId>jakarta.xml.ws-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>javax.jws</groupId>
-            <artifactId>jsr181-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
     </dependencies>
 
     <build>
         <plugins>
 
             <plugin>
-                <groupId>org.jvnet.jax-ws-commons</groupId>
+                <groupId>com.sun.xml.ws</groupId>
                 <artifactId>jaxws-maven-plugin</artifactId>
-                <version>2.2</version>
+                <version>3.0.0</version>
                 <executions>
                     <execution>
                         <id>generate-stubs-backend</id>
@@ -76,6 +62,10 @@
                             <wsdlFiles>
                                 <wsdlFile>BackendService_1_1.wsdl</wsdlFile>
                             </wsdlFiles>
+                            <bindingFiles>
+                                <bindingFile>${basedir}/src/jaxws/backend-definitions-binding.xml</bindingFile>
+                                <bindingFile>${basedir}/src/jaxws/backend-types-binding.xml</bindingFile>
+                            </bindingFiles>
                         </configuration>
                     </execution>
                 </executions>

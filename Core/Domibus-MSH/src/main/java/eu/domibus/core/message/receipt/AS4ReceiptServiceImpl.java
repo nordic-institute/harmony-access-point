@@ -33,9 +33,9 @@ import org.springframework.stereotype.Service;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.SOAPElement;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPElement;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import javax.xml.transform.*;
 import javax.xml.transform.dom.DOMResult;
 import javax.xml.transform.dom.DOMSource;
@@ -67,10 +67,10 @@ public class AS4ReceiptServiceImpl implements AS4ReceiptService {
     private final UserMessageDao userMessageDao;
     protected final MessageUtil messageUtil;
     protected final SoapUtil soapUtil;
-    protected XMLUtil xmlUtil;
-    protected Ebms3Converter ebms3Converter;
-    protected MshRoleDao mshRoleDao;
-    protected ReceiptDao receiptDao;
+    protected final XMLUtil xmlUtil;
+    protected final Ebms3Converter ebms3Converter;
+    protected final MshRoleDao mshRoleDao;
+    protected final ReceiptDao receiptDao;
 
     public AS4ReceiptServiceImpl(TimestampDateFormatter timestampDateFormatter,
                                  MessageIdGenerator messageIdGenerator,
@@ -147,7 +147,7 @@ public class AS4ReceiptServiceImpl implements AS4ReceiptService {
                     final String rawXml = rawXmlByMessageId.getRawXmlMessage();
                     requestMessage = new StreamSource(new StringReader(rawXml));
                 } else {
-                    messageId = messageIdGenerator.generateMessageId();
+                    messageId = messageIdGenerator.generateReceiptMessageId();
                     timestamp = timestampDateFormatter.generateTimestamp();
                     requestMessage = request.getSOAPPart().getContent();
                 }

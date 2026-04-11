@@ -23,6 +23,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import jakarta.validation.ConstraintViolationException;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +48,8 @@ public class ExtExceptionHelper {
      * @return ResponseEntity<ErrorDTO>
      */
     public ResponseEntity<ErrorDTO> handleExtException(DomibusServiceExtException extException) {
+        LOG.error("Handling ext exception:", extException);
+
         Throwable cause = extractCause(extException);
 
         //Domibus core exceptions
@@ -85,12 +89,23 @@ public class ExtExceptionHelper {
             return createResponseFromCoreException(cause, HttpStatus.BAD_REQUEST);
         }
 
-        if (cause instanceof DomibusCertificateException) {
-            return createResponse(cause, HttpStatus.BAD_REQUEST, true);
+        Optional<DomibusCertificateException> domibusCertificateException = findNestedCause(cause, DomibusCertificateException.class);
+        if(domibusCertificateException.isPresent()) {
+            return createResponse(domibusCertificateException.get(), HttpStatus.BAD_REQUEST, true);
         }
 
         //other exceptions wrapped by interceptors
         return createResponse(cause);
+    }
+
+    private <T extends Throwable> Optional<T> findNestedCause(Throwable ex, Class<T> expectedExceptionType) {
+        while(ex != null) {
+            if (expectedExceptionType.isInstance(ex)) {
+                return Optional.of(expectedExceptionType.cast(ex));
+            }
+            ex = ex.getCause();
+        }
+        return Optional.empty();
     }
 
     public ResponseEntity<ErrorDTO> handleExtException(AccessDeniedException accessDeniedException) {
@@ -104,6 +119,11 @@ public class ExtExceptionHelper {
     public ResponseEntity<ErrorDTO> handleExtException(AuthenticationException authenticationException) {
         LOG.error("Access denied due to incorrect role:", authenticationException);
         return createResponse(authenticationException.getMessage(), HttpStatus.UNAUTHORIZED);
+    }
+
+    public ResponseEntity<ErrorDTO> handleExtException(ConstraintViolationException constraintViolationException) {
+        LOG.error("Invalid path variable:", constraintViolationException);
+        return createResponse(constraintViolationException.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
     protected ResponseEntity<ErrorDTO> createResponseFromCoreException(Throwable ex, HttpStatus httpStatus) {

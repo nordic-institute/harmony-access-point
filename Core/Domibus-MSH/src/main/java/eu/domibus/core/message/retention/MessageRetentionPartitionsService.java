@@ -1,12 +1,10 @@
 package eu.domibus.core.message.retention;
 
-import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.payload.PartInfoService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.api.util.DbSchemaUtil;
@@ -17,7 +15,7 @@ import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
-import eu.domibus.core.pmode.provider.PModeProvider;
+import eu.domibus.core.pmode.provider.RetentionPModeHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
@@ -45,7 +43,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageRetentionPartitionsService.class);
 
-    protected final PModeProvider pModeProvider;
+    protected final RetentionPModeHelper retentionPModeHelper;
 
     protected final UserMessageDao userMessageDao;
 
@@ -54,8 +52,6 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
     protected final EventService eventService;
-
-    protected final DomibusConfigurationService domibusConfigurationService;
 
     protected final DbSchemaUtil dbSchemaUtil;
 
@@ -67,37 +63,31 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
 
     private final PartInfoService partInfoService;
 
-    public MessageRetentionPartitionsService(PModeProvider pModeProvider,
+    public MessageRetentionPartitionsService(RetentionPModeHelper retentionPModeHelper,
                                              UserMessageDao userMessageDao,
                                              UserMessageLogDao userMessageLogDao,
                                              DomibusPropertyProvider domibusPropertyProvider,
                                              EventService eventService,
-                                             DomibusConfigurationService domibusConfigurationService,
                                              DbSchemaUtil dbSchemaUtil,
-                                             DomainContextProvider domainContextProvider, DateUtil dateUtil,
+                                             DomainContextProvider domainContextProvider,
+                                             DateUtil dateUtil,
                                              PartitionService partitionService,
-                                             PartInfoService partInfoService) {
-        this.pModeProvider = pModeProvider;
+                                             PartInfoService partInfoDao) {
+        this.retentionPModeHelper = retentionPModeHelper;
         this.userMessageDao = userMessageDao;
         this.userMessageLogDao = userMessageLogDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.eventService = eventService;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.dbSchemaUtil = dbSchemaUtil;
         this.domainContextProvider = domainContextProvider;
         this.dateUtil = dateUtil;
         this.partitionService = partitionService;
-        this.partInfoService = partInfoService;
+        this.partInfoService = partInfoDao;
     }
 
     @Override
     public boolean handlesDeletionStrategy(String retentionStrategy) {
         return DeletionStrategy.PARTITIONS == DeletionStrategy.valueOf(retentionStrategy);
-    }
-
-    @Override
-    public void deleteAllMessages() {
-        throw new DomibusCoreException("Deleting all messages not supported");
     }
 
     /**
@@ -155,27 +145,33 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
                 continue;
             }
 
-            // Verify if all messages were archived
-            boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
-            if (toDelete == false) {
-                LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
-                enqueuePartitionCheckEvent(partitionName);
-                continue;
-            }
+            try {
+                // Verify if all messages were archived
+                boolean toDelete = verifyIfAllMessagesAreArchived(partitionName);
+                if (toDelete == false) {
+                    LOG.warn("Partition [{}] will not be deleted because not all messages are archived", partitionName);
+                    enqueuePartitionCheckEvent(partitionName);
+                    continue;
+                }
 
-            // Verify if all messages expired
-            toDelete = verifyIfAllMessagesAreExpired(partitionName);
-            if (toDelete == false) {
-                LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
-                enqueuePartitionCheckEvent(partitionName);
-                continue;
-            }
+                // TODO We might consider that, if a message was archived it is already expired (in final status and older than the specified retention for its MPC) and skip the next verifications
+                // Verify if all messages expired
+                toDelete = verifyIfAllMessagesAreExpired(partitionName);
+                if (toDelete == false) {
+                    LOG.warn("Partition [{}] will not be deleted because there are still ongoing messages", partitionName);
+                    enqueuePartitionCheckEvent(partitionName);
+                    continue;
+                }
 
-            toDeletePartitionNames.add(partition);
-            LOG.info("Found expired partition to delete [{}].", partitionName);
-            if (toDeletePartitionNames.size() >= maxPartitionsDrop) {
-                LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
-                break;
+                toDeletePartitionNames.add(partition);
+                LOG.info("Found expired partition to delete [{}].", partitionName);
+                if (toDeletePartitionNames.size() >= maxPartitionsDrop) {
+                    LOG.info("Reached maximum number of partitions to delete in one round [{}].", toDeletePartitionNames.size());
+                    break;
+                }
+            } catch (Exception ex) {
+                LOG.error("Error while verifying partition [{}]. Skipping it and continuing with the next one.", partitionName, ex);
+                enqueuePartitionCheckEvent(partitionName); // continue automatically goes to next partition
             }
         }
         return toDeletePartitionNames;
@@ -191,7 +187,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
      */
     protected List<DatabasePartition> getAllPartitionNames() {
         List<DatabasePartition> partitions;
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             Domain currentDomain = domainContextProvider.getCurrentDomain();
             partitions = userMessageDao.findAllPartitions(dbSchemaUtil.getDatabaseSchema(currentDomain));
         } else {
@@ -276,7 +272,7 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         LOG.debug("There is no ongoing message on partition [{}]", partitionName);
 
         // check (not)expired messages based on retention values for each MPC
-        final List<String> mpcs = pModeProvider.getMpcURIList();
+        final List<String> mpcs = retentionPModeHelper.getMpcURIList();
         for (final String mpc : mpcs) {
             LOG.debug("Verify expired messages for mpc [{}] on partition [{}]", mpc, partitionName);
             boolean allMessagesExpired = checkByMessageStatusAndMpcOnPartition(mpc, MessageStatus.DOWNLOADED, partitionName) &&
@@ -318,15 +314,18 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         int retention;
         switch (messageStatus) {
             case DOWNLOADED:
-                retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionDownloadedByMpcURI(mpc);
                 break;
             case RECEIVED:
-                retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionUndownloadedByMpcURI(mpc);
                 break;
             case ACKNOWLEDGED:
-            case SEND_FAILURE:
-                retention = pModeProvider.getRetentionSentByMpcURI(mpc);
+                retention = retentionPModeHelper.getRetentionSentSuccessByMpcURI(mpc);
                 break;
+            case SEND_FAILURE:
+                retention = retentionPModeHelper.getRetentionSentFailureByMpcURI(mpc);
+                break;
+
             default:
                 retention = -1;
         }
@@ -334,33 +333,43 @@ public class MessageRetentionPartitionsService implements MessageRetentionServic
         return retention;
     }
 
+
     /**
-     * @return maximum retention value configured or -1 if no custom retention is set; retention values set to -1 are ignored
+     * @return maximum retention value configured or -1 if no custom retention is set.
+     * If no retention properties are configured in the pmode, the default value -1 will consider as the maximum retention value (Partitions will never get deleted) .
      */
     protected int getMaxRetention() {
-        final List<String> mpcs = pModeProvider.getMpcURIList();
+        final List<String> mpcs = retentionPModeHelper.getMpcURIList();
         int maxRetention = -1;
+        List<Integer> retentionValues = new ArrayList<>();
         for (String mpc : mpcs) {
-            int retention = pModeProvider.getRetentionDownloadedByMpcURI(mpc);
+            int retention = retentionPModeHelper.getRetentionDownloadedByMpcURI(mpc);
             LOG.trace("Retention downloaded [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retentionValues.add(retention);
 
-            retention = pModeProvider.getRetentionUndownloadedByMpcURI(mpc);
+            retention = retentionPModeHelper.getRetentionUndownloadedByMpcURI(mpc);
             LOG.trace("Retention undownloaded [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retentionValues.add(retention);
 
-            retention = pModeProvider.getRetentionSentByMpcURI(mpc);
-            LOG.trace("Retention sent [{}] for mpc [{}]", retention, mpc);
-            if (maxRetention < retention) {
-                maxRetention = retention;
-            }
+            retention = retentionPModeHelper.getRetentionSentSuccessByMpcURI(mpc);
+            LOG.trace("Retention sent success [{}] for mpc [{}]", retention, mpc);
+            retentionValues.add(retention);
+
+            retention = retentionPModeHelper.getRetentionSentFailureByMpcURI(mpc);
+            LOG.trace("Retention sent failure [{}] for mpc [{}]", retention, mpc);
+            retentionValues.add(retention);
         }
 
-        LOG.debug("Max retention for all MPCs and message statuses is [{}]", maxRetention);
+        //  Check if -1 is present in the retention Values. If present , -1 will be the maxRetention value
+        boolean containsMinusOne = retentionValues.contains(maxRetention);
+
+        maxRetention = containsMinusOne ? -1 : getHigherRetentionValue(retentionValues);
+
+        LOG.debug("Max retention for all MPCs and message statuses is [{}]. If no retention properties are configured in the pmode, the default value -1 will be the max retention  value", maxRetention);
         return maxRetention;
+    }
+
+    private static Integer getHigherRetentionValue(List<Integer> retentionValues) {
+        return retentionValues.stream().max(Integer::compare).orElse(-1);
     }
 }

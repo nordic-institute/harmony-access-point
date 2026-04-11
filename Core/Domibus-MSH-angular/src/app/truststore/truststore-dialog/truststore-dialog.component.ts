@@ -13,11 +13,12 @@ import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
   styleUrls: ['./truststore-dialog.component.css']
 })
 export class TruststoreDialogComponent {
-
+  title: string;
   trustStoreEntry: TrustStoreEntry;
 
   constructor(public dialogRef: MatDialogRef<TruststoreDialogComponent>, @Inject(MAT_DIALOG_DATA) public data: any) {
     this.trustStoreEntry = data.trustStoreEntry;
+    this.title = data.title;
   }
 
 }

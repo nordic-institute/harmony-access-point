@@ -1,7 +1,7 @@
 package eu.domibus.core.metrics;
 
 import com.codahale.metrics.health.HealthCheckRegistry;
-import com.codahale.metrics.servlets.HealthCheckServlet;
+import io.dropwizard.metrics.servlets.HealthCheckServlet;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.context.support.SpringBeanAutowiringSupport;
 
