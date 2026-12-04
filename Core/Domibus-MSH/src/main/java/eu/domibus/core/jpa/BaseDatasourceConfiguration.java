@@ -6,7 +6,9 @@ import eu.domibus.core.property.PrimitivePropertyTypesManager;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
+import org.springframework.lang.Nullable;
 
 import javax.sql.DataSource;
 import java.util.HashMap;
@@ -34,8 +36,9 @@ public abstract class BaseDatasourceConfiguration {
     }
 
     @Bean(DataSourceConstants.DOMIBUS_JDBC_DATA_SOURCE)
-    public DataSource domibusDatasource() {
-        return getActualDatasource();
+    public DataSource domibusDatasource(@Qualifier("readWriteDataSource") DataSource readWriteDataSource,
+                                        @Nullable @Qualifier("readOnlyDataSource") DataSource readOnlyDataSource) {
+        return getActualDatasource(readWriteDataSource, readOnlyDataSource);
     }
 
     @Bean
@@ -43,7 +46,12 @@ public abstract class BaseDatasourceConfiguration {
         return getReadWriteDataSource();
     }
 
+    /**
+     * The replica pool, or no bean at all without a replica URL: the routing then serves reads from
+     * the read-write pool.
+     */
     @Bean
+    @Nullable
     public DataSource readOnlyDataSource() {
         return getActualReadOnlyDataSource();
     }
@@ -52,21 +60,24 @@ public abstract class BaseDatasourceConfiguration {
 
     protected abstract DataSource getReadOnlyDataSource();
 
-    protected DataSource getActualDatasource() {
+    /** The routing over the datasource beans: the beans are the targets, never a second construction of either. */
+    protected DataSource getActualDatasource(DataSource readWriteDataSource, @Nullable DataSource readOnlyDataSource) {
         TransactionRoutingDataSource routingDataSource = new TransactionRoutingDataSource();
 
         Map<Object, Object> dataSourceMap = new HashMap<>();
 
-        DataSource readWriteDataSource = getReadWriteDataSource();
         dataSourceMap.put(DataSourceType.READ_WRITE, readWriteDataSource);
 
-        DataSource readOnlyDataSource = getActualReadOnlyDataSource();
-        dataSourceMap.put(DataSourceType.READ_ONLY, readOnlyDataSource);
+        if (readOnlyDataSource != null) {
+            dataSourceMap.put(DataSourceType.READ_ONLY, readOnlyDataSource);
+        }
 
         routingDataSource.setTargetDataSources(dataSourceMap);
+        routingDataSource.setDefaultTargetDataSource(readWriteDataSource);
         return routingDataSource;
     }
 
+    @Nullable
     private DataSource getActualReadOnlyDataSource() {
         DataSource readOnlyDataSource;
         final String readOnlyDataSourceUrl = domibusPropertyProvider.getProperty(DOMIBUS_DATASOURCE_REPLICA_URL);
@@ -74,9 +85,9 @@ public abstract class BaseDatasourceConfiguration {
             LOG.info("Replica datasource url is set; creating read-only data source.");
             readOnlyDataSource = getReadOnlyDataSource();
         } else {
-            // fallback to default datasource
+            // fallback to default datasource: no replica bean, the routing reads through the read-write pool
             LOG.info("Replica datasource url is not set; falling back to read-write/default data source.");
-            readOnlyDataSource = getReadWriteDataSource();
+            readOnlyDataSource = null;
         }
         return readOnlyDataSource;
     }

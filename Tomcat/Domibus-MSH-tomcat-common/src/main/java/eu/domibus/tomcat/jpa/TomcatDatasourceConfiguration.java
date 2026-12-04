@@ -169,7 +169,10 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
         final String user = domibusPropertyProvider.getProperty(datasourceUser);
         dataSource.setUsername(user);
 
-        final String password = domibusPropertyProvider.getProperty(datasourcePassword); //NOSONAR
+        // a password is read as literal text, so the scheduler's falls back to the main one here and never through a placeholder
+        final String password = DOMIBUS_QUARTZ_DATASOURCE_PASSWORD.equals(datasourcePassword)
+                ? getStringPropertyValueWithfallback(DOMIBUS_QUARTZ_DATASOURCE_PASSWORD, DOMIBUS_DATASOURCE_PASSWORD)
+                : domibusPropertyProvider.getProperty(datasourcePassword); //NOSONAR
 
         dataSource.setPassword(password);
 
@@ -242,12 +245,12 @@ public class TomcatDatasourceConfiguration extends BaseDatasourceConfiguration {
     private String getStringPropertyValueWithfallback(String replicaPropertyName, String mainPropertyName) {
         String propertyValue = domibusPropertyProvider.getProperty(replicaPropertyName);
         if (StringUtils.isNotBlank(propertyValue)) {
-            LOG.debug("Returning replica datasource property value [{}] for property [{}]", propertyValue, replicaPropertyName);
+            LOG.debug("Returning datasource property [{}]", replicaPropertyName);
             return propertyValue;
         }
         // fallback to default datasource property
         propertyValue = domibusPropertyProvider.getProperty(mainPropertyName);
-        LOG.info("Falling back to default datasource property value [{}] for property [{}]", propertyValue, mainPropertyName);
+        LOG.info("Falling back to default datasource property [{}]", mainPropertyName);
         return propertyValue;
     }
 
