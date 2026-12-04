@@ -31,6 +31,7 @@
         <module>Domibus-iam-spi</module>
         <module>Domibus-ext-model</module>
         <module>Domibus-configuration-spi</module>
+        <module>Domibus-MSH-db-trust</module>
     </modules>
 
     <profiles>
