@@ -1795,48 +1795,6 @@
             </modules>
         </profile>
         <profile>
-            <id>weblogic</id>
-            <activation>
-                <activeByDefault>false</activeByDefault>
-            </activation>
-            <modules>
-                <module>Weblogic</module>
-            </modules>
-            <dependencies>
-                <!--excluding this jar that's needed only for versions of Java greater than 8; fixing BEA-160248-->
-                <dependency>
-                    <groupId>jakarta.xml.bind</groupId>
-                    <artifactId>jakarta.xml.bind-api</artifactId>
-                    <version>4.0.0</version>
-                    <scope>provided</scope>
-                </dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>weblogic-ecas</id>
-            <activation>
-                <activeByDefault>false</activeByDefault>
-            </activation>
-            <modules>
-                <module>Weblogic</module>
-            </modules>
-            <dependencies>
-                <!--excluding this jar that's needed only for versions of Java greater than 8; fixing BEA-160248-->
-                <dependency>
-                    <groupId>jakarta.xml.bind</groupId>
-                    <artifactId>jakarta.xml.bind-api</artifactId>
-                    <version>4.0.0</version>
-                    <scope>provided</scope>
-                </dependency>
-            </dependencies>
-        </profile>
-        <profile>
-            <id>wildfly</id>
-            <modules>
-                <module>Wildfly</module>
-            </modules>
-        </profile>
-        <profile>
             <id>default-plugins</id>
             <activation>
                 <property>
