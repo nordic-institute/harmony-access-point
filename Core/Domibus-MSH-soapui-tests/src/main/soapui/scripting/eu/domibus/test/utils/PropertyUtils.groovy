@@ -1,10 +1,10 @@
 package eu.domibus.test.utils
 
 import groovy.json.JsonSlurper
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 class PropertyUtils {
-    def static LOG = Logger.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
     //---------------------------------------------------------------------------------------------------------------------------------
     // Return url to specific domibus
     static String urlToDomibus(side, context) {

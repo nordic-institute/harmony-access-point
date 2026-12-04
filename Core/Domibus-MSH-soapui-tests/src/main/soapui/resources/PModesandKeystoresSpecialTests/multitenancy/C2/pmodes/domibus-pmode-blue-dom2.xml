@@ -19,10 +19,10 @@
 				<partyIdType name="partyTypeUrn" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered"/>
 				<partyIdType name="partyTypeEmpty" value=""/>
 			</partyIdTypes>
-			<party name="domibus_c2dom1_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=domibus_c2dom1" allowChunking="false">
+			<party name="domibus_c2dom1_gw" endpoint="http://localhost:8080/services/msh?domain=domibus_c2dom1" allowChunking="false">
 				<identifier partyId="domibus-blue-dom1" partyIdType="partyTypeUrn"/>
 			</party>
-			<party name="domibus_c2dom2_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=domibus_c2dom2" allowChunking="false">
+			<party name="domibus_c2dom2_gw" endpoint="http://localhost:8080/services/msh?domain=domibus_c2dom2" allowChunking="false">
 				<identifier partyId="domibus-blue-dom2" partyIdType="partyTypeUrn"/>
 			</party>
 		</parties>

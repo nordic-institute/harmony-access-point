@@ -1,9 +1,9 @@
 package eu.domibus.test.utils
 
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 class ShellUtils {
-    def static LOG = Logger.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
 
     static def runCommandInShell(inputCommand) {
         LOG.debug("Calling \"runCommandInShell\".")

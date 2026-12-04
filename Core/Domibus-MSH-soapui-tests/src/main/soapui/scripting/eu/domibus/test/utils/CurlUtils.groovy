@@ -1,13 +1,13 @@
 package eu.domibus.test.utils
 
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 /**
  * Simple utility methods for calling WS endpoints using the CURL application
  *
  */
 class CurlUtils {
-    def static LOG = Logger.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
     static def MAX_RESTART_WAIT_TIME = 60_000 // Maximum time to wait to check.
     static def STEP_TIME = 1_000 // Time to wait before re-checking.
 

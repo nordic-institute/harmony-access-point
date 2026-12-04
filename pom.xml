@@ -2255,9 +2255,9 @@
             </build>
         </profile>
         <profile>
-            <id>aggregator</id>
+            <id>soapui</id>
             <modules>
-                <module>Core/Domibus-aggregator</module>
+                <module>Core/Domibus-MSH-soapui-tests</module>
             </modules>
         </profile>
     </profiles>
