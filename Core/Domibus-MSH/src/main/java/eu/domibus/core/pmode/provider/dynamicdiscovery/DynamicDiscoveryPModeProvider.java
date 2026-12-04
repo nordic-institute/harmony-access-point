@@ -147,17 +147,25 @@ public class DynamicDiscoveryPModeProvider extends CachingPModeProvider {
     @Override
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of property [{}]", propertyName);
-        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+        clearDynamicDiscoveryClientCacheIfPresent();
     }
 
     public void onTlsMshTrustStoreChanged() {
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the TLS MSH truststore");
-        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+        clearDynamicDiscoveryClientCacheIfPresent();
     }
 
     public void onDomibusTrustStoreChanged() {
         LOG.info("Clearing the dynamic discovery cache for the current domain due to change of the truststore");
-        dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+        clearDynamicDiscoveryClientCacheIfPresent();
+    }
+
+    // When dynamic discovery is disabled the service is never loaded, so there is no client
+    // cache to clear and a change to a discovery property is a no-op rather than a failure.
+    private void clearDynamicDiscoveryClientCacheIfPresent() {
+        if (dynamicDiscoveryService != null) {
+            dynamicDiscoveryService.clearDynamicDiscoveryClientCache();
+        }
     }
 
     public Collection<eu.domibus.common.model.configuration.Process> getDynamicProcesses(ProcessingType processingType, final MSHRole mshRole) {

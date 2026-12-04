@@ -420,7 +420,16 @@ public abstract class AbstractDynamicDiscoveryService implements DynamicDiscover
         }
 
         final String dnsServer = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_DNS_SERVER);
-        final String dnsPort = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_DNS_PORT);
+        final String dnsPortValue = domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_DNS_PORT);
+        Integer dnsPort = null;
+        if (StringUtils.isNotBlank(dnsPortValue)) {
+            try {
+                dnsPort = Integer.valueOf(dnsPortValue.trim());
+            } catch (final NumberFormatException invalidPort) {
+                throw new ConfigurationException("Property [" + DOMIBUS_DYNAMICDISCOVERY_DNS_PORT
+                        + "] must be a port number but it is [" + dnsPortValue + "]", invalidPort);
+            }
+        }
 
         final DefaultBDXRLocator bdxrLocator = this.bdxrLocators.getObject(smlInfoList, dnsLookupTypes, dnsServer, dnsPort);
         return bdxrLocator;

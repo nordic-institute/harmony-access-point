@@ -82,6 +82,7 @@ import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.time.OffsetDateTime;
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -110,6 +111,7 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
     public static final String CERTIFICATE_POLICY_QCP_LEGAL_QSCD = "0.4.0.194112.1.3";
     public static final String KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS = "keystores/gateway_truststore_dyn_disc.jks";
     public static final String KEYSTORES_GATEWAY_TRUSTSTORE_DYN_DISC_JKS_PASSWORD = "test123";
+    private static final int LOOKUP_TIME_ANCHOR_MINUTES = 1;
 
     PKIUtil pkiUtil = new PKIUtil();
 
@@ -286,6 +288,27 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         }
     }
 
+    protected Date anchorLookupTimeOfFinalRecipient(String finalRecipient) {
+        return anchorLookupTime(dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient),
+                () -> dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient));
+    }
+
+    protected Date anchorLookupTimeOfParty(String partyName) {
+        return anchorLookupTime(dynamicDiscoveryLookupDao.findByPartyName(partyName),
+                () -> dynamicDiscoveryLookupDao.findByPartyName(partyName));
+    }
+
+    private Date anchorLookupTime(DynamicDiscoveryLookupEntity entry, Supplier<DynamicDiscoveryLookupEntity> reload) {
+        assertNotNull(entry);
+        final Date anchor = DateUtils.truncate(DateUtils.addMinutes(new Date(), -LOOKUP_TIME_ANCHOR_MINUTES), Calendar.SECOND);
+        entry.setDynamicDiscoveryTime(anchor);
+        dynamicDiscoveryLookupDao.createOrUpdate(entry);
+
+        final Date storedAnchor = reload.get().getDynamicDiscoveryTime();
+        assertEquals(anchor, storedAnchor, "the database does not hold the anchored discovery time");
+        return storedAnchor;
+    }
+
     @Test
     public void lookupAndUpdateConfigurationForPartyToId() throws EbMS3Exception, XmlProcessingException, IOException {
         initializePmodeAndProperties(DYNAMIC_DISCOVERY_PMODE_WITH_SIGN_AND_ENCRYPTION);
@@ -304,18 +327,12 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final DynamicDiscoveryLookupEntity finalRecipient1PartyEntityFirstLookup = dynamicDiscoveryLookupDao.findByFinalRecipient(FINAL_RECIPIENT1);
         assertNotNull(finalRecipient1PartyEntityFirstLookup);
         assertEquals(PARTY_NAME1, finalRecipient1PartyEntityFirstLookup.getCn());
-        final Date dynamicDiscoveryTimeFirstLookup = finalRecipient1PartyEntityFirstLookup.getDynamicDiscoveryTime();
-        assertNotNull(dynamicDiscoveryTimeFirstLookup);
+        assertNotNull(finalRecipient1PartyEntityFirstLookup.getDynamicDiscoveryTime());
         assertNotNull(finalRecipient1PartyEntityFirstLookup.getFingerprint());
         assertNotNull(finalRecipient1PartyEntityFirstLookup.getSubject());
         assertNotNull(finalRecipient1PartyEntityFirstLookup.getSerial());
 
-        try {
-            //sleep 100 milliseconds so that the second DDC lookup time is after the first lookup
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Error sleeping thread", e);
-        }
+        final Date lookupTimeAnchor = anchorLookupTimeOfFinalRecipient(FINAL_RECIPIENT1);
 
         LOG.info("---second lookup for final recipient [{}] and party [{}]", FINAL_RECIPIENT1, finalRecipient1PartyName);
         //we expect that no new certificates are added in the truststore and no new parties are added in the Pmode
@@ -328,9 +345,9 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         final Date dynamicDiscoveryTimeSecondLookup = finalRecipient1PartyEntitySecondLookup.getDynamicDiscoveryTime();
         assertNotNull(dynamicDiscoveryTimeSecondLookup);
 
-        LOG.debug("first lookup [{}], second lookup [{}]", dynamicDiscoveryTimeFirstLookup, dynamicDiscoveryTimeSecondLookup);
-        //we expect that the DDC lookup time was updated
-        assertTrue(dynamicDiscoveryTimeSecondLookup.compareTo(dynamicDiscoveryTimeFirstLookup) > 0);
+        LOG.debug("anchored lookup time [{}], second lookup [{}]", lookupTimeAnchor, dynamicDiscoveryTimeSecondLookup);
+        //we expect that the second lookup replaced the anchored time with a later one
+        assertTrue(dynamicDiscoveryTimeSecondLookup.after(lookupTimeAnchor));
 
         final String finalRecipient2PartyName = DynamicDiscoveryServicePEPPOLConfigurationMockup.participantConfigurations.get(FINAL_RECIPIENT2).getPartyName();
         LOG.info("---first lookup for final recipient [{}] and party [{}]", FINAL_RECIPIENT2, finalRecipient2PartyName);
@@ -453,26 +470,15 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
-        final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
-        assertNotNull(dynamicDiscoveryLookupEntity);
-        final Date firstDynamicDiscoveryTime = dynamicDiscoveryLookupEntity.getDynamicDiscoveryTime();
-
-        try {
-            //sleep 100 milliseconds so that the second DDC lookup time should be after the first lookup
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Error sleeping thread", e);
-        }
+        final Date lookupTimeAnchor = anchorLookupTimeOfFinalRecipient(finalRecipient1);
 
         //it should take the responder party details from the cache; to verify if dynamic discovery lookup in SMP is triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is not changed,
         //it means that the SMP lookup was not performed; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
-        //verify that the dynamic discovery was not triggered again
-        dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
-
+        //verify that the dynamic discovery was not triggered again: a lookup would have replaced the anchored time with the current one
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
-        assertEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+        assertEquals(lookupTimeAnchor, dynamicDiscoveryTimeLatest);
 
 //        Mockito.verify(mockAppender, Mockito.atLeastOnce()).doAppend(logCaptor.capture());
 //        List<ILoggingEvent> loggingEvents = logCaptor.getAllValues();
@@ -493,28 +499,19 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
-        final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
-        assertNotNull(dynamicDiscoveryLookupEntity);
-        final Date firstDynamicDiscoveryTime = dynamicDiscoveryLookupEntity.getDynamicDiscoveryTime();
+        final Date lookupTimeAnchor = anchorLookupTimeOfFinalRecipient(finalRecipient1);
 
         //refresh the PMode so that the receiver party is removed from the PMode cache memory
         refreshPmode();
-
-        try {
-            //sleep 100 milliseconds so that the second DDC lookup time is after the first lookup
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Error sleeping thread", e);
-        }
 
         //it should not trigger a dynamic discovery because the receiver party is not missing from the Pmode this time as it was persistet in the db the first time it was found;
         // to verify if dynamic discovery lookup in SMP is not triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
-        //verify that the dynamic discovery was triggered again
+        //verify that the dynamic discovery was not triggered again: a lookup would have replaced the anchored time with the current one
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
-        assertEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+        assertEquals(lookupTimeAnchor, dynamicDiscoveryTimeLatest);
     }
 
     @Test
@@ -564,28 +561,19 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         //id adds in the PMode the discovered party and it adds in the truststore the certificate of the discovered party
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.PARTY_TO));
 
-        final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByPartyName(partyName);
-        assertNotNull(dynamicDiscoveryLookupEntity);
-        final Date firstDynamicDiscoveryTime = dynamicDiscoveryLookupEntity.getDynamicDiscoveryTime();
+        final Date lookupTimeAnchor = anchorLookupTimeOfParty(partyName);
 
         //refresh the PMode so that the receiver party is removed from the PMode cache memory
         refreshPmode();
-
-        try {
-            //sleep 100 milliseconds so that the second DDC lookup time is after the first lookup
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Error sleeping thread", e);
-        }
 
         //it should not trigger a dynamic discovery because the receiver party is not missing from the Pmode this time as it was persistet in the db the first time it was found;
         // to verify if dynamic discovery lookup in SMP is not triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
         //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
-        //verify that the dynamic discovery was triggered again
+        //verify that the dynamic discovery was not triggered again: a lookup would have replaced the anchored time with the current one
         final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByPartyName(partyName).getDynamicDiscoveryTime();
-        assertEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+        assertEquals(lookupTimeAnchor, dynamicDiscoveryTimeLatest);
     }
 
     @Test
@@ -614,27 +602,22 @@ public class DynamicDiscoveryServiceTestIT extends AbstractTomcatTestIT {
         Assertions.assertNotNull(party1);
         Assertions.assertNotNull(party1.getModificationTime());
 
-        final DynamicDiscoveryLookupEntity dynamicDiscoveryLookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1);
-        assertNotNull(dynamicDiscoveryLookupEntity);
-        final Date firstDynamicDiscoveryTime = dynamicDiscoveryLookupEntity.getDynamicDiscoveryTime();
+        assertNotNull(dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1));
+        //the first lookup added the discovered party's certificate beside the two the truststore ships with
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(3);
 
         //clean the truststore so that the receiver party public certificate is removed from the truststore
         cleanTruststore();
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(2);
 
-        try {
-            //sleep 100 milliseconds so that the second DDC lookup time is after the first lookup
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Error sleeping thread", e);
-        }
-
-        //it should trigger a dynamic discovery because the receiver party public certificate is missing from the truststore; to verify if dynamic discovery lookup in SMP is triggered again, we check the dynamic discovery time of the final recipient entity; if the dynamic discovery time is changed,
-        //it means that the SMP lookup was performed again; as a reminder, each time an SMP lookup is done for a final recipient, we update the dynamic discovery time of the final recipient entity)
+        //it should trigger a dynamic discovery because the receiver party public certificate is missing from the
+        //truststore. What says the lookup ran again is the certificate being back, which is the effect the case
+        //exists for. The lookup time also moves, but it is an indirect indicator: the column holds whole seconds
+        //on the engines Harmony deploys on, so two lookups inside one second carry one value and
+        //waiting longer would only make the case depend on the clock instead of on the behaviour.
         assertNotNull(multiDomainPModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH, null, DynamicDiscoveryValueSource.FINAL_RECIPIENT));
 
-        //verify that the dynamic discovery was triggered again
-        final Date dynamicDiscoveryTimeLatest = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipient1).getDynamicDiscoveryTime();
-        assertNotEquals(firstDynamicDiscoveryTime, dynamicDiscoveryTimeLatest);
+        dynamicDiscoveryAssertionUtil.verifyNumberOfEntriesInTheTruststore(3);
     }
 
     private List<PartyResponseRo> getPartyList() throws Exception {

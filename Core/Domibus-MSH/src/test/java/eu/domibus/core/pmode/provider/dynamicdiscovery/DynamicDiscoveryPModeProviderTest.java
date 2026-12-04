@@ -22,6 +22,7 @@ import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateDaoImpl;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.certificate.CertificateServiceImpl;
+import eu.domibus.core.certificate.HarmonyStoreMutationCoordinator;
 import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -189,7 +190,8 @@ public class DynamicDiscoveryPModeProviderTest {
                 Mockito.spy(AlertConfigurationService.class),
                 Mockito.spy(AuditService.class),
                 Mockito.mock(FieldBlacklistValidator.class),
-                Mockito.mock(DomibusStringUtil.class));
+                Mockito.mock(DomibusStringUtil.class),
+                Mockito.mock(HarmonyStoreMutationCoordinator.class));
     }
 
     private Configuration initializeConfiguration(String resourceXML) throws Exception {
@@ -526,5 +528,23 @@ public class DynamicDiscoveryPModeProviderTest {
             return false;
         }
         return true;
+    }
+
+    @Test
+    public void propertyValueChanged_whenDiscoveryServiceNotLoaded_isANoOp() {
+        // discovery disabled: the service was never loaded, so a change to a discovery
+        // property must not fail
+        dynamicDiscoveryPModeProvider.dynamicDiscoveryService = null;
+
+        dynamicDiscoveryPModeProvider.propertyValueChanged("default", "domibus.smlzone", "any.zone");
+    }
+
+    @Test
+    public void propertyValueChanged_whenDiscoveryServiceLoaded_clearsTheClientCache() {
+        dynamicDiscoveryPModeProvider.dynamicDiscoveryService = dynamicDiscoveryService;
+
+        dynamicDiscoveryPModeProvider.propertyValueChanged("default", "domibus.smlzone", "any.zone");
+
+        verify(dynamicDiscoveryService).clearDynamicDiscoveryClientCache();
     }
 }
