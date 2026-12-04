@@ -98,8 +98,8 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
     void testFindByStatusExcludingDeleted() {
         List<EArchiveBatchEntity> result = eArchiveBatchDao.findByStatusExcludingDeleted(Arrays.asList(QUEUED, ARCHIVED), 100);
 
-        assertThat("The query shouldn't return deleted batches", result, not(hasItems(deletedBatch1, deletedBatch2)));
-        assertThat("The query should return not deleted batches", result, hasItems(firstContinuous, secondContinuous, firstManual));
+        assertThat("The query shouldn't return deleted batches", identifiersOf(result), not(hasItems(deletedBatch1.getEntityId(), deletedBatch2.getEntityId())));
+        assertThat("The query should return not deleted batches", identifiersOf(result), hasItems(firstContinuous.getEntityId(), secondContinuous.getEntityId(), firstManual.getEntityId()));
         assertIsOrderedByEntityId(result);
     }
 
@@ -107,8 +107,10 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
     void testFindByStatusIncludingDeleted() {
         List<EArchiveBatchEntity> result = eArchiveBatchDao.findByStatusIncludingDeleted(Arrays.asList(QUEUED, ARCHIVED), 100);
 
-        assertThat("The query should return deleted batches", result, hasItems(deletedBatch1, deletedBatch2));
-        assertThat("The query should return not deleted batches", result, hasItems(firstContinuous, secondContinuous, firstManual));
+        assertThat("The query should return deleted batches", identifiersOf(result), hasItems(deletedBatch1.getEntityId(), deletedBatch2.getEntityId()));
+        assertThat("The query should return not deleted batches", identifiersOf(result), hasItems(firstContinuous.getEntityId(), secondContinuous.getEntityId(), firstManual.getEntityId()));
+        assertNotNull(batchIn(result, deletedBatch1).getDateDeleted(), "The returned deleted batch carries its deletion mark");
+        assertNotNull(batchIn(result, deletedBatch2).getDateDeleted(), "The returned deleted batch carries its deletion mark");
         assertIsOrderedByEntityId(result);
     }
 
@@ -117,9 +119,9 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
         EArchiveBatchFilter eArchiveBatchFilter = new EArchiveBatchFilter(singletonList(QUEUED), singletonList(CONTINUOUS), null, null, null, null, false, 0, 100, false);
 
         List<EArchiveBatchEntity> result = eArchiveBatchDao.getBatchRequestList(eArchiveBatchFilter);
-        assertThat("The query shouldn't return deleted batches", result, not(hasItems(deletedBatch1, deletedBatch2)));
-        assertThat("The query shouldn't return batches of request type MANUAL", result, not(hasItems(firstManual)));
-        assertThat("The query should return not deleted batches of request type CONTINUOUS and status QUEUED", result, hasItems(secondContinuous));
+        assertThat("The query shouldn't return deleted batches", identifiersOf(result), not(hasItems(deletedBatch1.getEntityId(), deletedBatch2.getEntityId())));
+        assertThat("The query shouldn't return batches of request type MANUAL", identifiersOf(result), not(hasItems(firstManual.getEntityId())));
+        assertThat("The query should return not deleted batches of request type CONTINUOUS and status QUEUED", identifiersOf(result), hasItems(secondContinuous.getEntityId()));
         assertIsOrderedByEntityId(result);
     }
 
@@ -128,9 +130,9 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
         EArchiveBatchFilter eArchiveBatchFilter = new EArchiveBatchFilter(emptyList(), singletonList(CONTINUOUS), null, null, null, null, false, 0, 100, false);
 
         List<EArchiveBatchEntity> result = eArchiveBatchDao.getBatchRequestList(eArchiveBatchFilter);
-        assertThat("The query shouldn't return deleted batches", result, not(hasItems(deletedBatch1, deletedBatch2)));
-        assertThat("The query shouldn't return batches of request type MANUAL", result, not(hasItems(firstManual)));
-        assertThat("The query should return not deleted batches of request type CONTINUOUS", result, hasItems(firstContinuous, secondContinuous));
+        assertThat("The query shouldn't return deleted batches", identifiersOf(result), not(hasItems(deletedBatch1.getEntityId(), deletedBatch2.getEntityId())));
+        assertThat("The query shouldn't return batches of request type MANUAL", identifiersOf(result), not(hasItems(firstManual.getEntityId())));
+        assertThat("The query should return not deleted batches of request type CONTINUOUS", identifiersOf(result), hasItems(firstContinuous.getEntityId(), secondContinuous.getEntityId()));
         assertIsOrderedByEntityId(result);
     }
 
@@ -139,10 +141,28 @@ class EArchiveBatchDaoIT extends AbstractTomcatTestIT {
         EArchiveBatchFilter eArchiveBatchFilter = new EArchiveBatchFilter(singletonList(QUEUED), singletonList(MANUAL), null, null, null, null, false, 0, 100, true);
 
         List<EArchiveBatchEntity> result = eArchiveBatchDao.getBatchRequestList(eArchiveBatchFilter);
-        assertThat("The query should return deleted batches", result, hasItems(deletedBatch1));
-        assertThat("The query shouldn't return batches of request type CONTINUOUS", result, not(hasItems(firstContinuous, secondContinuous, deletedBatch2)));
-        assertThat("The query should return batches of request type MANUAL", result, hasItems(firstManual));
+        assertThat("The query should return deleted batches", identifiersOf(result), hasItems(deletedBatch1.getEntityId()));
+        assertThat("The query shouldn't return batches of request type CONTINUOUS", identifiersOf(result), not(hasItems(firstContinuous.getEntityId(), secondContinuous.getEntityId(), deletedBatch2.getEntityId())));
+        assertThat("The query should return batches of request type MANUAL", identifiersOf(result), hasItems(firstManual.getEntityId()));
+        assertNotNull(batchIn(result, deletedBatch1).getDateDeleted(), "The returned deleted batch carries its deletion mark");
         assertIsOrderedByEntityId(result);
+    }
+
+    /**
+     * Membership is asserted on the identifier, never on the entity: entity equality compares
+     * dateDeleted to the millisecond while a real engine stores it to the second, so an entity
+     * match fails a positive assertion on a present row and passes a negative one on a present
+     * row too. The deletion mark is asserted on its own.
+     */
+    private List<Long> identifiersOf(List<EArchiveBatchEntity> batches) {
+        return batches.stream().map(EArchiveBatchEntity::getEntityId).toList();
+    }
+
+    private EArchiveBatchEntity batchIn(List<EArchiveBatchEntity> batches, EArchiveBatchEntity expected) {
+        return batches.stream()
+                .filter(batch -> batch.getEntityId() == expected.getEntityId())
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("The batch [" + expected.getBatchId() + "] is not in the result"));
     }
 
     private EArchiveBatchEntity create(Long lastPkUserMessage, EArchiveRequestType type, EArchiveBatchStatus status) {

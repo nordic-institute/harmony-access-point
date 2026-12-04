@@ -114,7 +114,13 @@ public class EArchiveBatchDao extends BasicDao<EArchiveBatchEntity> {
 
         CriteriaQuery<EArchiveBatchEntity> criteria = builder.createQuery(EArchiveBatchEntity.class);
         final Root<EArchiveBatchEntity> eArchiveBatchRoot = criteria.from(EArchiveBatchEntity.class);
-        criteria.orderBy(builder.desc(eArchiveBatchRoot.get(EArchiveBatchEntity_.dateRequested)));
+        // Most recent request first. The request date holds whole seconds on the engines Harmony
+        // deploys on and is not always set, so batches tie on it routinely and each engine would
+        // break the tie its own way. The identifier completes the order without claiming a recency
+        // the business data does not carry.
+        criteria.orderBy(
+                builder.desc(eArchiveBatchRoot.get(EArchiveBatchEntity_.dateRequested)),
+                builder.asc(eArchiveBatchRoot.get(EArchiveBatchEntity_.entityId)));
         List<Predicate> predicates = getPredicates(filter, builder, eArchiveBatchRoot);
         criteria.where(predicates.toArray(new Predicate[0]));
         TypedQuery<EArchiveBatchEntity> batchQuery = em.createQuery(criteria);
