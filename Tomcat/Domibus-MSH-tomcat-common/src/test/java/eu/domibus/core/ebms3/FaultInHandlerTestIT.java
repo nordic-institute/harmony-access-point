@@ -31,7 +31,7 @@ public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
         domainContextProvider.clearCurrentDomain();
 
         Object saveCxfCurrentMessageServiceField = ReflectionTestUtils.getField(faultInHandler, "cxfCurrentMessageService");
-        Object saveIsMultiTenantAwareField = ReflectionTestUtils.getField(propertyProviderHelper, "isMultiTenantAware");
+        Object saveIsMultiTenantAwareField = ReflectionTestUtils.getField(propertyProviderHelper, "multiTenantAware");
 
 
         try {
@@ -47,7 +47,7 @@ public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
             ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", cxfCurrentMessageServiceMock);
 
             //we simulate multitenancy to reproduce the context of the bug
-            ReflectionTestUtils.setField(propertyProviderHelper, "isMultiTenantAware", true);
+            ReflectionTestUtils.setField(propertyProviderHelper, "multiTenantAware", true);
 
             final SOAPMessageContext soapMessageContext = Mockito.mock(SOAPMessageContext.class);
             Mockito.when(soapMessageContext.get(Mockito.any())).thenReturn(new RuntimeException("Simulating an error"));
@@ -56,7 +56,7 @@ public class FaultInHandlerTestIT extends AbstractTomcatTestIT {
 
         } finally {
             //we put back the old values
-            ReflectionTestUtils.setField(propertyProviderHelper, "isMultiTenantAware", saveIsMultiTenantAwareField);
+            ReflectionTestUtils.setField(propertyProviderHelper, "multiTenantAware", saveIsMultiTenantAwareField);
             ReflectionTestUtils.setField(faultInHandler, "cxfCurrentMessageService", saveCxfCurrentMessageServiceField);
         }
     }

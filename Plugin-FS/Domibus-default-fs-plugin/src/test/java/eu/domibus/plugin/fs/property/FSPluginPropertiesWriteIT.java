@@ -1,23 +1,16 @@
 package eu.domibus.plugin.fs.property;
 
-import org.apache.commons.lang3.StringUtils;
-
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyException;
-import eu.domibus.core.property.DefaultDomibusConfigurationService;
-import eu.domibus.core.property.PropertyChangeManager;
-import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.plugin.fs.AbstractFSPluginTestIT;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
+import javax.sql.DataSource;
 import java.util.List;
 
-import static eu.domibus.core.property.PropertyChangeManager.PROPERTY_VALUE_DELIMITER;
 import static eu.domibus.plugin.fs.property.FSPluginPropertiesMetadataManagerImpl.DOMAIN_ENABLED;
 
 /**
@@ -30,16 +23,25 @@ class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
     FSPluginProperties fsPluginProperties;
 
     @Autowired
-    DefaultDomibusConfigurationService domibusConfigurationService;
+    DataSource dataSource;
 
-    @Autowired
-    PropertyChangeManager propertyChangeManager;
-
-    @Autowired
-    DomainContextExtService domainContextExtService;
+    /**
+     * A plugin property write must land as a durable store row, which the provider read-back alone
+     * does not prove. Queried through the datasource (the store table itself) so the assertion
+     * holds durable truth without coupling this plugin test to the core persistence classes. The
+     * query names the general schema, the store's durable home, because a raw pool connection sits
+     * on whatever schema it was left at.
+     */
+    private String storedRowValue(String propertyName) {
+        String generalSchema = System.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
+        List<String> values = new JdbcTemplate(dataSource).queryForList(
+                "SELECT PROPERTY_VALUE FROM " + generalSchema + ".HARMONY_AP_CONFIG WHERE DOMAIN_CODE = ? AND PROPERTY_NAME = ?",
+                String.class, "default", propertyName);
+        return values.isEmpty() ? null : values.get(0);
+    }
 
     @Test
-    void testKnownPropertyValue() throws IOException {
+    void testKnownPropertyValue() {
         final String domainDefault = "default";
         final String propertyName1 = FSPluginPropertiesMetadataManagerImpl.PAYLOAD_ID;
         final String propertyName2 = FSPluginPropertiesMetadataManagerImpl.SENT_ACTION;
@@ -48,9 +50,6 @@ class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
         final String newPropertyValue1 = "new-property-value1";
         final String newPropertyValue2 = "new-property-value2";
 
-        File propertyFile = getPropertyFile();
-        DomainDTO domain = domainContextExtService.getCurrentDomainSafely();
-
         // test get value
         String value1 = fsPluginProperties.getKnownPropertyValue(domainDefault, propertyName1);
         String value2 = fsPluginProperties.getKnownPropertyValue(domainDefault, propertyName2);
@@ -58,41 +57,23 @@ class FSPluginPropertiesWriteIT extends AbstractFSPluginTestIT {
         Assertions.assertEquals(oldPropertyValue1, value1);
         Assertions.assertEquals(oldPropertyValue2, value2);
 
-        // test set value
+        // test set value: the new value resolves back through the provider (persisted to the store)
         fsPluginProperties.setKnownPropertyValue(domainDefault, propertyName1, newPropertyValue1, false);
         fsPluginProperties.setKnownPropertyValue(domainDefault, propertyName2, newPropertyValue2, true);
 
         value1 = fsPluginProperties.getKnownPropertyValue(domainDefault, propertyName1);
         value2 = fsPluginProperties.getKnownPropertyValue(domainDefault, propertyName2);
 
-        String persistedPropertyName1 = findPropertyInFile(domain.getCode() + "." + propertyName1, propertyFile);
-        String persistedPropertyName2 = findPropertyInFile(domain.getCode() + "." + propertyName2, propertyFile);
-
-        Assertions.assertEquals(persistedPropertyName1, value1);
-        Assertions.assertEquals(persistedPropertyName2, value2);
         Assertions.assertEquals(newPropertyValue1, value1);
         Assertions.assertEquals(newPropertyValue2, value2);
+
+        // the write is durable: a store row holds the new value
+        Assertions.assertEquals(newPropertyValue1, storedRowValue(propertyName1));
+        Assertions.assertEquals(newPropertyValue2, storedRowValue(propertyName2));
 
         // reset context
         fsPluginProperties.setKnownPropertyValue(domainDefault, propertyName1, oldPropertyValue1, false);
         fsPluginProperties.setKnownPropertyValue(domainDefault, propertyName2, oldPropertyValue2, true);
-    }
-
-    private File getPropertyFile() {
-        DomainDTO domain = domainContextExtService.getCurrentDomainSafely();
-        String configurationFileName = fsPluginProperties.getConfigurationFileName(domain).get();
-        String fullName = domibusConfigurationService.getConfigLocation() + File.separator + configurationFileName;
-        return new File(fullName);
-    }
-
-    private String findPropertyInFile(String propertyName, File propertyFile) throws IOException {
-        List<String> lines = Files.readAllLines(propertyFile.toPath());
-        int lineNr = propertyChangeManager.findLineWithProperty(propertyName, lines);
-        if (lineNr >= 0) {
-            String persistedProperty = lines.get(lineNr);
-            return StringUtils.substringAfter(persistedProperty, PROPERTY_VALUE_DELIMITER);
-        }
-        return null;
     }
 
     @Test

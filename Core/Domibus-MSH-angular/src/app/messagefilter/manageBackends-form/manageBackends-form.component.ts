@@ -42,7 +42,7 @@ export class ManageBackendsComponent extends EditPopupBaseComponent {
       }
       let prop: PropertyModel = await this.propertiesService.getProperty(propName);
       prop.value = newValue + '';
-      await this.propertiesService.updateProperty(prop);
+      await this.propertiesService.updateProperty(prop.name, prop.value, prop.type);
 
       row.active = newValue;
       this.alertService.success(`Backend connector <b>${row.name}</b> was successfully ${newValueText}.`);

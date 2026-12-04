@@ -113,7 +113,7 @@ export class ConnectionsMonitorService {
       enabledParties = enabledParties.filter(el => el != value);
     }
     prop.value = enabledParties.join(',');
-    await this.propertiesService.updateProperty(prop);
+    await this.propertiesService.updateProperty(prop.name, prop.value, prop.type);
   }
 
   async setMonitorStateForAll(senderPartyId: string, list: ConnectionMonitorEntry[], enabled: boolean) {
@@ -133,7 +133,7 @@ export class ConnectionsMonitorService {
     } else {
       prop.value = '';
     }
-    await this.propertiesService.updateProperty(prop);
+    await this.propertiesService.updateProperty(prop.name, prop.value, prop.type);
   }
 
   async setDeleteHistoryState(senderPartyId: string, partyId: string, enabled: boolean) {

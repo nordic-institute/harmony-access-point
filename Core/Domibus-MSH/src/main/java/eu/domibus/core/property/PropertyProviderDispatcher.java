@@ -1,11 +1,10 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.cache.CacheConstants;
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.util.ClassUtil;
-import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.ext.services.DomibusPropertyManagerExt;
 import eu.domibus.logging.DomibusLogger;
@@ -50,7 +49,7 @@ public class PropertyProviderDispatcher {
     }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, key = CACHE_KEY_EXPRESSION)
-    public String getInternalOrExternalProperty(String propertyName, Domain domain) throws DomibusPropertyException {
+    public HarmonyResolvedValue getInternalOrExternalProperty(String propertyName, Domain domain) throws DomibusPropertyException {
 
         DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
         if (propMeta.isStoredGlobally()) {
@@ -62,7 +61,7 @@ public class PropertyProviderDispatcher {
             throw new DomibusPropertyException("Could not find manager for not globally stored property " + propertyName);
         }
 
-        return getExternalPropertyValue(propertyName, domain, manager);
+        return HarmonyResolvedValue.other(getExternalPropertyValue(propertyName, domain, manager));
     }
 
     @CacheEvict(value = DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, key = CACHE_KEY_EXPRESSION, beforeInvocation = true)
@@ -79,6 +78,18 @@ public class PropertyProviderDispatcher {
         }
 
         setExternalPropertyValue(domain, propertyName, propertyValue, broadcast, manager);
+    }
+
+    @CacheEvict(value = DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, key = CACHE_KEY_EXPRESSION, beforeInvocation = true)
+    public void resetInternalOrExternalProperty(Domain domain, String propertyName, boolean broadcast) throws DomibusPropertyException {
+        DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
+        if (propMeta.isStoredGlobally()) {
+            resetInternalPropertyValue(domain, propertyName, broadcast);
+            return;
+        }
+        // only globally-stored properties have a UI-owned store row to delete. External-module
+        // properties are managed by their own property manager and have no row to reset
+        throw new DomibusPropertyException("Cannot reset property " + propertyName + " because it is not stored in the configuration store.");
     }
 
     protected String getExternalPropertyValue(String propertyName, Domain domain, DomibusPropertyManagerExt manager) {
@@ -101,13 +112,19 @@ public class PropertyProviderDispatcher {
     }
 
     protected void setInternalPropertyValue(Domain domain, String propertyName, String propertyValue, boolean broadcast) {
-        LOG.debug("Setting internal property [{}] on domain [{}] with value [{}].", propertyName, domain, propertyValue);
+        LOG.debug("Setting internal property [{}] on domain [{}] with value [{}].", propertyName, domain,
+                globalPropertyMetadataManager.getPropertyMetadata(propertyName).getLoggableValue(propertyValue));
         propertyChangeManager.setPropertyValue(domain, propertyName, propertyValue, broadcast);
     }
 
-    protected String getInternalPropertyValue(Domain domain, String propertyName) {
+    protected void resetInternalPropertyValue(Domain domain, String propertyName, boolean broadcast) {
+        LOG.debug("Resetting internal property [{}] on domain [{}].", propertyName, domain);
+        propertyChangeManager.resetPropertyValue(domain, propertyName, broadcast);
+    }
+
+    protected HarmonyResolvedValue getInternalPropertyValue(Domain domain, String propertyName) {
         LOG.trace("Getting internal property [{}] on domain [{}].", propertyName, domain);
-        return propertyRetrieveManager.getInternalProperty(domain, propertyName);
+        return propertyRetrieveManager.resolveInternalProperty(domain, propertyName);
     }
 
     protected String getExternalModulePropertyValue(DomibusPropertyManagerExt propertyManager, String propertyName) {

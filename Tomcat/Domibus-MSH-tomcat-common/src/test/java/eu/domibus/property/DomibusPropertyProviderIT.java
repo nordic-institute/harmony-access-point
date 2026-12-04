@@ -4,32 +4,24 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.property.GlobalPropertyMetadataManager;
-import eu.domibus.core.property.PropertyChangeManager;
+import eu.domibus.core.property.HarmonyResolvedValue;
 import eu.domibus.core.property.PropertyProviderDispatcher;
-import org.apache.commons.lang3.StringUtils;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.core.property.PropertyChangeManager.PROPERTY_VALUE_DELIMITER;
 import static eu.domibus.property.ExternalTestModulePropertyManager.*;
 
 /**
@@ -39,7 +31,7 @@ import static eu.domibus.property.ExternalTestModulePropertyManager.*;
 public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
 
     @Autowired
-    org.springframework.cache.CacheManager cacheManager;
+    CacheManager cacheManager;
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
@@ -53,36 +45,12 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
     @Autowired
     GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
-    @Autowired
-    DomibusConfigurationService domibusConfigurationService;
-
-    @Autowired
-    PropertyChangeManager propertyChangeManager;
-
     Domain defaultDomain = new Domain("default", "Default");
-    File propertyFile;
-    List<String> originalContent;
 
     @BeforeEach
     public void prepare() {
         cacheManager.getCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE).clear();
         domainContextProvider.setCurrentDomain(defaultDomain);
-
-        propertyFile = getPropertyFile();
-        try {
-            originalContent = Files.readAllLines(propertyFile.toPath());
-        } catch (IOException e) {
-            Assertions.fail();
-        }
-    }
-
-    @AfterEach
-    public void clean() {
-        try {
-            Files.write(propertyFile.toPath(), originalContent);
-        } catch (IOException e) {
-            Assertions.fail();
-        }
     }
 
     @Test
@@ -144,6 +112,9 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
         //finds it there
         cachedValue = getCachedValue(defaultDomain, propertyName);
         Assertions.assertEquals(newValue, actualValue);
+
+        //delete the store row so a re-run starts from the shipped default again
+        domibusPropertyProvider.resetProperty(defaultDomain, propertyName, true);
     }
 
     @Test
@@ -210,6 +181,9 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(currentDomain, propName, newValue);
         String result2 = domibusPropertyProvider.getProperty(currentDomain, propName);
         Assertions.assertEquals(newValue, result2);
+
+        //locally-stored external properties have no store row to reset: restore the module default
+        domibusPropertyProvider.setProperty(currentDomain, propName, propValue);
     }
 
     @Test
@@ -225,6 +199,9 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
         domibusPropertyProvider.setProperty(currentDomain, propName, newValue);
         String result2 = domibusPropertyProvider.getProperty(currentDomain, propName);
         Assertions.assertEquals(newValue, result2);
+
+        //delete the store row so a re-run finds the property unset again
+        domibusPropertyProvider.resetProperty(currentDomain, propName, true);
     }
 
     @Test
@@ -266,29 +243,6 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
 
     }
 
-
-    @Test
-    public void testSetPropertyReplacesOK() throws IOException {
-        testSetPropertyWithName(DOMIBUS_UI_TITLE_NAME);
-    }
-
-    @Test
-    public void testSetPropertyReplacesCommentedOK() throws IOException {
-        String propertyName = "domibus.plugin.login.maximum.attempt";
-
-        testSetPropertyWithName(propertyName);
-    }
-
-    @Test
-    public void testSetPropertyAddsAtTheEndOK() throws IOException {
-        String propertyValue = "TeamA";
-        domibusPropertyProvider.setProperty(defaultDomain, DOMIBUS_UI_SUPPORT_TEAM_NAME, propertyValue);
-
-        File propertyFile = getPropertyFile();
-        List<String> lines = Files.readAllLines(propertyFile.toPath());
-        String lastLine = lines.get(lines.size() - 1);
-        Assertions.assertEquals("default." + DOMIBUS_UI_SUPPORT_TEAM_NAME + "=" + propertyValue, lastLine);
-    }
 
     @Test
     void testCallInvalidTypeMethod() {
@@ -359,57 +313,10 @@ public class DomibusPropertyProviderIT extends AbstractTomcatTestIT {
         globalPropertyMetadataManager.getAllProperties().remove(propertyName);
     }
 
-    private void testSetPropertyWithName(String propertyName) throws IOException {
-        File propertyFile = getPropertyFile();
-
-        String originalValue = domibusPropertyProvider.getProperty(defaultDomain, propertyName);
-        String actualValue = originalValue;
-
-        String persistedPropValue = findPropertyInFile(propertyName, propertyFile);
-        Assertions.assertEquals(actualValue, persistedPropValue);
-
-        String newValue = actualValue + "MODIFIED";
-        domibusPropertyProvider.setProperty(defaultDomain, propertyName, newValue);
-
-        actualValue = domibusPropertyProvider.getProperty(defaultDomain, propertyName);
-
-        persistedPropValue = findPropertyInFile(propertyName, propertyFile);
-        Assertions.assertEquals(actualValue, persistedPropValue);
-
-        Assertions.assertEquals(newValue, persistedPropValue);
-
-        domibusPropertyProvider.setProperty(defaultDomain, propertyName, originalValue);
-    }
-
-    private String findPropertyInFile(String propertyName, File propertyFile) throws IOException {
-        Domain currentD = domainContextProvider.getCurrentDomainSafely();
-        if (currentD != null) {
-            propertyName = currentD.getCode() + "." + propertyName;
-        }
-        List<String> lines = Files.readAllLines(propertyFile.toPath());
-        int lineNr = propertyChangeManager.findLineWithProperty(propertyName, lines);
-        if (lineNr >= 0) {
-            String persistedProperty = lines.get(lineNr);
-            return StringUtils.substringAfter(persistedProperty, PROPERTY_VALUE_DELIMITER);
-        }
-        return null;
-    }
-
-    private File getPropertyFile(Domain domain) {
-        String configurationFileName = domibusConfigurationService.getConfigurationFileName(domain);
-
-        Path fullName = Paths.get(domibusConfigurationService.getConfigLocation(), configurationFileName);
-
-        return new File(fullName.toString());
-    }
-
-    private File getPropertyFile() {
-        return getPropertyFile(defaultDomain);
-    }
-
     private String getCachedValue(Domain domain, String propertyName) {
         String key = propertyProviderDispatcher.getCacheKeyValue(domain, propertyName);
-        return cacheManager.getCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE).get(key, String.class);
+        return HarmonyResolvedValue.textOf(cacheManager.getCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE)
+                .get(key, HarmonyResolvedValue.class));
     }
 
     private String getCachedValue(String propertyName) {

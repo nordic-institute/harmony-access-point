@@ -56,7 +56,7 @@ public class PropertyRetrieveManagerTest {
             result = global;
 
             propertyRetrieveManager.getGlobalProperty(global, null);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(propertyName);
@@ -82,7 +82,7 @@ public class PropertyRetrieveManagerTest {
             result = false;
 
             propertyRetrieveManager.getGlobalProperty(prop, null);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(propertyName);
@@ -111,7 +111,7 @@ public class PropertyRetrieveManagerTest {
             result = domain;
 
             propertyRetrieveManager.getDomainOrDefaultValue(prop, domain);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(propertyName);
@@ -171,7 +171,7 @@ public class PropertyRetrieveManagerTest {
             result = null;
 
             propertyRetrieveManager.getGlobalProperty(prop, null);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(propertyName);
@@ -202,7 +202,7 @@ public class PropertyRetrieveManagerTest {
             result = null;
 
             propertyRetrieveManager.getSuperOrDefaultValue(prop);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(propertyName);
@@ -257,7 +257,7 @@ public class PropertyRetrieveManagerTest {
             result = false;
 
             propertyRetrieveManager.getGlobalProperty(prop, null);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(domain, propertyName);
@@ -305,7 +305,7 @@ public class PropertyRetrieveManagerTest {
             result = true;
 
             propertyRetrieveManager.getDomainOrDefaultValue(prop, domain);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
         String result = propertyRetrieveManager.getInternalProperty(domain, propertyName);
@@ -328,10 +328,10 @@ public class PropertyRetrieveManagerTest {
             propertyProviderHelper.getPropertyKeyForDomain(domain, prop.getName());
             result = propertyKey;
             propertyRetrieveManager.getPropertyValue(propertyKey, null, prop);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
-        String res = propertyRetrieveManager.getDomainOrDefaultValue(prop, domain);
+        String res = HarmonyResolvedValue.textOf(propertyRetrieveManager.getDomainOrDefaultValue(prop, domain));
 
         assertEquals(propertyValue, res);
 
@@ -352,10 +352,10 @@ public class PropertyRetrieveManagerTest {
             propertyRetrieveManager.getPropertyValue(propertyKey, null, prop);
             result = null;
             propertyRetrieveManager.getPropertyValue(prop.getName(), null, prop);
-            result = propertyValue;
+            result = HarmonyResolvedValue.other(propertyValue);
         }};
 
-        String res = propertyRetrieveManager.getDomainOrDefaultValue(prop, domain);
+        String res = HarmonyResolvedValue.textOf(propertyRetrieveManager.getDomainOrDefaultValue(prop, domain));
 
         assertEquals(propertyValue, res);
 
@@ -377,7 +377,7 @@ public class PropertyRetrieveManagerTest {
             result = null;
         }};
 
-        String res = propertyRetrieveManager.getDomainOrDefaultValue(prop, domain);
+        String res = HarmonyResolvedValue.textOf(propertyRetrieveManager.getDomainOrDefaultValue(prop, domain));
 
         assertNull(res);
 

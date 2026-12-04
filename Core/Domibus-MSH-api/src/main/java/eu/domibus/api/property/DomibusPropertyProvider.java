@@ -147,7 +147,7 @@ public interface DomibusPropertyProvider {
      * @param domain        the domain of the property
      * @param propertyName  the name of the property
      * @param propertyValue the new value of the property
-     * @throws DomibusPropertyException in case the value cannot be set because the property change listener fails
+     * @throws DomibusPropertyException in case the value cannot be set because the property change listener fails or if the domain is null
      */
     void setProperty(Domain domain, String propertyName, String propertyValue) throws DomibusPropertyException;
 
@@ -162,6 +162,26 @@ public interface DomibusPropertyProvider {
      * @throws DomibusPropertyException in case the value cannot be set because the property change listener fails or if the domain is null
      */
     void setProperty(Domain domain, String propertyName, String propertyValue, boolean broadcast) throws DomibusPropertyException;
+
+    /**
+     * Resets the property in the current domain: deletes its UI-owned store row so the property
+     * falls to the next configuration source (a catalog or factory default) and broadcasts the
+     * change to the other cluster nodes.
+     *
+     * @param propertyName the name of the property to reset
+     * @throws DomibusPropertyException in case the reset cannot be applied because a property change listener fails
+     */
+    void resetProperty(String propertyName) throws DomibusPropertyException;
+
+    /**
+     * Resets the property in the given domain, so it falls to the next configuration source.
+     *
+     * @param domain       the domain of the property
+     * @param propertyName the name of the property to reset
+     * @param broadcast    whether the reset is broadcast to all nodes in the cluster
+     * @throws DomibusPropertyException in case the reset cannot be applied because a property change listener fails or if the domain is null
+     */
+    void resetProperty(Domain domain, String propertyName, boolean broadcast) throws DomibusPropertyException;
 
     /**
      * Retrieves the type of the property

@@ -64,7 +64,7 @@ public class AuditServiceImplTest {
         when(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)).thenReturn(false);
         List<String> targets = auditService.listAuditTarget();
         targets.forEach(System.out::println);
-        assertEquals(10, targets.size()); // maybe it is better to delete
+        assertEquals(11, targets.size()); // maybe it is better to delete
         assertTrue(targets.contains("User"));
         assertTrue(targets.contains("Pmode"));
         assertTrue(targets.contains("Pmode Archive"));
@@ -74,6 +74,7 @@ public class AuditServiceImplTest {
         assertTrue(targets.contains("PluginUser"));
         assertTrue(targets.contains("Certificate"));
         assertTrue(targets.contains("Truststore"));
+        assertTrue(targets.contains("Configuration property"));
     }
 
     @Test
@@ -81,7 +82,7 @@ public class AuditServiceImplTest {
         when(domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_EXT_AUTH_PROVIDER_ENABLED)).thenReturn(true);
         List<String> targets = auditService.listAuditTarget();
         targets.forEach(System.out::println);
-        assertEquals(9, targets.size()); // maybe it is better to delete
+        assertEquals(10, targets.size()); // maybe it is better to delete
         assertFalse(targets.contains("User"));
         assertTrue(targets.contains("Pmode"));
         assertTrue(targets.contains("Pmode Archive"));
@@ -91,6 +92,7 @@ public class AuditServiceImplTest {
         assertTrue(targets.contains("PluginUser"));
         assertTrue(targets.contains("Certificate"));
         assertTrue(targets.contains("Truststore"));
+        assertTrue(targets.contains("Configuration property"));
     }
 
     @Test

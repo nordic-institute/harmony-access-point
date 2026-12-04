@@ -1,27 +1,20 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.property.DomibusPropertyException;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
 import mockit.integration.junit5.JMockitExtension;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Properties;
-import java.util.Set;
 import java.util.function.Predicate;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author Ion Perpegel
@@ -35,9 +28,20 @@ public class PropertyProviderHelperTest {
     @Injectable
     ConfigurableEnvironment environment;
 
-    private String propertyName = "domibus.property.name";
-    private String propertyValue = "domibus.property.value";
-    private Domain domain = new Domain("domain1", "Domain 1");
+    @Injectable
+    HarmonyMultitenancyDetermination multitenancyDetermination;
+
+    @Test
+    public void multitenancyReflectsTheInjectedDetermination() {
+        new Expectations() {{
+            multitenancyDetermination.isMultiTenant();
+            result = true;
+            result = false;
+        }};
+
+        assertTrue(new PropertyProviderHelper(environment, multitenancyDetermination).isMultiTenantAware());
+        assertFalse(new PropertyProviderHelper(environment, multitenancyDetermination).isMultiTenantAware());
+    }
 
     @Test
     public void filterPropertiesName(@Injectable PropertySource propertySource,

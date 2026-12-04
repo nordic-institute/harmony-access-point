@@ -140,6 +140,10 @@ public class DomibusPropertyMetadata {
         return new DomibusPropertyMetadata(name, type, module, false, Usage.GLOBAL, false, false, false, false);
     }
 
+    public static DomibusPropertyMetadata getReadOnlyGlobalProperty(String name, Type type, boolean encrypted, String module) {
+        return new DomibusPropertyMetadata(name, type, module, false, Usage.GLOBAL, false, false, encrypted, false);
+    }
+
     public DomibusPropertyMetadata() {
     }
 
@@ -281,6 +285,18 @@ public class DomibusPropertyMetadata {
 
     public void setEncrypted(boolean encrypted) {
         this.encrypted = encrypted;
+    }
+
+    /**
+     * The value as it is allowed to appear in logs and error messages: values of password-typed or
+     * encrypted-at-rest properties are masked, any other value is returned as is. The type is
+     * compared by name so on-the-fly metadata with a non-enum type never throws here.
+     */
+    public String getLoggableValue(String value) {
+        if (isEncrypted() || Type.PASSWORD.name().equals(type)) {
+            return "******";
+        }
+        return value;
     }
 
     // TODO remove quickfix with EDELIVERY-16087

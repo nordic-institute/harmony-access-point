@@ -783,7 +783,7 @@ export class MessageLogComponent extends mix(BaseListComponent)
 
     const prop = await this.propertiesService.getMessageLogPageAdvancedSearchEnabledProperty();
     prop.value = String(this.detailedSearch);
-    this.propertiesService.updateProperty(prop);
+    this.propertiesService.updateProperty(prop.name, prop.value, prop.type);
   }
 
   private applyDetailSearchLogic() {

@@ -22,6 +22,14 @@ import {
   AddNestedPropertyDialogComponent
 } from './support/add-nested-property-dialog/add-nested-property-dialog.component';
 import {ServerSortableListMixin} from '../common/mixins/sortable-list.mixin';
+import {
+  ConfigurationLock,
+  configurationLockMessage,
+  configurationLockRefusal,
+  custodyMessage,
+  custodyRefusal,
+  LockedSubject
+} from '../common/configuration-lock';
 
 @Component({
   // moduleId: module.id,
@@ -149,8 +157,6 @@ export class PropertiesComponent extends mix(BaseListComponent)
     this.changeDetector.detectChanges();
   }
 
-  private passwordMask = '*****';
-
   public setServerResults(result: PropertyListModel) {
     super.count = result.count;
     let rows = result.items;
@@ -189,8 +195,11 @@ export class PropertiesComponent extends mix(BaseListComponent)
     try {
       row.oldValue = row.currentValue;
       row.currentValue = row.value;
-      await this.propertiesService.updateProperty(row, this.filter.showDomain);
+      await this.propertiesService.updateProperty(row.name, row.value, row.type, this.filter.showDomain);
       row.originalValue = row.usedValue;
+      // the row state the server actually left, read back rather than inferred from success
+      const refreshed = await this.propertiesService.getProperty(row.name);
+      row.hasStoreRow = refreshed.hasStoreRow;
       const isSecurityProfilesActiveProperty = row?.name === PropertiesService.SECURITY_PROFILES_ACTIVE;
       if (isSecurityProfilesActiveProperty) {
         this.alertService.success('Successfully updated the property ' + row.name + '. Please check the PMode and Parties configurations.');
@@ -200,7 +209,12 @@ export class PropertiesComponent extends mix(BaseListComponent)
     } catch (ex) {
       row.currentValue = row.oldValue;
       this.revertProperty(row);
-      if (!ex.handled) {
+      const lock = configurationLockRefusal(ex);
+      if (lock) {
+        this.alertService.error('Could not update property ' + row.name + '. ' + configurationLockMessage(lock, this.lockSubject(row), row.name));
+      } else if (custodyRefusal(ex)) {
+        this.alertService.error('Could not update property ' + row.name + '. ' + custodyMessage());
+      } else if (!ex.handled) {
         this.alertService.exception('Could not update property: ', ex);
       }
     }
@@ -210,12 +224,65 @@ export class PropertiesComponent extends mix(BaseListComponent)
     row.value = row.currentValue;
   }
 
+  async resetProperty(row: PropertyModel) {
+    try {
+      await this.propertiesService.resetProperty(row.name, this.filter.showDomain);
+      // reflect the re-resolved (next-source) value the server fell back to
+      const refreshed = await this.propertiesService.getProperty(row.name);
+      row.value = refreshed.value;
+      row.usedValue = refreshed.usedValue;
+      row.originalValue = refreshed.usedValue;
+      row.currentValue = refreshed.value;
+      row.hasStoreRow = refreshed.hasStoreRow;
+      this.alertService.success('Successfully reset the property ' + row.name + ' to its default');
+    } catch (ex) {
+      const lock = configurationLockRefusal(ex);
+      if (lock) {
+        this.alertService.error('Could not reset property ' + row.name + '. ' + configurationLockMessage(lock, this.lockSubject(row), row.name));
+      } else if (custodyRefusal(ex)) {
+        this.alertService.error('Could not reset property ' + row.name + '. ' + custodyMessage());
+      } else if (!ex.handled) {
+        this.alertService.exception('Could not reset property: ', ex);
+      }
+    }
+  }
+
   get csvUrl(): string {
     return PropertiesService.PROPERTIES_URL + '/csv' + '?' + this.createAndSetParameters();
   }
 
   canWriteProperty(row: PropertyModel) {
-    return row.writable && !row.composable;
+    return row.writable && !row.composable && !row.locked && !row.editRefusedReason;
+  }
+
+  canResetProperty(row: PropertyModel) {
+    return row.hasStoreRow && !row.editRefusedReason;
+  }
+
+  // a store password under the application's custody: writable by its native setters, never
+  // as a plain value here
+  underCustody(row: PropertyModel): boolean {
+    return !row.locked && row.editRefusedReason === 'CUSTODY';
+  }
+
+  lockMessage(row: PropertyModel): string {
+    const lock: ConfigurationLock = {
+      lockedByChannel: row.lockedByChannel,
+      lockedByVariable: row.lockedByVariable,
+      reason: row.lockReason,
+      editRefusedReason: row.editRefusedReason
+    };
+    return configurationLockMessage(lock, this.lockSubject(row), row.name);
+  }
+
+  custodyMessage(): string {
+    return custodyMessage();
+  }
+
+  // a row the console cannot edit at all keeps the reason without a way out: removing the
+  // variable would not hand it over, it would only take the value away from whoever needs it
+  private lockSubject(row: PropertyModel): LockedSubject {
+    return row.writable ? 'editableProperty' : 'readOnlyProperty';
   }
 
   async addNewNestedProperty(property: PropertyModel) {
@@ -234,7 +301,8 @@ export class PropertiesComponent extends mix(BaseListComponent)
       newProp.name = propertyName;
       newProp.value = data.propertyValue;
       newProp.composable = false;
-      await this.propertiesService.updateProperty(newProp, this.filter.showDomain);
+      await this.propertiesService.updateProperty(newProp.name, newProp.value, newProp.type, this.filter.showDomain);
+      newProp.hasStoreRow = true;
 
       super.rows = [...this.rows, newProp];
       super.count = this.rows.length;

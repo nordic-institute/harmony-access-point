@@ -1,8 +1,5 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
@@ -11,7 +8,6 @@ import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.environment.DomibusEnvironmentConstants;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +23,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
 import static eu.domibus.ext.services.DomibusPropertyManagerExt.*;
@@ -42,7 +37,6 @@ import static eu.domibus.ext.services.DomibusPropertyManagerExt.*;
 public class DomibusPropertyConfiguration {
 
     public static final String MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX = "-domibus.properties";
-    public static final String SUPER_DOMIBUS_PROPERTIES = "super" + MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX;
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyConfiguration.class);
 
     @Bean("domibusDefaultProperties")
@@ -65,14 +59,16 @@ public class DomibusPropertyConfiguration {
     }
 
     /**
-     * This method is called twice when Domibus starts up: once to get the schema to determine if we are in single tenancy or multitenancy
-     * and the second time for creating the PropertySources
+     * Builds the merged factory bag: the WAR-internal defaults plus the external plugin and
+     * extension property files, loaded in that order into one properties bean.
      *
      * @param domibusConfigurationProvider the Domibus configuration provider
+     * @param isMultitenancy               the single pre-context multitenancy determination
      * @throws IOException in case of IO exception
      * @return the properties factory bean
      */
-    public PropertiesFactoryBean domibusProperties(DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
+    public PropertiesFactoryBean domibusProperties(DomibusConfigurationManagerSpi domibusConfigurationProvider,
+                                                   final boolean isMultitenancy) throws IOException {
         PropertiesFactoryBean result = new PropertiesFactoryBean();
         result.setIgnoreResourceNotFound(true);
         result.setFileEncoding(StandardCharsets.UTF_8.name());
@@ -83,46 +79,9 @@ public class DomibusPropertyConfiguration {
         resources.add(new ClassPathResource("config/domibus-default.properties"));
         resources.add(new ClassPathResource("config/" + DOMIBUS_PROPERTY_FILE));
 
-        final DomibusResource domibusPropertyFileResource = domibusConfigurationProvider.getResource(DOMIBUS_PROPERTY_FILE, DomibusResourceType.DOMIBUS_PROPERTIES_FILE);
-        final Resource domibusPropertiesResource = domibusResourceUtil.domibusResourceToResource(domibusPropertyFileResource);
-
-        final boolean isMultitenancy = isMultitenancy(domibusPropertiesResource);
-
-        resources.add(domibusPropertiesResource);
-
-        if (isMultitenancy) {
-            LOG.info("Adding [{}] property file", SUPER_DOMIBUS_PROPERTIES);
-            try {
-                final DomibusResource superPropertiesFileResource = domibusConfigurationProvider.getResource(DOMAINS_HOME + "/" + SUPER_DOMIBUS_PROPERTIES, DomibusResourceType.DOMIBUS_SUPER_PROPERTIES_FILE);
-                LOG.info("Adding the super properties file [{}]", superPropertiesFileResource.getName());
-                resources.add(domibusResourceUtil.domibusResourceToResource(superPropertiesFileResource));
-            } catch (Exception e) {
-                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Super properties file not found [" + SUPER_DOMIBUS_PROPERTIES + "]", e);
-            }
-        }
-
-        if (isMultitenancy) {
-            LOG.info("Adding domain property files with pattern [{}]", MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX);
-
-            List<DomibusResource> tenantConfigurationResources = domibusConfigurationProvider.findFiles(
-                    DOMAINS_HOME,
-                    MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX,
-                    SearchStrategy.RECURSIVE_ENDING_WITH_PATTERN,
-                    List.of("backup"),
-                    DomibusResourceType.DOMIBUS_TENANT_PROPERTIES_FILE);
-            tenantConfigurationResources = tenantConfigurationResources.stream()
-                    .filter(domibusResource -> !"super-domibus.properties".equalsIgnoreCase(domibusResource.getName()))
-                    .collect(Collectors.toList());
-
-            LOG.debug("Adding the following domain properties files [{}]", tenantConfigurationResources);
-
-            for (DomibusResource tenantConfigurationResource : tenantConfigurationResources) {
-                LOG.info("Adding tenant configuration file [{}]", tenantConfigurationResource.getLocation());
-                final Resource tenantConfiguration = domibusResourceUtil.domibusResourceToResource(tenantConfigurationResource);
-                resources.add(tenantConfiguration);
-            }
-        }
-
+        // The on-disk domibus.properties is not a source here: the floor is the WAR-internal
+        // classpath bag added above, operator intent arrives through the environment and console
+        // edits live in the store.
 
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         Resource[] pluginDefaultResourceList = resolver.getResources("classpath*:config/*-plugin-default.properties");
@@ -230,27 +189,4 @@ public class DomibusPropertyConfiguration {
         result.setIgnoreUnresolvablePlaceholders(true);
         return result;
     }
-
-    protected Properties getDomibusProperties(Resource domibusPropertiesResource) {
-        PropertiesFactoryBean propertiesFactoryBean = new PropertiesFactoryBean();
-        propertiesFactoryBean.setFileEncoding(StandardCharsets.UTF_8.name());
-        propertiesFactoryBean.setSingleton(false);
-        propertiesFactoryBean.setLocation(domibusPropertiesResource);
-        Properties properties = null;
-        try {
-            properties = propertiesFactoryBean.getObject();
-        } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Domibus properties file not found [" + DOMIBUS_PROPERTY_FILE + "]", e);
-        }
-        return properties;
-    }
-
-    protected boolean isMultitenancy(Resource domibusPropertiesResource) {
-        final Properties domibusProperties = getDomibusProperties(domibusPropertiesResource);
-        final String generalSchema = domibusProperties.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
-        //if general schema has a non null value, we are in multi tenancy
-        return StringUtils.isNotBlank(generalSchema);
-    }
-
-
 }

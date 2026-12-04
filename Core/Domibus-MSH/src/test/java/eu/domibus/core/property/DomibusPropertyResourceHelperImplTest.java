@@ -1,9 +1,14 @@
 package eu.domibus.core.property;
 
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.*;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.security.AuthUtils;
+import eu.domibus.core.certificate.HarmonyTlsResourceAuthority;
+import eu.domibus.core.property.env.HarmonyProvenance;
+import eu.domibus.core.property.store.HarmonyPropertyStore;
 import eu.domibus.core.rest.validators.DomibusPropertyValueValidator;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import mockit.*;
@@ -21,6 +26,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
@@ -30,11 +36,7 @@ import static eu.domibus.core.property.DomibusPropertyResourceHelperImpl.ACCEPTE
 @ExtendWith(MockitoExtension.class)
 public class DomibusPropertyResourceHelperImplTest {
 
-    @Tested
     DomibusPropertyResourceHelperImpl configurationPropertyResourceHelper;
-
-    @Injectable
-    protected DomainContextProvider domainContextProvider;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
@@ -58,11 +60,67 @@ public class DomibusPropertyResourceHelperImplTest {
     @Injectable
     private FieldBlacklistValidator propertyNameBlacklistValidator;
 
+    @Injectable
+    HarmonyPropertyStore harmonyPropertyStore;
+
+    @Injectable
+    HarmonyStoredChoiceWriter storedChoiceWriter;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
+
+    @Injectable
+    PropertyProviderHelper propertyProviderHelper;
+
+    @Injectable
+    HarmonyTlsResourceAuthority harmonyTlsResourceAuthority;
+
     Map<String, DomibusPropertyMetadata> props1, props2, allProps;
     List<DomibusPropertyMetadata> propertiesMetadataList;
 
+    /**
+     * Builds a real {@link HarmonyProvenance} from real class indexes carrying their keys, so the
+     * lock computation is exercised end to end rather than over a stubbed boolean.
+     */
+    private HarmonyProvenance provenance(String operatorIndex, String derivedIndex, String legacyIndex,
+                                         String defaultIndex, Map<String, String> environment) {
+        return HarmonyProvenance.fromIndexes(HarmonyProvenance.parseIndexes(Map.of(
+                        HarmonyProvenance.OPERATOR_INDEX, operatorIndex, HarmonyProvenance.DERIVED_INDEX, derivedIndex,
+                        HarmonyProvenance.LEGACY_INDEX, legacyIndex, HarmonyProvenance.DEFAULT_INDEX, defaultIndex)),
+                environment, Map.of());
+    }
+
+    /**
+     * The helper under test wired to a real provenance and the real scope rule over the mocked
+     * helper and metadata manager (single tenancy by the mock's default), everything else the
+     * class-level mocks.
+     */
+    private DomibusPropertyResourceHelperImpl helperWith(HarmonyProvenance provenance) {
+        return new DomibusPropertyResourceHelperImpl(domibusPropertyProvider, authUtils, domainTaskExecutor,
+                globalPropertyMetadataManager, domibusPropertyValueValidator, propertyNameBlacklistValidator,
+                new HarmonyConfigurationLockResolver(
+                        new HarmonyPropertyScope(propertyProviderHelper, globalPropertyMetadataManager),
+                        provenance, harmonyTlsResourceAuthority),
+                harmonyPropertyStore, storedChoiceWriter, domainContextProvider);
+    }
+
+    /** A registered, writable password of the default domain, the shape of the store passwords. */
+    private void registeredPassword(String name) {
+        new Expectations() {{
+            globalPropertyMetadataManager.hasKnownProperty(name);
+            result = true;
+            globalPropertyMetadataManager.getPropertyMetadata(name);
+            result = new DomibusPropertyMetadata(name, DomibusPropertyMetadata.Type.PASSWORD, true,
+                    DomibusPropertyMetadata.Usage.DOMAIN, false, true);
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_PROPERTIES_PASSWORD_VIEW_ALLOW);
+            result = true;
+            minTimes = 0;
+        }};
+    }
+
     @BeforeEach
     public void setUp() {
+        configurationPropertyResourceHelper = helperWith(provenance("", "", "", "", Map.of()));
         props1 = Arrays.stream(new DomibusPropertyMetadata[]{
                 new DomibusPropertyMetadata(DOMIBUS_UI_TITLE_NAME, DomibusPropertyMetadata.Usage.DOMAIN, true),
                 new DomibusPropertyMetadata(DOMIBUS_SEND_MESSAGE_MESSAGE_ID_PATTERN, DomibusPropertyMetadata.Usage.DOMAIN, false),
@@ -132,7 +190,34 @@ public class DomibusPropertyResourceHelperImplTest {
         configurationPropertyResourceHelper.setPropertyValue(name, isDomain, value);
 
         new Verifications() {{
-            domibusPropertyProvider.setProperty(name, value);
+            storedChoiceWriter.setStoredChoice(name, value);
+        }};
+    }
+
+    /**
+     * The admitted save persists the operator's choice even when the value is what the property
+     * already resolves to: a missing row is created, so a later change of the source below cannot
+     * silently move the value the operator fixed. Only an identical stored choice is left alone.
+     */
+    @Test
+    public void setPropertyValue_createsTheRowWhenNoChoiceIsStoredAndLeavesAnIdenticalChoiceAlone() {
+        String name = DOMIBUS_UI_TITLE_NAME;
+        String value = "Harmony";
+
+        new Expectations(configurationPropertyResourceHelper) {{
+            configurationPropertyResourceHelper.validatePropertyWrite(name, value);
+            harmonyPropertyStore.storedValue(name);
+            returns(Optional.empty(), Optional.of("Harmony"));
+        }};
+
+        configurationPropertyResourceHelper.setPropertyValue(name, true, value);
+        configurationPropertyResourceHelper.setPropertyValue(name, true, value);
+
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(name, value);
+            times = 1;
+            domibusPropertyProvider.setProperty(anyString, anyString);
+            times = 0;
         }};
     }
 
@@ -152,7 +237,7 @@ public class DomibusPropertyResourceHelperImplTest {
                 () -> configurationPropertyResourceHelper.setPropertyValue(name, isDomain, value));
 
         new Verifications() {{
-            domibusPropertyProvider.setProperty(name, value);
+            storedChoiceWriter.setStoredChoice(name, value);
             times = 0;
         }};
     }
@@ -173,9 +258,228 @@ public class DomibusPropertyResourceHelperImplTest {
         mockExecutorSubmitVoid();
 
         new Verifications() {{
-            domibusPropertyProvider.setProperty(name, value);
+            storedChoiceWriter.setStoredChoice(name, value);
             times = 1;
         }};
+    }
+
+    /**
+     * A write against a property a declaration governs is refused by the helper itself, before any
+     * equality shortcut could turn it into a silent no-op and before the write funnel: the REST
+     * layer maps the typed refusal to 409 with the structured lock fields.
+     */
+    @Test
+    public void setPropertyValue_refusesADeclaredPropertyBeforeAnyWrite() {
+        String key = "domibus.ui.title.name";
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("HARMONY_UI_TITLE:domibus.ui.title.name", "", "", "",
+                Map.of("HARMONY_UI_TITLE", "Harmony", "DOMIBUS_UI_TITLE_NAME", "Harmony")));
+
+        new Expectations(helper) {{
+            helper.validatePropertyWrite(key, "Harmony");
+        }};
+
+        HarmonyPropertyLockedException ex = Assertions.assertThrows(HarmonyPropertyLockedException.class,
+                () -> helper.setPropertyValue(key, true, "Harmony"));
+
+        Assertions.assertEquals(key, ex.getPropertyName());
+        Assertions.assertEquals("OPERATOR", ex.getLockedByChannel());
+        Assertions.assertEquals("HARMONY_UI_TITLE", ex.getLockedByVariable());
+        Assertions.assertEquals(HarmonyPropertyLockedException.Reason.DECLARED, ex.getReason());
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(anyString, anyString);
+            times = 0;
+            harmonyPropertyStore.storedValue(anyString);
+            times = 0;
+        }};
+    }
+
+    /**
+     * The helper under test over the real scope rule in multitenancy, with the current domain red
+     * and a writable GLOBAL_AND_DOMAIN key: the scope of a write is the operation's, the domain
+     * for a domain save and none for a global save, never the thread's.
+     */
+    private DomibusPropertyResourceHelperImpl multiTenantHelperFor(String key, HarmonyProvenance provenance) {
+        Domain red = new Domain("red", "Red");
+        new Expectations() {{
+            propertyProviderHelper.isMultiTenantAware();
+            result = true;
+            minTimes = 0;
+            domainContextProvider.getCurrentDomainSafely();
+            result = red;
+            minTimes = 0;
+            globalPropertyMetadataManager.hasKnownProperty(key);
+            result = true;
+            minTimes = 0;
+            globalPropertyMetadataManager.getPropertyMetadata(key);
+            result = new DomibusPropertyMetadata(key, DomibusPropertyMetadata.Type.REGEXP, true,
+                    DomibusPropertyMetadata.Usage.GLOBAL_AND_DOMAIN, false);
+            minTimes = 0;
+            domibusPropertyProvider.getIntegerProperty(DOMIBUS_PROPERTY_LENGTH_MAX);
+            result = 1000;
+            minTimes = 0;
+            authUtils.isSuperAdmin();
+            result = true;
+            minTimes = 0;
+        }};
+        return helperWith(provenance);
+    }
+
+    /** A password whose store is the connector's is refused as the platform's resource before any write. */
+    @Test
+    public void setPropertyValue_refusesAPasswordWhoseStoreIsTheConnectorsBeforeAnyWrite() {
+        String key = DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD;
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "", "", Map.of()));
+
+        new Expectations(helper) {{
+            helper.validatePropertyWrite(key, "another-key-password");
+            harmonyTlsResourceAuthority.platformResourceOf(HarmonyPropertyScope.GLOBAL_SENTINEL, key);
+            result = Optional.of("HARMONY_TLS_KEYSTORE_PATH");
+        }};
+
+        HarmonyPropertyLockedException ex = Assertions.assertThrows(HarmonyPropertyLockedException.class,
+                () -> helper.setPropertyValue(key, true, "another-key-password"));
+
+        Assertions.assertEquals(HarmonyPropertyLockedException.Reason.PLATFORM_RESOURCE, ex.getReason());
+        Assertions.assertEquals("PLATFORM", ex.getLockedByChannel());
+        Assertions.assertEquals("HARMONY_TLS_KEYSTORE_PATH", ex.getLockedByVariable());
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(anyString, anyString);
+            times = 0;
+        }};
+    }
+
+    /**
+     * A global HARMONY feed governs the global scope alone: the global save of a GLOBAL_AND_DOMAIN
+     * key issued from a domain context is refused by it, while the domain save of the same key is
+     * admitted beside it, because the domain's own row outranks the global feed there.
+     */
+    @Test
+    public void setPropertyValue_aGlobalFeedRefusesTheGlobalSaveAndAdmitsTheDomainSaveFromADomainContext() {
+        // a real GLOBAL_AND_DOMAIN registration, the sanitize pattern
+        String key = DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_PATTERN;
+        DomibusPropertyResourceHelperImpl helper = multiTenantHelperFor(key, provenance("HARMONY_SANITIZE_PATTERN:" + key,
+                "", "", "", Map.of("HARMONY_SANITIZE_PATTERN", ".*", "DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_PATTERN", ".*")));
+
+        HarmonyPropertyLockedException ex = Assertions.assertThrows(HarmonyPropertyLockedException.class,
+                () -> helper.setPropertyValue(key, false, ".*red.*"));
+        Assertions.assertEquals("HARMONY_SANITIZE_PATTERN", ex.getLockedByVariable());
+        Mockito.verify(domainTaskExecutor, Mockito.never()).submit((Runnable) Mockito.any());
+
+        helper.setPropertyValue(key, true, ".*red.*");
+
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(key, ".*red.*");
+            times = 1;
+        }};
+    }
+
+    /**
+     * A scoped raw spelling governs its domain alone: the domain save is refused naming that
+     * spelling, while the global save of the same key is admitted beside it.
+     */
+    @Test
+    public void setPropertyValue_aScopedRawSpellingRefusesTheDomainSaveAndAdmitsTheGlobalSave() {
+        String key = DOMIBUS_SECURITY_CACHE_SANITIZE_ENTRIES_PATTERN;
+        DomibusPropertyResourceHelperImpl helper = multiTenantHelperFor(key, provenance("", "", "", "",
+                Map.of("red_domibus_security_cache_sanitize_entries_pattern", ".*red.*")));
+
+        HarmonyPropertyLockedException ex = Assertions.assertThrows(HarmonyPropertyLockedException.class,
+                () -> helper.setPropertyValue(key, true, ".*other.*"));
+        Assertions.assertEquals("RAW", ex.getLockedByChannel());
+        Assertions.assertEquals("red_domibus_security_cache_sanitize_entries_pattern", ex.getLockedByVariable());
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(anyString, anyString);
+            times = 0;
+        }};
+
+        helper.setPropertyValue(key, false, ".*other.*");
+        mockExecutorSubmitVoid();
+
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(key, ".*other.*");
+            times = 1;
+        }};
+    }
+
+    /**
+     * A deployment-owned property refuses with its own reason and no feed to name, an equal value
+     * included: equality never confers permission, and nothing reaches the writer. The stored row
+     * holds the very value written, so a helper that consulted its no-op shortcut before the
+     * refusal would answer silently instead of refusing.
+     */
+    @Test
+    public void setPropertyValue_refusesADeploymentOwnedPropertyEvenForAnEqualValue() {
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "", "", Map.of()));
+
+        new Expectations(helper) {{
+            helper.validatePropertyWrite(DOMIBUS_CACHE_LOCATION, "/var/lib/harmony-ap/cache");
+            harmonyPropertyStore.storedValue(DOMIBUS_CACHE_LOCATION);
+            result = Optional.of("/var/lib/harmony-ap/cache");
+            minTimes = 0;
+        }};
+
+        HarmonyPropertyLockedException ex = Assertions.assertThrows(HarmonyPropertyLockedException.class,
+                () -> helper.setPropertyValue(DOMIBUS_CACHE_LOCATION, true, "/var/lib/harmony-ap/cache"));
+
+        Assertions.assertEquals(HarmonyPropertyLockedException.Reason.DEPLOYMENT_ONLY, ex.getReason());
+        Assertions.assertEquals("DEPLOYMENT_ONLY", ex.getEditRefusedReason());
+        Assertions.assertNull(ex.getLockedByChannel());
+        new Verifications() {{
+            storedChoiceWriter.setStoredChoice(anyString, anyString);
+            times = 0;
+        }};
+    }
+
+    @Test
+    public void resetPropertyValue_refusesADeploymentOwnedPropertyBeforeAnyReset() {
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "", "", Map.of()));
+
+        new Expectations() {{
+            globalPropertyMetadataManager.hasKnownProperty(DOMIBUS_CACHE_LOCATION);
+            result = true;
+            globalPropertyMetadataManager.getPropertyMetadata(DOMIBUS_CACHE_LOCATION);
+            result = new DomibusPropertyMetadata(DOMIBUS_CACHE_LOCATION, DomibusPropertyMetadata.Usage.DOMAIN, true);
+        }};
+
+        HarmonyPropertyLockedException ex = Assertions.assertThrows(HarmonyPropertyLockedException.class,
+                () -> helper.resetPropertyValue(DOMIBUS_CACHE_LOCATION, true));
+
+        Assertions.assertEquals(HarmonyPropertyLockedException.Reason.DEPLOYMENT_ONLY, ex.getReason());
+        new Verifications() {{
+            domibusPropertyProvider.resetProperty(anyString);
+            times = 0;
+        }};
+    }
+
+    /**
+     * The four store passwords the application holds custody of refuse the generic edit and the
+     * reset with the custody refusal, while the other restored password declarations are admitted
+     * under the ordinary checks.
+     */
+    @Test
+    public void storePasswordsUnderCustodyRefuseEditAndResetWhileTheOtherPasswordsAreAdmitted() {
+        for (String underCustody : new String[]{DOMIBUS_SECURITY_KEYSTORE_PASSWORD, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD,
+                DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD}) {
+            registeredPassword(underCustody);
+            HarmonyPropertyCustodyException onReset = Assertions.assertThrows(HarmonyPropertyCustodyException.class,
+                    () -> configurationPropertyResourceHelper.resetPropertyValue(underCustody, true));
+            Assertions.assertEquals(underCustody, onReset.getPropertyName());
+            Assertions.assertThrows(HarmonyPropertyCustodyException.class,
+                    () -> configurationPropertyResourceHelper.validatePropertyWrite(underCustody, "secret"));
+            new Verifications() {{
+                domibusPropertyProvider.resetProperty(underCustody);
+                times = 0;
+            }};
+        }
+        for (String admitted : new String[]{DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD, DOMIBUS_SECURITY_TLS_KEYSTORE_PASSWORD,
+                DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD}) {
+            registeredPassword(admitted);
+            Assertions.assertDoesNotThrow(() -> configurationPropertyResourceHelper.resetPropertyValue(admitted, true));
+            new Verifications() {{
+                domibusPropertyProvider.resetProperty(admitted);
+                times = 1;
+            }};
+        }
     }
 
     @Test
@@ -281,6 +585,214 @@ public class DomibusPropertyResourceHelperImplTest {
 
         Assertions.assertNotNull(actual);
         Assertions.assertEquals(propertyValue, actual.getValue());
+    }
+
+    @Test
+    public void getValueAndCreateProperty_carriesStoreRowPresence() {
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(DOMIBUS_UI_TITLE_NAME, DomibusPropertyMetadata.Usage.DOMAIN, true);
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(DOMIBUS_UI_TITLE_NAME);
+            result = "stored title";
+            harmonyPropertyStore.hasRow(DOMIBUS_UI_TITLE_NAME);
+            result = true;
+        }};
+
+        DomibusProperty actual = configurationPropertyResourceHelper.getValueAndCreateProperty(propMeta);
+
+        // the UI disables Reset when no store row exists, so row presence travels with the property
+        Assertions.assertTrue(actual.isHasStoreRow());
+    }
+
+    @Test
+    public void getValueAndCreateProperty_locksOperatorEnvFedProperty() {
+        String key = "domibus.datasource.url";
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(key, DomibusPropertyMetadata.Usage.GLOBAL, true);
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("HARMONY_DB_URL:domibus.datasource.url", "", "", "",
+                Map.of("HARMONY_DB_URL", "jdbc:effective", "DOMIBUS_DATASOURCE_URL", "jdbc:effective")));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(key);
+            result = "jdbc:effective";
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertTrue(actual.isLocked());
+        Assertions.assertEquals("OPERATOR", actual.getLockedByChannel());
+        Assertions.assertEquals("HARMONY_DB_URL", actual.getLockedByVariable());
+        Assertions.assertEquals("jdbc:effective", actual.getValue());
+    }
+
+    @Test
+    public void getValueAndCreateProperty_locksLegacyFedPropertyNamingTheDeprecatedAlias() {
+        String key = "domibus.tls.enabled";
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(key, DomibusPropertyMetadata.Usage.GLOBAL, true);
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "SSL_ENABLED:HARMONY_TLS_ENABLED:domibus.tls.enabled", "",
+                Map.of("HARMONY_TLS_ENABLED", "true", "DOMIBUS_TLS_ENABLED", "true")));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(key);
+            result = "true";
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertTrue(actual.isLocked());
+        Assertions.assertEquals("LEGACY", actual.getLockedByChannel());
+        // the message names the deprecated variable the operator set, not the HARMONY_* name
+        Assertions.assertEquals("SSL_ENABLED", actual.getLockedByVariable());
+    }
+
+    @Test
+    public void getValueAndCreateProperty_doesNotLockUnfedProperty() {
+        String key = "domibus.datasource.url";
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(key, DomibusPropertyMetadata.Usage.GLOBAL, true);
+        // operator-classed, but the variable is absent from the environment: nothing locks it
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("HARMONY_DB_URL:domibus.datasource.url", "", "", "",
+                Map.of()));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(key);
+            result = "jdbc:stored";
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertFalse(actual.isLocked());
+        Assertions.assertNull(actual.getLockedByChannel());
+        Assertions.assertNull(actual.getLockedByVariable());
+    }
+
+    /**
+     * A deployment-owned property is presented locked with its reason and its permanent
+     * restriction, and the real feed is kept beside them when one governs it.
+     */
+    @Test
+    public void getValueAndCreateProperty_marksADeploymentOwnedPropertyWithItsRestriction() {
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(DOMIBUS_CACHE_LOCATION, DomibusPropertyMetadata.Usage.GLOBAL, true);
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("HARMONY_CACHE_DIR:domibus.cache.location", "", "", "",
+                Map.of("HARMONY_CACHE_DIR", "/data/cache", "DOMIBUS_CACHE_LOCATION", "/data/cache")));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(DOMIBUS_CACHE_LOCATION);
+            result = "/data/cache";
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertTrue(actual.isLocked());
+        Assertions.assertEquals("DEPLOYMENT_ONLY", actual.getLockReason());
+        Assertions.assertEquals("DEPLOYMENT_ONLY", actual.getEditRefusedReason());
+        Assertions.assertEquals("OPERATOR", actual.getLockedByChannel());
+        Assertions.assertEquals("HARMONY_CACHE_DIR", actual.getLockedByVariable());
+    }
+
+    /**
+     * A password whose store is the one the connector opens is presented governed by the platform's
+     * resource, named by the variable that declares the store, whatever feeds the property.
+     */
+    @Test
+    public void getValueAndCreateProperty_locksAPasswordWhoseStoreIsTheConnectors() {
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD,
+                DomibusPropertyMetadata.Type.PASSWORD, true, DomibusPropertyMetadata.Usage.DOMAIN, false, true);
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "", "", Map.of()));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD);
+            result = "secret";
+            harmonyTlsResourceAuthority.platformResourceOf(HarmonyPropertyScope.GLOBAL_SENTINEL, DOMIBUS_SECURITY_TLS_PRIVATE_PASSWORD);
+            result = Optional.of("HARMONY_TLS_KEYSTORE_PATH");
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertTrue(actual.isLocked());
+        Assertions.assertEquals("PLATFORM_RESOURCE", actual.getLockReason());
+        Assertions.assertEquals("PLATFORM", actual.getLockedByChannel());
+        Assertions.assertEquals("HARMONY_TLS_KEYSTORE_PATH", actual.getLockedByVariable());
+        Assertions.assertNull(actual.getEditRefusedReason());
+    }
+
+    /** A store password under custody is not locked, and its restriction travels to the page. */
+    @Test
+    public void getValueAndCreateProperty_marksAStorePasswordUnderCustody() {
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(DOMIBUS_SECURITY_KEYSTORE_PASSWORD,
+                DomibusPropertyMetadata.Type.PASSWORD, true, DomibusPropertyMetadata.Usage.DOMAIN, false, true);
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "", "", Map.of()));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_KEYSTORE_PASSWORD);
+            result = "secret";
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertFalse(actual.isLocked());
+        Assertions.assertNull(actual.getLockReason());
+        Assertions.assertEquals("CUSTODY", actual.getEditRefusedReason());
+    }
+
+    @Test
+    public void getValueAndCreateProperty_doesNotLockCatalogDefaultProperty() {
+        String key = "domibus.pool.max";
+        DomibusPropertyMetadata propMeta = new DomibusPropertyMetadata(key, DomibusPropertyMetadata.Usage.GLOBAL, true);
+        // a default-class feed (the default index) sits below the store: present, never locks
+        DomibusPropertyResourceHelperImpl helper = helperWith(provenance("", "", "", "HARMONY_POOL_MAX:domibus.pool.max",
+                Map.of("HARMONY_POOL_MAX", "20", "DOMIBUS_POOL_MAX", "20")));
+
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(key);
+            result = "20";
+        }};
+
+        DomibusProperty actual = helper.getValueAndCreateProperty(propMeta);
+
+        Assertions.assertFalse(actual.isLocked());
+    }
+
+    @Test
+    public void resetPropertyValue() {
+        String name = DOMIBUS_UI_TITLE_NAME;
+        boolean isDomain = true;
+
+        new Expectations() {{
+            globalPropertyMetadataManager.hasKnownProperty(name);
+            result = true;
+            globalPropertyMetadataManager.getPropertyMetadata(name);
+            result = props1.get(name);
+        }};
+
+        configurationPropertyResourceHelper.resetPropertyValue(name, isDomain);
+
+        new Verifications() {{
+            domibusPropertyProvider.resetProperty(name);
+        }};
+    }
+
+    @Test
+    public void resetPropertyValueGlobal() throws Exception {
+        String name = "some.global.property";
+        boolean isDomain = false;
+
+        new Expectations() {{
+            globalPropertyMetadataManager.hasKnownProperty(name);
+            result = true;
+            globalPropertyMetadataManager.getPropertyMetadata(name);
+            result = new DomibusPropertyMetadata(name, DomibusPropertyMetadata.Usage.GLOBAL, true);
+            authUtils.isAPAdmin();
+            result = true;
+            authUtils.isSuperAdmin();
+            result = true;
+        }};
+
+        configurationPropertyResourceHelper.resetPropertyValue(name, isDomain);
+        mockExecutorSubmitVoid();
+
+        new Verifications() {{
+            domibusPropertyProvider.resetProperty(name);
+            times = 1;
+        }};
     }
 
     @Test

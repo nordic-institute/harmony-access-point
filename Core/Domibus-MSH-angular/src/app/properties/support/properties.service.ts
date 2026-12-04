@@ -44,30 +44,37 @@ export class PropertiesService {
     return res.count > 0 ? res.items[0].value : null;
   }
 
-  async updateProperty(prop: any, isDomain: boolean = true): Promise<void> {
-    await this.validateValue(prop);
-    const payload = JSON.stringify(prop.value);
-    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8', 'force-refresh': 'true'});
+  async updateProperty(name: string, value: string, type: string, isDomain: boolean = true): Promise<void> {
+    await this.validateValue(name, value, type);
+    const payload = JSON.stringify(value);
+    const headers = new HttpHeaders({'Content-Type': 'application/json; charset=utf-8'});
     const options = {params: {isDomain: isDomain.toString()}, headers: headers};
 
-    return this.http.put(PropertiesService.PROPERTIES_URL + '/' + prop.name, payload, options)
+    return this.http.put(PropertiesService.PROPERTIES_URL + '/' + name, payload, options)
       .map(() => {
       }).toPromise()
   }
 
-  async validateValue(prop) {
+  async resetProperty(name: string, isDomain: boolean = true): Promise<void> {
+    const options = {params: {isDomain: isDomain.toString()}};
+
+    return this.http.delete(PropertiesService.PROPERTIES_URL + '/' + name, options)
+      .map(() => {
+      }).toPromise()
+  }
+
+  async validateValue(name: string, value: string, type: string) {
     const validationEnabled = await this.isPropertyValidationEnabled();
     if (!validationEnabled) {
       return;
     }
-    const propType = prop.type;
-    const regexp = this.regularExpressions.get(propType);
+    const regexp = this.regularExpressions.get(type);
     if (!regexp) {
       return;
     }
 
-    if (!regexp.test(prop.value)) {
-      throw new Error(`Value '${prop.value}' for property '${prop.name}' is not of type '${prop.type}'`);
+    if (!regexp.test(value)) {
+      throw new Error(`Value '${value}' for property '${name}' is not of type '${type}'`);
     }
   }
 
@@ -140,6 +147,12 @@ export interface PropertyModel {
   module: string;
   writable: boolean;
   encrypted: boolean;
+  locked: boolean;
+  lockedByChannel: string;
+  lockedByVariable: string;
+  lockReason: string;
+  editRefusedReason: string;
+  hasStoreRow: boolean;
 }
 
 export interface PropertyListModel {

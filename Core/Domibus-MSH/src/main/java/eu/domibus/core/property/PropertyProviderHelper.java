@@ -5,7 +5,6 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
@@ -14,8 +13,6 @@ import org.springframework.stereotype.Service;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Predicate;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_GENERAL_SCHEMA;
 
 /**
  * Helper service containing commonly used methods
@@ -28,20 +25,14 @@ public class PropertyProviderHelper {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PropertyProviderHelper.class);
 
-    private volatile Boolean isMultiTenantAware;
-
-    private final Object isMultiTenantAwareLock;
+    private final boolean multiTenantAware;
 
     private final ConfigurableEnvironment environment;
 
-    private final String generalSchema;
-
-    public PropertyProviderHelper(ConfigurableEnvironment environment) {
+    public PropertyProviderHelper(ConfigurableEnvironment environment,
+                                  HarmonyMultitenancyDetermination multitenancyDetermination) {
         this.environment = environment;
-        this.generalSchema = environment.getProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA);
-
-        isMultiTenantAwareLock = new Object();
-        isMultiTenantAware = null;
+        this.multiTenantAware = multitenancyDetermination.isMultiTenant();
     }
 
     protected String getPropertyKeyForSuper(String propertyName) {
@@ -98,16 +89,8 @@ public class PropertyProviderHelper {
         return (domainCode == null) ? null : new Domain(domainCode, domainCode);
     }
 
-    // duplicated part of the code from context provider so that we can break the circular dependency
     public boolean isMultiTenantAware() {
-        if (isMultiTenantAware == null) {
-            synchronized (isMultiTenantAwareLock) {
-                if (isMultiTenantAware == null) {
-                    isMultiTenantAware = StringUtils.isNotBlank(generalSchema);
-                }
-            }
-        }
-        return isMultiTenantAware;
+        return multiTenantAware;
     }
 
     public String getCacheKeyValue(Domain domain, DomibusPropertyMetadata propMeta) {

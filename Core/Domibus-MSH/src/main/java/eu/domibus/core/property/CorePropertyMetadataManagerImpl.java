@@ -402,7 +402,7 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_URL, Type.URI),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_PORT, Type.NUMERIC),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_USER),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_PASSWORD, Type.PASSWORD),
+            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MAIL_SMTP_PASSWORD, Type.PASSWORD, true),
 
             new DomibusPropertyMetadata(DOMIBUS_ALERT_SENDER_EMAIL, Type.EMAIL, Usage.DOMAIN_AND_SUPER, false),
             new DomibusPropertyMetadata(DOMIBUS_ALERT_RECEIVER_EMAIL, Type.EMAIL, Usage.DOMAIN_AND_SUPER, false),
@@ -494,11 +494,11 @@ public class CorePropertyMetadataManagerImpl implements DomibusPropertyMetadataM
 
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_EXCEPTIONS_REST_ENABLE, Type.BOOLEAN),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_INSTANCE_NAME),
-            DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED, Type.BOOLEAN),
-            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE, Usage.DOMAIN, false),
-            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING, Usage.DOMAIN, false),
-            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, Usage.DOMAIN, false),
-            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE,Usage.DOMAIN, false),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED, Type.BOOLEAN),
+            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE, false, Usage.DOMAIN, false),
+            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_INIT_STRING, false, Usage.DOMAIN, false),
+            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME, false, Usage.DOMAIN, false),
+            new DomibusPropertyMetadata(DOMIBUS_EXTENSION_IAM_PKCS11_KEYSTORE_TYPE, false, Usage.DOMAIN, false),
 
             new DomibusPropertyMetadata(DOMIBUS_FILE_UPLOAD_MAX_SIZE, Type.NUMERIC, Usage.GLOBAL_AND_DOMAIN, true),
             DomibusPropertyMetadata.getGlobalProperty(DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE, Type.NUMERIC),

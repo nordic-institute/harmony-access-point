@@ -622,6 +622,18 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <HARMONY_RESOLVE_DONE>1</HARMONY_RESOLVE_DONE>
+                    </environmentVariables>
+                    <excludedEnvironmentVariables>
+                        <excludedEnvironmentVariable>HARMONY_CLASS_OPERATOR</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>HARMONY_CLASS_DERIVED</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>HARMONY_CLASS_LEGACY</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>HARMONY_CLASS_DEFAULT</excludedEnvironmentVariable>
+                        <excludedEnvironmentVariable>HARMONY_CLASS_NATIVE</excludedEnvironmentVariable>
+                    </excludedEnvironmentVariables>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -10,6 +10,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.property.validators.CommaSeparatedRegexListPropertyValidator;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.property.store.HarmonyStoredPropertySource;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -27,7 +28,6 @@ import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_TITLE;
 import static eu.domibus.api.property.DomibusPropertyProvider.SPRING_BEAN_NAME;
-import static org.springframework.core.env.StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME;
 
 /**
  * The single entry point for getting and setting internal and external domibus properties;
@@ -38,7 +38,7 @@ import static org.springframework.core.env.StandardEnvironment.SYSTEM_ENVIRONMEN
  * @since 4.0
  */
 @Service(SPRING_BEAN_NAME)
-public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
+public class DomibusPropertyProviderImpl implements DomibusPropertyProvider, HarmonyStoredChoiceWriter {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyProviderImpl.class);
 
@@ -176,7 +176,8 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     @Override
     public void setProperty(Domain domain, String propertyName, String propertyValue, boolean broadcast) throws DomibusPropertyException {
         if (StringUtils.equals(propertyValue, getProperty(domain, propertyName))) {
-            LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName, propertyValue, domain);
+            LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName,
+                    globalPropertyMetadataManager.getPropertyMetadata(propertyName).getLoggableValue(propertyValue), domain);
             return;
         }
         propertyProviderDispatcher.setInternalOrExternalProperty(domain, propertyName, propertyValue, broadcast);
@@ -185,7 +186,8 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     @Override
     public void setProperty(String propertyName, String propertyValue) throws DomibusPropertyException {
         if (StringUtils.equals(propertyValue, getProperty(propertyName))) {
-            LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName, propertyValue, null);
+            LOG.info("The property [{}] has already the value [{}] on domain [{}]; exiting.", propertyName,
+                    globalPropertyMetadataManager.getPropertyMetadata(propertyName).getLoggableValue(propertyValue), null);
             return;
         }
         Domain currentDomain = propertyProviderHelper.getCurrentDomain();
@@ -195,6 +197,24 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     @Override
     public void setProperty(Domain domain, String propertyName, String propertyValue) throws DomibusPropertyException {
         setProperty(domain, propertyName, propertyValue, true);
+    }
+
+    /** The administrative save, see {@link HarmonyStoredChoiceWriter}. */
+    @Override
+    public void setStoredChoice(String propertyName, String propertyValue) throws DomibusPropertyException {
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        propertyProviderDispatcher.setInternalOrExternalProperty(currentDomain, propertyName, propertyValue, true);
+    }
+
+    @Override
+    public void resetProperty(String propertyName) throws DomibusPropertyException {
+        Domain currentDomain = propertyProviderHelper.getCurrentDomain();
+        propertyProviderDispatcher.resetInternalOrExternalProperty(currentDomain, propertyName, true);
+    }
+
+    @Override
+    public void resetProperty(Domain domain, String propertyName, boolean broadcast) throws DomibusPropertyException {
+        propertyProviderDispatcher.resetInternalOrExternalProperty(domain, propertyName, broadcast);
     }
 
     @Override
@@ -225,7 +245,9 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
             properties.load(fis);
             String propertySourceName = getSourceName(configFile);
             DomibusPropertiesPropertySource newPropertySource = new DomibusPropertiesPropertySource(propertySourceName, properties);
-            propertySources.addAfter(SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, newPropertySource);
+            // below the store and above the published defaults: a console value beats the file,
+            // the file beats a catalog default
+            propertySources.addAfter(HarmonyStoredPropertySource.NAME, newPropertySource);
         } catch (IOException ex) {
             throw new ConfigurationException(String.format("Could not read properties file: [%s] for domain [%s]", configFile, domain), ex);
         }
@@ -312,20 +334,27 @@ public class DomibusPropertyProviderImpl implements DomibusPropertyProvider {
     }
 
     protected String getPropertyValue(String propertyName, Domain domain) {
-        String value = propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, domain);
+        HarmonyResolvedValue value = propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, domain);
 
-        return decryptIfApplicable(propertyName, domain, value);
+        return decryptIfApplicable(propertyName, value);
     }
 
     protected String getRawPropertyValue(String propertyName, Domain domain) {
-        return propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, domain);
+        return HarmonyResolvedValue.textOf(propertyProviderDispatcher.getInternalOrExternalProperty(propertyName, domain));
     }
 
-    private String decryptIfApplicable(String propertyName, Domain domain, String result) {
+    private String decryptIfApplicable(String propertyName, HarmonyResolvedValue resolved) {
+        if (resolved == null) {
+            return null;
+        }
+        String result = resolved.text();
         DomibusPropertyMetadata meta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-        if (meta.isEncrypted() && passwordDecryptionService.isValueEncrypted(result)) {
+        if (resolved.tier() == HarmonyResolvedValue.Tier.OTHER
+                && meta.isEncrypted() && passwordDecryptionService.isValueEncrypted(result)) {
             LOG.debug("Decrypting property [{}]", propertyName);
-            result = passwordDecryptionService.decryptProperty(domain, propertyName, result);
+            // Raw and stored envelopes use the deployment key. Curated values remain literal,
+            // and decryption binds to the global context regardless of the caller's domain.
+            result = passwordDecryptionService.decryptProperty(null, propertyName, result);
         }
         return result;
     }

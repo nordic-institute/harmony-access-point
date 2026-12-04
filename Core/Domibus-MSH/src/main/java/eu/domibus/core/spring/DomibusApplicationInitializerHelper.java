@@ -2,7 +2,6 @@ package eu.domibus.core.spring;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.plugin.PluginException;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.configuration.spi.*;
@@ -12,15 +11,21 @@ import eu.domibus.core.plugin.classloader.PluginClassLoader;
 import eu.domibus.core.property.DomibusConfigLocationProvider;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
 import eu.domibus.core.property.DomibusPropertyConfiguration;
+import eu.domibus.core.property.HarmonyMultitenancyDetermination;
+import eu.domibus.core.property.env.HarmonyBootstrapRead;
+import eu.domibus.core.property.env.HarmonyProvenance;
+import eu.domibus.core.property.store.HarmonyStoredPropertySource;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.jndi.JndiPropertySource;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 
@@ -56,26 +61,13 @@ public class DomibusApplicationInitializerHelper {
 
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
-        boolean singleTenancy;
-        DomibusPropertiesPropertySource propertySource = null;
-        try {
-            propertySource = createDomibusPropertiesPropertySource(domibusConfigurationProvider);
+        // The boot snapshot comes first: every pre-context read goes through its environment tiers,
+        // the same instances the ladder registers, so a secret delivered as a file is opened once.
+        HarmonyProvenance provenance = HarmonyProvenance.fromBootIndexes();
+        HarmonyBootstrapRead bootstrapReads = new HarmonyBootstrapRead(provenance);
 
-            String generalSchemaValue = (String) propertySource.getProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
-            //if general schema has a non null value, we are in multi tenancy
-            singleTenancy = StringUtils.isBlank(generalSchemaValue);
-        } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error creating property source using DomibusConfigurationProvider " + domibusConfigurationProvider, e);
-        }
-
-        if (BooleanUtils.toBoolean((String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
-            LOG.info("Enabling PKCS#11 keystores");
-            registerHsmProviders(propertySource, singleTenancy);
-        }
-
-        BouncyCastleInitializer bouncyCastleInitializer = new BouncyCastleInitializer(propertySource);
-        bouncyCastleInitializer.registerBouncyCastle();
-        bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
+        HarmonyMultitenancyDetermination multitenancyDetermination = HarmonyMultitenancyDetermination.fromBootstrap(bootstrapReads);
+        boolean singleTenancy = !multitenancyDetermination.isMultiTenant();
 
         final File domibusConfigDirectory = new File(domibusConfigLocation);
 
@@ -100,25 +92,59 @@ public class DomibusApplicationInitializerHelper {
         PluginClassLoader pluginClassLoader = createPluginClassLoader(extensionsLocation);
         Thread.currentThread().setContextClassLoader(pluginClassLoader);
 
-        AnnotationConfigWebApplicationContext rootContext = new AnnotationConfigWebApplicationContext();
+        // The factory bag resolves plugin and extension defaults out of the plugin jars through
+        // classpath patterns, so it can only build once the plugin classloader is in place.
+        DomibusPropertiesPropertySource propertySource;
+        try {
+            propertySource = createDomibusPropertiesPropertySource(domibusConfigurationProvider,
+                    multitenancyDetermination.isMultiTenant());
+        } catch (IOException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error creating property source using DomibusConfigurationProvider " + domibusConfigurationProvider, e);
+        }
+
+        if (BooleanUtils.toBoolean(bootstrapReads.value(propertySource, DOMIBUS_EXTENSION_IAM_PKCS11_ENABLED))) {
+            LOG.info("Enabling PKCS#11 keystores");
+            registerHsmProviders(propertySource, singleTenancy, bootstrapReads);
+        }
+
+        BouncyCastleInitializer bouncyCastleInitializer =
+                new BouncyCastleInitializer(bootstrapReads.view(propertySource));
+        bouncyCastleInitializer.registerBouncyCastle();
+        bouncyCastleInitializer.checkStrengthJurisdictionPolicyLevel();
+
+        // The Harmony root context loads the configuration store inside its refresh, so the store's
+        // tier registers empty here and fills before any singleton is pre-instantiated.
+        AnnotationConfigWebApplicationContext rootContext = new HarmonyRootApplicationContext();
         rootContext.register(DomibusRootConfiguration.class, DomibusSessionConfiguration.class);
         rootContext.setClassLoader(pluginClassLoader);
 
-        try {
-            configurePropertySources(rootContext.getEnvironment(), domibusConfigurationProvider);
-        } catch (IOException e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Error configuring property sources", e);
-        }
+        configurePropertySources(rootContext.getEnvironment(), propertySource, provenance);
+        registerHarmonySingletons(rootContext, provenance, multitenancyDetermination);
 
         return rootContext;
     }
 
-    private void registerHsmProviders(final DomibusPropertiesPropertySource propertySource, boolean singleTenancy) {
+    /**
+     * Registers the immutable pre-context computations as context singletons, so every bean injects
+     * the same instances instead of re-deriving them from the environment.
+     */
+    public void registerHarmonySingletons(ConfigurableApplicationContext rootContext,
+                                           HarmonyProvenance provenance,
+                                           HarmonyMultitenancyDetermination multitenancyDetermination) {
+        rootContext.addBeanFactoryPostProcessor(beanFactory -> {
+            beanFactory.registerSingleton("harmonyProvenance", provenance);
+            beanFactory.registerSingleton("harmonyMultitenancyDetermination", multitenancyDetermination);
+        });
+    }
+
+    private void registerHsmProviders(final DomibusPropertiesPropertySource propertySource, boolean singleTenancy,
+                                      HarmonyBootstrapRead bootstrapReads) {
         HsmInitializer hsmInitializer = new HsmInitializer();
         if (singleTenancy) {
             LOG.debug("Initializing security provider from global properties, unless it was already initialized in which case it will be reused");
-            String pkcs11ConfigPath = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
-            String providerName = (String) propertySource.getProperty(DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
+            // pre-context reads honor a -D or raw-environment feed like every other bootstrap read
+            String pkcs11ConfigPath = bootstrapReads.value(propertySource, DOMIBUS_EXTENSION_IAM_PKCS11_CONFIGURATION_FILE);
+            String providerName = bootstrapReads.value(propertySource, DOMIBUS_EXTENSION_IAM_PKCS11_PROVIDER_NAME);
             hsmInitializer.register(providerName, pkcs11ConfigPath);
         } else {
             //at this point of the initialization process the Domibus domains are not yet loaded and the DomibusPropertyProvider is not instantiated
@@ -148,18 +174,17 @@ public class DomibusApplicationInitializerHelper {
         Set<File> pluginsDirectories = new LinkedHashSet<>();
         for (String location : domibusExtensionsLocation.split(",")) {
             String normalized = Paths.get(location.trim()).normalize().toString();
-            if (LOG.isInfoEnabled()) {
-                LOG.info("Using plugins location [{}]", normalized + PLUGINS_LOCATION);
-            }
-            pluginsDirectories.add(new File(normalized + PLUGINS_LOCATION));
-            String ext = normalized + EXTENSIONS_LOCATION;
-            LOG.info("Using extension location [{}]", ext);
-            pluginsDirectories.add(new File(ext));
+            String pluginsLocation = normalized + PLUGINS_LOCATION;
+            LOG.info("Using plugins location [{}]", pluginsLocation);
+            pluginsDirectories.add(new File(pluginsLocation));
+            String extensionsLocation = normalized + EXTENSIONS_LOCATION;
+            LOG.info("Using extension location [{}]", extensionsLocation);
+            pluginsDirectories.add(new File(extensionsLocation));
         }
 
         PluginClassLoader pluginClassLoader = null;
         try {
-            pluginClassLoader =new PluginClassLoader(pluginsDirectories, Thread.currentThread().getContextClassLoader());
+            pluginClassLoader = new PluginClassLoader(pluginsDirectories, Thread.currentThread().getContextClassLoader());
         } catch (MalformedURLException e) {
             throw new PluginException(DomibusCoreErrorCode.DOM_001, "Malformed URL Exception", e);
         }
@@ -338,19 +363,45 @@ public class DomibusApplicationInitializerHelper {
         }
     }
 
-    protected void configurePropertySources(ConfigurableEnvironment configurableEnvironment,
-                                            DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
+    /**
+     * Builds the resolution ladder, highest precedence first, six tiers: the {@code -D} system
+     * properties, the curated environment (the operator, legacy and derived feeds resolve settled,
+     * by property key), the raw environment (the process environment as set, under Spring's name,
+     * minus the carriers of the curated and default feeds), the configuration store, the catalog
+     * defaults the bootstrap published, and the WAR-internal factory bag as the floor. Production
+     * and the integration-test mirror of this wiring call this one method, so the ladder has one
+     * definition. The store's tier registers
+     * empty: the root context's refresh loads it.
+     */
+    public void configurePropertySources(ConfigurableEnvironment configurableEnvironment,
+                                         DomibusPropertiesPropertySource domibusPropertiesPropertySource,
+                                         HarmonyProvenance provenance) {
         MutablePropertySources propertySources = configurableEnvironment.getPropertySources();
 
-        DomibusPropertiesPropertySource updatedDomibusProperties = createUpdatedDomibusPropertiesSource();
-        propertySources.addFirst(updatedDomibusProperties);
+        // The raw spellings are read through the provenance's own raw source, so they are the
+        // contract's and not Spring's, it serves no key the bootstrap settled a feed for, and the
+        // pre-context reads already went through this same instance.
+        propertySources.replace(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, provenance.rawSource());
 
-//        MapPropertySource domibusConfigLocationSource = createDomibusConfigLocationSource(domibusConfigurationProvider);
-//        propertySources.addAfter(updatedDomibusProperties.getName(), domibusConfigLocationSource);
+        // The curated feeds sit above every raw spelling.
+        propertySources.addBefore(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                provenance.curatedSource());
 
-        DomibusPropertiesPropertySource domibusPropertiesPropertySource = createDomibusPropertiesPropertySource(domibusConfigurationProvider);
         propertySources.addLast(domibusPropertiesPropertySource);
 
+        // The store is the durable, cluster-shared tier below the process environment.
+        propertySources.addAfter(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                new HarmonyStoredPropertySource());
+
+        // The catalog defaults sit below the store, so a stored row beats a catalog default and
+        // the factory bag serves what no tier feeds. The source is Harmony's environment view, so
+        // its values are environment bytestrings returned byte-for-byte.
+        propertySources.addAfter(HarmonyStoredPropertySource.NAME, provenance.defaultSource());
+
+        removeJndiSources(propertySources);
+    }
+
+    private void removeJndiSources(MutablePropertySources propertySources) {
         Set<PropertySource> toRemove = propertySources.stream()
                 .filter(ps -> ps instanceof JndiPropertySource)
                 .collect(Collectors.toSet());
@@ -360,8 +411,9 @@ public class DomibusApplicationInitializerHelper {
         });
     }
 
-    public DomibusPropertiesPropertySource createDomibusPropertiesPropertySource(DomibusConfigurationManagerSpi domibusConfigurationProvider) throws IOException {
-        PropertiesFactoryBean propertiesFactoryBean = new DomibusPropertyConfiguration().domibusProperties(domibusConfigurationProvider);
+    public DomibusPropertiesPropertySource createDomibusPropertiesPropertySource(DomibusConfigurationManagerSpi domibusConfigurationProvider,
+                                                                                 boolean multiTenant) throws IOException {
+        PropertiesFactoryBean propertiesFactoryBean = new DomibusPropertyConfiguration().domibusProperties(domibusConfigurationProvider, multiTenant);
         propertiesFactoryBean.setSingleton(false);
         Properties properties = propertiesFactoryBean.getObject();
         return new DomibusPropertiesPropertySource(DomibusPropertiesPropertySource.NAME, properties);
@@ -372,10 +424,5 @@ public class DomibusApplicationInitializerHelper {
         domibusConfigLocationMap.put(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION, domibusConfigurationProvider);
         return new MapPropertySource("domibusConfigLocationSource", domibusConfigLocationMap);
     }*/
-
-    public DomibusPropertiesPropertySource createUpdatedDomibusPropertiesSource() {
-        Properties properties = new Properties();
-        return new DomibusPropertiesPropertySource(DomibusPropertiesPropertySource.UPDATED_PROPERTIES_NAME, properties);
-    }
 
 }

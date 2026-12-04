@@ -4,6 +4,7 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.common.model.configuration.Party;
 import eu.domibus.core.message.testservice.TestServiceException;
 import eu.domibus.core.pmode.provider.PModeProvider;
@@ -114,7 +115,17 @@ public class ConnectionMonitoringHelper {
             return;
         }
 
-        domibusPropertyProvider.setProperty(propertyName, newValue);
+        try {
+            domibusPropertyProvider.setProperty(propertyName, newValue);
+        } catch (HarmonyPropertyLockedException lockRefusal) {
+            // the platform never writes around operator intent, silently or fatally: monitoring
+            // keeps running against the configured list and the stale entries are named
+            LOG.error("Cannot normalize the monitored party list [{}]: the property is managed by the"
+                            + " deployment environment (variable [{}]). Entries not matching the current party"
+                            + " configuration stay as configured and their monitoring results may be stale."
+                            + " Update or remove the variable.",
+                    propertyName, lockRefusal.getLockedByVariable());
+        }
     }
 
     protected String fixParties(List<String> monitoredParties) {

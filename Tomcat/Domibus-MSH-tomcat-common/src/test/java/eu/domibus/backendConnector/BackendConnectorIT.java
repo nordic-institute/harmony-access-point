@@ -4,6 +4,7 @@ import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.model.UserMessageLog;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.EbMS3Exception;
@@ -12,6 +13,7 @@ import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.property.DomibusPropertiesPropertySource;
+import eu.domibus.core.property.store.HarmonyPropertyStore;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.messaging.XmlProcessingException;
 import eu.domibus.plugin.BackendConnector;
@@ -67,6 +69,9 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
     @Autowired
     ConfigurableEnvironment environment;
 
+    @Autowired
+    HarmonyPropertyStore harmonyPropertyStore;
+
     String messageId, filename;
 
     @Override
@@ -96,24 +101,29 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
         domibusLocalCacheService.clearCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE);
 
         // set like this to void property change listeners to fire
-        setValueInDomibusPropertySource("default." + TEST_WSPLUGIN_DOMAIN_ENABLED, "true");
-        setValueInDomibusPropertySource("default." + TEST_FSPLUGIN_DOMAIN_ENABLED, "true");
+        setValueInFactoryBag("default." + TEST_WSPLUGIN_DOMAIN_ENABLED, "true");
+        setValueInFactoryBag("default." + TEST_FSPLUGIN_DOMAIN_ENABLED, "true");
 
         testWSPluginMock.clear();
         testFSPluginMock.clear();
     }
 
-    private static String getMessageId() {
-        return UUID.randomUUID() + "@domibus.eu";
+    private String getMessageId() {
+        return newOwnMessageId();
     }
 
+    /**
+     * Removes this fixture's own messages and their dependent rows, resolving each message
+     * directly by its id so cleanup also works when its log has already been deleted.
+     */
     @AfterEach
     public void after() {
-        List<MessageLogInfo> list = userMessageLogDao.findAllInfoPaged(0, 100, "ID_PK", true, new HashMap<>(), new ArrayList<>());
-        list.forEach(el -> {
-            UserMessageLog res = userMessageLogDao.findByMessageId(el.getMessageId(), el.getMshRole());
-            userMessageLogDao.deleteMessageLogs(Arrays.asList(res.getEntityId()));
-        });
+        deleteOwnMessages();
+        // a plugin flag set through the property provider is a store row, which outranks the
+        // factory bag the next before() resets: the rows leave with the test that wrote them
+        harmonyPropertyStore.deleteRow(DomainService.DEFAULT_DOMAIN, TEST_WSPLUGIN_DOMAIN_ENABLED);
+        harmonyPropertyStore.deleteRow(DomainService.DEFAULT_DOMAIN, TEST_FSPLUGIN_DOMAIN_ENABLED);
+        harmonyPropertyStore.refreshSnapshot();
         routingService.invalidateBackendFiltersCache();
     }
 
@@ -159,8 +169,8 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
     @Test
     public void testNotifyDisabledPlugin() throws SOAPException, IOException, ParserConfigurationException, SAXException {
         // set like this to void property change listeners to fire and validate that at least one active plugin exists per domain
-        setValueInDomibusPropertySource("default." + TEST_WSPLUGIN_DOMAIN_ENABLED, "false");
-        setValueInDomibusPropertySource("default." + TEST_FSPLUGIN_DOMAIN_ENABLED, "false");
+        setValueInFactoryBag("default." + TEST_WSPLUGIN_DOMAIN_ENABLED, "false");
+        setValueInFactoryBag("default." + TEST_FSPLUGIN_DOMAIN_ENABLED, "false");
 
         try {
             itTestsService.receiveMessage(filename, messageId);
@@ -191,12 +201,9 @@ public class BackendConnectorIT extends DeleteMessageAbstractIT {
         Assertions.assertTrue(domibusCoreException.getMessage().contains("Backend connector [fsPlugin] is not enabled; Cancelling submit"));
     }
 
-    private void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {
+    private void setValueInFactoryBag(String propertyKey, String propertyValue) {
         MutablePropertySources propertySources = environment.getPropertySources();
         DomibusPropertiesPropertySource domibusPropertiesPropertySource = (DomibusPropertiesPropertySource) propertySources.get(DomibusPropertiesPropertySource.NAME);
         domibusPropertiesPropertySource.setProperty(propertyKey, propertyValue);
-
-        DomibusPropertiesPropertySource updatedDomibusPropertiesSource = (DomibusPropertiesPropertySource) propertySources.get(DomibusPropertiesPropertySource.UPDATED_PROPERTIES_NAME);
-        updatedDomibusPropertiesSource.setProperty(propertyKey, propertyValue);
     }
 }

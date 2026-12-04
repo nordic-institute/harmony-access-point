@@ -6,6 +6,7 @@ import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.ext.domain.ErrorDTO;
@@ -103,7 +104,15 @@ public class DomibusPropertyValidatorService {
 
         if (BooleanUtils.isTrue(eArchive) && BooleanUtils.isTrue(deleteOnSuccess)) {
             LOG.warn(WarningUtil.warnOutput("Delete payload on success is active AND Earchive is active -> force disable Delete payload on success "));
-            domibusPropertyProvider.setProperty(DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD, "false");
+            try {
+                domibusPropertyProvider.setProperty(DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD, "false");
+            } catch (HarmonyPropertyLockedException lockRefusal) {
+                LOG.warn("Cannot force-disable [{}]: the property is managed by the deployment environment"
+                        + " (variable [{}]). Payload deletion on send success stays active beside the archive:"
+                        + " successfully sent payloads are deleted before archiving and will be missing from the"
+                        + " archive until the variable is set to false or removed. Startup continues.",
+                        DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD, lockRefusal.getLockedByVariable());
+            }
         }
     }
 

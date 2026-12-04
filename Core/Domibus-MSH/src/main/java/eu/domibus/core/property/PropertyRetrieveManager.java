@@ -30,18 +30,21 @@ public class PropertyRetrieveManager {
     private final PropertyProviderHelper propertyProviderHelper;
     private final DomibusVaultPropertyProvider domibusVaultPropertyProvider;
     private final PropertyVaultHelper propertyVaultHelper;
+    private final HarmonyPasswordResolver harmonyPasswordResolver;
 
     public PropertyRetrieveManager(ConfigurableEnvironment environment,
                                    GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                    PropertyProviderHelper propertyProviderHelper,
                                    PropertyVaultHelper propertyVaultHelper,
-                                   DomibusVaultPropertyProvider domibusVaultPropertyProvider
+                                   DomibusVaultPropertyProvider domibusVaultPropertyProvider,
+                                   HarmonyPasswordResolver harmonyPasswordResolver
     ) {
         this.environment = environment;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
         this.propertyProviderHelper = propertyProviderHelper;
         this.domibusVaultPropertyProvider = domibusVaultPropertyProvider;
         this.propertyVaultHelper = propertyVaultHelper;
+        this.harmonyPasswordResolver = harmonyPasswordResolver;
     }
 
     public String getInternalProperty(String propertyName) {
@@ -50,14 +53,13 @@ public class PropertyRetrieveManager {
         return getInternalProperty(currentDomain, propertyName);
     }
 
-    /**
-     * Get Property without cache
-     *
-     * @param domain
-     * @param propertyName
-     * @return
-     */
+    /** Retrieves the effective text without the dispatcher cache. */
     public String getInternalProperty(Domain domain, String propertyName) {
+        return HarmonyResolvedValue.textOf(resolveInternalProperty(domain, propertyName));
+    }
+
+    /** Retrieves the effective value and its decryption tier without the dispatcher cache. */
+    public HarmonyResolvedValue resolveInternalProperty(Domain domain, String propertyName) {
         DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
 
         //prop is only global, so the current domain doesn't matter
@@ -105,11 +107,11 @@ public class PropertyRetrieveManager {
      * @param prop        The property metadata
      * @return the property value
      */
-    protected String getPropertyValue(String propertyKey, Domain domain, DomibusPropertyMetadata prop) {
+    protected HarmonyResolvedValue getPropertyValue(String propertyKey, Domain domain, DomibusPropertyMetadata prop) {
         boolean isVaultActive = BooleanUtils.toBoolean(getGlobalOrDomainPropertyFromEnvironment(DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_ACTIVE, domain));
         if (!isVaultActive) {
             LOG.trace("Vault is not active, thus retrieving the property value from the environment.");
-            return getPropertyValueFromEnvironment(propertyKey);
+            return getPropertyValueFromEnvironment(propertyKey, prop);
         }
 
         //vault is active
@@ -134,11 +136,11 @@ public class PropertyRetrieveManager {
                 LOG.warn("Property [{}] was not found in the Vault.", propertyKey);
             }
 
-            return secretValue;
+            return HarmonyResolvedValue.other(secretValue);
         }
 
         LOG.trace("Property [{}] is not a secret or is not stored in the Vault, thus retrieving the property value from the environment.", propertyKey);
-        return getPropertyValueFromEnvironment(propertyKey);
+        return getPropertyValueFromEnvironment(propertyKey, prop);
     }
 
     /**
@@ -201,28 +203,39 @@ public class PropertyRetrieveManager {
     }
 
     /**
+     * Password values are read literally through HarmonyPasswordResolver, from every source.
+     * Everything else keeps the standard recursive placeholder expansion.
+     */
+    protected HarmonyResolvedValue getPropertyValueFromEnvironment(String propertyName, DomibusPropertyMetadata prop) {
+        if (prop.getTypeAsEnum() == DomibusPropertyMetadata.Type.PASSWORD) {
+            return harmonyPasswordResolver.resolve(propertyName);
+        }
+        return HarmonyResolvedValue.other(getPropertyValueFromEnvironment(propertyName));
+    }
+
+    /**
      * Retrieves the value of the property from the environment
      *
      * @param prop   the property metadata
      * @param domain the current domain. Used to retrieve the Vault provider for the domain
      * @return the property value
      */
-    protected String getGlobalProperty(DomibusPropertyMetadata prop, Domain domain) {
+    protected HarmonyResolvedValue getGlobalProperty(DomibusPropertyMetadata prop, Domain domain) {
         return getPropertyValue(prop.getName(), domain, prop);
     }
 
-    protected String getDomainOrDefaultValue(DomibusPropertyMetadata prop, Domain domain) {
+    protected HarmonyResolvedValue getDomainOrDefaultValue(DomibusPropertyMetadata prop, Domain domain) {
         String propertyKey = propertyProviderHelper.getPropertyKeyForDomain(domain, prop.getName());
         return getPropValueOrDefault(propertyKey, prop, domain);
     }
 
-    protected String getSuperOrDefaultValue(DomibusPropertyMetadata prop) {
+    protected HarmonyResolvedValue getSuperOrDefaultValue(DomibusPropertyMetadata prop) {
         String propertyKey = propertyProviderHelper.getPropertyKeyForSuper(prop.getName());
         return getPropValueOrDefault(propertyKey, prop, null);
     }
 
-    protected String getPropValueOrDefault(String propertyKey, DomibusPropertyMetadata prop, Domain domain) {
-        String propValue = getPropertyValue(propertyKey, domain, prop);
+    protected HarmonyResolvedValue getPropValueOrDefault(String propertyKey, DomibusPropertyMetadata prop, Domain domain) {
+        HarmonyResolvedValue propValue = getPropertyValue(propertyKey, domain, prop);
         if (propValue != null) {
             // found a value->return it
             LOG.trace("Returned specific value for property [{}] on domain [{}].", prop.getName(), domain);

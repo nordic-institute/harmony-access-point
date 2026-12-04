@@ -50,13 +50,18 @@ public class DomibusPropertyResourceIT extends AbstractTomcatTestIT {
         String originalValue = list.get(0).getValue();
         String newValue = originalValue + "MODIFIED";
 
-        domibusPropertyResourceHelper.setPropertyValue(name, true, newValue);
+        try {
+            domibusPropertyResourceHelper.setPropertyValue(name, true, newValue);
 
-        list = domibusPropertyResourceHelper.getAllProperties(filter);
-        Assertions.assertEquals(1, list.size());
+            list = domibusPropertyResourceHelper.getAllProperties(filter);
+            Assertions.assertEquals(1, list.size());
 
-        String actualValue = list.get(0).getValue();
-        Assertions.assertEquals(newValue, actualValue);
+            String actualValue = list.get(0).getValue();
+            Assertions.assertEquals(newValue, actualValue);
+        } finally {
+            // leave the shared context as found: the title is asserted by other suites
+            domibusPropertyResourceHelper.setPropertyValue(name, true, originalValue);
+        }
     }
 
     @Test
