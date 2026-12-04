@@ -14,8 +14,11 @@ import java.util.Date;
 @NamedQueries({
         @NamedQuery(name = "ConfigurationRaw.getById",
                 query = "select conf from ConfigurationRaw conf WHERE conf.entityId = :CONF_ID"),
+        // The configuration date holds whole seconds on the engines this logic deploys on, so two
+        // uploads a second apart or closer share one date. The identifier orders those, and the
+        // caller takes the first row, which makes the current configuration the one saved last.
         @NamedQuery(name = "ConfigurationRaw.getCurrent",
-                query = "SELECT conf from ConfigurationRaw conf where conf.configurationDate=(select max(conf.configurationDate) from ConfigurationRaw conf) "),
+                query = "SELECT conf from ConfigurationRaw conf where conf.configurationDate=(select max(conf.configurationDate) from ConfigurationRaw conf) ORDER BY conf.entityId DESC"),
         @NamedQuery(name = "ConfigurationRaw.getDetailedList",
                 query = "select new eu.domibus.api.pmode.PModeArchiveInfo(c.entityId, c.configurationDate, r.userName, c.description) From ConfigurationRaw c, " +
                 "RevisionLog r join r.revisionTypes as ea where ea.entityId=c.entityId")

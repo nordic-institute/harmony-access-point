@@ -43,8 +43,12 @@ public class ConfigurationRawDAO extends BasicDao<ConfigurationRaw> {
         AuditQuery auditQuery = auditReader.createQuery().forRevisionsOfEntity(ConfigurationRaw.class, false, false);
         //retrieve only the last revision or each entity.
         auditQuery.add(AuditEntity.revisionNumber().maximize().computeAggregationInInstanceContext());
-        //sort by configuration date.
+        //sort by configuration date, then by identifier. The order has to be total because the
+        //console reads the first entry as the current configuration, and two uploads can persist
+        //the same date. Descending is what makes that entry the one getCurrentRawConfiguration
+        //returns.
         auditQuery.addOrder(AuditEntity.property("configurationDate").desc());
+        auditQuery.addOrder(AuditEntity.id().desc());
 
         List<Object[]> resultList = auditQuery.getResultList();
         return resultList.stream().map(o -> {
@@ -65,13 +69,11 @@ public class ConfigurationRawDAO extends BasicDao<ConfigurationRaw> {
 
     public ConfigurationRaw getCurrentRawConfiguration() {
         final TypedQuery<ConfigurationRaw> query = this.em.createNamedQuery("ConfigurationRaw.getCurrent", ConfigurationRaw.class);
+        query.setMaxResults(1);
         List<ConfigurationRaw> list = query.getResultList();
         if(list.isEmpty()) {
             LOG.info("No current PMode configuration found");
             return null;
-        }
-        if(list.size() > 1) {
-            LOG.warn("More than one current PMode configuration found");
         }
         return list.get(0);
     }
