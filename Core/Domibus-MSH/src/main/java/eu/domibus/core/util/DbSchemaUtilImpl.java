@@ -132,7 +132,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
             return false;
         }
 
-        return excuteOnNewThread(() -> {
+        return executeOnNewThread(() -> {
             return doIsDatabaseSchemaForDomainValid(domain);
         }, domain);
     }
@@ -209,6 +209,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
 
         switch (databaseEngine) {
             case MYSQL:
+            case MARIADB:
                 result = "USE " + databaseSchemaName;
                 break;
             case H2:
@@ -251,6 +252,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
 
         switch (databaseEngine) {
             case MYSQL:
+            case MARIADB:
             case H2:
             case ORACLE:
                 result = "SELECT ID_PK FROM " + databaseSchemaName + ".TB_USER_MESSAGE WHERE ID_PK=" + DEFAULT_USER_MESSAGE_ID_PK;
@@ -289,7 +291,7 @@ public class DbSchemaUtilImpl implements DbSchemaUtil {
         }
     }
 
-    protected <T extends Object> T excuteOnNewThread(Callable<T> task, Domain domain) {
+    protected <T extends Object> T executeOnNewThread(Callable<T> task, Domain domain) {
         DomainCallable<T> domainCallable = new DomainCallable<>(task, domain);
         final Future<T> utrFuture = schedulingTaskExecutor.submit(domainCallable);
         try {
