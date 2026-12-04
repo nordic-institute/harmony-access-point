@@ -3,6 +3,7 @@ package eu.domibus.plugin.ws.webservice;
 import org.springframework.stereotype.Service;
 
 import javax.xml.datatype.DatatypeConfigurationException;
+import javax.xml.datatype.DatatypeConstants;
 import javax.xml.datatype.DatatypeFactory;
 import javax.xml.datatype.XMLGregorianCalendar;
 import java.time.LocalDateTime;
@@ -45,7 +46,22 @@ public class WSPluginDateUtil {
         if(xmlGregorianCalendar == null) {
             return null;
         }
+        requireDateTime(xmlGregorianCalendar);
         return xmlGregorianCalendar.toGregorianCalendar().toZonedDateTime().toLocalDateTime();
+    }
+
+    /**
+     * Validates that the given {@link XMLGregorianCalendar} represents an xsd:dateTime value.
+     * JAXB 4.x no longer enforces {@code @XmlSchemaType(name = "dateTime")} during unmarshalling.
+     *
+     * @param calendar the XMLGregorianCalendar to validate
+     * @throws IllegalArgumentException if the value is not xsd:dateTime
+     */
+    private static void requireDateTime(XMLGregorianCalendar calendar) {
+        if (calendar != null && !DatatypeConstants.DATETIME.equals(calendar.getXMLSchemaType())) {
+            throw new IllegalArgumentException("Expected xsd:dateTime but got " +
+                    calendar.getXMLSchemaType().getLocalPart() + ": [" + calendar + "]");
+        }
     }
 
     public XMLGregorianCalendar fromDate(Date timestamp) {
