@@ -84,9 +84,17 @@ public class JMSQueuesCountSet implements MetricSet {
         if (BooleanUtils.isFalse(cluster)) {
             return true;
         }
+        String destinationName = jmsDestination.getName();
+        // WebLogic Uniform Distributed Queues expose each member as
+        // "serverName@queueName": filter so the same queue is not counted
+        // once per node. Other brokers (ActiveMQ) use plain physical names
+        // shared across nodes so the queue belongs to every node.
+        if (!StringUtils.contains(destinationName, "@")) {
+            return true;
+        }
         String serverName = serverInfoService.getServerName();
-        LOG.debug("Checking if queue:[{}] belongs to node:[{}]", jmsDestination.getName(), serverName);
-        return jmsDestination.getName().contains(serverName);
+        LOG.debug("Checking if queue:[{}] belongs to node:[{}]", destinationName, serverName);
+        return StringUtils.startsWith(destinationName, serverName + "@");
     }
 
     @Override
