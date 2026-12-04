@@ -422,13 +422,14 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
 
     @Override
-    public void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoDTO) {
-        executeWithLock(() ->
+    public List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoDTO) {
+        List<ValidationIssue> issues = executeWithLock(() ->
                 replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
                         storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_KEYSTORE_NAME,
                         keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
                         this::validateKeyStoreCertificateTypes, this::getKeyStore)
         );
+        return coreMapper.validationIssueListToValidationIssueDtoList(issues);
     }
 
     @Override
