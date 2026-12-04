@@ -65,11 +65,14 @@
             <artifactId>harmony-logging</artifactId>
             <scope>compile</scope>
         </dependency>
-        <!-- We need to make sure that the domibus-msh-db module is processed before so that we can include the H2 sql files -->
+        <!-- We need to make sure that the domibus-msh-db module is processed before so that we can include the H2 sql files.
+             Provided scope keeps that build ordering and the sibling-target copy below, while keeping the module's
+             changelog resources out of the served WAR, which never runs a migration. -->
         <dependency>
             <groupId>org.niis</groupId>
             <artifactId>harmony-msh-db</artifactId>
             <version>${project.version}</version>
+            <scope>provided</scope>
         </dependency>
 
         <!-- End Domibus modules -->

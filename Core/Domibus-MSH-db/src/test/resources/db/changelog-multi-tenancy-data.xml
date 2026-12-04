@@ -38,4 +38,6 @@
         </insert>
     </changeSet>
 
+    <include file="../../../main/resources/db/changelog-harmony-data.xml" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

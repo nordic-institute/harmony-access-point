@@ -568,7 +568,7 @@
 
     </changeSet>
 
-    <changeSet dbms="h2" author="perpeio" id="EDELIVERY-14185">
+    <changeSet author="perpeio" id="EDELIVERY-14185">
         <createTable tableName="TB_CLUSTER_NODE_ID">
             <column name="NODE_NAME" type="VARCHAR(255)">
                 <constraints primaryKey="true" primaryKeyName="PK_CLUSTER_NODE_ID"/>
@@ -579,5 +579,7 @@
         </createTable>
         <addUniqueConstraint columnNames="NODE_ID" constraintName="UK_CLUSTER_NODE_ID" tableName="TB_CLUSTER_NODE_ID"/>
     </changeSet>
-    
+
+    <include file="changelog-harmony.xml" relativeToChangelogFile="true"/>
+
 </databaseChangeLog>

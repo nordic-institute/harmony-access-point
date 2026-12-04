@@ -68,6 +68,8 @@
             </activation>
             <modules>
                 <module>Domibus-MSH-db</module>
+                <module>Domibus-MSH-db-tsid</module>
+                <module>Domibus-MSH-db-distribution</module>
             </modules>
         </profile>
         <profile>

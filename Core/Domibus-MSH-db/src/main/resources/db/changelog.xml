@@ -3333,4 +3333,6 @@
 
         </sql>
     </changeSet>
+
+    <include file="changelog-harmony.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
