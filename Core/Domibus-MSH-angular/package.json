@@ -6,8 +6,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --proxy-config proxy-config.js --serve-path /",
-    "build": "ng build --base-href /",
-    "prod": "ng build --configuration production --output-path=./src/main/resources/META-INF/resources --base-href /",
+    "build": "ng build --base-href ./",
+    "prod": "ng build --configuration production --output-path=./src/main/resources/META-INF/resources --base-href ./",
     "test": "ng test",
     "lint": "ng lint",
     "e2e": "ng e2e"

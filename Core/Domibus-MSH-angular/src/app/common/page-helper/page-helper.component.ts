@@ -49,7 +49,8 @@ export class PageHelperComponent implements OnInit {
 
   private async setHelpPages() {
     const domibusInfo = await this.domibusInfoService.getDomibusInfo();
-    const MAIN_HELP_PAGE = `https://docs.edelivery.tech.ec.europa.eu/domibus/${domibusInfo.upstreamVersionNumber}/#admin_console`;
+    const docsVersion = domibusInfo.upstreamVersionNumber.replace(/^(\d+\.\d+)\.0$/, '$1');
+    const MAIN_HELP_PAGE = `https://docs.edelivery.tech.ec.europa.eu/domibus/${docsVersion}/#admin_console`;
 
     const routes = this.router.config;
     routes.forEach(route => {
