@@ -36,7 +36,6 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.hibernate.Session;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -182,7 +181,11 @@ public class UserMessageDefaultService implements UserMessageService {
         if (failedDate == null) {
             throw new UserMessageException(DomibusCoreErrorCode.DOM_001, "Could not compute failed elapsed time for message [" + messageId + "]: failed date is empty");
         }
-        return System.currentTimeMillis() - failedDate.getTime();
+        // The failure moment is read back from a whole-second column, and an engine that
+        // rounds a fractional timestamp stores a failure at .500 or later as the next second,
+        // so the stored moment can sit ahead of the clock for up to half a second. The answer
+        // is a duration and never goes below zero.
+        return Math.max(0L, System.currentTimeMillis() - failedDate.getTime());
     }
 
     @Transactional
@@ -212,6 +215,16 @@ public class UserMessageDefaultService implements UserMessageService {
         }
 
         int resendButtonDelayMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
+        if (resendButtonDelayMinutes == 0) {
+            // Configuring no delay means no waiting at all, and it has to be read here rather than
+            // fall out of the arithmetic below. The modification time is read back from the
+            // database, and an engine that rounds a fractional timestamp to the second stores a
+            // moment later than the one that wrote it, so with a zero delay the comparison would
+            // refuse a resend for as long as that moment stays ahead and would say to wait zero
+            // minutes while doing it.
+            LOG.debug("No waiting time is configured before resending message [{}]", userMessageLog.getUserMessage().getMessageId());
+            return;
+        }
         Date delayEnd = DateUtils.addMinutes(userMessageLog.getModificationTime(), resendButtonDelayMinutes);
         Date currentDate = new Date();
         if (delayEnd.after(currentDate)) {

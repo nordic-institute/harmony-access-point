@@ -17,6 +17,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.XmlProcessingException;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.time.DateUtils;
 import org.hamcrest.CoreMatchers;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -248,15 +249,39 @@ public class MessageMonitoringExtResourceIT extends AbstractTomcatTestIT {
 
     @Test
     public void failedMessage_elapsed_ok() throws Exception {
+        // given a failure that already happened. The moment has to be explicit and whole seconds,
+        // because the deployed engines hold no fraction and a failure stamped now can be stored
+        // after the request that reads it, which leaves the endpoint answering a negative time.
+        String messageId = uml1_failed.getUserMessage().getMessageId();
+        Date receivedAt = wholeSecondsBeforeNow(120);
+        Date failedAt = wholeSecondsBeforeNow(60);
+        uml1_failed.setReceived(receivedAt);
+        uml1_failed.setFailed(failedAt);
+        userMessageLogDao.update(uml1_failed);
+        em.flush();
+        em.clear();
+
+        UserMessageLog stored = userMessageLogDao.findByMessageId(messageId);
+        assertEquals(failedAt, stored.getFailed(), "the database does not hold the prepared failure moment");
+        assertTrue(stored.getReceived().compareTo(stored.getFailed()) <= 0, "the message was received after it failed");
 
         // when
-        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED_ELAPSED, uml1_failed.getUserMessage().getMessageId())
+        long beforeRequest = System.currentTimeMillis();
+        MvcResult result = mockMvc.perform(get(TEST_ENDPOINT_FAILED_ELAPSED, messageId)
                         .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD)))
                 .andExpect(status().is2xxSuccessful())
                 .andReturn();
-        // then
-        String content = result.getResponse().getContentAsString();
-        assertTrue(Long.parseLong(content) > 0L);
+        long afterRequest = System.currentTimeMillis();
+
+        // then the elapsed time is the distance from the stored failure to the moment of the call
+        long elapsed = Long.parseLong(result.getResponse().getContentAsString());
+        assertTrue(elapsed >= beforeRequest - failedAt.getTime(), "elapsed [" + elapsed + "] is shorter than the request window allows");
+        assertTrue(elapsed <= afterRequest - failedAt.getTime(), "elapsed [" + elapsed + "] is longer than the request window allows");
+    }
+
+    /** A moment the deployed columns hold exactly, so a read back can be compared to it. */
+    private Date wholeSecondsBeforeNow(int seconds) {
+        return DateUtils.truncate(DateUtils.addSeconds(new Date(), -seconds), Calendar.SECOND);
     }
 
     @Test

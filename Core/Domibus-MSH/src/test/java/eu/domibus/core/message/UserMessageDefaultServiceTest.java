@@ -41,8 +41,6 @@ import java.util.*;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_DOWNLOAD_MAX_SIZE;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_BUSINESS_CONTENT_ATTACHMENT_ENABLED;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_BUSINESS_CONTENT_ATTACHMENT;
 import static eu.domibus.core.message.UserMessageDefaultService.MIME_TYPE;
 import static eu.domibus.core.message.UserMessageDefaultService.PAYLOAD_NAME;
 import static eu.domibus.core.message.UserMessageDefaultService.LOG;
@@ -739,68 +737,6 @@ public class UserMessageDefaultServiceTest {
         Assertions.assertEquals("1234Payload.xml", userMessageDefaultService.getPayloadName(partInfoWithPayload));
         Assertions.assertEquals("test.txt", userMessageDefaultService.getPayloadName(partInfoWithPartProperties));
     }
-
-    @Test
-    void testPayloadNameWithBusinessContentAttachmentAndItsPropertyEnabled(@Injectable final PartInfo partInfoWithPartProperties,
-                                                                                  @Injectable PartProperty partProperty) {
-
-        Set<PartProperty> partProperties = new HashSet<>();
-        partProperties.add(partProperty);
-        new Expectations(userMessageDefaultService) {{
-            partInfoWithPartProperties.getPartProperties();
-            result = partProperties;
-            partProperty.getName();
-            result = DOMIBUS_PAYLOAD_BUSINESS_CONTENT_ATTACHMENT;
-            partProperty.getValue();
-            result = "file.xml";
-            userMessageDefaultService.isBusinessContentAttachmentEnabled();
-            result = Boolean.TRUE;
-        }};
-
-        Assertions.assertEquals("file.xml", userMessageDefaultService.getPayloadName(partInfoWithPartProperties));
-    }
-
-    @Test
-    void testPayloadNameWithoutBusinessContentAttachmentWithPropertyEnabled(@Injectable final PartInfo partInfoWithPartProperties,
-                                                                                   @Injectable PartProperty partProperty) {
-
-        Set<PartProperty> partProperties = new HashSet<>();
-        partProperties.add(partProperty);
-        new Expectations(userMessageDefaultService) {{
-            partInfoWithPartProperties.getPartProperties();
-            result = partProperties;
-            partProperty.getName();
-            result = PAYLOAD_NAME;
-            userMessageDefaultService.isBusinessContentAttachmentEnabled();
-            result = Boolean.TRUE;
-        }};
-
-        Assertions.assertEquals("bodyload.xml", userMessageDefaultService.getPayloadName(partInfoWithPartProperties));
-    }
-
-    @Test
-    void testPayloadNameWithBusinessContentAttachmentAndItsPropertyDisabled(@Injectable final PartInfo partInfoWithPartProperties,
-                                                                                   @Injectable PartProperty partProperty) {
-
-        Set<PartProperty> partProperties = new HashSet<>();
-        partProperties.add(partProperty);
-        new Expectations(userMessageDefaultService) {{
-            partInfoWithPartProperties.getHref();
-            result = "cid:1234";
-            partInfoWithPartProperties.getPartProperties();
-            result = partProperties;
-            partProperty.getName();
-            result = DOMIBUS_PAYLOAD_BUSINESS_CONTENT_ATTACHMENT;
-            userMessageDefaultService.getPayloadExtension(partInfoWithPartProperties);
-            result = ".xml";
-            userMessageDefaultService.isBusinessContentAttachmentEnabled();
-            result = Boolean.FALSE;
-
-        }};
-
-        Assertions.assertEquals("1234Payload.xml", userMessageDefaultService.getPayloadName(partInfoWithPartProperties));
-    }
-
 
     @Test
     void getUserMessageById() {
