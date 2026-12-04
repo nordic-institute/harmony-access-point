@@ -69,8 +69,6 @@ public class FSMessageListenerContainerConfiguration {
         messageListenerContainer.setSessionTransacted(true);
         messageListenerContainer.setSessionAcknowledgeMode(Session.SESSION_TRANSACTED);
 
-        messageListenerContainer.afterPropertiesSet();
-
         return messageListenerContainer;
     }
 }

@@ -48,8 +48,6 @@ public class ControllerListenerConfiguration {
         messageListenerContainer.setPubSubDomain(true);
         messageListenerContainer.setSubscriptionDurable(false);
 
-        messageListenerContainer.afterPropertiesSet();
-
         if (internalDestinationResolver.isPresent()) {
             messageListenerContainer.setDestinationResolver(internalDestinationResolver.get());
         }

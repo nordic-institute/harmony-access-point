@@ -240,7 +240,7 @@ public class MessageListenerContainerConfiguration {
         LOG.debug("Instantiating the pullMessageListener for domain [{}]", domain);
 
         return createDefaultMessageListenerContainer(domain, connectionFactory, pullMessageQueue,
-                pullMessageListener::processPullRequest, DOMIBUS_PULL_RECEIPT_QUEUE_CONCURRENCY, true, null);
+                pullMessageListener::processPullRequest, DOMIBUS_PULL_QUEUE_CONCURENCY, true, null);
     }
 
     /**
@@ -292,8 +292,6 @@ public class MessageListenerContainerConfiguration {
         messageListenerContainer.setSessionTransacted(true);
         messageListenerContainer.setSessionAcknowledgeMode(Session.SESSION_TRANSACTED);
         messageListenerContainer.setTaskExecutor(schedulingTaskExecutor);
-
-        messageListenerContainer.afterPropertiesSet();
 
         if (useInternalDestinationResolver && internalDestinationResolver.isPresent()) {
             messageListenerContainer.setDestinationResolver(internalDestinationResolver.get());
