@@ -14,8 +14,8 @@
 
     <files>
         <file>
-            <source>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat-cas-distribution/target/domibus-MSH-tomcat-cas-distribution-${project.version}.war</source>
-            <destName>domibus-MSH-tomcat-cas-${project.version}.war</destName>
+            <source>${project.basedir}/../../Tomcat/Domibus-MSH-tomcat-cas-distribution/target/harmony-MSH-tomcat-cas-distribution-${project.version}.war</source>
+            <destName>harmony-MSH-tomcat-cas-${project.version}.war</destName>
             <outputDirectory></outputDirectory>
             <filtered>false</filtered>
         </file>

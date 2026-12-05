@@ -16,7 +16,7 @@
         <version>3.0.0-SNAPSHOT</version>
     </parent>
     <packaging>pom</packaging>
-    <artifactId>domibus-msh-distribution</artifactId>
+    <artifactId>harmony-msh-distribution</artifactId>
 	<name>Domibus MSH Distribution</name>
 
     <build>
@@ -43,17 +43,17 @@
                         <dependencies>
                             <dependency>
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-default-fs-plugin</artifactId>
+                                <artifactId>harmony-default-fs-plugin</artifactId>
                                 <version>${project.version}</version>
                             </dependency>
                             <dependency>
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-default-ws-plugin</artifactId>
+                                <artifactId>harmony-default-ws-plugin</artifactId>
                                 <version>${project.version}</version>
                             </dependency>
                             <dependency>
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-default-jms-plugin</artifactId>
+                                <artifactId>harmony-default-jms-plugin</artifactId>
                                 <version>${project.version}</version>
                             </dependency>
                         </dependencies>
@@ -217,12 +217,12 @@
                             <dependency>
                                 <!-- needed by tomcat-full.xml assembly -->
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-default-ws-plugin</artifactId>
+                                <artifactId>harmony-default-ws-plugin</artifactId>
                                 <version>${project.version}</version>
                             </dependency>
                             <dependency>
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-MSH-tomcat-distribution</artifactId>
+                                <artifactId>harmony-MSH-tomcat-distribution</artifactId>
                                 <version>${project.version}</version>
                                 <type>war</type>
                             </dependency>
@@ -387,12 +387,12 @@
                             <dependency>
                                 <!-- needed by tomcat-full.xml assembly -->
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-default-ws-plugin</artifactId>
+                                <artifactId>harmony-default-ws-plugin</artifactId>
                                 <version>${project.version}</version>
                             </dependency>
                             <dependency>
                                 <groupId>${project.groupId}</groupId>
-                                <artifactId>domibus-MSH-tomcat-cas-distribution</artifactId>
+                                <artifactId>harmony-MSH-tomcat-cas-distribution</artifactId>
                                 <version>${project.version}</version>
                                 <type>war</type>
                             </dependency>

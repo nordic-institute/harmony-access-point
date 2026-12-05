@@ -1882,7 +1882,7 @@
                             <removeOrphanLicenseFiles>true</removeOrphanLicenseFiles>
                             <excludedGroups>^(org.niis.*)|(eu.domibus.*)|(eu.europa.ec.digit.commons.*)|(com.smartbear.*)
                             </excludedGroups>
-                            <excludedModules>domibus-msh-test,domibus-msh-test-common,domibus-default-ws-plugin-backend-ws-test</excludedModules>
+                            <excludedModules>harmony-msh-test,harmony-msh-test-common,harmony-default-ws-plugin-backend-ws-test</excludedModules>
                             <excludedScopes>system,test,provided</excludedScopes>
                             <includeTransitiveDependencies>true</includeTransitiveDependencies>
                             <excludeTransitiveDependencies>false</excludeTransitiveDependencies>
