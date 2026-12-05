@@ -241,6 +241,19 @@ public class GlobalPropertyMetadataManagerImpl implements GlobalPropertyMetadata
 
     protected DomibusPropertyMetadata clonePropertyMetadata(String propertyName, DomibusPropertyMetadata propMeta) {
         // make a clone and then add it to the map
+        DomibusPropertyMetadata newPropMeta = derivePropertyMetadata(propertyName, propMeta);
+
+        allPropertyMetadataMap.put(propertyName, newPropMeta);
+        internalPropertyMetadataMap.put(propertyName, newPropMeta);
+
+        return newPropMeta;
+    }
+
+    /**
+     * The metadata of a concrete name derived from the metadata it is declared through, a
+     * composable parent or on-the-fly metadata: the home of the nested-password specialization.
+     */
+    private DomibusPropertyMetadata derivePropertyMetadata(String propertyName, DomibusPropertyMetadata propMeta) {
         DomibusPropertyMetadata newPropMeta = domibusPropertyMetadataMapper.clonePropertyMetadata(propMeta);
         // metadata name may be just the prefix, not be the concrete propertyName,
         // so we set the whole property name here to be correctly used down the stream. Not beautiful
@@ -251,9 +264,8 @@ public class GlobalPropertyMetadataManagerImpl implements GlobalPropertyMetadata
             newPropMeta.setType(DomibusPropertyMetadata.Type.PASSWORD.name());
             newPropMeta.setEncrypted(true);
         }
-
-        allPropertyMetadataMap.put(propertyName, newPropMeta);
-        internalPropertyMetadataMap.put(propertyName, newPropMeta);
+        // a derived child is a concrete property, never a prefix of its own
+        newPropMeta.setComposable(false);
 
         return newPropMeta;
     }

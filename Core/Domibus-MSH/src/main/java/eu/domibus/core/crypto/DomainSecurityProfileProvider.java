@@ -339,7 +339,7 @@ public class DomainSecurityProfileProvider {
                 String message = String.format("The signature private key alias was not set for domain [%s]: ", domain);
                 throw new ConfigurationException(message);
             }
-            if (StringUtils.isBlank(signaturePasswordValue)) {
+            if (StringUtils.isEmpty(signaturePasswordValue)) {
                 String message = String.format("The signature private key password corresponding to the alias=[%s] was not set for domain [%s]: ", signatureAliasValue, domain);
                 throw new ConfigurationException(message);
             }
@@ -357,7 +357,7 @@ public class DomainSecurityProfileProvider {
                 String message = String.format("The encryption private key alias was not set for domain [%s]: ", domain);
                 throw new ConfigurationException(message);
             }
-            if (StringUtils.isBlank(encryptionPasswordValue)) {
+            if (StringUtils.isEmpty(encryptionPasswordValue)) {
                 String message = String.format("The encryption private key password corresponding to the alias=[%s] was not set for domain [%s]: ", encryptionAliasValue, domain);
                 throw new ConfigurationException(message);
             }

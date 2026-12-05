@@ -32,7 +32,9 @@ public class PasswordDecryptionContextImpl implements PasswordDecryptionContext 
     @Override
     public String getProperty(Domain domain, String propertyName) {
         if (domain == null) {
-            return propertyRetrieveManager.getInternalProperty(propertyName);
+            // The deployment context never inherits the caller's domain: the key location resolves
+            // under the global name, so a value encrypted under the deployment key decrypts everywhere.
+            return propertyRetrieveManager.getGlobalOrDomainPropertyFromEnvironment(propertyName, null);
         }
         return propertyRetrieveManager.getInternalProperty(domain, propertyName);
     }

@@ -4,13 +4,14 @@ import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.core.property.PropertyChangeManager;
+import eu.domibus.core.property.DomibusPropertiesPropertySource;
 import eu.domibus.test.common.DomibusMTDomains;
 import eu.europa.ec.edelivery.vault.api.VaultApi;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
+import org.springframework.core.env.ConfigurableEnvironment;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
@@ -30,7 +31,7 @@ public class DomibusVaultPropertyProviderInitializerTestIT extends AbstractTomca
     DomibusVaultPropertyProvider domibusVaultPropertyProvider;
 
     @Autowired
-    PropertyChangeManager propertyChangeManager;
+    ConfigurableEnvironment environment;
 
     @Autowired
     DomibusPropertyProvider domibusPropertyProvider;
@@ -43,17 +44,17 @@ public class DomibusVaultPropertyProviderInitializerTestIT extends AbstractTomca
         final Domain domainDefault = DomibusMTDomains.getDomain(DomibusMTDomains.DOMAIN_DEFAULT);
         Assertions.assertNotNull(domainDefault);
 
-        //we use propertyChangeManager instead of DomibusPropertyProviders in order to avoid the vault initialization
+        //we write the factory bag directly instead of the DomibusPropertyProvider in order to avoid the vault initialization
 
         //we configure the Vault implementation to be the mock
-        propertyChangeManager.setValueInDomibusPropertySource(DOMIBUS_PROPERTY_VAULT_IMPLEMENTATION, "eu.domibus.core.property.vault.DomibusVaultMock");
+        setValueInFactoryBag(DOMIBUS_PROPERTY_VAULT_IMPLEMENTATION, "eu.domibus.core.property.vault.DomibusVaultMock");
 
         //activates the Vault for the general properties and for all domains
-        propertyChangeManager.setValueInDomibusPropertySource(DOMIBUS_PROPERTY_VAULT_ACTIVE, "true");
+        setValueInFactoryBag(DOMIBUS_PROPERTY_VAULT_ACTIVE, "true");
 
         //we set some properties to be passed to the Vault
-        propertyChangeManager.setValueInDomibusPropertySource("domibus.property.vault.property.myProperty1", "value1");
-        propertyChangeManager.setValueInDomibusPropertySource("domibus.property.vault.property.myProperty2", "value2");
+        setValueInFactoryBag("domibus.property.vault.property.myProperty1", "value1");
+        setValueInFactoryBag("domibus.property.vault.property.myProperty2", "value2");
 
         domibusVaultPropertyProvider.instances.clear();
         domibusVaultPropertyProvider.getVaultProvider(null);
@@ -92,23 +93,33 @@ public class DomibusVaultPropertyProviderInitializerTestIT extends AbstractTomca
         final String secretPropertyName = "domibus.mySecretProperty";
         final String secretPropertyValue = "mySecretValue";
 
-        //we adapt the Vault regex to include the secret property
-        domibusPropertyProvider.setProperty(DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX, ".*mySecretProperty");
+        try {
+            //we adapt the Vault regex to include the secret property. The regex is a deployment
+            //setting the configuration store never applies, so it is written where the other
+            //Vault settings of this test are written
+            setValueInFactoryBag(DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX, ".*mySecretProperty");
 
-        //property is not set in the vault so it should be null
-        Assertions.assertNull(domibusPropertyProvider.getProperty(secretPropertyName));
+            //property is not set in the vault so it should be null
+            Assertions.assertNull(domibusPropertyProvider.getProperty(secretPropertyName));
 
-        //we store the secret in the vault
-        vaultMock.storeSecret(secretPropertyName, secretPropertyValue, null);
+            //we store the secret in the vault
+            vaultMock.storeSecret(secretPropertyName, secretPropertyValue, null);
 
-        //we clear the cache of the properties so that it goes and gets it from the vault
-        cacheManager.getCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE).clear();
+            //we clear the cache of the properties so that it goes and gets it from the vault
+            cacheManager.getCache(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE).clear();
 
-        //now that we added the secret in the vault, it should be returned
-        Assertions.assertEquals(secretPropertyValue, domibusPropertyProvider.getProperty(secretPropertyName));
+            //now that we added the secret in the vault, it should be returned
+            Assertions.assertEquals(secretPropertyValue, domibusPropertyProvider.getProperty(secretPropertyName));
+        } finally {
+            //revert the initial properties whatever the outcome: the context is shared with the
+            //classes that run after this one, and an active Vault routes their password writes
+            setValueInFactoryBag(DOMIBUS_PROPERTY_VAULT_ACTIVE, "false");
+            setValueInFactoryBag(DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX, initialVaultIncludeRegex);
+        }
+    }
 
-        //revert the initial properties
-        propertyChangeManager.setValueInDomibusPropertySource(DOMIBUS_PROPERTY_VAULT_ACTIVE, "false");
-        domibusPropertyProvider.setProperty(DOMIBUS_PROPERTY_VAULT_INCLUDE_REGEX, initialVaultIncludeRegex);
+    private void setValueInFactoryBag(String propertyKey, String propertyValue) {
+        ((DomibusPropertiesPropertySource) environment.getPropertySources()
+                .get(DomibusPropertiesPropertySource.NAME)).setProperty(propertyKey, propertyValue);
     }
 }

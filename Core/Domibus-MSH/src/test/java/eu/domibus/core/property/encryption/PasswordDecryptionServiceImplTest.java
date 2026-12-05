@@ -9,6 +9,7 @@ import eu.domibus.api.property.encryption.PasswordEncryptionContext;
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
 import eu.domibus.api.util.EncryptionUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.util.backup.BackupService;
 import mockit.*;
@@ -24,6 +25,7 @@ import java.io.File;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 /**
  * @author Cosmin Baciu
@@ -186,6 +188,36 @@ public class PasswordDecryptionServiceImplTest {
     public void extractValueFromEncryptedFormat() {
         final String myValue = passwordDecryptorService.extractValueFromEncryptedFormat("ENC(myValue)");
         assertEquals("myValue", myValue);
+    }
+
+    /** An undetermined existence is reported as such, never as a missing key. */
+    @Test
+    public void decryptProperty_existenceCouldNotBeDetermined(@Injectable DomibusConfigurationManagerSpi domibusConfigurationManagerSpi,
+                                                              @Injectable Domain domain) {
+        DomibusConfigurationManagerSpiException uncertainty = new DomibusConfigurationManagerSpiException(
+                "Could not tell whether there is anything at [encryptedKeyFile]");
+        // the provider is installed outside the expectations block on purpose: an anonymous class
+        // nested inside one captures the block's variables through it, which fails at link time
+        new MockUp<DomibusConfigurationManagerSpiProvider>() {
+            @Mock
+            public DomibusConfigurationManagerSpi getConfigurationProvider() {
+                return domibusConfigurationManagerSpi;
+            }
+        };
+        new Expectations() {{
+            passwordDecryptionContext.getEncryptedKeyLocation(domain);
+            result = "encryptedKeyFile";
+
+            domibusConfigurationManagerSpi.exists("encryptedKeyFile");
+            result = uncertainty;
+        }};
+
+        String encryptedFormatValue = PasswordEncryptionServiceImpl.ENC_START + "myValue" + PasswordEncryptionServiceImpl.ENC_END;
+        assertSame(uncertainty, Assertions.assertThrows(DomibusConfigurationManagerSpiException.class,
+                () -> passwordDecryptorService.decryptProperty(domain, "myProperty", encryptedFormatValue)));
+
+        new FullVerifications() {
+        };
     }
 
 }

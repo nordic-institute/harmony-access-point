@@ -1,7 +1,6 @@
 package eu.domibus.core.property.encryption;
 
 import eu.domibus.api.property.encryption.PasswordEncryptionSecret;
-import eu.domibus.api.util.EncryptionUtil;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusResource;
@@ -15,13 +14,8 @@ import org.apache.commons.io.IOUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-
-import static eu.domibus.api.property.encryption.PasswordEncryptionContextAbstract.ENCRYPTED_KEY;
 
 /**
  * @author Cosmin Baciu
@@ -31,12 +25,6 @@ import static eu.domibus.api.property.encryption.PasswordEncryptionContextAbstra
 public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PasswordEncryptionDaoImpl.class);
-
-    protected final EncryptionUtil encryptionUtil;
-
-    public PasswordEncryptionDaoImpl(EncryptionUtil encryptionUtil) {
-        this.encryptionUtil = encryptionUtil;
-    }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "encryptionKey", key = "#encryptedKeyLocation")
     @Override
@@ -69,26 +57,4 @@ public class PasswordEncryptionDaoImpl implements PasswordEncryptionDao {
         return passwordEncryptionSecret;
     }
 
-    @Override
-    public PasswordEncryptionSecret createSecret(final String encryptedKeyLocation) {
-        final SecretKey secretKey = encryptionUtil.generateSecretKey();
-        final byte[] ivBytes = encryptionUtil.generateIV();
-        final byte[] secretKeyBytes = secretKey.getEncoded();
-        final int IVBytesLength = ivBytes.length;
-        final byte[] secret = new byte[IVBytesLength + secretKeyBytes.length];
-        System.arraycopy(ivBytes, 0, secret, 0, IVBytesLength);
-        System.arraycopy(secretKeyBytes, 0, secret, IVBytesLength, secretKeyBytes.length);
-        final String encodeBase64String = Base64.encodeBase64String(secret);
-        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
-        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(encodeBase64String.getBytes())) {
-            domibusConfigurationProvider.storeResource(new DomibusResource(ENCRYPTED_KEY, ENCRYPTED_KEY, encryptedKeyLocation, null, inputStream, null));
-        } catch (IOException e) {
-            throw new DomibusEncryptionException(String.format("Could not persist secret key into [%s]", encryptedKeyLocation));
-        }
-
-        final PasswordEncryptionSecret passwordEncryptionSecret = new PasswordEncryptionSecret();
-        passwordEncryptionSecret.setInitVector(ivBytes);
-        passwordEncryptionSecret.setSecretKey(secretKeyBytes);
-        return passwordEncryptionSecret;
-    }
 }

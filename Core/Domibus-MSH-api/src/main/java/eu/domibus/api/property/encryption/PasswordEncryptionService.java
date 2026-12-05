@@ -19,6 +19,15 @@ public interface PasswordEncryptionService extends DomainsAware {
 
     PasswordEncryptionResult encryptProperty(Domain domain, String propertyName, String propertyValue);
 
+    /**
+     * Encrypts a property value for persistence in the config store. Unlike
+     * {@link #encryptProperty(Domain, String, String)} this does not require password encryption to
+     * be activated: config-store rows of encrypted properties are always persisted in the
+     * {@code ENC(...)} form. The encryption key file must already exist. The boot ensures it does
+     * before any write can reach the store.
+     */
+    PasswordEncryptionResult encryptForConfigStore(Domain domain, String propertyName, String propertyValue);
+
     @Deprecated
     List<String> getPropertiesToEncrypt(String encryptedProperties, Function<String, String> getPropertyFn);
 

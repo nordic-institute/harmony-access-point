@@ -7,6 +7,7 @@ import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordEncryptionService;
+import eu.domibus.core.property.encryption.HarmonyEncryptionKeyException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.BooleanUtils;
@@ -73,6 +74,13 @@ public class EncryptionServiceImpl implements EncryptionService {
         try {
             passwordEncryptionService.encryptPasswords();
         } catch (Exception e) {
+            // the one failure of password encryption the start may not log and carry on from: a
+            // custody failure of the property-encryption key leaves the node without a key it can
+            // decrypt with, so it reaches the context boundary and stops it
+            if (HarmonyEncryptionKeyException.isPresentIn(e)) {
+                throw new HarmonyEncryptionKeyException("The property-encryption key could not be settled"
+                        + " while encrypting the configured passwords", e);
+            }
             LOG.error("Error encrypting passwords", e);
         }
 

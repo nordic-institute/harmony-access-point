@@ -2,10 +2,13 @@ package eu.domibus.property;
 
 import eu.domibus.AbstractTomcatTestIT;
 import eu.domibus.api.property.DomibusPropertyMetadata;
+import eu.domibus.api.property.HarmonyPropertyProvenance;
 import eu.domibus.core.property.GlobalPropertyMetadataManager;
+import eu.domibus.core.property.env.HarmonyProvenance;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_REQUEST_SEND_PER_JOB_CYCLE_PER_MPC;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_UI_TITLE_NAME;
@@ -18,6 +21,16 @@ public class GlobalPropertyMetadataManagerIT extends AbstractTomcatTestIT {
 
     @Autowired
     private GlobalPropertyMetadataManager globalPropertyMetadataManager;
+
+    @Autowired
+    private ApplicationContext context;
+
+    @Test
+    void theProvenanceApiResolvesTheExistingBootSingleton() {
+        Assertions.assertSame(context.getBean("harmonyProvenance"), context.getBean(HarmonyPropertyProvenance.class));
+        Assertions.assertSame(context.getBean(HarmonyProvenance.class), context.getBean(HarmonyPropertyProvenance.class));
+        Assertions.assertEquals(1, context.getBeansOfType(HarmonyPropertyProvenance.class).size());
+    }
 
     @Test
     public void hasKnownProperty_nonexistent() {

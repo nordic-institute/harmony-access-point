@@ -10,6 +10,4 @@ public interface PasswordEncryptionDao {
 
     PasswordEncryptionSecret getSecret(String encryptedKeyLocation);
 
-    PasswordEncryptionSecret createSecret(String encryptedKeyLocation);
-
 }
