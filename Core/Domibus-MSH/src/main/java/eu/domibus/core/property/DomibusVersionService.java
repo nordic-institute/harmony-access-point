@@ -52,7 +52,7 @@ public class DomibusVersionService {
     }
 
     public String getUpstreamVersion() {
-      return versionProps.getProperty("Upstream-Version");
+        return versionProps.getProperty("Upstream-Version");
     }
 
     public String getArtifactName() {

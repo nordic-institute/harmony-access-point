@@ -43,7 +43,9 @@ public class PluginClassLoader extends URLClassLoader {
         for (File directory : directories) {
             LOG.debug("Extracting plugin and extension jar files from directory:[{}]", directory);
             File[] jars = directory.listFiles((dir, name) -> name.endsWith(".jar"));
-            if (jars == null) continue;
+            if (jars == null) {
+                continue;
+            }
             for (File jar : jars) {
                 if (seenFilenames.add(jar.getName())) {
                     jarUris.add(jar.toURI());
