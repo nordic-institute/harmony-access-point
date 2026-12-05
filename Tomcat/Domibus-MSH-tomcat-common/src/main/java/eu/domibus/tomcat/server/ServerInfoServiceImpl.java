@@ -7,6 +7,7 @@ import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,15 +27,36 @@ public class ServerInfoServiceImpl implements ServerInfoService {
 
     private static final String DOMIBUS_NODE_ID = "domibus.node.id";
     private static final String JMX_SERVER_NAME_ATTR = "name";
+    private static final String DEFAULT_HOST_NAME = "localhost";
 
     @Autowired
     private DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
     public String getServerName() {
+        String serverName = lookupJmxHostName();
+
+        // Append domibus.node.id only when the Tomcat <Host name> is still the
+        // default "localhost". Deployments that parametrize <Host name> get
+        // the host name directly, making the concat unnecessary and avoiding
+        // duplicated node identifiers.
+        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)
+                && StringUtils.equalsIgnoreCase(serverName, DEFAULT_HOST_NAME)) {
+            //we are appending the domibus.node.id defined in setenv.bat/sh file
+            final String domibusNodeId = System.getProperty(DOMIBUS_NODE_ID);
+            LOG.debug("Domibus node id=[{}]", domibusNodeId);
+            if (StringUtils.isNotEmpty(domibusNodeId)) {
+                serverName += domibusNodeId;
+            }
+        }
+
+        return serverName;
+    }
+
+    protected String lookupJmxHostName() {
         //we are getting this using JMX
         //the value is set in server.xml - <Host> section
-        String serverName = "localhost";
+        String serverName = DEFAULT_HOST_NAME;
         final MBeanServer server = ManagementFactory.getPlatformMBeanServer();
 
         try {
@@ -50,13 +72,6 @@ public class ServerInfoServiceImpl implements ServerInfoService {
         } catch (MalformedObjectNameException | ReflectionException |
                  InstanceNotFoundException | AttributeNotFoundException | MBeanException e) {
             LOG.warn("Unable to get server name using JMX: ", e);
-        }
-
-        if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)) {
-            //we are appending the domibus.node.id defined in setenv.bat/sh file
-            final String domibusNodeId = System.getProperty(DOMIBUS_NODE_ID);
-            LOG.debug("Domibus node id=[{}]", domibusNodeId);
-            serverName += domibusNodeId;
         }
 
         return serverName;
