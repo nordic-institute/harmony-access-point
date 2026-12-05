@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Test fixture: two Harmony brokers in one configuration, the bean named broker, which the
+  native factory selects, and a second one under another id and broker name. Run without a
+  configured password, each generates its own.
+-->
+<spring:beans
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:spring="http://www.springframework.org/schema/beans"
+  xmlns:context="http://www.springframework.org/schema/context"
+  xmlns="http://activemq.apache.org/schema/core"
+  xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+  http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
+
+    <context:property-placeholder system-properties-mode="ENVIRONMENT" ignore-resource-not-found="false" ignore-unresolvable="false"/>
+
+    <harmony:HarmonyEmbeddedBrokerService xmlns:harmony="java://eu.domibus.jms.activemq" id="broker" accounts="#harmonyBrokerAccounts" jmsAuthentication="HARMONY" jmxAuthentication="HARMONY" useJmx="true" brokerName="${harmony.test.broker.name}" persistent="false" schedulerSupport="false" useShutdownHook="false">
+        <managementContext>
+            <managementContext createConnector="false"/>
+        </managementContext>
+        <transportConnectors>
+            <transportConnector uri="vm://${harmony.test.broker.name}?create=false"/>
+        </transportConnectors>
+    </harmony:HarmonyEmbeddedBrokerService>
+
+    <harmony:HarmonyEmbeddedBrokerService xmlns:harmony="java://eu.domibus.jms.activemq" id="second" accounts="#harmonyBrokerAccounts" jmsAuthentication="HARMONY" jmxAuthentication="HARMONY" useJmx="true" brokerName="${harmony.test.broker.name}-second" persistent="false" schedulerSupport="false" useShutdownHook="false">
+        <managementContext>
+            <managementContext createConnector="false"/>
+        </managementContext>
+        <transportConnectors>
+            <transportConnector uri="vm://${harmony.test.broker.name}-second?create=false"/>
+        </transportConnectors>
+    </harmony:HarmonyEmbeddedBrokerService>
+
+</spring:beans>

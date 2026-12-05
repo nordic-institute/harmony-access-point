@@ -8,6 +8,8 @@ import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.jms.activemq.EmbeddedDomibusBrokerFactoryBean;
 import eu.domibus.jms.activemq.DomibusJMSActiveMQConfiguration;
+import eu.domibus.jms.activemq.HarmonyBrokerClientAccounts;
+import eu.domibus.jms.activemq.HarmonyBrokerTls;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.tomcat.activemq.condition.DummyEmbeddedActiveMQCondition;
@@ -39,6 +41,9 @@ public class DomibusActiveMQConfiguration {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+    @Autowired
+    protected HarmonyBrokerTls harmonyBrokerTls;
+
     @Bean(name = "brokerFactory")
     @Conditional(DummyEmbeddedActiveMQCondition.class)
     public Object dummyActiveMQBroker() {
@@ -62,19 +67,16 @@ public class DomibusActiveMQConfiguration {
     }
 
     @Bean(name = DomibusJMSActiveMQConfiguration.MQ_CONNECTION_FACTORY)
-    public ActiveMQConnectionFactory activeMQConnectionFactory() {
-        ActiveMQConnectionFactory result = new ActiveMQConnectionFactory();
-
+    public ActiveMQConnectionFactory activeMQConnectionFactory(HarmonyBrokerClientAccounts harmonyBrokerClientAccounts) {
         final String brokerURL = domibusPropertyProvider.getProperty(ACTIVE_MQ_TRANSPORT_CONNECTOR_URI);
-        result.setBrokerURL(brokerURL);
+        ActiveMQConnectionFactory result = harmonyBrokerTls.connectionFactory(brokerURL);
         LOGGER.debug("Using ActiveMQ brokerURL [{}]", brokerURL);
 
         final String userName = domibusPropertyProvider.getProperty(ACTIVE_MQ_USERNAME);
         result.setUserName(userName);
         LOGGER.debug("Using ActiveMQ userName [{}]", userName);
 
-        final String password = domibusPropertyProvider.getProperty(ACTIVE_MQ_PASSWORD); //NOSONAR
-        result.setPassword(password);
+        result.setPassword(harmonyBrokerClientAccounts.jmsPassword()); //NOSONAR
 
         final Integer closeTimeout = domibusPropertyProvider.getIntegerProperty(ACTIVE_MQ_CONNECTION_CLOSE_TIMEOUT);
         result.setCloseTimeout(closeTimeout);

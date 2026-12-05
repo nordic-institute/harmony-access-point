@@ -37,6 +37,7 @@ public class DomibusJMSActiveMQConnectionManager {
     private final List<DomibusJMSActiveMQBroker> brokerCluster = new ArrayList<>();
 
     private final DomibusPropertyProvider domibusPropertyProvider;
+    private final HarmonyBrokerClientAccounts clientAccounts;
 
     private final ObjectProvider<MBeanServerConnection> mBeanServerConnections;
 
@@ -44,11 +45,19 @@ public class DomibusJMSActiveMQConnectionManager {
 
     private final ObjectProvider<DomibusJMSActiveMQBroker> domibusJMSActiveMQBrokers;
 
+    /**
+     * The management TLS collaborator is a constructor dependency and nothing more: it installs
+     * the management posture before the first RMI socket the brokers below open, and that order
+     * is guaranteed only while this constructor names it.
+     */
     public DomibusJMSActiveMQConnectionManager(DomibusPropertyProvider domibusPropertyProvider,
                                                ObjectProvider<MBeanServerConnection> mBeanServerConnections,
                                                ObjectProvider<BrokerViewMBean> mBeanProxyFactoryBeans,
-                                               ObjectProvider<DomibusJMSActiveMQBroker> domibusJMSActiveMQBrokers) {
+                                               ObjectProvider<DomibusJMSActiveMQBroker> domibusJMSActiveMQBrokers,
+                                               HarmonyBrokerManagementTls harmonyBrokerManagementTls,
+                                               HarmonyBrokerClientAccounts clientAccounts) {
         this.domibusPropertyProvider = domibusPropertyProvider;
+        this.clientAccounts = clientAccounts;
         this.mBeanServerConnections = mBeanServerConnections;
         this.mBeanProxyFactoryBeans = mBeanProxyFactoryBeans;
         this.domibusJMSActiveMQBrokers = domibusJMSActiveMQBrokers;
@@ -62,14 +71,9 @@ public class DomibusJMSActiveMQConnectionManager {
         List<String> brokerNames = domibusPropertyProvider.getCommaSeparatedPropertyValues(ACTIVE_MQ_BROKER_NAME);
         LOG.info("Configured brokerNames {}", brokerNames);
 
-        String username = domibusPropertyProvider.getProperty(ACTIVE_MQ_JMX_USER);
-        String password = domibusPropertyProvider.getProperty(ACTIVE_MQ_JMX_PASSWORD);
-        if (StringUtils.isNotBlank(username)) {
-            LOG.info("Using JMX authentication with username [{}]", username);
-            if (StringUtils.isBlank(password)) {
-                throw new DomibusPropertyException("Missing the JMX password");
-            }
-        }
+        HarmonyBrokerAccounts.JmxAccount account = clientAccounts.jmxAccount();
+        String username = account == null ? null : account.username();
+        String password = account == null ? null : account.password();
 
         if (brokerNames.isEmpty()) {
             LOG.debug("At least one ActiveMQ broker configuration is required");

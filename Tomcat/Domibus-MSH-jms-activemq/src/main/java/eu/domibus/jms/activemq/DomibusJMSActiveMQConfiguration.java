@@ -8,7 +8,6 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.activemq.ActiveMQConnectionFactory;
 import org.apache.activemq.broker.jmx.BrokerViewMBean;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
@@ -25,11 +24,8 @@ import jakarta.jms.ConnectionFactory;
 import jakarta.jms.Session;
 import javax.management.MBeanServerConnection;
 import javax.management.MalformedObjectNameException;
-import javax.management.remote.JMXConnector;
 import java.io.IOException;
 import java.net.MalformedURLException;
-import java.util.HashMap;
-import java.util.Map;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_JMS_CONNECTION_FACTORY_MAX_POOL_SIZE;
 
@@ -45,6 +41,12 @@ public class DomibusJMSActiveMQConfiguration {
     public static final String MQ_BROKER_NAME = "org.apache.activemq:type=Broker,brokerName=";
 
     public static final String MQ_CONNECTION_FACTORY = "jmsConnectionFactory";
+
+    private final HarmonyBrokerManagementTls harmonyBrokerManagementTls;
+
+    public DomibusJMSActiveMQConfiguration(HarmonyBrokerManagementTls harmonyBrokerManagementTls) {
+        this.harmonyBrokerManagementTls = harmonyBrokerManagementTls;
+    }
 
     @Bean(DomibusJMSConstants.DOMIBUS_JMS_CACHING_CONNECTION_FACTORY)
     public ConnectionFactory cachingConnectionFactory(@Qualifier(DomibusJMSConstants.DOMIBUS_JMS_CONNECTION_FACTORY) ConnectionFactory activemqConnectionFactory,
@@ -75,7 +77,7 @@ public class DomibusJMSActiveMQConfiguration {
     public MBeanServerConnection mBeanServerConnections(String serviceUrl, String username, String password) throws IOException {
         MBeanServerConnectionFactoryBean result = new MBeanServerConnectionFactoryBean();
         result.setServiceUrl(serviceUrl);
-        result.setEnvironmentMap(getJmxCredentialsMap(username, password));
+        result.setEnvironmentMap(harmonyBrokerManagementTls.environment(username, password));
         result.setConnectOnStartup(false);
         result.afterPropertiesSet();
         return result.getObject();
@@ -88,27 +90,10 @@ public class DomibusJMSActiveMQConfiguration {
         result.setObjectName(MQ_BROKER_NAME + brokerName);
         result.setProxyInterface(BrokerViewMBean.class);
         result.setServiceUrl(serviceUrl);
-        result.setEnvironment(getJmxCredentialsMap(username, password));
+        result.setEnvironment(harmonyBrokerManagementTls.environment(username, password));
         result.setConnectOnStartup(false);
         result.afterPropertiesSet();
         return (BrokerViewMBean) result.getObject();
-    }
-
-    /**
-     * @param username the jmx connection username
-     * @param password the jmx connection password
-     * @return a map with the JMXConnector.CREDENTIALS or null if username or password are blank
-     */
-    private static Map<String, Object> getJmxCredentialsMap(String username, String password) {
-        if (StringUtils.isBlank(username) || StringUtils.isBlank(password)) {
-            LOGGER.debug("Using JMX without authentication");
-            return null;
-        }
-        Map<String, Object> environment = new HashMap<>();
-        String[] credentials = {username, password};
-        LOGGER.debug("Using JMX authentication with username [{}]", username);
-        environment.put(JMXConnector.CREDENTIALS, credentials);
-        return environment;
     }
 
     @Bean

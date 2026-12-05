@@ -68,14 +68,21 @@ public class TomcatCommonPropertyMetadataManager implements DomibusPropertyMetad
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_EMBEDDED_CONFIGURATION_FILE, Type.URI, module),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMXURL, Type.COMMA_SEPARATED_LIST, module), //move the usage from xml ?
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMX_USER, Type.COMMA_SEPARATED_LIST, module),
-            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMX_PASSWORD, Type.PASSWORD, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMX_PASSWORD, Type.PASSWORD, true, module),
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_CONNECTOR_PORT, Type.NUMERIC, module), //move the usage from xml ?
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_TRANSPORT_CONNECTOR_URI, Type.URI, module), //move the usage from xml ?
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_USERNAME, module), //move the usage from xml ?
-            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_PASSWORD, Type.PASSWORD, module), //move the usage from xml ?
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_PASSWORD, Type.PASSWORD, true, module), //move the usage from xml ?
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_PERSISTENT, Type.BOOLEAN, module), //move the usage from xml ?
             DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_CONNECTION_CLOSE_TIMEOUT, Type.NUMERIC, module), //move the usage from xml ?
-            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_CONNECTION_CONNECT_RESPONSE_TIMEOUT, Type.NUMERIC, module) //move the usage from xml ?
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_CONNECTION_CONNECT_RESPONSE_TIMEOUT, Type.NUMERIC, module), //move the usage from xml ?
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_TLS_MODE, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_TLS_CA_FILE, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_TLS_KEY_STORE, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_TLS_KEY_STORE_PASSWORD, Type.PASSWORD, true, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMX_TLS_MODE, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMX_TLS_CA_FILE, module),
+            DomibusPropertyMetadata.getReadOnlyGlobalProperty(ACTIVE_MQ_JMX_AUTHENTICATION, Type.BOOLEAN, module)
     ).stream().collect(Collectors.toMap(DomibusPropertyMetadata::getName, Function.identity()));
 
     @Override

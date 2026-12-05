@@ -487,6 +487,13 @@ public interface DomibusPropertyMetadataManagerSPI {
     String ACTIVE_MQ_PERSISTENT = "activeMQ.persistent";
     String ACTIVE_MQ_CONNECTION_CLOSE_TIMEOUT = "activeMQ.connection.closeTimeout";
     String ACTIVE_MQ_CONNECTION_CONNECT_RESPONSE_TIMEOUT = "activeMQ.connection.connectResponseTimeout";
+    String ACTIVE_MQ_TLS_MODE = "activeMQ.tls.mode";
+    String ACTIVE_MQ_TLS_CA_FILE = "activeMQ.tls.caFile";
+    String ACTIVE_MQ_TLS_KEY_STORE = "activeMQ.tls.keyStore";
+    String ACTIVE_MQ_TLS_KEY_STORE_PASSWORD = "activeMQ.tls.keyStorePassword";//NOSONAR
+    String ACTIVE_MQ_JMX_TLS_MODE = "activeMQ.JMX.tls.mode";
+    String ACTIVE_MQ_JMX_TLS_CA_FILE = "activeMQ.JMX.tls.caFile";
+    String ACTIVE_MQ_JMX_AUTHENTICATION = "activeMQ.JMX.authentication";
     String ACTIVE_MQ_ARTEMIS_BROKER = "domibus.jms.activemq.artemis.broker";
     String DOMIBUS_ALERT_QUEUE_CONCURRENCY = "domibus.alert.queue.concurrency";
     String COMPRESSION_BLACKLIST = "compressionBlacklist";

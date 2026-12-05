@@ -13,6 +13,7 @@ import org.springframework.jmx.support.MBeanServerConnectionFactoryBean;
 import jakarta.jms.ConnectionFactory;
 import jakarta.jms.Session;
 import javax.management.MBeanServerConnection;
+import java.util.Map;
 
 import static eu.domibus.jms.activemq.DomibusJMSActiveMQConfiguration.MQ_BROKER_NAME;
 
@@ -26,6 +27,9 @@ public class DomibusJMSActiveMQConfigurationTest {
     @Tested
     private DomibusJMSActiveMQConfiguration domibusJMSActiveMQConfiguration;
 
+    @Injectable
+    private HarmonyBrokerManagementTls harmonyBrokerManagementTls;
+
     @Test
     public void mBeanServerConnections(@Injectable MBeanServerConnection mBeanServerConnection,
                                        @Mocked MBeanServerConnectionFactoryBean mBeanServerConnectionFactoryBean) throws Exception {
@@ -33,8 +37,11 @@ public class DomibusJMSActiveMQConfigurationTest {
         String serviceUrl = "service:jmx:rmi:///jndi/rmi://localhost:123/jmxrmi";
         String username = "someone";
         String password = "some password";
+        Map<String, Object> environment = Map.of("k", "v");
 
         new Expectations() {{
+            harmonyBrokerManagementTls.environment(username, password);
+            result = environment;
             mBeanServerConnectionFactoryBean.getObject();
             result = mBeanServerConnection;
         }};
@@ -45,6 +52,7 @@ public class DomibusJMSActiveMQConfigurationTest {
         // THEN
         new Verifications() {{
             mBeanServerConnectionFactoryBean.setServiceUrl(serviceUrl);
+            mBeanServerConnectionFactoryBean.setEnvironmentMap(environment);
             mBeanServerConnectionFactoryBean.setConnectOnStartup(false);
             mBeanServerConnectionFactoryBean.afterPropertiesSet();
             Assertions.assertEquals(mBeanServerConnection, result);
@@ -60,8 +68,11 @@ public class DomibusJMSActiveMQConfigurationTest {
         final String serviceUrl = "service:jmx:rmi:///jndi/rmi://localhost:123/jmxrmi";
         final String username = "someone";
         final String password = "some password";
+        Map<String, Object> environment = Map.of("k", "v");
 
         new Expectations() {{
+            harmonyBrokerManagementTls.environment(username, password);
+            result = environment;
             mBeanProxyFactoryBean.getObject();
             result = brokerViewMBean;
         }};
@@ -74,6 +85,7 @@ public class DomibusJMSActiveMQConfigurationTest {
             mBeanProxyFactoryBean.setObjectName(MQ_BROKER_NAME + brokerName);
             mBeanProxyFactoryBean.setProxyInterface(BrokerViewMBean.class);
             mBeanProxyFactoryBean.setServiceUrl(serviceUrl);
+            mBeanProxyFactoryBean.setEnvironment(environment);
             mBeanProxyFactoryBean.afterPropertiesSet();
             Assertions.assertEquals(brokerViewMBean, result);
         }};
