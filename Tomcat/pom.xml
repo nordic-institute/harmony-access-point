@@ -19,6 +19,7 @@
         <module>Domibus-MSH-jms-activemq</module>
         <module>Domibus-MSH-taskexecutor-tomcat</module>
         <module>Domibus-MSH-tomcat-common</module>
+        <module>Domibus-MSH-tomcat-passwords</module>
     </modules>
 
     <profiles>

@@ -6,12 +6,14 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyTlsResourceAuthority;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
 
 import static eu.domibus.api.multitenancy.DomainService.DOMAINS_HOME;
+import static eu.domibus.api.pki.KeystorePersistenceInfo.passwordPresence;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 @Service
@@ -22,22 +24,25 @@ public class TLSMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
     protected final DomibusRawPropertyProvider domibusRawPropertyProvider;
     protected final DomainContextProvider domainContextProvider;
     protected final CertificateHelper certificateHelper;
+    protected final HarmonyTlsResourceAuthority harmonyTlsResourceAuthority;
 
     public TLSMshTrustStorePersistenceInfoImpl(DomibusPropertyProvider domibusPropertyProvider,
                                                DomibusRawPropertyProvider domibusRawPropertyProvider,
                                                DomainContextProvider domainContextProvider,
-                                               CertificateHelper certificateHelper) {
+                                               CertificateHelper certificateHelper,
+                                               HarmonyTlsResourceAuthority harmonyTlsResourceAuthority) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.domainContextProvider = domainContextProvider;
         this.certificateHelper = certificateHelper;
+        this.harmonyTlsResourceAuthority = harmonyTlsResourceAuthority;
     }
 
     @Override
     public KeystorePersistenceInfo createDefault(String storeFileName, String password) {
         LOG.debug("Creating a default TLS truststore with file name [{}].", storeFileName);
 
-        return new TLSMshTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper) {
+        return new TLSMshTrustStorePersistenceInfoImpl(domibusPropertyProvider, domibusRawPropertyProvider, domainContextProvider, certificateHelper, harmonyTlsResourceAuthority) {
             @Override
             public String getFileLocation() {
                 if (domibusPropertyProvider.isMultiTenantAware()) {
@@ -82,7 +87,8 @@ public class TLSMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
 
     @Override
     public String getPassword() {
-        return domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD);
+        return harmonyTlsResourceAuthority.storeCredentialAt(getFileLocation())
+                .orElseGet(() -> domibusRawPropertyProvider.getRawPropertyValue(getDomainCode(), DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD));
     }
 
     @Override
@@ -101,6 +107,21 @@ public class TLSMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
     }
 
     @Override
+    public String getFileLocationPropertyName() {
+        return DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION;
+    }
+
+    @Override
+    public String getTypePropertyName() {
+        return DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE;
+    }
+
+    @Override
+    public String getPasswordPropertyName() {
+        return DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD;
+    }
+
+    @Override
     public boolean isDownloadable() {
         return true;
     }
@@ -112,7 +133,7 @@ public class TLSMshTrustStorePersistenceInfoImpl implements KeystorePersistenceI
 
     @Override
     public String toString() {
-        return getName() + ":" + getFileLocation() + ":" + getType() + ":" + getPassword();
+        return getName() + ":" + getFileLocation() + ":" + getType() + ":" + passwordPresence(getPassword());
     }
 
     protected Domain getDomainCode() {
