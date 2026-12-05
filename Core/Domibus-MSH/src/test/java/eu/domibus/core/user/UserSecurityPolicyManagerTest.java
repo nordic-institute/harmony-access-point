@@ -13,6 +13,7 @@ import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.service.ConsoleUserAlertsServiceImpl;
 import eu.domibus.core.user.ui.User;
 import eu.domibus.core.user.ui.UserDao;
+import eu.domibus.core.user.ui.security.ConsoleUserSecurityPolicyManager;
 import eu.domibus.core.user.ui.security.password.ConsoleUserPasswordHistoryDao;
 import mockit.*;
 import org.apache.commons.lang3.StringUtils;
@@ -21,14 +22,18 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Properties;
 
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PASSWORD_POLICY_PATTERN;
 import static java.time.LocalDateTime.of;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -82,6 +87,35 @@ public class UserSecurityPolicyManagerTest {
         assertEquals(DomibusCoreErrorCode.DOM_001, domibusCoreException.getError());
         new FullVerifications() {
         };
+    }
+
+    @Test
+    void theShippedPoliciesEnforceLengthAndUtf8BytesWithoutCharacterClasses() throws Exception {
+        Properties defaults = new Properties();
+        try (var input = getClass().getResourceAsStream("/config/domibus-default.properties")) {
+            defaults.load(input);
+        }
+        String pattern = defaults.getProperty("domibus.passwordPolicy.pattern");
+        assertEquals("^.{15,64}$", pattern);
+        assertEquals(pattern, defaults.getProperty("domibus.plugin.passwordPolicy.pattern"));
+        // the console expiration of 0 is a catalog default the bootstrap publishes, not a bag line
+        assertEquals("0", defaults.getProperty("domibus.plugin.passwordPolicy.expiration"));
+        ConsoleUserSecurityPolicyManager policy = new ConsoleUserSecurityPolicyManager();
+        ReflectionTestUtils.setField(policy, UserSecurityPolicyManager.class,
+                "domibusPropertyProvider", domibusPropertyProvider, null);
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(DOMIBUS_PASSWORD_POLICY_PATTERN);
+            result = pattern;
+        }};
+        assertThrows(DomibusCoreException.class, () -> policy.validateComplexity("user", "a".repeat(14)));
+        assertThrows(DomibusCoreException.class, () -> policy.validateComplexity("user", "a".repeat(65)));
+        String tooManyBytes = "a".repeat(55) + "é".repeat(9);
+        assertEquals(64, tooManyBytes.length());
+        assertEquals(73, tooManyBytes.getBytes(StandardCharsets.UTF_8).length);
+        assertThrows(DomibusCoreException.class, () -> policy.validateComplexity("user", tooManyBytes));
+        policy.validateComplexity("user", "a".repeat(15));
+        policy.validateComplexity("user", " ".repeat(15));
+        policy.validateComplexity("user", "a".repeat(56) + "é".repeat(8));
     }
 
     @Test

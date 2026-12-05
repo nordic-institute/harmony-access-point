@@ -17,8 +17,13 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "TB_USER_PASSWORD_HISTORY")
 @NamedQueries({
+        // The change date holds whole seconds on the engines Harmony deploys on, so passwords
+        // changed inside one second share it. The identifier completes the order, and it has to,
+        // because this one order decides both which entries the reuse check reads and which ones
+        // are kept when the history is trimmed. Left partial, an entry still inside the retained
+        // window can be deleted and the password it held becomes reusable.
         @NamedQuery(name = "ConsoleUserPasswordHistory.findPasswords",
-                query = "from ConsoleUserPasswordHistory where user=:USER order by passwordChangeDate DESC"),
+                query = "from ConsoleUserPasswordHistory where user=:USER order by passwordChangeDate DESC, entityId DESC"),
 })
 public class ConsoleUserPasswordHistory extends UserPasswordHistory<User> {
 

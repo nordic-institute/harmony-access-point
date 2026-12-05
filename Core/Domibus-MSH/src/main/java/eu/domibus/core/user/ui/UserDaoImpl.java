@@ -110,9 +110,14 @@ public class UserDaoImpl extends BasicDao<User> implements UserDao {
 
     @Override
     public boolean existsWithId(String userID) {
+        return !findByUserNameIncludingDeleted(userID).isEmpty();
+    }
+
+    @Override
+    public List<User> findByUserNameIncludingDeleted(String userName) {
         TypedQuery<User> namedQuery = em.createNamedQuery("User.findAllByUserName", User.class);
-        namedQuery.setParameter("USER_NAME", userID);
-        return namedQuery.getResultList().size() > 0;
+        namedQuery.setParameter(User.USER_NAME, userName);
+        return namedQuery.getResultList();
     }
 
 }

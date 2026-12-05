@@ -14,6 +14,7 @@ import eu.domibus.core.user.ui.UserDao;
 import eu.domibus.core.user.ui.UserRole;
 import eu.domibus.core.user.ui.UserRoleDao;
 import eu.domibus.core.user.ui.security.ConsoleUserSecurityPolicyManager;
+import eu.domibus.core.user.ui.security.password.ConsoleUserPasswordHistoryDao;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ion Perpegel
@@ -30,8 +36,17 @@ import jakarta.persistence.PersistenceContext;
 @Transactional
 public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT {
 
+    /**
+     * The one moment every history entry of the tie case carries. Explicit, and inside the range
+     * every engine holds.
+     */
+    private static final LocalDateTime ONE_MOMENT = LocalDateTime.of(2000, 1, 1, 0, 0);
+
     @Autowired
     ConsoleUserSecurityPolicyManager userSecurityPolicyManager;
+
+    @Autowired
+    private ConsoleUserPasswordHistoryDao userPasswordHistoryDao;
 
     @Autowired
     private UserRoleDao userRoleDao;
@@ -66,6 +81,40 @@ public class ConsoleUserSecurityPolicyManagerTestIT extends AbstractTomcatTestIT
         userSecurityPolicyManager.changePassword(user, "Password-5555555");
         userSecurityPolicyManager.changePassword(user, "Password-6666666");
         userSecurityPolicyManager.changePassword(user, "Password-1111111");
+    }
+
+    /**
+     * The reuse window when every entry of the history carries one date, which is what a run of
+     * password changes inside a single second produces on the engines Harmony deploys on.
+     * The three halves of the contract hold together or the window means nothing: the last N
+     * entries survive the trim, none of them can be reused, and the one the trim dropped can.
+     * The date is forced rather than waited for, because a case that hopes two changes land in
+     * different seconds is testing the clock.
+     */
+    @Test
+    @Transactional
+    @Rollback
+    public void theReuseWindowHoldsWhenEveryEntryCarriesOneDate() {
+        int retained = domibusPropertyProvider.getIntegerProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_PASSWORD_POLICY_DONT_REUSE_LAST);
+        User user = initTestUser("testUser3");
+        String evicted = user.getPassword();
+
+        List<String> retainedPasswords = new ArrayList<>();
+        for (int change = 1; change <= retained + 1; change++) {
+            String password = "Password-" + change + "111111";
+            user.setPasswordChangeDate(ONE_MOMENT);
+            userSecurityPolicyManager.changePassword(user, password);
+            retainedPasswords.add(password);
+        }
+        retainedPasswords.remove(retainedPasswords.size() - 1);
+
+        assertEquals(retained, userPasswordHistoryDao.getPasswordHistory(user, 0).size(),
+                "The trim keeps exactly the configured number of entries");
+        retainedPasswords.forEach(password ->
+                Assertions.assertThrows(DomibusCoreException.class,
+                        () -> userSecurityPolicyManager.validateHistory(user.getUserName(), password),
+                        "A password still inside the window cannot be reused"));
+        userSecurityPolicyManager.validateHistory(user.getUserName(), evicted);
     }
 
     @Test

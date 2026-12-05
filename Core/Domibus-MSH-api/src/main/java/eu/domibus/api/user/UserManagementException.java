@@ -16,4 +16,8 @@ public class UserManagementException extends DomibusCoreException {
     public UserManagementException(Throwable cause) {
         super(DomibusCoreErrorCode.DOM_001, cause.getMessage(), cause);
     }
+
+    public UserManagementException(String message, Throwable cause) {
+        super(DomibusCoreErrorCode.DOM_001, message, cause);
+    }
 }

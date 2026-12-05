@@ -20,13 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
@@ -76,18 +76,16 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     public void validateComplexity(final String userName, final String password) throws DomibusCoreException {
         String errorMessage = "The password of " + userName + " user does not meet the minimum complexity requirements";
-        if (StringUtils.isBlank(password)) {
+        if (StringUtils.isEmpty(password)) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
         }
 
         String passwordPattern = domibusPropertyProvider.getProperty(getPasswordComplexityPatternProperty());
-        if (StringUtils.isBlank(passwordPattern)) {
-            return;
+        if (StringUtils.isNotBlank(passwordPattern) && !Pattern.compile(passwordPattern).matcher(password).matches()) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
         }
-
-        Pattern patternNoControlChar = Pattern.compile(passwordPattern);
-        Matcher m = patternNoControlChar.matcher(password);
-        if (!m.matches()) {
+        int hashInputLimitBytes = 72;
+        if (password.getBytes(StandardCharsets.UTF_8).length > hashInputLimitBytes) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
         }
     }

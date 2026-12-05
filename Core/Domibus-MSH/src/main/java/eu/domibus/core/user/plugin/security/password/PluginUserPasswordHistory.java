@@ -17,8 +17,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "TB_PLUGIN_USER_PASSWD_HISTORY")
 @NamedQueries({
+        // Total order, date then identifier: see ConsoleUserPasswordHistory.
         @NamedQuery(name = "PluginUserPasswordHistory.findPasswords",
-                query = "from PluginUserPasswordHistory where user=:USER order by passwordChangeDate DESC"),
+                query = "from PluginUserPasswordHistory where user=:USER order by passwordChangeDate DESC, entityId DESC"),
 })
 public class PluginUserPasswordHistory extends UserPasswordHistory<AuthenticationEntity> {
 

@@ -209,7 +209,7 @@ public class UserPersistenceServiceImpl implements UserPersistenceService {
         invalidateUserSessionsKeepingCurrent(user);
     }
 
-    protected void invalidateUserSessionsKeepingCurrent(User user) {
+    private void invalidateUserSessionsKeepingCurrent(User user) {
         String currentSessionId = getCurrentSessionId();
         if (StringUtils.isBlank(currentSessionId)) {
             userSessionsService.invalidateSessions(user);
@@ -218,7 +218,7 @@ public class UserPersistenceServiceImpl implements UserPersistenceService {
         userSessionsService.invalidateSessions(user, currentSessionId);
     }
 
-    protected String getCurrentSessionId() {
+    private String getCurrentSessionId() {
         if (!(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes)) {
             return null;
         }

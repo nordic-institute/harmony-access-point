@@ -74,9 +74,11 @@ class UserResourceIT extends BaseResourceIT {
                 .andExpect(status().is2xxSuccessful());
 
 
-        // List updated users
+        // List updated users. The console always sends the deleted filter and "all" is its
+        // unset state, so the deleted user stays visible in the response.
         mockMvc.perform(get("/rest/internal/admin/user/users")
                         .with(httpBasic(TEST_ADMIN_USERNAME, USER_NEW_PASSWORD))
+                        .param("deleted", "all")
                 )
                 .andExpect(status().is2xxSuccessful())
                 .andExpect(jsonPath("$", hasSize(4)))
