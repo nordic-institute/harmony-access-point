@@ -87,9 +87,11 @@ public class EmailDefaultService implements EmailService {
                 forEach(domibusPropertyName -> {
                     final String mailPropertyName = domibusPropertyName.substring(domibusPropertyName.indexOf(MAIL) + 1);
                     final String propertyValue = domibusPropertyProvider.getProperty(domibusPropertyName);
-                    LOG.info("Mail property:[{}] value:[{}]", mailPropertyName, propertyValue);
+                    LOG.info("Mail property:[{}]", mailPropertyName);
                     javaMailProperties.put(mailPropertyName, propertyValue);
                 });
+        javaMailProperties.putIfAbsent("mail.smtp.ssl.checkserveridentity", "true");
+        javaMailProperties.putIfAbsent("mail.smtps.ssl.checkserveridentity", "true");
     }
 
     private Properties getJavaMailProperties() {

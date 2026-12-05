@@ -106,6 +106,26 @@ public class EmailDefaultServiceTest {
 
         Assertions.assertEquals(Integer.toString(timeout), javaMailProperties.getProperty("mail.smtp.timeout"));
         Assertions.assertEquals(dynamicSmtpPort, javaMailProperties.getProperty("mail.smtp.port"));
+        Assertions.assertEquals("true", javaMailProperties.getProperty("mail.smtp.ssl.checkserveridentity"));
+        Assertions.assertEquals("true", javaMailProperties.getProperty("mail.smtps.ssl.checkserveridentity"));
+    }
+
+    @Test
+    void rawIdentityOptionsPrevailOverTheDefaultPins() {
+        Properties properties = new Properties();
+        when(javaMailSender.getJavaMailProperties()).thenReturn(properties);
+        when(domibusPropertyProvider.getProperty(DOMIBUS_MAIL_SMTP_URL)).thenReturn(smtpUrl);
+        when(domibusPropertyProvider.getProperty(DOMIBUS_MAIL_SMTP_USER)).thenReturn(user);
+        when(domibusPropertyProvider.getProperty(DOMIBUS_MAIL_SMTP_PASSWORD)).thenReturn(password);
+        when(domibusPropertyProvider.getIntegerProperty(DOMIBUS_MAIL_SMTP_TIMEOUT)).thenReturn(timeout);
+        when(domibusPropertyProvider.getIntegerProperty(DOMIBUS_MAIL_SMTP_PORT)).thenReturn(port);
+        when(domibusPropertyProvider.filterPropertyNames(any())).thenReturn(Set.of(
+                "domibus.alert.mail.smtp.ssl.checkserveridentity", "domibus.alert.mail.smtps.ssl.checkserveridentity"));
+        when(domibusPropertyProvider.getProperty("domibus.alert.mail.smtp.ssl.checkserveridentity")).thenReturn("false");
+        when(domibusPropertyProvider.getProperty("domibus.alert.mail.smtps.ssl.checkserveridentity")).thenReturn("false");
+        emailService.initMailSender();
+        Assertions.assertEquals("false", properties.getProperty("mail.smtp.ssl.checkserveridentity"));
+        Assertions.assertEquals("false", properties.getProperty("mail.smtps.ssl.checkserveridentity"));
     }
 
     @Test
