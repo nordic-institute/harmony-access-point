@@ -3,10 +3,13 @@ package eu.domibus.core.certificate;
 import com.google.common.collect.Lists;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
+import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DomibusStringUtil;
@@ -15,6 +18,7 @@ import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration
 import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.audit.AuditService;
+import eu.domibus.core.certificate.provision.HarmonyCertificateGenerator;
 import eu.domibus.core.certificate.revocation.AbstractCertificateRevocationCheckStrategy;
 import eu.domibus.core.certificate.revocation.CertificateRevocationCheckService;
 import eu.domibus.core.exception.ConfigurationException;
@@ -27,14 +31,17 @@ import mockit.*;
 import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.io.FileUtils;
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
+import java.security.KeyPair;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -63,6 +70,10 @@ import static org.junit.jupiter.api.Assertions.*;
 public class CertificateServiceImplTest {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CertificateServiceImplTest.class);
 
+    private static final String NON_ASCII_UPLOAD_PASSWORD = "Ä1aöπ€üñ-Στλς";
+
+    private static final String DESTINATION_STORE_PASSWORD = "destination-store-password";
+
     private static String TEST_CERTIFICATE_CONTENT;
     private static String TEST_CERTIFICATE_CONTENT_PEM;
 
@@ -76,6 +87,39 @@ public class CertificateServiceImplTest {
 
     @Tested
     CertificateServiceImpl certificateService;
+
+    @Test
+    void replacingAStoreRetainsAnExistingKeyPasswordOfSpaces(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        var pair = HarmonyCertificateGenerator.generateKeyPair();
+        var certificate = HarmonyCertificateGenerator.selfSignedCertificate(
+                HarmonyCertificateGenerator.CertificateProfile.AS4_SIGNING,
+                pair, "CN=identity", null);
+        KeyStore uploaded = KeyStore.getInstance("JKS");
+        uploaded.load(null, null);
+        uploaded.setKeyEntry("key", pair.getPrivate(), "upload-password".toCharArray(), new java.security.cert.Certificate[]{certificate});
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        uploaded.store(bytes, "upload-password".toCharArray());
+        KeyStoreContentInfo info = new KeyStoreContentInfo();
+        info.setName("identity");
+        info.setFileName("uploaded.jks");
+        info.setType("JKS");
+        info.setPassword("upload-password");
+        info.setContent(bytes.toByteArray());
+        KeyStore destination = KeyStore.getInstance("JKS");
+        destination.load(null, null);
+        new Expectations() {{
+            persistenceInfo.getType();
+            result = "JKS";
+            persistenceInfo.getKeyEntryPassword();
+            result = "   ";
+            certificateHelper.getNewKeystore("JKS");
+            result = destination;
+            domibusStringUtil1.isValidString("key");
+            result = true;
+        }};
+        assertTrue(certificateService.replaceStore(info, persistenceInfo, false));
+        assertNotNull(destination.getKey("key", "   ".toCharArray()));
+    }
 
     @Tested
     CertificateHelper realCertificateHelper;
@@ -97,6 +141,9 @@ public class CertificateServiceImplTest {
 
     @Injectable
     protected DomibusTaskExecutor domainTaskExecutor;
+
+    @Injectable
+    HarmonyStoreMutationCoordinator storeMutationCoordinator;
 
     @Injectable
     private PasswordDecryptionService passwordDecryptionService;
@@ -130,7 +177,7 @@ public class CertificateServiceImplTest {
 
     @BeforeEach
     public void init() {
-        Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+        Security.addProvider(new BouncyCastleProvider());
     }
 
     @Test
@@ -754,7 +801,7 @@ public class CertificateServiceImplTest {
             result = new KeyStoreException();
 
             certificate.getSerialNumber();
-            result = java.math.BigInteger.valueOf(123);
+            result = BigInteger.valueOf(123);
 
             certificate.getIssuerDN().getName();
             result = "C=BE,O=eDelivery,CN=blue_gw";
@@ -783,6 +830,251 @@ public class CertificateServiceImplTest {
 
         new Verifications() {{
             auditService.addStoreReplacedAudit(anyString);
+            times = 0;
+        }};
+    }
+
+    /**
+     * An upload whose name and password match the current store is published as its own bytes,
+     * so its password goes on protecting the store and is held to the destination alphabet. The
+     * refusal runs before any write, so the installation is untouched.
+     */
+    @Test
+    public void refusesToPublishAnUploadWhosePasswordOutsidePrintableAsciiWouldProtectTheStore(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        KeyStoreContentInfo storeInfo = uploadOf(storeWithCertificate("partner"), "uploaded.jks");
+        new Expectations() {{
+            persistenceInfo.getFileLocation();
+            result = "/stores/uploaded.jks";
+            persistenceInfo.getPassword();
+            result = NON_ASCII_UPLOAD_PASSWORD;
+            domibusStringUtil1.isValidString(anyString);
+            result = true;
+        }};
+
+        RequestValidationException refusal = assertThrows(RequestValidationException.class,
+                () -> certificateService.replaceStore(storeInfo, persistenceInfo, false));
+        assertThat(refusal.getMessage(), containsString("Harmony requires printable ASCII for that destination password."));
+
+        verifyNoStoreWasReplaced();
+    }
+
+    /**
+     * An upload allowed to change the store's properties hands its password to the store, so the
+     * destination alphabet holds.
+     */
+    @Test
+    public void refusesToAdoptAnUploadPasswordOutsidePrintableAsciiAsTheStorePassword(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        KeyStoreContentInfo storeInfo = uploadOf(storeWithCertificate("partner"), "uploaded.jks");
+        storeInfo.setAllowChangingDiskStoreProps(true);
+        new Expectations() {{
+            domibusStringUtil1.isValidString(anyString);
+            result = true;
+        }};
+
+        assertThrows(RequestValidationException.class,
+                () -> certificateService.replaceStore(storeInfo, persistenceInfo, false));
+
+        verifyNoStoreWasReplaced();
+    }
+
+    /**
+     * Copied into a store under the current properties, a certificate-only upload protects nothing
+     * with its password, so the password only opens the source and the source provider decides.
+     * No key password is configured, and the fallback to the upload password stays unused because
+     * no key entry needs it.
+     */
+    @Test
+    public void copiesTheCertificatesOfAnUploadOpenedWithAPasswordOutsidePrintableAscii(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        KeyStore source = storeWithCertificate("partner");
+        KeyStoreContentInfo storeInfo = uploadOf(source, "uploaded.jks");
+        KeyStore destination = emptyStore("pkcs12");
+        new Expectations() {{
+            persistenceInfo.getName();
+            result = "domibus.truststore";
+            persistenceInfo.getType();
+            result = "pkcs12";
+            certificateHelper.getNewKeystore("pkcs12");
+            result = destination;
+            domibusStringUtil1.isValidString("partner");
+            result = true;
+        }};
+
+        assertTrue(certificateService.replaceStore(storeInfo, persistenceInfo, false));
+
+        assertEquals(source.getCertificate("partner"), reopened(destination).getCertificate("partner"));
+        new Verifications() {{
+            keystorePersistenceService.saveStore(destination, persistenceInfo);
+            times = 1;
+            auditService.addStoreReplacedAudit("domibus.truststore");
+            times = 1;
+        }};
+    }
+
+    /** A copied key settles under the configured key password, so the upload password only opened the source. */
+    @Test
+    public void copiesAKeyOfAnUploadOpenedWithAPasswordOutsidePrintableAsciiUnderTheConfiguredKeyPassword(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        KeyPair pair = HarmonyCertificateGenerator.generateKeyPair();
+        KeyStoreContentInfo storeInfo = uploadOf(storeWithKey("identity", pair), "uploaded.jks");
+        KeyStore destination = emptyStore("pkcs12");
+        new Expectations() {{
+            persistenceInfo.getName();
+            result = "domibus.keystore";
+            persistenceInfo.getType();
+            result = "pkcs12";
+            persistenceInfo.getKeyEntryPassword();
+            result = "destination-key-password";
+            certificateHelper.getNewKeystore("pkcs12");
+            result = destination;
+            domibusStringUtil1.isValidString("identity");
+            result = true;
+        }};
+
+        assertTrue(certificateService.replaceStore(storeInfo, persistenceInfo, false));
+
+        assertArrayEquals(pair.getPrivate().getEncoded(),
+                reopened(destination).getKey("identity", "destination-key-password".toCharArray()).getEncoded());
+        new Verifications() {{
+            keystorePersistenceService.saveStore(destination, persistenceInfo);
+            times = 1;
+            auditService.addStoreReplacedAudit("domibus.keystore");
+            times = 1;
+        }};
+    }
+
+    /**
+     * With no key password configured the copy protects a key with the upload password, so the
+     * destination alphabet holds.
+     */
+    @Test
+    public void refusesToProtectACopiedKeyWithAnUploadPasswordOutsidePrintableAscii(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        KeyStoreContentInfo storeInfo = uploadOf(storeWithKey("identity", HarmonyCertificateGenerator.generateKeyPair()), "uploaded.jks");
+        KeyStore destination = emptyStore("jks");
+        new Expectations() {{
+            certificateHelper.getNewKeystore("jks");
+            result = destination;
+            domibusStringUtil1.isValidString(anyString);
+            result = true;
+        }};
+
+        assertThrows(RequestValidationException.class,
+                () -> certificateService.replaceStore(storeInfo, persistenceInfo, false));
+
+        verifyNoStoreWasReplaced();
+    }
+
+    private void verifyNoStoreWasReplaced() {
+        new Verifications() {{
+            keystorePersistenceService.saveStore((KeyStoreContentInfo) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            keystorePersistenceService.saveStore((byte[]) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            keystorePersistenceService.saveStore((KeyStore) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            auditService.addStoreReplacedAudit(anyString);
+            times = 0;
+        }};
+    }
+
+    /**
+     * An upload identical to the current store writes nothing, so it is answered as identical
+     * whatever its password alphabet: the alphabet rule guards writes, never no-ops.
+     */
+    @Test
+    public void answersAnIdenticalUploadAsIdenticalWhateverThePasswordAlphabet(@Injectable KeystorePersistenceInfo persistenceInfo) throws Exception {
+        KeyStoreContentInfo storeInfo = uploadOf(emptyStore("pkcs12"), "uploaded.p12");
+        KeyStoreContentInfo diskContentInfo = uploadOf(emptyStore("pkcs12"), "current.p12");
+        new Expectations() {{
+            keystorePersistenceService.loadStore(persistenceInfo);
+            result = diskContentInfo;
+            securityUtil.areKeystoresIdentical((KeyStore) any, (KeyStore) any);
+            result = true;
+        }};
+
+        boolean replaced = certificateService.replaceStore(storeInfo, persistenceInfo, true);
+
+        assertFalse(replaced);
+        new Verifications() {{
+            keystorePersistenceService.saveStore((KeyStoreContentInfo) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            keystorePersistenceService.saveStore((byte[]) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            keystorePersistenceService.saveStore((KeyStore) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            auditService.addStoreReplacedAudit(anyString);
+            times = 0;
+        }};
+    }
+
+    /**
+     * The upload of the given store, serialized under the shared non ASCII password, so the upload
+     * flow really opens it with that password and every decision under test runs after the load.
+     */
+    private KeyStoreContentInfo uploadOf(KeyStore source, String fileName) throws Exception {
+        ByteArrayOutputStream storeBytes = new ByteArrayOutputStream();
+        source.store(storeBytes, NON_ASCII_UPLOAD_PASSWORD.toCharArray());
+        KeyStoreContentInfo storeInfo = new KeyStoreContentInfo();
+        storeInfo.setName("domibus.truststore");
+        storeInfo.setFileName(fileName);
+        storeInfo.setType(source.getType());
+        storeInfo.setPassword(NON_ASCII_UPLOAD_PASSWORD);
+        storeInfo.setContent(storeBytes.toByteArray());
+        return storeInfo;
+    }
+
+    private static KeyStore emptyStore(String storeType) throws Exception {
+        KeyStore store = KeyStore.getInstance(storeType);
+        store.load(null, null);
+        return store;
+    }
+
+    private static KeyStore storeWithCertificate(String alias) throws Exception {
+        KeyStore store = emptyStore("jks");
+        store.setCertificateEntry(alias, HarmonyCertificateGenerator.selfSignedCertificate(
+                HarmonyCertificateGenerator.CertificateProfile.AS4_SIGNING,
+                HarmonyCertificateGenerator.generateKeyPair(), "CN=" + alias, null));
+        return store;
+    }
+
+    /** The key is protected by the store's own password, as the copy expects to open it. */
+    private static KeyStore storeWithKey(String alias, KeyPair pair) throws Exception {
+        KeyStore store = emptyStore("jks");
+        X509Certificate certificate = HarmonyCertificateGenerator.selfSignedCertificate(
+                HarmonyCertificateGenerator.CertificateProfile.AS4_SIGNING, pair, "CN=" + alias, null);
+        store.setKeyEntry(alias, pair.getPrivate(), NON_ASCII_UPLOAD_PASSWORD.toCharArray(),
+                new java.security.cert.Certificate[]{certificate});
+        return store;
+    }
+
+    /** The destination as the persistence service writes it under the store's configured password, opened again. */
+    private static KeyStore reopened(KeyStore destination) throws Exception {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        destination.store(bytes, DESTINATION_STORE_PASSWORD.toCharArray());
+        KeyStore reopened = KeyStore.getInstance(destination.getType());
+        reopened.load(new ByteArrayInputStream(bytes.toByteArray()), DESTINATION_STORE_PASSWORD.toCharArray());
+        return reopened;
+    }
+
+    @Test
+    public void refusesAFirstCreationChangingALockedCoordinateBeforeAnyDiskWrite(@Injectable KeyStoreContentInfo contentInfo,
+                                                                                 @Injectable KeystorePersistenceInfo persistenceInfo) {
+        new Expectations() {{
+            persistenceInfo.exists();
+            result = false;
+            keystorePersistenceService.refuseWhenUploadChangesLockedProperty(contentInfo, persistenceInfo);
+            result = new HarmonyPropertyLockedException("domibus.security.tls.truststore.password", "OPERATOR", "HARMONY_TLS_TRUSTSTORE_PASSWORD",
+                    HarmonyPropertyLockedException.Reason.DECLARED, null);
+        }};
+
+        assertThrows(HarmonyPropertyLockedException.class, () -> certificateService.createOrReplaceStore(contentInfo, persistenceInfo));
+
+        new Verifications() {{
+            persistenceInfo.createDefault(anyString, anyString);
+            times = 0;
+            keystorePersistenceService.saveStore((KeyStoreContentInfo) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            keystorePersistenceService.saveStore((byte[]) any, (KeystorePersistenceInfo) any);
+            times = 0;
+            keystorePersistenceService.saveStore((KeyStore) any, (KeystorePersistenceInfo) any);
             times = 0;
         }};
     }
@@ -842,7 +1134,7 @@ public class CertificateServiceImplTest {
             result = true;
 
             certificate.getSerialNumber();
-            result = java.math.BigInteger.valueOf(123);
+            result = BigInteger.valueOf(123);
 
             certificate.getIssuerDN().getName();
             result = "C=BE,O=eDelivery,CN=blue_gw";
@@ -869,7 +1161,7 @@ public class CertificateServiceImplTest {
             result = true;
 
             certificate.getSerialNumber();
-            result = java.math.BigInteger.valueOf(123);
+            result = BigInteger.valueOf(123);
 
             certificate.getIssuerDN().getName();
             result = "C=BE,O=eDelivery,CN=blue_gw";
@@ -898,7 +1190,7 @@ public class CertificateServiceImplTest {
             result = false;
 
             certificate.getSerialNumber();
-            result = java.math.BigInteger.valueOf(123);
+            result = BigInteger.valueOf(123);
 
             certificate.getIssuerDN().getName();
             result = "C=BE,O=eDelivery,CN=blue_gw";
@@ -927,7 +1219,7 @@ public class CertificateServiceImplTest {
             result = new KeyStoreException();
 
             certificate.getSerialNumber();
-            result = java.math.BigInteger.valueOf(123);
+            result = BigInteger.valueOf(123);
 
             certificate.getIssuerDN().getName();
             result = "C=BE,O=eDelivery,CN=blue_gw";
@@ -1154,5 +1446,26 @@ public class CertificateServiceImplTest {
             certificateService.copyStoreContent(srcStore, destStore, storePassword, storePassword);
             Assertions.assertEquals(2, Collections.list(destStore.aliases()).size());
         }
+    }
+
+    /**
+     * A domain whose migration fails reaches the caller that asked for it, and the message
+     * announcing the store persisted for every domain is not emitted.
+     */
+    @Test
+    public void saveStoresFromDBToDiskLetsAFailedMigrationReachItsCaller(@Injectable KeystorePersistenceInfo persistenceInfo,
+                                                                         @Injectable Domain domain) {
+        DomibusCertificateException migrationFailure =
+                new DomibusCertificateException("the store could not be persisted");
+        new Expectations() {{
+            persistenceInfo.getName();
+            result = "domibus.truststore";
+
+            domainTaskExecutor.submit((Runnable) any, domain);
+            result = migrationFailure;
+        }};
+
+        assertSame(migrationFailure, assertThrows(DomibusCertificateException.class,
+                () -> certificateService.saveStoresFromDBToDisk(persistenceInfo, Collections.singletonList(domain))));
     }
 }

@@ -53,6 +53,31 @@ public interface KeystorePersistenceInfo {
     void updateFileLocation(String fileLocation);
 
     /**
+     * The name of the property {@link #updateFileLocation(String)} writes, or null when the
+     * file location is not property-backed. Lets callers evaluate a location change before
+     * performing it.
+     */
+    default String getFileLocationPropertyName() {
+        return null;
+    }
+
+    /**
+     * The name of the property {@link #updateType(String)} writes, or null when the type is
+     * not property-backed.
+     */
+    default String getTypePropertyName() {
+        return null;
+    }
+
+    /**
+     * The name of the property {@link #updatePassword(String)} writes, or null when the
+     * password is not property-backed.
+     */
+    default String getPasswordPropertyName() {
+        return null;
+    }
+
+    /**
      * KeyStoreContentInfo can be associated to a truststore or to a keystore.
      * While truststores would normally support all access operations, keystores can have limited support (e.g. HSM keystores)
      * This flag indicates the keystore supports download operations.
@@ -74,6 +99,14 @@ public interface KeystorePersistenceInfo {
 
     default boolean exists() {
         return StringUtils.isNotBlank(getFileLocation());
+    }
+
+    /**
+     * Whether a store has a password, never which one. Implementations render their coordinates for
+     * logs and diagnostics, and the password that opens the store on disk must not travel there.
+     */
+    static String passwordPresence(String password) {
+        return StringUtils.isEmpty(password) ? "no password" : "password set";
     }
 
     default KeystorePersistenceInfo createDefault(String storeFileName, String password) {

@@ -14,6 +14,7 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyStoreMutationCoordinator;
 import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.util.TLSMshTrustManager;
@@ -30,7 +31,6 @@ import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.TrustManager;
 import java.security.KeyStore;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -68,6 +68,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
 
     protected final TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
+    private final HarmonyStoreMutationCoordinator storeMutationCoordinator;
+
     public TLSMshCertificateManagerImpl(CertificateService certificateService,
                                         SignalService signalService,
                                         DomainService domainService,
@@ -78,7 +80,8 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
                                         TLSMshCertificateManagerHelper tlsMshCertificateManagerHelper,
                                         TLSMshTrustManager tlsMshTrustManager,
                                         TLSMshTrustStorePersistenceInfoImpl tlsMshTruststorePersistenceInfo,
-                                        TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo) {
+                                        TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo,
+                                        HarmonyStoreMutationCoordinator storeMutationCoordinator) {
         this.certificateService = certificateService;
         this.signalService = signalService;
         this.domainService = domainService;
@@ -90,12 +93,19 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
         this.tlsMshTrustManager = tlsMshTrustManager;
         this.tlsMshTruststorePersistenceInfo = tlsMshTruststorePersistenceInfo;
         this.tlsMshKeystorePersistenceInfo = tlsMshKeystorePersistenceInfo;
+        this.storeMutationCoordinator = storeMutationCoordinator;
     }
 
+    /**
+     * The replacement and the reset that publishes it are one operation under the store boundary,
+     * which serializes across the cluster.
+     */
     @Override
-    public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
-        certificateService.createOrReplaceStore(contentInfo, tlsMshTruststorePersistenceInfo);
-        resetTLSTruststore();
+    public void replaceTrustStore(KeyStoreContentInfo contentInfo) {
+        storeMutationCoordinator.run(() -> {
+            certificateService.createOrReplaceStore(contentInfo, tlsMshTruststorePersistenceInfo);
+            resetTLSTruststore();
+        });
     }
 
     @Override
@@ -117,25 +127,29 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
     }
 
     @Override
-    public synchronized boolean addCertificate(byte[] certificateData, String alias) {
-        boolean added = certificateService.addCertificate(getPersistenceInfo(), certificateData, alias, true);
-        if (added) {
-            LOG.debug("Added certificate [{}] to the TLS MSH truststore; resetting it.", alias);
-            resetTLSTruststore();
-        }
+    public boolean addCertificate(byte[] certificateData, String alias) {
+        return storeMutationCoordinator.execute(() -> {
+            boolean added = certificateService.addCertificate(getPersistenceInfo(), certificateData, alias, true);
+            if (added) {
+                LOG.debug("Added certificate [{}] to the TLS MSH truststore, resetting it.", alias);
+                resetTLSTruststore();
+            }
 
-        return added;
+            return added;
+        });
     }
 
     @Override
-    public synchronized boolean removeCertificate(String alias) {
-        boolean removed = certificateService.removeCertificate(getPersistenceInfo(), alias);
-        if (removed) {
-            LOG.debug("Removed certificate [{}] from the TLS MSH truststore; resetting it.", alias);
-            resetTLSTruststore();
-        }
+    public boolean removeCertificate(String alias) {
+        return storeMutationCoordinator.execute(() -> {
+            boolean removed = certificateService.removeCertificate(getPersistenceInfo(), alias);
+            if (removed) {
+                LOG.debug("Removed certificate [{}] from the TLS MSH truststore, resetting it.", alias);
+                resetTLSTruststore();
+            }
 
-        return removed;
+            return removed;
+        });
     }
 
     @Override
@@ -263,7 +277,7 @@ public class TLSMshCertificateManagerImpl implements TLSMshCertificateManager {
             KeyManagerFactory keyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
             KeyStore keyStore = certificateService.getStore(tlsMshKeystorePersistenceInfo);
             String keyPassword = tlsMshKeystorePersistenceInfo.getKeyEntryPassword();
-            if (StringUtils.isBlank(keyPassword)) {
+            if (StringUtils.isEmpty(keyPassword)) {
                 keyPassword = tlsMshKeystorePersistenceInfo.getPassword();
             }
             keyManagerFactory.init(keyStore, keyPassword.toCharArray());

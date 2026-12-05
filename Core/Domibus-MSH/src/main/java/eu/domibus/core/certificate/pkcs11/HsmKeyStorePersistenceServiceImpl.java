@@ -8,14 +8,15 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyTlsResourceAuthority;
 import eu.domibus.core.certificate.KeyStorePersistenceServiceImpl;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.property.HarmonyConfigurationLockResolver;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import javax.security.auth.login.FailedLoginException;
 import java.io.ByteArrayInputStream;
@@ -48,8 +49,10 @@ public class HsmKeyStorePersistenceServiceImpl extends KeyStorePersistenceServic
                                              DomainContextProvider domainContextProvider,
                                              DomibusPropertyProvider domibusPropertyProvider,
                                              DomibusRawPropertyProvider domibusRawPropertyProvider,
-                                             BackupService backupService) {
-        super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
+                                             BackupService backupService,
+                                             HarmonyConfigurationLockResolver harmonyConfigurationLockResolver,
+                                             HarmonyTlsResourceAuthority harmonyTlsResourceAuthority) {
+        super(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, harmonyConfigurationLockResolver, harmonyTlsResourceAuthority);
     }
 
     public void init() {

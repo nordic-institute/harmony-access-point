@@ -24,7 +24,10 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigInteger;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.KeyStore;
@@ -90,7 +93,7 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
     String backUpTruststoreLocation;
 
     @BeforeEach
-    public final void doBefore() {
+    public final void doBefore() throws IOException {
         domain = DomainService.DEFAULT_DOMAIN;
 
         final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
@@ -106,12 +109,39 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         if (backUpTruststoreLocation == null) {
             backUpTruststoreLocation = domibusPropertyProvider.getProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION);
         } else {
-            domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, backUpTruststoreLocation);
+            relocateTruststore(backUpTruststoreLocation, "test123");
         }
     }
 
     Path getPath(String newStoreName) {
         return Paths.get(domibusConfigurationService.getConfigLocation(), "domains", domain.getCode(), KEYSTORES, newStoreName);
+    }
+
+    /**
+     * Sets the truststore password property and writes the password file beside the current store,
+     * because the shipped custody chain reads store passwords from the file beside the store, not
+     * from a property the operator does not govern.
+     */
+    void setTruststorePassword(String password) {
+        domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, password);
+        writeStorePasswordFile(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_LOCATION), password);
+    }
+
+    /**
+     * Points the truststore location at another store file and gives that store the password file
+     * the custody chain will read at the next load.
+     */
+    void relocateTruststore(String newLocation, String storePassword) {
+        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newLocation);
+        writeStorePasswordFile(newLocation, storePassword);
+    }
+
+    void writeStorePasswordFile(String storeLocation, String password) {
+        try {
+            Files.writeString(Paths.get(storeLocation + ".password"), password);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not write the store password file beside " + storeLocation, e);
+        }
     }
 
     void removeCertificate(String name) {
@@ -131,20 +161,23 @@ public class MultiDomainCryptoServiceBase extends AbstractTomcatTestIT {
         checkDiskFileinSyncWithMemoryStore();
     }
 
-    protected void resetInitialTruststore() {
-        try {
-            String storePassword = "test123";
-            //make sure we set the password in the properties file; other tests might have changed it
-            domibusPropertyProvider.setProperty(domain, DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD, storePassword);
+    /**
+     * The only outcome tolerated here is that nothing needed doing: the store on disk already
+     * holds what this would restore. Every other failure escapes, because a case that runs on a
+     * store its preparation could not put there is measuring something else, and a preparation
+     * that says so only in a log line is how that goes unnoticed.
+     */
+    protected void resetInitialTruststore() throws IOException {
+        String storePassword = "test123";
+        //make sure we set the password in the properties file; other tests might have changed it
+        setTruststorePassword(storePassword);
 
-            byte[] content = getResourceFromClasspath("keystores/gateway_truststore_original.jks");
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
+        byte[] content = getResourceFromClasspath("keystores/gateway_truststore_original.jks");
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword);
+        try {
             multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
-        } catch (SameResourceCryptoException e) {
-            LOG.info(e.getMessage());
-            LOG.debug(e.getMessage(), e);
-        } catch (Exception e) {
-            LOG.error("Error restoring initial keystore", e);
+        } catch (SameResourceCryptoException alreadyHoldsIt) {
+            LOG.info(alreadyHoldsIt.getMessage());
         }
     }
 

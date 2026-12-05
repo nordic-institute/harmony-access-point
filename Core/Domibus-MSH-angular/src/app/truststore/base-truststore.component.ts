@@ -24,6 +24,12 @@ import {FileUploadValidatorService} from '../common/file-upload-validator.servic
 import {ComponentType} from 'angular-md2';
 import {DialogsService} from '../common/dialogs/dialogs.service';
 import {CertificateUploadComponent} from './certificate-upload/certificate-upload.component';
+import {
+  configurationLockMessage,
+  configurationLockRefusal,
+  immutableDeliveryMessage,
+  immutableDeliveryRefusal
+} from '../common/configuration-lock';
 
 @Component({
   selector: 'app-base-truststore',
@@ -231,7 +237,17 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
       let res = await this.truststoreService.removeCertificate(this.REMOVE_CERTIFICATE_URL, cert);
       this.alertService.success(res);
     } catch (err) {
-      this.alertService.exception(`Error removing the certificate [${cert.name}] from truststore.`, err);
+      const lock = configurationLockRefusal(err);
+      const delivery = immutableDeliveryRefusal(err);
+      // The alert renders its text as HTML.
+      const notRemovedSentence = `Could not remove the certificate [${this.alertService.escapeHtml(cert.name)}] from the [${this.name}].`;
+      if (lock) {
+        this.alertService.error(`${notRemovedSentence} ${configurationLockMessage(lock, 'storeUpload')}`);
+      } else if (delivery) {
+        this.alertService.error(`${notRemovedSentence} ${immutableDeliveryMessage(delivery)}`);
+      } else {
+        this.alertService.exception(`Error removing the certificate [${cert.name}] from truststore.`, err);
+      }
     } finally {
       super.isLoading = false;
       this.loadServerData();
@@ -248,14 +264,21 @@ export class BaseTruststoreComponent extends mix(BaseListComponent).with(ClientP
     try {
       super.isLoading = true;
       await this.fileUploadValidatorService.validateFileSize(params.file);
-      console.log('uploadFile params=', params);
       let boundGetUrlFn = getUrlFn.bind(this); // Bind the function to the original context
       let res = await this.truststoreService.uploadFile(boundGetUrlFn(params), params);
       this.alertService.success(res, 10000);
 
       await this.getTrustStoreEntries();
     } catch (err) {
-      this.alertService.exception(`Error updating trustStore file [${params.file.name}]`, err);
+      const lock = configurationLockRefusal(err);
+      const delivery = immutableDeliveryRefusal(err);
+      if (lock) {
+        this.alertService.error(`Could not replace the [${this.name}]. ${configurationLockMessage(lock, 'storeUpload')}`);
+      } else if (delivery) {
+        this.alertService.error(`Could not replace the [${this.name}]. ${immutableDeliveryMessage(delivery)}`);
+      } else {
+        this.alertService.exception(`Error updating trustStore file [${params.file.name}]`, err);
+      }
     } finally {
       super.isLoading = false;
     }

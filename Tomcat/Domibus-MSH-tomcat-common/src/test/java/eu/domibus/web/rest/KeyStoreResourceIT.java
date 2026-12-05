@@ -1,6 +1,7 @@
 package eu.domibus.web.rest;
 
 import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
@@ -55,7 +56,7 @@ public class KeyStoreResourceIT extends BaseResourceIT {
     CertificateHelper certificateHelper;
 
     @BeforeEach
-    public void before() {
+    public void before() throws IOException {
         super.setUp();
         resetInitialStore();
     }
@@ -262,16 +263,17 @@ public class KeyStoreResourceIT extends BaseResourceIT {
 
         resetSecurityProfiles();
     }
-    private void resetInitialStore() {
+    /** Tolerates only the answer that nothing needed restoring, every other failure escapes. */
+    private void resetInitialStore() throws IOException {
+        String storePassword = "test123";
+        Domain domain = DomainService.DEFAULT_DOMAIN;
+        Path path = getPath("gateway_keystore_original.jks");
+        byte[] content = Files.readAllBytes(path);
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_KEYSTORE_NAME, "gateway_keystore.jks", content, storePassword);
         try {
-            String storePassword = "test123";
-            Domain domain = DomainService.DEFAULT_DOMAIN;
-            Path path = getPath("gateway_keystore_original.jks");
-            byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_KEYSTORE_NAME, "gateway_keystore.jks", content, storePassword);
             multiDomainCryptoService.replaceKeyStore(domain, storeInfo);
-        } catch (Exception e) {
-            LOG.info("Error restoring initial keystore", e);
+        } catch (SameResourceCryptoException alreadyHoldsIt) {
+            LOG.info(alreadyHoldsIt.getMessage());
         }
     }
 

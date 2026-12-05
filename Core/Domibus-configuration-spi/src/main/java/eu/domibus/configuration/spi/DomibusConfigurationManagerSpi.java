@@ -1,6 +1,7 @@
 package eu.domibus.configuration.spi;
 
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -52,6 +53,36 @@ public interface DomibusConfigurationManagerSpi {
      * @throws DomibusConfigurationManagerSpiException if the resource cannot be written at the location
      */
     void storeResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException;
+
+    /**
+     * Stores the Domibus resource at a location that holds nothing, refusing one that is already
+     * taken instead of replacing it. Will close domibusResource.
+     *
+     * <p>The caller's part of the contract: it holds the arbitration agreed for that location, from
+     * the moment it observed the absence until this call returns. This is not a compare and set
+     * over the storage, so a writer outside that arbitration is outside the contract, and the
+     * refusal below only excludes the writers that share it.
+     *
+     * <p>A provider that cannot publish a complete resource without replacing whatever is there
+     * refuses the capability, which is what this default does, so an existing provider keeps
+     * loading and no caller silently falls back to replacing.
+     *
+     * @param domibusResource The Domibus resource to create
+     * @throws DomibusConfigurationManagerSpiException if the location is taken, if the provider
+     *                                                 does not support creating, or if the resource
+     *                                                 cannot be written at the location
+     */
+    default void createResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
+        DomibusConfigurationManagerSpiException refusal = new DomibusConfigurationManagerSpiException(
+                "Configuration provider [" + getName() + "] cannot create a resource at ["
+                        + domibusResource.getLocation() + "]: it can only replace what is already there");
+        try {
+            domibusResource.close();
+        } catch (IOException closeFailure) {
+            refusal.addSuppressed(closeFailure);
+        }
+        throw refusal;
+    }
 
     /**
      * Closes the Domibus resource and deletes the file associated with it

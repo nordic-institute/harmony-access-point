@@ -13,8 +13,11 @@ import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyStoreMutationCoordinator;
+import eu.domibus.core.certificate.provision.HarmonyCertificateGenerator;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
 import eu.domibus.core.util.TLSMshTrustManager;
+import mockit.Delegate;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
@@ -25,8 +28,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
+import java.security.KeyStore;
+import java.security.cert.Certificate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -79,10 +85,62 @@ class TLSMshCertificateManagerImplTest {
     @Injectable
     TLSMshKeyStorePersistenceInfoImpl tlsMshKeystorePersistenceInfo;
 
+    @Injectable
+    HarmonyStoreMutationCoordinator storeMutationCoordinator;
+
+    @Test
+    void aTlsPrivateKeyPasswordOfSpacesDoesNotFallBackToTheStorePassword() throws Exception {
+        var keyPair = HarmonyCertificateGenerator.generateKeyPair();
+        var certificate = HarmonyCertificateGenerator.selfSignedCertificate(
+                HarmonyCertificateGenerator.CertificateProfile.TLS_ENDPOINT,
+                keyPair, "CN=localhost", "DNS:localhost");
+        var store = KeyStore.getInstance("JKS");
+        store.load(null, null);
+        store.setKeyEntry("key", keyPair.getPrivate(), "   ".toCharArray(), new Certificate[]{certificate});
+        new Expectations() {{
+            tlsMshKeystorePersistenceInfo.getFileLocation();
+            result = "configured.jks";
+            certificateService.getStore(tlsMshKeystorePersistenceInfo);
+            result = store;
+            tlsMshKeystorePersistenceInfo.getKeyEntryPassword();
+            result = "   ";
+        }};
+        var parameters = tlsMshCertificateManager.getTlsClientParameters("default");
+        Assertions.assertNotNull(parameters.getKeyManagers()[0]);
+        new Verifications() {{
+            tlsMshKeystorePersistenceInfo.getPassword();
+            times = 0;
+        }};
+    }
+
+    /**
+     * The platform's store boundary, doubled so that it runs what it is given. Every mutating case
+     * below therefore also pins that the operation enters it: an operation that skipped the
+     * boundary would never run, and the assertions on the work itself would go red.
+     */
+    private static Delegate<Void> theBoundaryRunningItsOperation() {
+        return new Delegate<Void>() {
+            void run(Runnable operation) {
+                operation.run();
+            }
+        };
+    }
+
+    private static <T> Delegate<T> theBoundaryAnsweringItsOperation() {
+        return new Delegate<T>() {
+            T execute(Supplier<T> operation) {
+                return operation.get();
+            }
+        };
+    }
+
     @Test
     void replaceTrustStore(@Injectable KeystorePersistenceInfo persistenceInfo,
                                   @Injectable KeyStoreContentInfo contentInfo) {
         new Expectations() {{
+            storeMutationCoordinator.run((Runnable) any);
+            result = theBoundaryRunningItsOperation();
+
             certificateService.createOrReplaceStore(contentInfo, (KeystorePersistenceInfo) any);
         }};
 
@@ -130,6 +188,9 @@ class TLSMshCertificateManagerImplTest {
         String alias = "mockalias";
 
         new Expectations(tlsMshCertificateManager) {{
+            storeMutationCoordinator.execute((Supplier<Boolean>) any);
+            result = theBoundaryAnsweringItsOperation();
+
             tlsMshCertificateManager.getPersistenceInfo();
             result = persistenceInfo;
             certificateService.addCertificate(persistenceInfo, certificateData, alias, true);
@@ -150,6 +211,9 @@ class TLSMshCertificateManagerImplTest {
         String alias = "mockalias";
 
         new Expectations(tlsMshCertificateManager) {{
+            storeMutationCoordinator.execute((Supplier<Boolean>) any);
+            result = theBoundaryAnsweringItsOperation();
+
             tlsMshCertificateManager.getPersistenceInfo();
             result = persistenceInfo;
             certificateService.removeCertificate(persistenceInfo, alias);

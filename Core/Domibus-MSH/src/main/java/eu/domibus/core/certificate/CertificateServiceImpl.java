@@ -4,6 +4,8 @@ import com.google.common.collect.Lists;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.NoKeyStoreContentInformationException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
+import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
@@ -11,6 +13,7 @@ import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.api.util.DomibusStringUtil;
@@ -106,6 +109,8 @@ public class CertificateServiceImpl implements CertificateService {
 
     private final DomibusStringUtil domibusStringUtil1;
 
+    private final HarmonyStoreMutationCoordinator storeMutationCoordinator;
+
     public CertificateServiceImpl(CertificateRevocationCheckService certificateRevocationCheckService,
                                   DomibusPropertyProvider domibusPropertyProvider,
                                   CertificateDao certificateDao,
@@ -119,7 +124,8 @@ public class CertificateServiceImpl implements CertificateService {
                                   AlertConfigurationService alertConfigurationService,
                                   AuditService auditService,
                                   FieldBlacklistValidator fieldBlacklistValidator,
-                                  DomibusStringUtil domibusStringUtil1) {
+                                  DomibusStringUtil domibusStringUtil1,
+                                  HarmonyStoreMutationCoordinator storeMutationCoordinator) {
         this.certificateRevocationCheckService = certificateRevocationCheckService;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateDao = certificateDao;
@@ -134,6 +140,7 @@ public class CertificateServiceImpl implements CertificateService {
         this.securityUtil = securityUtil;
         this.fieldBlacklistValidator = fieldBlacklistValidator;
         this.domibusStringUtil1 = domibusStringUtil1;
+        this.storeMutationCoordinator = storeMutationCoordinator;
         fieldBlacklistValidator.init();
     }
 
@@ -385,9 +392,11 @@ public class CertificateServiceImpl implements CertificateService {
             validateAliases(uploadedStore);
             if (sameProperties(storeInfo, persistenceInfo)) {
                 LOG.info("New and current stores have the same type and password, so persisting it with these values.");
+                requirePrintableAsciiDestinationPassword(storeInfo.getPassword());
                 keystorePersistenceService.saveStore(storeInfo.getContent(), persistenceInfo);
             } else if (storeInfo.isAllowChangingDiskStoreProps()) {
                 LOG.info("New and current stores have different type and/or password and isAllowChangingDiskStoreProps is true, so persisting it with new properties.");
+                requirePrintableAsciiDestinationPassword(storeInfo.getPassword());
                 keystorePersistenceService.saveStore(storeInfo, persistenceInfo);
             } else {
                 // we need to copy the certificates to a store with the same props as the ones on disk store
@@ -403,9 +412,12 @@ public class CertificateServiceImpl implements CertificateService {
 
                 //get the existing key password for the store
                 String keyEntryPassword = persistenceInfo.getKeyEntryPassword();
-                //if it's blank it means it is the first time the store is persisted(the user didn't configure it yet in domibus.properties and it uploads the store via the UI)
-                if (StringUtils.isBlank(keyEntryPassword)) {
+                // An empty password means no key password was configured before this first upload.
+                if (StringUtils.isEmpty(keyEntryPassword)) {
                     keyEntryPassword = storeInfo.getPassword();
+                    if (holdsKeyEntry(uploadedStore)) {
+                        requirePrintableAsciiDestinationPassword(keyEntryPassword);
+                    }
                 }
 
                 copyStoreContent(uploadedStore, destStore, storeInfo.getPassword(), keyEntryPassword);
@@ -415,6 +427,10 @@ public class CertificateServiceImpl implements CertificateService {
 
             auditService.addStoreReplacedAudit(storeName);
             return true;
+        } catch (HarmonyPropertyLockedException | RequestValidationException | HarmonyImmutableDeliveryException refusal) {
+            // Boundary refusals cross unchanged so their callers retain the structured fields
+            // and remediation text instead of receiving a wrapped crypto failure.
+            throw refusal;
         } catch (Exception exc) {
             throw new CryptoException("Could not replace store " + storeName, exc);
         }
@@ -429,6 +445,10 @@ public class CertificateServiceImpl implements CertificateService {
             KeystorePersistenceInfo tempKeystorePersistenceInfo = keystorePersistenceInfo;
             final boolean truststoreExists = keystorePersistenceInfo.exists();
             if (!truststoreExists) {
+                // the surrogate info below mirrors the upload, so the check must run against the
+                // real one or a first creation would write disk before refusing: the surrogate
+                // does not know the locked coordinates
+                keystorePersistenceService.refuseWhenUploadChangesLockedProperty(contentInfo, keystorePersistenceInfo);
                 tempKeystorePersistenceInfo = keystorePersistenceInfo.createDefault(storeFileName, contentInfo.getPassword());
             }
 
@@ -436,9 +456,18 @@ public class CertificateServiceImpl implements CertificateService {
 
             if (!truststoreExists) {
                 //set Domibus properties
-                keystorePersistenceInfo.updateFileLocation(tempKeystorePersistenceInfo.getFileLocation());
-                keystorePersistenceInfo.updateType(contentInfo.getType());
-                keystorePersistenceInfo.updatePassword(contentInfo.getPassword());
+                // mirror of the persistence flow's equality guards: an unchanged coordinate is
+                // never written back, so a creation whose value agrees with an environment-fed
+                // property does not touch that property
+                if (!StringUtils.equals(keystorePersistenceInfo.getFileLocation(), tempKeystorePersistenceInfo.getFileLocation())) {
+                    keystorePersistenceInfo.updateFileLocation(tempKeystorePersistenceInfo.getFileLocation());
+                }
+                if (!StringUtils.equals(keystorePersistenceInfo.getType(), contentInfo.getType())) {
+                    keystorePersistenceInfo.updateType(contentInfo.getType());
+                }
+                if (!StringUtils.equals(keystorePersistenceInfo.getPassword(), contentInfo.getPassword())) {
+                    keystorePersistenceInfo.updatePassword(contentInfo.getPassword());
+                }
             }
         } catch (CryptoException ex) {
             throw new CryptoException(String.format("Error while replacing the store [%s] with content of the file named [%s].", storeName, storeFileName), ex);
@@ -541,16 +570,22 @@ public class CertificateServiceImpl implements CertificateService {
         }
     }
 
+    /**
+     * The domain is selected first, because the lock row the arbitration takes lives in that
+     * domain's database, and the whole migration of that domain then runs inside the platform's
+     * store boundary. A domain that fails stops this loop and reaches the caller: reporting the
+     * store persisted for all domains after warning that one of them was not would be a completion
+     * message for work that did not happen.
+     */
     @Override
     public void saveStoresFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo, List<Domain> domains) {
         String name = keystorePersistenceInfo.getName();
         LOG.info("Persisting the store [{}] for all domains if not yet exists.", name);
         for (Domain domain : domains) {
-            try {
-                domainTaskExecutor.submit(() -> keystorePersistenceService.saveStoreFromDBToDisk(keystorePersistenceInfo), domain);
-            } catch (DomibusCertificateException dce) {
-                LOG.warn("The store [{}] for domain [{}] could not be persisted!", name, domain, dce);
-            }
+            domainTaskExecutor.submit(
+                    () -> storeMutationCoordinator.run(
+                            () -> keystorePersistenceService.saveStoreFromDBToDisk(keystorePersistenceInfo)),
+                    domain);
         }
         LOG.info("Finished persisting the store [{}] for all domains.", name);
     }
@@ -601,6 +636,34 @@ public class CertificateServiceImpl implements CertificateService {
     private boolean sameProperties(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo) {
         return StringUtils.equalsIgnoreCase(storeInfo.getFileName(), FilenameUtils.getName(persistenceInfo.getFileLocation()))
                 && StringUtils.equals(storeInfo.getPassword(), persistenceInfo.getPassword());
+    }
+
+    /**
+     * A password that will protect destination store material must be printable ASCII, see
+     * {@link HarmonyStoreFile#isPrintableAscii}: the raw upload published as the store, the upload
+     * password adopted as the store password, or the upload password reused for a copied key entry.
+     * A password that only opens the uploaded source is the source provider's business and is not
+     * judged here. Raised after the identical-upload check and before any write, so an upload that
+     * changes nothing is answered as identical and a refusal leaves the installation exactly as it
+     * was. Thrown without a cause so it reaches the caller as itself through the layer that unwraps
+     * to the root cause.
+     */
+    private void requirePrintableAsciiDestinationPassword(String password) {
+        if (HarmonyStoreFile.isPrintableAscii(password)) {
+            return;
+        }
+        throw new RequestValidationException("This upload would use its password to protect destination store"
+                + " material. Harmony requires printable ASCII for that destination password.");
+    }
+
+    /** Asks the same question the copy asks of each entry, so the answer matches what the copy will protect. */
+    private boolean holdsKeyEntry(KeyStore store) throws KeyStoreException {
+        for (String alias : Collections.list(store.aliases())) {
+            if (store.isKeyEntry(alias)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     protected void copyStoreContent(KeyStore srcStore, KeyStore destStore, String srcStorePassword, String destKeyEntryPassword) {
@@ -1016,7 +1079,8 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     private String decrypt(String trustName, String password) {
-        return passwordDecryptionService.decryptPropertyIfEncrypted(domainContextProvider.getCurrentDomainSafely(),
+        // encrypted values come from the configuration store, encrypted under the deployment key
+        return passwordDecryptionService.decryptPropertyIfEncrypted(null,
                 trustName + ".password", password);
     }
 

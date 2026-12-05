@@ -63,7 +63,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // change trust file to simulate a cluster propagation
         final String newTruststorePath = cloneTruststoreTemplate(domibusConfigurationService.getConfigLocation());
-        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newTruststorePath);
+        relocateTruststore(newTruststorePath, "test123");
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -99,7 +99,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // change trust file to simulate a cluster propagation; new trust has the green_gw cert also
         final String newTruststorePath = cloneTruststoreTemplate(domibusConfigurationService.getConfigLocation());
-        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newTruststorePath);
+        relocateTruststore(newTruststorePath, "test123");
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);
@@ -173,7 +173,7 @@ public class MultiDomainCryptoServiceClusterIT extends MultiDomainCryptoServiceB
 
         // change trust file to simulate a cluster propagation
         final String newTruststorePath = cloneTruststoreTemplate(domibusConfigurationService.getConfigLocation());
-        domibusPropertyProvider.setProperty(DOMIBUS_SECURITY_TRUSTSTORE_LOCATION, newTruststorePath);
+        relocateTruststore(newTruststorePath, "test123");
 
         // file changed but the trust in memory not
         List<TrustStoreEntry> trustStoreEntries = multiDomainCryptoService.getTrustStoreEntries(domain);

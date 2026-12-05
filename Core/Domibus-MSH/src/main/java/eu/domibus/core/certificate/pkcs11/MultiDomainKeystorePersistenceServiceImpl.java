@@ -9,6 +9,8 @@ import eu.domibus.core.security.configuration.KeystorePersistenceServiceFactory;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.KeyStore;
 import java.util.concurrent.ConcurrentHashMap;
@@ -62,7 +64,14 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
         return getKeystorePersistenceService().loadStore(keystorePersistenceInfo);
     }
 
+    /**
+     * The transaction of the legacy migration lives here, on the managed component, and not on the
+     * object the factory builds with {@code new}, which no proxy wraps and whose annotation would
+     * therefore never open one. The row the migration consumes is deleted inside this transaction,
+     * so under a cluster lock the deletion commits before the lock is released.
+     */
     @Override
+    @Transactional(propagation = Propagation.REQUIRED)
     public void saveStoreFromDBToDisk(KeystorePersistenceInfo keystorePersistenceInfo) {
         getKeystorePersistenceService().saveStoreFromDBToDisk(keystorePersistenceInfo);
     }
@@ -80,5 +89,10 @@ public class MultiDomainKeystorePersistenceServiceImpl implements KeystorePersis
     @Override
     public void saveStore(byte[] content, KeystorePersistenceInfo persistenceInfo) {
         getKeystorePersistenceService().saveStore(content, persistenceInfo);
+    }
+
+    @Override
+    public void refuseWhenUploadChangesLockedProperty(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo persistenceInfo) {
+        getKeystorePersistenceService().refuseWhenUploadChangesLockedProperty(contentInfo, persistenceInfo);
     }
 }

@@ -1,6 +1,7 @@
 package eu.domibus.web.rest;
 
 import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
@@ -71,7 +72,7 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     CertificateHelper certificateHelper;
 
     @BeforeEach
-    public void before() {
+    public void before() throws IOException {
         super.setUp();
         resetInitialTruststore();
     }
@@ -180,7 +181,6 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void uploadTrustStore() throws Exception {
 //        uploadTrustStore("keystores/default.jks", "default.jks");
@@ -225,7 +225,6 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
     }
 
     @Test
-    @Transactional
     @WithMockUser(username = TEST_ADMIN_USERNAME, roles = {"ADMIN"})
     public void downloadTrustStore() throws Exception {
         uploadTrustStore("keystores/default.jks", "default.jks");
@@ -262,22 +261,23 @@ public class TLSMshTruststoreResourceIT extends BaseResourceIT {
         tlsMshTruststoreResource.removeTLSCertificate("tlscert");
     }
 
-    private void resetInitialTruststore() {
+    /** Tolerates only the answer that nothing needed restoring, every other failure escapes. */
+    private void resetInitialTruststore() throws IOException {
+        String storePassword = "test123";
+        String relativePath = KEYSTORES + "/gateway_truststore_original.jks";
+
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
+        byte[] content = Files.readAllBytes(path);
+
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, KEYSTORES + "/mykeystore.jks");
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, "jks");
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, "test123");
+
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_MSH_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
         try {
-            String storePassword = "test123";
-            String relativePath = KEYSTORES + "/gateway_truststore_original.jks";
-
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
-            byte[] content = Files.readAllBytes(path);
-
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_LOCATION, KEYSTORES + "/mykeystore.jks");
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_TYPE, "jks");
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD, "test123");
-
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_MSH_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
             tlsMshTruststoreResource.doUploadStore(storeInfo);
-        } catch (Exception e) {
-            LOG.info("Error restoring initial keystore", e);
+        } catch (SameResourceCryptoException alreadyHoldsIt) {
+            LOG.info(alreadyHoldsIt.getMessage());
         }
     }
 }

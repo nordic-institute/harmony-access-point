@@ -75,7 +75,7 @@ public class TruststoreResourceIT extends BaseResourceIT {
     DomainContextProvider domainContextProvider;
 
     @BeforeEach
-    public void before() {
+    public void before() throws IOException {
         super.setUp();
         resetInitialTruststore();
     }
@@ -347,16 +347,17 @@ public class TruststoreResourceIT extends BaseResourceIT {
         ));
     }
 
-    private void resetInitialTruststore() {
+    /** Tolerates only the answer that nothing needed restoring, every other failure escapes. */
+    private void resetInitialTruststore() throws IOException {
         Domain domain = DomainService.DEFAULT_DOMAIN;
+        String storePassword = "test123";
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
+        byte[] content = Files.readAllBytes(path);
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword, true);
         try {
-            String storePassword = "test123";
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), KEYSTORES, "gateway_truststore_original.jks");
-            byte[] content = Files.readAllBytes(path);
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(DOMIBUS_TRUSTSTORE_NAME, "gateway_truststore.jks", content, storePassword, true);
             multiDomainCryptoService.replaceTrustStore(domain, storeInfo);
-        } catch (Exception e) {
-            LOG.info("Error restoring initial keystore", e);
+        } catch (SameResourceCryptoException alreadyHoldsIt) {
+            LOG.info(alreadyHoldsIt.getMessage());
         }
         domainContextProvider.setCurrentDomain(domain);
     }

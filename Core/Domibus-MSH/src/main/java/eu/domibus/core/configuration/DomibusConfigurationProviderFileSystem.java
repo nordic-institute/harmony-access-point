@@ -1,12 +1,17 @@
 package eu.domibus.core.configuration;
 
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException.DeliveryShape;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceNotFoundException;
 import eu.domibus.configuration.spi.SearchStrategy;
 import eu.domibus.core.property.DomibusConfigLocationProvider;
+import eu.domibus.core.util.HarmonyFileWriter;
+import eu.domibus.core.util.HarmonyDeliveryDiagnosis;
 import eu.domibus.core.util.backup.BackupFileServiceImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -15,13 +20,16 @@ import org.apache.commons.io.IOCase;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.filefilter.FileFilterUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
+import java.io.Closeable;
 import java.io.File;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -62,30 +70,82 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         final String absoluteLocationWithProtocol = getFileLocationWithProtocol(location);
         LOG.info("Getting Domibus resource for [{}]", absoluteLocationWithProtocol);
 
-        final String absoluteLocation = getAbsoluteLocation(location);
-        final File file = new File(absoluteLocation);
+        final Resource fileResource = resolver.getResource(absoluteLocationWithProtocol);
+        final File file = localFileOf(fileResource, location);
+        if (!entryPresent(file.toPath())) {
+            throw new DomibusResourceNotFoundException("There is nothing at [" + file.getAbsolutePath() + "]");
+        }
 
-        Resource fileResource = resolver.getResource(absoluteLocationWithProtocol);
+        InputStream inputStream = null;
         try {
-            final InputStream inputStream = fileResource.getInputStream();
-            return new DomibusResource(file.getName(), description, absoluteLocation, file.getParentFile().getAbsolutePath(), inputStream, Instant.ofEpochMilli(file.lastModified()));
+            inputStream = fileResource.getInputStream();
+            return new DomibusResource(file.getName(), description, file.getAbsolutePath(), file.getParentFile().getAbsolutePath(), inputStream, Instant.ofEpochMilli(file.lastModified()));
         } catch (IOException e) {
+            // the entry was there when this method looked, so a failure to open or read it is the
+            // operation failing and never an absence: the caller keeps its right to the name
+            closeSuppressingCloseFailure(inputStream, e);
             throw new DomibusConfigurationManagerSpiException("Could not get the contents for file [" + location + "]", e);
+        } catch (RuntimeException resourceFailure) {
+            closeSuppressingCloseFailure(inputStream, resourceFailure);
+            throw resourceFailure;
+        }
+    }
+
+    /**
+     * The local file the resolved resource stands for, taken from the resource itself rather than
+     * computed a second time from the location string. What this method exists to guarantee is
+     * that the entry inspected, the bytes opened and the metadata answered are one place: a
+     * location already written as a URL resolves correctly for the opening and, computed again as
+     * a plain path, names somewhere it never was.
+     *
+     * <p>A resource with no local representation is not an absent file. It is a location this
+     * provider cannot serve, and it says so with its cause instead of reporting a name as free,
+     * because a caller that settles new material on an absence would write over what the location
+     * really holds.
+     */
+    private static File localFileOf(Resource fileResource, String location) {
+        try {
+            return fileResource.getFile();
+        } catch (IOException noLocalRepresentation) {
+            throw new DomibusConfigurationManagerSpiException(
+                    "Could not resolve a local file for [" + location + "]", noLocalRepresentation);
         }
     }
 
     @Override
     public boolean exists(String location) {
-        final String absoluteLocationWithProtocol = getFileLocationWithProtocol(location);
-        LOG.info("Getting Domibus resource for [{}]", absoluteLocationWithProtocol);
-
         final String absoluteLocation = getAbsoluteLocation(location);
-        final File file = new File(absoluteLocation);
+        LOG.info("Telling whether a Domibus resource is at [{}]", absoluteLocation);
+
+        return entryPresent(new File(absoluteLocation).toPath());
+    }
+
+    /**
+     * Whether the directory entry is there, with occupancy as {@link HarmonyFileWriter} defines it:
+     * presence promises neither readable content nor a store.
+     *
+     * <p>A location that cannot be inspected raises instead of answering. The encryption callers
+     * decide on this answer whether to settle a new key, and a false that meant "I could not look"
+     * would write fresh material over whatever the path holds.
+     */
+    private static boolean entryPresent(Path entry) {
         try {
-            return file.exists();
-        } catch (Exception e) {
-            LOG.debug("Could not access file [{}]", absoluteLocation);
-            return false;
+            return HarmonyFileWriter.destinationTaken(entry);
+        } catch (IOException | RuntimeException indeterminate) {
+            throw new DomibusConfigurationManagerSpiException(
+                    "Could not tell whether there is anything at [" + entry + "]", indeterminate);
+        }
+    }
+
+    /** A failure to close never replaces the failure that made the close necessary. */
+    private static void closeSuppressingCloseFailure(Closeable acquired, Throwable failure) {
+        if (acquired == null) {
+            return;
+        }
+        try {
+            acquired.close();
+        } catch (IOException closeFailure) {
+            failure.addSuppressed(closeFailure);
         }
     }
 
@@ -117,14 +177,30 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         final String location = domibusResource.getLocation();
         final String absoluteLocation = getFileLocation(location);
         try (final InputStream inputStream = domibusResource.getInputStream()) {
-            Path filePath = Paths.get(absoluteLocation);
-            Path parentDir = filePath.getParent();
-            if (parentDir != null && !Files.exists(parentDir)) {
-                Files.createDirectories(parentDir);
-            }
-            Files.write(filePath, IOUtils.toByteArray(inputStream));
+            HarmonyFileWriter.writeAtomically(Paths.get(absoluteLocation), IOUtils.toByteArray(inputStream),
+                    HarmonyFileWriter.SERVICE_GROUP_READABLE);
+        } catch (HarmonyImmutableDeliveryException refusal) {
+            // the delivery cannot take the write: rethrown as its own type, never wrapped as a
+            // provider failure
+            throw refusal;
         } catch (IOException e) {
             throw new DomibusConfigurationManagerSpiException("Could not write file to [" + absoluteLocation + "]", e);
+        }
+    }
+
+    @Override
+    public void createResource(DomibusResource domibusResource) throws DomibusConfigurationManagerSpiException {
+        final String location = domibusResource.getLocation();
+        final String absoluteLocation = getFileLocation(location);
+        try (final InputStream inputStream = domibusResource.getInputStream()) {
+            HarmonyFileWriter.writeNew(Paths.get(absoluteLocation), IOUtils.toByteArray(inputStream),
+                    HarmonyFileWriter.SERVICE_GROUP_READABLE);
+        } catch (HarmonyImmutableDeliveryException refusal) {
+            // the delivery cannot take the write: rethrown as its own type, never wrapped as a
+            // provider failure
+            throw refusal;
+        } catch (IOException e) {
+            throw new DomibusConfigurationManagerSpiException("Could not create file at [" + absoluteLocation + "]", e);
         }
     }
 
@@ -141,8 +217,19 @@ public class DomibusConfigurationProviderFileSystem implements DomibusConfigurat
         try {
             backupFileService.backupFileInLocation(originalFile, backupLocation);
         } catch (IOException e) {
+            if (refusedByReadOnlyMedium(e)) {
+                // a backup the medium refuses is the delivery refusing the mutation: rethrown as
+                // its own type, never wrapped as a provider failure
+                throw new HarmonyImmutableDeliveryException(originalFile.toPath(), DeliveryShape.READ_ONLY_DELIVERY, e);
+            }
             throw new DomibusConfigurationManagerSpiException("Could not backup file [" + originalFile + "] to [" + backupLocation + "]", e);
         }
+    }
+
+    private static boolean refusedByReadOnlyMedium(IOException backupFailure) {
+        return ExceptionUtils.getThrowableList(backupFailure).stream()
+                .anyMatch(failure -> failure instanceof FileSystemException fileSystemFailure
+                        && HarmonyDeliveryDiagnosis.readOnlyDelivery(fileSystemFailure));
     }
 
     protected String getFileLocation(String file) {

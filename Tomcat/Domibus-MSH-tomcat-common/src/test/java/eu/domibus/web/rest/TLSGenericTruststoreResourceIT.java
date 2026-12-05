@@ -1,6 +1,7 @@
 package eu.domibus.web.rest;
 
 import eu.domibus.api.crypto.CryptoException;
+import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.DomibusCertificateException;
@@ -68,7 +69,7 @@ public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
     CertificateHelper certificateHelper;
 
     @BeforeEach
-    public void before() {
+    public void before() throws IOException {
         super.setUp();
         resetInitialTruststore();
     }
@@ -258,22 +259,23 @@ public class TLSGenericTruststoreResourceIT extends BaseResourceIT {
         tlsGenericTruststoreResource.removeTLSCertificate("tlscert");
     }
 
-    private void resetInitialTruststore() {
+    /** Tolerates only the answer that nothing needed restoring, every other failure escapes. */
+    private void resetInitialTruststore() throws IOException {
+        String storePassword = "test123";
+        String relativePath = KEYSTORES + "/gateway_truststore_original.jks";
+
+        Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
+        byte[] content = Files.readAllBytes(path);
+
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION, KEYSTORES + "/mykeystore.jks");
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE, "jks");
+        domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD, "test123");
+
+        KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_GENERIC_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
         try {
-            String storePassword = "test123";
-            String relativePath = KEYSTORES + "/gateway_truststore_original.jks";
-
-            Path path = Paths.get(domibusConfigurationService.getConfigLocation(), relativePath);
-            byte[] content = Files.readAllBytes(path);
-
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_LOCATION, KEYSTORES + "/mykeystore.jks");
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_TYPE, "jks");
-            domibusPropertyProvider.setProperty(DEFAULT_DOMAIN, DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD, "test123");
-
-            KeyStoreContentInfo storeInfo = certificateHelper.createStoreContentInfo(TLS_GENERIC_TRUSTSTORE_NAME, KEYSTORES + "/mykeystore.jks", content, storePassword);
             tlsGenericTruststoreResource.doUploadStore(storeInfo);
-        } catch (Exception e) {
-            LOG.info("Error restoring initial keystore", e);
+        } catch (SameResourceCryptoException alreadyHoldsIt) {
+            LOG.info(alreadyHoldsIt.getMessage());
         }
     }
 }

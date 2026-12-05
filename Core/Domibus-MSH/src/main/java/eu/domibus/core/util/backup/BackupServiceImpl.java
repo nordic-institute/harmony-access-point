@@ -4,8 +4,8 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.util.DateUtil;
 import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
-import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceNotFoundException;
 import eu.domibus.configuration.spi.SearchStrategy;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
@@ -65,18 +65,35 @@ public class BackupServiceImpl implements BackupService {
         }
     }
 
+    /**
+     * Acquiring the original and copying it are two phases with two meanings. Only the first can
+     * answer that there is nothing to protect, and it does so on the one signal that says the name
+     * was free. From the moment the original is in hand, a copy that fails, a close that fails and
+     * an original that disappears are all failures of this backup: none of them may come back as
+     * "there was nothing there", which is what would let the caller overwrite unprotected content.
+     */
     @Override
-    public void backupFile(String originalFile, String subFolder) {
+    public BackupOutcome backupFile(String originalFile, String subFolder) {
         final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
 
-        try (DomibusResource domibusResource = domibusConfigurationProvider.getResource(originalFile, originalFile)) {
-            domibusConfigurationProvider.backupResource(domibusResource, subFolder);
-        } catch (DomibusConfigurationManagerSpiException e) {
-            LOG.trace("Resource does not exist [{}]. Skip backing up resource", originalFile, e);
-            LOG.info("Resource does not exists [{}]. Skip backing up resource", originalFile);
-        } catch (IOException e) {
-            LOG.warn("Could not close input stream for Domibus resource [{}]", originalFile, e);
+        final DomibusResource original;
+        try {
+            original = domibusConfigurationProvider.getResource(originalFile, originalFile);
+        } catch (DomibusResourceNotFoundException absent) {
+            LOG.trace("There is nothing at [{}] to back up", originalFile, absent);
+            LOG.info("There is nothing at [{}] to back up", originalFile);
+            return BackupOutcome.NO_ORIGINAL;
         }
+
+        // the acquired original is closed on every path, and a close that fails while the copy was
+        // already failing rides on that failure instead of replacing it
+        try (DomibusResource acquired = original) {
+            domibusConfigurationProvider.backupResource(acquired, subFolder);
+        } catch (IOException closeFailure) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001,
+                    "Could not close [" + originalFile + "] after backing it up", closeFailure);
+        }
+        return BackupOutcome.BACKED_UP;
     }
 
     @Override
@@ -173,8 +190,26 @@ public class BackupServiceImpl implements BackupService {
         }
         return backupFilesAlreadyPresent.stream()
 //                .filter(file -> file.getName().startsWith(backupFile.getName()))
+                .filter(this::completedBackup)
                 .sorted(Comparator.comparing(DomibusResource::getLastModified).reversed())
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * An attempt still being copied is not a backup, so it never reaches a caller counting backups
+     * or choosing one to keep. The provider has already opened what it found, so what is filtered
+     * out is closed here rather than left behind.
+     */
+    private boolean completedBackup(DomibusResource found) {
+        if (!found.getName().endsWith(BackupFileServiceImpl.PENDING_SUFFIX)) {
+            return true;
+        }
+        try {
+            found.close();
+        } catch (IOException closeFailure) {
+            LOG.warn("Could not close the incomplete backup [{}]", found.getName(), closeFailure);
+        }
+        return false;
     }
 
     protected File getBackupFile(File originalFile) {

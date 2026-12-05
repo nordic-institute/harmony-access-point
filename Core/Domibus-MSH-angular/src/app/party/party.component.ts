@@ -23,6 +23,21 @@ import {ClientPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {Server} from '../security/Server';
+import {
+  configurationLockMessage,
+  configurationLockRefusal,
+  immutableDeliveryMessage,
+  immutableDeliveryRefusal
+} from '../common/configuration-lock';
+
+const SAVED_WITHOUT_CERTIFICATE_UPDATE =
+  'The party list was saved. The update of certificates in the truststore was not completed.';
+
+const CERTIFICATE_REMOVAL_NOT_GUARANTEED =
+  'Removing a party does not guarantee that its certificate is removed from the truststore.'
+  + ' Check the truststore on the Truststore page and manage its certificates where the deployment delivers it.';
+
+const SCREEN_NOT_UPDATED = 'The screen could not be updated. Reload the page before continuing.';
 
 /**
  * @author Thomas Dussart, Ion Perpegel
@@ -213,7 +228,33 @@ export class PartyComponent extends mix(BaseListComponent)
       .then((res) => {
         this.resetDirty();
         return res;
+      })
+      .catch((err) => {
+        const lock = configurationLockRefusal(err);
+        if (lock) {
+          return this.reloadAndReportPartialSave(configurationLockMessage(lock, 'storeUpload'));
+        }
+        const delivery = immutableDeliveryRefusal(err);
+        if (delivery) {
+          return this.reloadAndReportPartialSave(immutableDeliveryMessage(delivery));
+        }
+        throw err;
       });
+  }
+
+  /**
+   * Awaits the page's own fetch rather than loadServerData(), which reports its own failure and would
+   * raise a second alert. A selection that outlives the rows it points into makes Delete remove the
+   * last row, so it is emptied with them. False tells the shared save the outcome is already reported.
+   */
+  private async reloadAndReportPartialSave(causeAndWayOut: string): Promise<boolean> {
+    const reloaded = await this.getDataAndSetResults().then(() => true, () => false);
+    if (reloaded) {
+      this.selected.length = 0;
+    }
+    const report = [SAVED_WITHOUT_CERTIFICATE_UPDATE, causeAndWayOut, CERTIFICATE_REMOVAL_NOT_GUARANTEED].join(' ');
+    this.alertService.warning(reloaded ? report : `${report} ${SCREEN_NOT_UPDATED}`, null);
+    return false;
   }
 
   async add() {

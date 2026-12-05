@@ -1,16 +1,19 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.cluster.SignalService;
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
-import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
 import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.security.CertificateException;
 import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
@@ -19,12 +22,12 @@ import eu.domibus.configuration.spi.DomibusResource;
 import eu.domibus.configuration.spi.DomibusResourceType;
 import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyStoreMutationCoordinator;
 import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.spi.*;
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.exception.ConfigurationException;
-import eu.domibus.core.multitenancy.lock.SynchronizationService;
 import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.ext.domain.ValidationIssueDTO;
@@ -33,7 +36,6 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.crypto.Merlin;
@@ -56,7 +58,7 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.*;
-import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -80,13 +82,6 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DefaultDomainCryptoServiceSpiImpl.class);
 
-    /**
-     * the following locks are used for performing changes to the keystore/truststore in a synchronized way; see also {@link SynchronizationService}
-     */
-
-    private static final String JAVA_CHANGE_LOCK = "changeLock";
-
-    private static final String DB_SYNC_LOCK_KEY = "keystore-synchronization.lock";
     public static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
 
     protected Domain domain;
@@ -109,6 +104,13 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected Merlin merlin = new Merlin();
 
+    /**
+     * The password each store's Merlin properties were last loaded with, keyed by store name.
+     * Merlin keeps its properties private, and the reload skip needs to know whether the
+     * password it holds is still the persisted one.
+     */
+    private final Map<String, String> merlinLoadedStorePasswords = new ConcurrentHashMap<>();
+
     protected final SecurityUtilImpl securityUtil;
 
     protected final SecurityProfileValidatorService securityProfileValidatorService;
@@ -121,6 +123,10 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     private final PartyService partyService;
 
     private final AuditService auditService;
+
+    private final HarmonyStoreMutationCoordinator storeMutationCoordinator;
+
+    private final DomibusLocalCacheService domibusLocalCacheService;
 
     protected List<DomainCryptoServiceListener> domainCryptoServiceListeners;
 
@@ -139,6 +145,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                                              SecurityProfileService securityProfileService,
                                              SecurityProfileProvider securityProfileProvider,
                                              SecurityProfileHelper securityProfileHelper,
+                                             HarmonyStoreMutationCoordinator storeMutationCoordinator,
+                                             DomibusLocalCacheService domibusLocalCacheService,
                                              @Lazy @Autowired(required = false) List<DomainCryptoServiceListener> domainCryptoServiceListeners) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
@@ -156,6 +164,8 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.securityProfileService = securityProfileService;
         this.securityProfileProvider = securityProfileProvider;
         this.securityProfileHelper = securityProfileHelper;
+        this.storeMutationCoordinator = storeMutationCoordinator;
+        this.domibusLocalCacheService = domibusLocalCacheService;
     }
 
     public void init() {
@@ -358,22 +368,22 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     @Override
     public void refreshTrustStore() {
-        executeWithLock(this::reloadTrustStore);
+        executeWithLockInCallerTransaction(this::reloadTrustStore);
     }
 
     @Override
     public void refreshKeyStore() {
-        executeWithLock(this::reloadKeyStore);
+        executeWithLockInCallerTransaction(this::reloadKeyStore);
     }
 
     @Override
     public void resetKeyStore() {
-        executeWithLock(this::reloadKeyStore);
+        executeWithLockInCallerTransaction(this::reloadKeyStore);
     }
 
     @Override
     public void resetTrustStore() {
-        executeWithLock(this::reloadTrustStore);
+        executeWithLockInCallerTransaction(this::reloadTrustStore);
     }
 
     @Override
@@ -499,8 +509,16 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return certificateService.isStoreChangedOnDisk(getKeyStore(), keystorePersistenceService.getKeyStorePersistenceInfo());
     }
 
+    /**
+     * Enters the mutation boundary through the coordinator's entry that admits the caller's
+     * transaction, because its caller may be the dynamic discovery, which adds the certificate an
+     * SMP returned while the transaction of the message being sent is open, and refusing that caller
+     * breaks the send without protecting anything the operation reads. The store reloads share that
+     * entry for the reason stated on {@link #executeWithLockInCallerTransaction}. Removal,
+     * replacement and every other operation keep the strict entry.
+     */
     private boolean addCertificates(List<CertificateEntry> certificates, boolean overwrite) {
-        return executeWithLock(() -> doAddCertificates(certificates, overwrite));
+        return executeWithLockInCallerTransaction(() -> doAddCertificates(certificates, overwrite));
     }
 
     private boolean doAddCertificates(List<CertificateEntry> certificates, boolean overwrite) {
@@ -556,7 +574,11 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
         try {
             KeyStore currentStore = storeGetter.get();
-            if (securityUtil.areKeystoresIdentical(newStore, currentStore)) {
+            // identical certificates prove nothing about the password: an upload that keeps the
+            // content and changes the password is a re-key and must reach the persistence layer
+            boolean rekeysPassword = allowChangingDiskStoreProps
+                    && !StringUtils.equals(storePassword, persistenceInfoGetter.get().getPassword());
+            if (securityUtil.areKeystoresIdentical(newStore, currentStore) && !rekeysPassword) {
                 throw new SameResourceCryptoSpiException(storeName, storeFileName,
                         String.format("Current store [%s] was not replaced with the content of the file [%s] because they are identical.", storeName, storeFileName));
             }
@@ -627,6 +649,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         try {
             final Properties trustStoreProperties = getTrustStoreProperties(persistenceInfo.getType(), persistenceInfo.getPassword());
             merlin.loadProperties(trustStoreProperties, Merlin.class.getClassLoader(), null);
+            merlinLoadedStorePasswords.put(persistenceInfo.getName(), persistenceInfo.getPassword());
         } catch (WSSecurityException | IOException e) {
             LOG.error("Error occurred when loading the properties of the TrustStore");
             throw new CryptoException(DomibusCoreErrorCode.DOM_001, "Error occurred when loading the properties of TrustStore: " + e.getMessage(), e);
@@ -676,6 +699,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             merlin
                     .loadProperties(getKeyStoreProperties(persistenceInfo.getType(), persistenceInfo.getPassword()),
                             Merlin.class.getClassLoader(), null);
+            merlinLoadedStorePasswords.put(persistenceInfo.getName(), persistenceInfo.getPassword());
         } catch (WSSecurityException | IOException e) {
             LOG.error("Error occurred when loading the properties of the keystore");
             throw new CryptoException(DomibusCoreErrorCode.DOM_001, "Error occurred when loading the properties of keystore: " + e.getMessage(), e);
@@ -741,7 +765,11 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
             try {
                 KeyStore currentStore = storeGetter.get();
-                if (securityUtil.areKeystoresIdentical(currentStore, newStore)) {
+                // content identity alone does not prove there is nothing to reload: a password
+                // re-key changes a store property while leaving the certificates untouched, so
+                // skipping also requires the password Merlin was loaded with to still be current
+                if (securityUtil.areKeystoresIdentical(currentStore, newStore)
+                        && StringUtils.equals(merlinLoadedStorePasswords.get(storeName), persistenceInfo.getPassword())) {
                     LOG.info("[{}] on disk and in memory are identical, so no reloading.", storeName);
                     return false;
                 }
@@ -756,6 +784,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             storePropertiesLoader.run();
             storeSetter.accept(newStore);
             merlin.clearCache();
+            domibusLocalCacheService.clearCache(MultiDomainCryptoServiceImpl.CERT_VALIDATION_BY_ALIAS);
 
             signaller.accept(domain);
             return true;
@@ -764,18 +793,40 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
     }
 
-    private <R> R executeWithLock(Callable<R> task) {
+    /**
+     * The whole read, change and write of a store runs inside the platform's one mutation
+     * boundary, which hands back whatever the operation raised. This wrapper adds only the
+     * translation this provider's contract owes: the refusals its callers answer for arrive as
+     * themselves, and everything else arrives as the exception the SPI declares, carrying what
+     * actually failed rather than the deepest thing underneath it.
+     */
+    private <R> R executeWithLock(Supplier<R> task) {
+        return executeTranslatingFailures(() -> storeMutationCoordinator.execute(task));
+    }
+
+    /**
+     * The same boundary and the same translation, entered through
+     * {@link HarmonyStoreMutationCoordinator#executeInCallerTransaction}, which owns the
+     * transaction-coordination contract. The certificate addition and the four store reloads (the
+     * refresh and the reset of the truststore and of the keystore) use it. The replacements, the
+     * removals and every other operation of this provider keep the strict entry.
+     */
+    private <R> R executeWithLockInCallerTransaction(Supplier<R> task) {
+        return executeTranslatingFailures(
+                () -> storeMutationCoordinator.executeInCallerTransaction(task));
+    }
+
+    private <R> R executeTranslatingFailures(Supplier<R> arbitrated) {
         try {
-            return domainTaskExecutor.executeWithLock(
-                    task,
-                    DB_SYNC_LOCK_KEY,
-                    JAVA_CHANGE_LOCK);
-        } catch (DomibusSynchronizationException ex) {
-            Throwable cause = ExceptionUtils.getRootCause(ex);
-            if (cause instanceof CryptoSpiException) {
-                throw (CryptoSpiException) cause;
-            }
-            throw new CryptoSpiException(cause);
+            return arbitrated.get();
+        } catch (CryptoSpiException | HarmonyPropertyLockedException | RequestValidationException
+                | HarmonyImmutableDeliveryException answeredOneLayerUp) {
+            // a write the configuration layer below this provider refused, an upload refused for
+            // what it carries and a delivery a mount makes impossible are not provider failures:
+            // each is answered as its own refusal by the layer that knows what it means
+            throw answeredOneLayerUp;
+        } catch (RuntimeException providerFailure) {
+            throw new CryptoSpiException(providerFailure);
         }
     }
 }

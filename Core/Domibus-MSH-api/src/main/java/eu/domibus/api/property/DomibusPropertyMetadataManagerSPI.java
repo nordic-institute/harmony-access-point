@@ -614,10 +614,4 @@ public interface DomibusPropertyMetadataManagerSPI {
 
     String DOMIBUS_MESSAGES_WAITING_RECEIPT_MAX_COUNT = "domibus.messages.waiting.receipt.maxCount";
     String DOMIBUS_EXTENSIONS_LOCATION = "domibus.extensions.location";
-
-    /**
-     *  Controls whether backup tries to preserve file modification data. Some filesystems
-     *  (notably Azure Files SMB shares) do not allow this. Default is true.
-     */
-    String DOMIBUS_BACKUP_PRESERVE_FILE_DATE="domibus.backup.preserveFileDate";
 }

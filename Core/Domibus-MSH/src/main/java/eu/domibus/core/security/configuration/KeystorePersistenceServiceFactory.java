@@ -6,10 +6,12 @@ import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.encryption.PasswordDecryptionService;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyTlsResourceAuthority;
 import eu.domibus.core.certificate.KeyStorePersistenceServiceImpl;
 import eu.domibus.core.certificate.pkcs11.HsmKeyStorePersistenceServiceImpl;
 import eu.domibus.core.crypto.TruststoreDao;
 import eu.domibus.core.property.DomibusRawPropertyProvider;
+import eu.domibus.core.property.HarmonyConfigurationLockResolver;
 import eu.domibus.core.util.backup.BackupService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -40,7 +42,11 @@ public class KeystorePersistenceServiceFactory {
 
     private final BackupService backupService;
 
-    public KeystorePersistenceServiceFactory(CertificateHelper certificateHelper, TruststoreDao truststoreDao, PasswordDecryptionService passwordDecryptionService, DomainContextProvider domainContextProvider, DomibusPropertyProvider domibusPropertyProvider, DomibusRawPropertyProvider domibusRawPropertyProvider, BackupService backupService) {
+    private final HarmonyConfigurationLockResolver harmonyConfigurationLockResolver;
+
+    private final HarmonyTlsResourceAuthority harmonyTlsResourceAuthority;
+
+    public KeystorePersistenceServiceFactory(CertificateHelper certificateHelper, TruststoreDao truststoreDao, PasswordDecryptionService passwordDecryptionService, DomainContextProvider domainContextProvider, DomibusPropertyProvider domibusPropertyProvider, DomibusRawPropertyProvider domibusRawPropertyProvider, BackupService backupService, HarmonyConfigurationLockResolver harmonyConfigurationLockResolver, HarmonyTlsResourceAuthority harmonyTlsResourceAuthority) {
         this.certificateHelper = certificateHelper;
         this.truststoreDao = truststoreDao;
         this.passwordDecryptionService = passwordDecryptionService;
@@ -48,15 +54,17 @@ public class KeystorePersistenceServiceFactory {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.domibusRawPropertyProvider = domibusRawPropertyProvider;
         this.backupService = backupService;
+        this.harmonyConfigurationLockResolver = harmonyConfigurationLockResolver;
+        this.harmonyTlsResourceAuthority = harmonyTlsResourceAuthority;
     }
 
     public KeystorePersistenceService getKeystorePersistenceService (Domain domain) {
         LOG.debug("Instantiating the KeystorePersistenceService for domain [{}]", domain);
         if (KEYSTORE_PERSISTENCE_TYPE_PKCS11.equals(domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEYSTORE_PERSISTENCE_TYPE))) {
-            HsmKeyStorePersistenceServiceImpl hsmKeyStorePersistenceService = new HsmKeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
+            HsmKeyStorePersistenceServiceImpl hsmKeyStorePersistenceService = new HsmKeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, harmonyConfigurationLockResolver, harmonyTlsResourceAuthority);
             hsmKeyStorePersistenceService.init();
             return hsmKeyStorePersistenceService;
         }
-        return new KeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService);
+        return new KeyStorePersistenceServiceImpl(certificateHelper, truststoreDao, passwordDecryptionService, domainContextProvider, domibusPropertyProvider, domibusRawPropertyProvider, backupService, harmonyConfigurationLockResolver, harmonyTlsResourceAuthority);
     }
 }

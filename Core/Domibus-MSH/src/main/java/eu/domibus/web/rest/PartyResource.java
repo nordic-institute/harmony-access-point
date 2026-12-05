@@ -7,18 +7,23 @@ import eu.domibus.api.party.Party;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.DomibusCertificateException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.party.*;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.web.rest.ro.HarmonyImmutableDeliveryRO;
+import eu.domibus.web.rest.ro.HarmonyPropertyLockedRO;
 import eu.domibus.web.rest.ro.PartyFilterRequestRO;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +33,8 @@ import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 
 /**
  * @author Thomas Dussart
@@ -66,6 +73,25 @@ public class PartyResource extends BaseResource {
         this.pModeValidationHelper = pModeValidationHelper;
         this.multiDomainCertificateProvider = multiDomainCertificateProvider;
         this.domainProvider = domainProvider;
+    }
+
+    @ExceptionHandler(HarmonyPropertyLockedException.class)
+    public ResponseEntity<HarmonyPropertyLockedRO> handlePropertyLockedException(HarmonyPropertyLockedException ex) {
+        LOG.info("Party certificate update refused: {}", ex.logDescription());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(HarmonyPropertyLockedRO.from(ex));
+    }
+
+    /**
+     * On this controller the refused file is always the AS4 truststore, because that is where a
+     * party's certificate lives, and the write layer never learns what file it was handed.
+     */
+    @ExceptionHandler(HarmonyImmutableDeliveryException.class)
+    public ResponseEntity<HarmonyImmutableDeliveryRO> handleImmutableDeliveryException(
+            HarmonyImmutableDeliveryException ex) {
+        LOG.info("Party certificate update refused: [{}] {}", DOMIBUS_TRUSTSTORE_NAME, ex.logDescription());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(HarmonyImmutableDeliveryRO.from(DOMIBUS_TRUSTSTORE_NAME, ex));
     }
 
     @GetMapping(value = {"/list"})

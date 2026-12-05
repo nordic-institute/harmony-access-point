@@ -14,6 +14,7 @@ import eu.domibus.api.pki.KeystorePersistenceInfo;
 import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.core.certificate.HarmonyStoreMutationCoordinator;
 import eu.domibus.core.certificate.TLSGenericTrustStorePersistenceInfoImpl;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -38,13 +39,16 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
     protected final DomibusLocalCacheService domibusLocalCacheService;
     protected final TLSGenericCertificateManagerHelper tlsGenericCertificateManagerHelper;
 
+    private final HarmonyStoreMutationCoordinator storeMutationCoordinator;
+
     public TLSGenericCertificateManagerImpl(CertificateService certificateService,
                                             KeystorePersistenceService keystorePersistenceService,
                                             DomainContextProvider domainContextProvider,
                                             TLSGenericTrustStorePersistenceInfoImpl tlsGenericTrustStorePersistenceInfoImpl,
                                             SignalService signalService,
                                             DomibusLocalCacheService domibusLocalCacheService,
-                                            TLSGenericCertificateManagerHelper tlsGenericCertificateManagerHelper) {
+                                            TLSGenericCertificateManagerHelper tlsGenericCertificateManagerHelper,
+                                            HarmonyStoreMutationCoordinator storeMutationCoordinator) {
         this.certificateService = certificateService;
         this.keystorePersistenceService = keystorePersistenceService;
         this.domainContextProvider = domainContextProvider;
@@ -52,6 +56,7 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
         this.signalService = signalService;
         this.domibusLocalCacheService = domibusLocalCacheService;
         this.tlsGenericCertificateManagerHelper = tlsGenericCertificateManagerHelper;
+        this.storeMutationCoordinator = storeMutationCoordinator;
     }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = TLS_GENERIC_CACHE, key = "#root.target.getCurrentDomainCode()")
@@ -100,10 +105,16 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
         return certificateService.getStoreContent(getPersistenceInfo());
     }
 
+    /**
+     * The replacement and the reset that publishes it are one operation under the store boundary,
+     * which serializes across the cluster.
+     */
     @Override
-    public synchronized void replaceTrustStore(KeyStoreContentInfo contentInfo) {
-        certificateService.createOrReplaceStore(contentInfo, tlsGenericTrustStorePersistenceInfoImpl);
-        resetTLSTruststore();
+    public void replaceTrustStore(KeyStoreContentInfo contentInfo) {
+        storeMutationCoordinator.run(() -> {
+            certificateService.createOrReplaceStore(contentInfo, tlsGenericTrustStorePersistenceInfoImpl);
+            resetTLSTruststore();
+        });
     }
 
     @Override
@@ -115,23 +126,27 @@ public class TLSGenericCertificateManagerImpl implements TLSGenericCertificateMa
 
     @Override
     public boolean addCertificate(byte[] certificateData, String alias) {
-        boolean added = certificateService.addCertificate(getPersistenceInfo(), certificateData, alias, true);
-        if (added) {
-            LOG.debug("Added certificate [{}] to the TLS Generic truststore; resetting it.", alias);
-            resetTLSTruststore();
-        }
+        return storeMutationCoordinator.execute(() -> {
+            boolean added = certificateService.addCertificate(getPersistenceInfo(), certificateData, alias, true);
+            if (added) {
+                LOG.debug("Added certificate [{}] to the TLS Generic truststore, resetting it.", alias);
+                resetTLSTruststore();
+            }
 
-        return added;
+            return added;
+        });
     }
 
     @Override
     public boolean removeCertificate(String alias) {
-        boolean removed = certificateService.removeCertificate(getPersistenceInfo(), alias);
-        if (removed) {
-            LOG.debug("Removed certificate [{}] from the TLS Generic truststore; resetting it.", alias);
-            resetTLSTruststore();
-        }
+        return storeMutationCoordinator.execute(() -> {
+            boolean removed = certificateService.removeCertificate(getPersistenceInfo(), alias);
+            if (removed) {
+                LOG.debug("Removed certificate [{}] from the TLS Generic truststore, resetting it.", alias);
+                resetTLSTruststore();
+            }
 
-        return removed;
+            return removed;
+        });
     }
 }

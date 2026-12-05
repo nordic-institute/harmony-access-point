@@ -1,5 +1,8 @@
 package eu.domibus.core.util.backup;
 
+import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
 import eu.domibus.configuration.spi.DomibusResource;
 
 import java.io.IOException;
@@ -14,6 +17,24 @@ import java.util.List;
 public interface BackupService {
 
     /**
+     * What a backup found, and the whole of what a caller may conclude from a normal return. There
+     * are two normal outcomes and no third value standing for a failure: an operation that could
+     * not determine the absence, could not read the original or could not complete the copy raises,
+     * because a caller reading past it would go on to overwrite content nothing protects.
+     */
+    enum BackupOutcome {
+
+        /** A recoverable copy of the previous content exists. */
+        BACKED_UP,
+
+        /**
+         * There was nothing to protect, confirmed by looking for it. Creating the destination may
+         * be legitimate from here, and this never means that a backup was made.
+         */
+        NO_ORIGINAL
+    }
+
+    /**
      * Creates a copy of the originalFile, in the same folder.
      *
      * @param originalFile the file to be backed-up.
@@ -24,7 +45,20 @@ public interface BackupService {
 
     byte[] writeLinesAsBytes(List<String> lines);
 
-    void backupFile(String originalFile, String subFolder);
+    /**
+     * Creates a copy of the originalFile, in the given sub folder of the folder it lives in.
+     *
+     * @param originalFile the file to be backed-up.
+     * @param subFolder    the backup folder, relative to the original file's own folder.
+     * @return whether the previous content was copied or there was none to copy.
+     * @throws DomibusConfigurationManagerSpiException when the absence cannot be determined, the
+     *                                                 original cannot be read or the copy cannot
+     *                                                 be completed.
+     * @throws DomibusCoreException when the original cannot be closed after the copy.
+     * @throws HarmonyImmutableDeliveryException when the medium the original is delivered on is
+     *                                           read-only, so no copy can be written beside it.
+     */
+    BackupOutcome backupFile(String originalFile, String subFolder);
 
     /**
      * Creates a copy of the originalFile, in the backup folder.
