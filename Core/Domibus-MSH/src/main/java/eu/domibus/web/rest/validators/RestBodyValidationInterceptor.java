@@ -12,8 +12,8 @@ import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAdapter;
 
-import javax.annotation.PostConstruct;
-import javax.validation.ValidationException;
+import jakarta.annotation.PostConstruct;
+import jakarta.validation.ValidationException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.Arrays;
@@ -54,7 +54,7 @@ public class RestBodyValidationInterceptor extends RequestBodyAdviceAdapter {
     protected Object handleRequestBody(Object body) {
         LOG.debug("Validate body:[{}]", body);
         try {
-            blacklistValidator.validate(body);
+            blacklistValidator.validateWithEmptyWhitelist(body);
             LOG.debug("Body:[{}] is valid", body);
             return body;
         } catch (ValidationException ex) {

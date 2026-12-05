@@ -2,6 +2,9 @@ package eu.domibus.core.alerts.service;
 
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.jms.JMSManager;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.server.ServerInfoService;
 import eu.domibus.api.util.DateUtil;
@@ -30,9 +33,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.time.ZoneOffset;
 import java.util.*;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_RETRY_MAX_ATTEMPTS;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_RETRY_TIME;
@@ -61,6 +65,8 @@ public class AlertServiceImpl implements AlertService {
      * server name on which Domibus is running
      */
     static final String SERVER_NAME = "SERVER_NAME";
+    static final String IS_MULTITENANCY = "IS_MULTITENANCY";
+    static final String DOMAIN = "DOMAIN";
 
     public static final String DESCRIPTION = "DESCRIPTION";
 
@@ -78,6 +84,8 @@ public class AlertServiceImpl implements AlertService {
 
     private final JMSManager jmsManager;
 
+    private final DomainContextProvider domainContextProvider;
+
     @SuppressWarnings("SpringJavaInjectionPointsAutowiringInspection")
     private final Queue alertMessageQueue;
 
@@ -89,6 +97,8 @@ public class AlertServiceImpl implements AlertService {
 
     private final ReprogrammableService reprogrammableService;
 
+    private final DomibusConfigurationService domibusConfigurationService;
+
     public AlertServiceImpl(EventDao eventDao,
                             AlertDao alertDao,
                             DomibusPropertyProvider domibusPropertyProvider,
@@ -98,7 +108,9 @@ public class AlertServiceImpl implements AlertService {
                             AlertConfigurationService alertConfigurationService,
                             ServerInfoService serverInfoService,
                             CommonConfigurationManager alertConfigurationManager,
-                            ReprogrammableService reprogrammableService) {
+                            ReprogrammableService reprogrammableService,
+                            DomibusConfigurationService domibusConfigurationService,
+                            DomainContextProvider domainContextProvider) {
         this.eventDao = eventDao;
         this.alertDao = alertDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
@@ -109,6 +121,8 @@ public class AlertServiceImpl implements AlertService {
         this.serverInfoService = serverInfoService;
         this.alertConfigurationManager = alertConfigurationManager;
         this.reprogrammableService = reprogrammableService;
+        this.domibusConfigurationService = domibusConfigurationService;
+        this.domainContextProvider = domainContextProvider;
     }
 
     protected eu.domibus.core.alerts.model.service.Alert createAlertOnEvent(eu.domibus.core.alerts.model.service.Event event) {
@@ -117,7 +131,6 @@ public class AlertServiceImpl implements AlertService {
     }
 
     private eu.domibus.core.alerts.model.service.Alert createAlert(eu.domibus.core.alerts.model.service.Event event, AlertLevel alertLevel, boolean active) {
-        final Event eventEntity = readEvent(event);
         AlertType alertType = AlertType.getByEventType(event.getType());
         if (!active) {
             LOG.debug("Alerts of type [{}] are currently disabled", alertType);
@@ -125,6 +138,11 @@ public class AlertServiceImpl implements AlertService {
         }
         if (alertLevel == null) {
             LOG.debug("Alert of type [{}] currently disabled for this event: [{}]", alertType, event);
+            return null;
+        }
+        final Event eventEntity = readEvent(event);
+        if (eventEntity == null) {
+            LOG.warn("Could not find event entity for event: [{}]", event);
             return null;
         }
 
@@ -187,6 +205,11 @@ public class AlertServiceImpl implements AlertService {
         mailModel.put(REPORTING_TIME, DateUtil.DEFAULT_FORMATTER.withZone(ZoneOffset.UTC).format(alertEntity.getReportingTime().toInstant()));
         mailModel.put(DESCRIPTION, getDescription(alertEntity, next));
         mailModel.put(SERVER_NAME, serverInfoService.getServerName());
+        mailModel.put(IS_MULTITENANCY, domibusConfigurationService.isMultiTenantAware() + "");
+        final Domain currentDomain = domainContextProvider.getCurrentDomainSafely();
+        if(currentDomain != null) {
+            mailModel.put(DOMAIN, currentDomain.getCode());
+        }
 
         if (LOG.isDebugEnabled()) {
             mailModel.forEach((key, value) -> LOG.debug("Mail template key[{}] value[{}]", key, value));
@@ -278,16 +301,22 @@ public class AlertServiceImpl implements AlertService {
      */
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void retrieveAndResendFailedAlerts() {
+    public void retrieveAndResendFailedAlerts(BooleanSupplier shouldStop) {
         final List<Alert> retryAlerts = alertDao.findRetryAlerts();
-        retryAlerts.forEach(this::convertAndEnqueue);
+        for (Alert alert : retryAlerts) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Retrieve and resend failed alerts needs to stop now.");
+                break;
+            }
+            convertAndEnqueue(alert);
+        }
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    @Transactional
+    @Transactional(readOnly = true) 
     public List<eu.domibus.core.alerts.model.service.Alert> findAlerts(AlertCriteria alertCriteria) {
         final List<Alert> alerts = alertDao.filterAlerts(alertCriteria);
         if (LOG.isDebugEnabled()) {
@@ -309,7 +338,7 @@ public class AlertServiceImpl implements AlertService {
      * {@inheritDoc}
      */
     @Override
-    @Transactional
+    @Transactional(readOnly = true) 
     public Long countAlerts(AlertCriteria alertCriteria) {
         return alertDao.countAlerts(alertCriteria);
     }

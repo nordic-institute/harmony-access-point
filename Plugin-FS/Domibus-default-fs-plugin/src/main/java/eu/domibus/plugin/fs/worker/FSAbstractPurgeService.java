@@ -9,6 +9,8 @@ import org.apache.commons.vfs2.FileObject;
 import org.apache.commons.vfs2.FileSystemException;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * @author FERNANDES Henrique, GONCALVES Bruno
  */
@@ -29,18 +31,13 @@ public abstract class FSAbstractPurgeService {
      * Triggering the purge means that the message files from the target directory
      * older than X seconds will be removed
      */
-    public void purgeMessages() {
+    public void purgeMessages(BooleanSupplier shouldStop) {
         final String domain = fsDomainService.getFSPluginDomain();
 
-        purgeMessages(domain);
+        purgeMessages(domain, shouldStop);
     }
 
-    protected void purgeMessages(String domain) {
-        if (!fsPluginProperties.getDomainEnabled(domain)) {
-            LOG.debug("Domain [{}] is disabled for FSPlugin", domain);
-            return;
-        }
-
+    protected void purgeMessages(String domain, BooleanSupplier shouldStop) {
         FileObject[] contentFiles = null;
         try (FileObject rootDir = fsFilesManager.setUpFileSystem(domain);
              FileObject targetFolder = fsFilesManager.getEnsureChildFolder(rootDir, getTargetFolderName())) {
@@ -55,6 +52,11 @@ public abstract class FSAbstractPurgeService {
             }
 
             for (FileObject processableFile : contentFiles) {
+                if (shouldStop != null && shouldStop.getAsBoolean()) {
+                    LOG.info("Purge messages needs to stop now.");
+                    break;
+                }
+
                 checkAndPurge(processableFile, expirationLimit);
             }
 

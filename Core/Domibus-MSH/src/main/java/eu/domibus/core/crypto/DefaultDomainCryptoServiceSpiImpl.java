@@ -1,36 +1,50 @@
 package eu.domibus.core.crypto;
 
 import eu.domibus.api.cluster.SignalService;
+import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
-import eu.domibus.api.multitenancy.lock.SynchronizationService;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.*;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.security.CertificateException;
+import eu.domibus.api.security.CertificatePurpose;
 import eu.domibus.api.security.SecurityProfile;
-import eu.domibus.api.util.FileServiceUtil;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.configuration.spi.DomibusResourceType;
+import eu.domibus.core.audit.AuditService;
 import eu.domibus.core.certificate.CertificateHelper;
+import eu.domibus.core.certificate.HarmonyStoreMutationCoordinator;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.core.converter.DomibusCoreMapper;
 import eu.domibus.core.crypto.spi.*;
+import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
 import eu.domibus.core.exception.ConfigurationException;
+import eu.domibus.core.spring.DomibusResourceUtil;
 import eu.domibus.core.util.SecurityUtilImpl;
+import eu.domibus.ext.domain.ValidationIssueDTO;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.crypto.Merlin;
 import org.apache.wss4j.common.ext.WSSecurityException;
 import org.cryptacular.util.CertUtil;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -44,9 +58,10 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.*;
-import java.util.concurrent.Callable;
-import java.util.function.BiConsumer;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -61,20 +76,13 @@ import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTS
  * <p>
  * Default authentication implementation of the SPI. Cxf-Merlin.
  */
-@Component
+@Component(AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI)
 @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-@Qualifier(AbstractCryptoServiceSpi.DEFAULT_AUTHENTICATION_SPI)
 public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DefaultDomainCryptoServiceSpiImpl.class);
 
-    /**
-     * the following locks are used for performing changes to the keystore/truststore in a synchronized way; see also {@link eu.domibus.api.multitenancy.lock.SynchronizationService}
-     */
-
-    private static final String JAVA_CHANGE_LOCK = "changeLock";
-
-    private static final String DB_SYNC_LOCK_KEY = "keystore-synchronization.lock";
+    public static final String PRIVATE_KEY_SUFFIX_FOR_HSM = "_key";
 
     protected Domain domain;
 
@@ -86,9 +94,22 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     protected final DomibusCoreMapper coreMapper;
 
-    protected final DomainTaskExecutor domainTaskExecutor;
+    protected final DomibusTaskExecutor domainTaskExecutor;
 
-    protected List<SecurityProfileAliasConfiguration> securityProfileAliasConfigurations = new ArrayList<>();
+    protected final SecurityProfileHelper securityProfileHelper;
+
+    protected final SecurityProfileService securityProfileService;
+
+    protected final SecurityProfileProvider securityProfileProvider;
+
+    protected Merlin merlin = new Merlin();
+
+    /**
+     * The password each store's Merlin properties were last loaded with, keyed by store name.
+     * Merlin keeps its properties private, and the reload skip needs to know whether the
+     * password it holds is still the persisted one.
+     */
+    private final Map<String, String> merlinLoadedStorePasswords = new ConcurrentHashMap<>();
 
     protected final SecurityUtilImpl securityUtil;
 
@@ -98,25 +119,35 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
     private final CertificateHelper certificateHelper;
 
-    private final FileServiceUtil fileServiceUtil;
     private final ObjectProvider<DomibusCryptoType> domibusCryptoTypes;
     private final PartyService partyService;
 
-    private final SynchronizationService synchronizationService;
+    private final AuditService auditService;
+
+    private final HarmonyStoreMutationCoordinator storeMutationCoordinator;
+
+    private final DomibusLocalCacheService domibusLocalCacheService;
+
+    protected List<DomainCryptoServiceListener> domainCryptoServiceListeners;
 
     public DefaultDomainCryptoServiceSpiImpl(DomibusPropertyProvider domibusPropertyProvider,
                                              CertificateService certificateService,
                                              SignalService signalService,
                                              DomibusCoreMapper coreMapper,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              SecurityUtilImpl securityUtil,
                                              SecurityProfileValidatorService securityProfileValidatorService,
                                              KeystorePersistenceService keystorePersistenceService,
                                              CertificateHelper certificateHelper,
-                                             FileServiceUtil fileServiceUtil,
+                                             AuditService auditService,
                                              ObjectProvider<DomibusCryptoType> domibusCryptoTypes,
                                              PartyService partyService,
-                                             SynchronizationService synchronizationService) {
+                                             SecurityProfileService securityProfileService,
+                                             SecurityProfileProvider securityProfileProvider,
+                                             SecurityProfileHelper securityProfileHelper,
+                                             HarmonyStoreMutationCoordinator storeMutationCoordinator,
+                                             DomibusLocalCacheService domibusLocalCacheService,
+                                             @Lazy @Autowired(required = false) List<DomainCryptoServiceListener> domainCryptoServiceListeners) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.certificateService = certificateService;
         this.signalService = signalService;
@@ -126,22 +157,26 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         this.securityProfileValidatorService = securityProfileValidatorService;
         this.keystorePersistenceService = keystorePersistenceService;
         this.certificateHelper = certificateHelper;
-        this.fileServiceUtil = fileServiceUtil;
+        this.auditService = auditService;
         this.domibusCryptoTypes = domibusCryptoTypes;
         this.partyService = partyService;
-        this.synchronizationService = synchronizationService;
+        this.domainCryptoServiceListeners = domainCryptoServiceListeners;
+        this.securityProfileService = securityProfileService;
+        this.securityProfileProvider = securityProfileProvider;
+        this.securityProfileHelper = securityProfileHelper;
+        this.storeMutationCoordinator = storeMutationCoordinator;
+        this.domibusLocalCacheService = domibusLocalCacheService;
     }
 
     public void init() {
         LOG.debug("Initializing the certificate provider for domain [{}]", domain);
-
-        createSecurityProfileAliasConfigurations();
 
         try {
             initTrustStore();
         } catch (Exception ex) {
             LOG.error("Exception while trying to initialize the domibus truststore", ex);
         }
+
         try {
             initKeyStore();
         } catch (Exception ex) {
@@ -149,6 +184,12 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         }
 
         LOG.debug("Finished initializing the certificate provider for domain [{}]", domain);
+
+
+        if (domainCryptoServiceListeners != null) {
+            domainCryptoServiceListeners.forEach(listener -> listener.afterInit(domain));
+
+        }
     }
 
     @Override
@@ -162,33 +203,18 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     @Override
-    public X509Certificate[] getX509Certificates(CryptoType cryptoType, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getX509Certificates(cryptoType);
-        }
-        LOG.error("Could not get certificates for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get certificates for domain: " + domain);
-    }
-
-    @Override
     public X509Certificate[] getX509Certificates(CryptoType cryptoType) throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin != null) {
-            LOG.info("Legacy single keystore alias is used for domain [{}] for crypto type [{}]", domain, domibusCryptoTypes.getObject(cryptoType).asString());
-            X509Certificate[] certificates = merlin.getX509Certificates(cryptoType);
-            if (ArrayUtils.isNotEmpty(certificates) && certificates[0] != null) {
-                Boolean encryptionCertificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_REMOTE_CERTIFICATES_PRINT);
-                if (encryptionCertificatesPrintingEnabled) {
-                    if (isRemoteCertificate(certificates[0], cryptoType)) {
-                        logRemoteCertificate(Optional.of(certificates[0]));
-                    }
+        LOG.info("Searching in the keystore used by domain [{}] for the certificate with crypto type [{}]", domain, domibusCryptoTypes.getObject(cryptoType).asString());
+        X509Certificate[] certificates = merlin.getX509Certificates(cryptoType);
+        if (ArrayUtils.isNotEmpty(certificates) && certificates[0] != null) {
+            Boolean encryptionCertificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_REMOTE_CERTIFICATES_PRINT);
+            if (encryptionCertificatesPrintingEnabled) {
+                if (isRemoteCertificate(certificates[0], cryptoType)) {
+                    logRemoteCertificate(Optional.of(certificates[0]));
                 }
             }
-            return certificates;
         }
-        LOG.error("Could not get certificates for domain [{}] for crypto type [{}]", domain, domibusCryptoTypes.getObject(cryptoType).asString());
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get certificates for domain: " + domain);
+        return certificates;
     }
 
     private boolean isRemoteCertificate(X509Certificate certificate, CryptoType cryptoType) throws WSSecurityException {
@@ -215,88 +241,43 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         logCertificate(certificate, "Found the certificate of the remote entity used during the encryption or the trust verification phase having CN [{}]");
     }
 
-    @Override
-    public String getX509Identifier(X509Certificate cert, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getX509Identifier(cert);
-        }
-        LOG.error("Could not get identifier(alias) for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get identifier(alias) of the certificate for domain: " + domain);
-    }
 
     @Override
     public String getX509Identifier(X509Certificate cert) throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin != null) {
-            return merlin.getX509Identifier(cert);
-        }
-        LOG.error("Could not get identifier(alias) for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get identifier(alias) of the certificate for domain: " + domain);
-    }
-
-    @Override
-    public PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getPrivateKey(certificate, callbackHandler);
-        }
-        LOG.error("Could not get private key for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
+        return merlin.getX509Identifier(cert);
     }
 
     @Override
     public PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler) throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin != null) {
-            Boolean signingCertificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_LOCAL_CERTIFICATES_PRINT);
-            if (signingCertificatesPrintingEnabled) {
-                logLocalCertificate(Optional.ofNullable(certificate));
-            }
-            return merlin.getPrivateKey(certificate, callbackHandler);
+        Boolean certificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_LOCAL_CERTIFICATES_PRINT);
+        if (BooleanUtils.isTrue(certificatesPrintingEnabled)) {
+            logLocalCertificate(Optional.ofNullable(certificate));
         }
-        LOG.error("Could not get private key for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
-    }
-
-    @Override
-    public PrivateKey getPrivateKey(PublicKey publicKey, CallbackHandler callbackHandler, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getPrivateKey(publicKey, callbackHandler);
-        }
-        LOG.error("Could not get private key for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
+        return merlin.getPrivateKey(certificate, callbackHandler);
     }
 
     @Override
     public PrivateKey getPrivateKey(PublicKey publicKey, CallbackHandler callbackHandler) throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin != null) {
-            return merlin.getPrivateKey(publicKey, callbackHandler);
-        }
-        LOG.error("Could not get private key for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
+        return merlin.getPrivateKey(publicKey, callbackHandler);
     }
 
     @Override
     public PrivateKey getPrivateKey(String identifier, String password) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(identifier);
-        if (merlin != null) {
-            Boolean signingCertificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_LOCAL_CERTIFICATES_PRINT);
-            if (signingCertificatesPrintingEnabled) {
-                Optional<X509Certificate> certificate = Optional.empty();
-                try {
-                    certificate = Optional.ofNullable(getCertificateFromKeyStore(identifier));
-                } catch (KeyStoreException e) {
-                    LOG.error("Could not retrieve from the keystore the certificate corresponding to the private key using the identifier [{}]", identifier);
-                }
-                logLocalCertificate(certificate);
+        Boolean signingCertificatesPrintingEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_LOGGING_LOCAL_CERTIFICATES_PRINT);
+        if (signingCertificatesPrintingEnabled) {
+            Optional<X509Certificate> certificate = Optional.empty();
+            try {
+                certificate = Optional.ofNullable(getCertificateFromKeyStore(identifier));
+            } catch (KeyStoreException e) {
+                LOG.error("Could not retrieve from the keystore the certificate corresponding to the private key using the identifier [{}]", identifier);
             }
-            return merlin.getPrivateKey(identifier, password);
+            logLocalCertificate(certificate);
         }
-        LOG.error("Could not get private key for identifier(alias) [{}] on domain [{}]", identifier, domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get private key for domain: " + domain);
+        if (!keystorePersistenceService.getKeyStorePersistenceInfo().isDownloadable()) {
+            LOG.debug("Adding a suffix to the sender's private key alias to support HSM key stores");
+            identifier = identifier + PRIVATE_KEY_SUFFIX_FOR_HSM;
+        }
+        return merlin.getPrivateKey(identifier, password);
     }
 
     private void logLocalCertificate(Optional<X509Certificate> certificate) {
@@ -328,136 +309,81 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     }
 
     @Override
-    public void verifyTrust(PublicKey publicKey, String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin == null) {
-            LOG.error("Could not verify trust for domain [{}]", domain);
-            throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not verify trust for domain: " + domain);
-        }
-        merlin.verifyTrust(publicKey);
-    }
-
-    @Override
     public void verifyTrust(PublicKey publicKey) throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin == null) {
-            LOG.error("Could not verify trust for domain [{}]", domain);
-            throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not verify trust for domain: " + domain);
-        }
         merlin.verifyTrust(publicKey);
-    }
-
-    @Override
-    public void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints, String alias)
-            throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin == null) {
-            LOG.error("Could not verify trust for domain [{}]", domain);
-            throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not verify trust for domain: " + domain);
-        }
-        merlin.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
     }
 
     @Override
     public void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints) throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin == null) {
-            LOG.error("Could not verify trust for domain [{}]", domain);
-            throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not verify trust for domain: " + domain);
-        }
         merlin.verifyTrust(certs, enableRevocation, subjectCertConstraints, issuerCertConstraints);
     }
 
     @Override
-    public String getDefaultX509Identifier(String alias) throws WSSecurityException {
-        final Merlin merlin = getMerlinForAlias(alias);
-        if (merlin != null) {
-            return merlin.getDefaultX509Identifier();
-        }
-        LOG.error("Could not get default identifier for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get default identifier for domain: " + domain);
-    }
-
-    @Override
     public String getDefaultX509Identifier() throws WSSecurityException {
-        final Merlin merlin = getMerlinForSingleLegacyAlias();
-        if (merlin != null) {
-            return merlin.getDefaultX509Identifier();
-        }
-        LOG.error("Could not get default identifier for domain [{}]", domain);
-        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Could not get default identifier for domain: " + domain);
-    }
-
-    private Merlin getMerlinForAlias(String alias) {
-        Merlin merlin = securityProfileAliasConfigurations.stream()
-                .filter(profileConfiguration -> profileConfiguration.getAlias().equalsIgnoreCase(alias))
-                .map(SecurityProfileAliasConfiguration::getMerlin)
-                .findFirst().orElse(null);
-        if (LOG.isTraceEnabled() && merlin != null) {
-            LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null : merlin.getKeyStore().getProvider());
-            LOG.trace("Security provider for merlin truststore: [{}]", merlin.getTrustStore() == null ? null : merlin.getTrustStore().getProvider());
-        }
-        return merlin;
-    }
-
-    private Merlin getMerlinForSingleLegacyAlias() {
-        Merlin merlin = securityProfileAliasConfigurations.stream()
-                .map(SecurityProfileAliasConfiguration::getMerlin)
-                .findFirst().orElse(null);
-        if (LOG.isTraceEnabled() && merlin != null) {
-            LOG.trace("Security provider for merlin keystore: [{}]", merlin.getKeyStore() == null ? null : merlin.getKeyStore().getProvider());
-            LOG.trace("Security provider for merlin truststore: [{}]", merlin.getTrustStore() == null ? null : merlin.getTrustStore().getProvider());
-        }
-        return merlin;
+        throw new WSSecurityException(WSSecurityException.ErrorCode.FAILURE, "Default identifier should not be used: a specific alias is required for domain: " + domain);
     }
 
     @Override
     public KeyStore getKeyStore() {
-        return securityProfileAliasConfigurations.stream()
-                .findFirst()
-                .map(securityProfileConfiguration -> securityProfileConfiguration.getMerlin().getKeyStore())
-                .orElseThrow(() -> new DomibusCertificateException("Could not find any keystore in the security profile configuration."));
+        return merlin.getKeyStore();
     }
 
     @Override
     public KeyStore getTrustStore() {
-        return securityProfileAliasConfigurations.stream()
-                .findFirst()
-                .map(securityProfileConfiguration -> securityProfileConfiguration.getMerlin().getTrustStore())
-                .orElseThrow(() -> new DomibusCertificateException("Could not find any truststore in the security profile configuration."));
+        return merlin.getTrustStore();
+    }
+
+    @Override
+    public Crypto getCrypto() {
+        return merlin;
     }
 
     @Override
     public String getPrivateKeyPassword(String alias) {
-        return securityProfileAliasConfigurations.stream()
-                .filter(profileConfiguration -> profileConfiguration.getAlias().equalsIgnoreCase(alias))
-                .map(SecurityProfileAliasConfiguration::getPassword)
-                .findAny()
-                .orElseThrow(() -> new ConfigurationException("Could not find profile for alias " + alias));
+        if (securityProfileHelper.areSecurityProfilesDisabled(domain)) {
+            LOG.debug("Getting the password for the private key with alias [{}] from the legacy single alias keystore", alias);
+            return domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD);
+        }
+        LOG.debug("Getting the password when using security profiles for the private key with alias [{}] from the keystore", alias);
+
+        final CertificatePurpose certificatePurpose = securityProfileService.extractCertificatePurpose(alias);
+        if (certificatePurpose == null) {
+            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the certificate purpose from alias [%s]", alias, alias));
+        }
+
+        final List<SecurityProfile> securityProfilesPriorityList = securityProfileProvider.getSecurityProfilesPriorityList(domain);
+
+        SecurityProfile securityProfile = null;
+        try {
+            securityProfile = securityProfileService.extractSecurityProfile(securityProfilesPriorityList, alias);
+        } catch (Exception e) {
+            throw new CryptoSpiException(String.format("Could not get the password for alias [%s]: could not get the security profile form alias [%s]", alias, alias), e);
+        }
+
+        String passwordProperty = "domibus.security.profile." + securityProfile.getCode() + ".key.private." + certificatePurpose.getCertificatePurpose() + ".password";
+        LOG.debug("Getting the password for the private key with alias [{}] using the property [{}]", alias, passwordProperty);
+
+        return domibusPropertyProvider.getProperty(domain, passwordProperty);
     }
 
     @Override
     public void refreshTrustStore() {
-        executeWithLock(this::doResetTrustStore);
+        executeWithLockInCallerTransaction(this::reloadTrustStore);
     }
 
     @Override
     public void refreshKeyStore() {
-        executeWithLock(this::doReloadKeyStore);
+        executeWithLockInCallerTransaction(this::reloadKeyStore);
     }
 
     @Override
     public void resetKeyStore() {
-        executeWithLock(this::doReloadKeyStore);
+        executeWithLockInCallerTransaction(this::reloadKeyStore);
     }
 
     @Override
     public void resetTrustStore() {
-        executeWithLock(this::doResetTrustStore);
-    }
-
-    protected void doResetTrustStore() {
-        doReloadTrustStore();
+        executeWithLockInCallerTransaction(this::reloadTrustStore);
     }
 
     @Override
@@ -469,45 +395,67 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     @Override
     public void replaceTrustStore(byte[] storeContent, String storeFileName, String storePassword) throws CryptoSpiException {
         executeWithLock(() ->
-                doReplaceTrustStore(storeContent, storeFileName, storePassword)
+                replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_TRUSTSTORE_NAME,
+                        keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
+                        certificateService::checkDuplicateCertificates, this::getTrustStore)
         );
     }
 
-    private void doReplaceTrustStore(byte[] storeContent, String storeFileName, String storePassword) {
-        replaceStore(storeContent, storeFileName, storePassword, DOMIBUS_TRUSTSTORE_NAME,
-                keystorePersistenceService::getTrustStorePersistenceInfo, this::doReloadTrustStore, this::getTrustStore, this::validateTrustStoreCertificateTypes);
+    @Override
+    public void replaceTrustStore(KeyStoreContentInfoDTO storeContentInfoDTO) {
+        executeWithLock(() ->
+                replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
+                        storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_TRUSTSTORE_NAME,
+                        keystorePersistenceService::getTrustStorePersistenceInfo, this::reloadTrustStore,
+                        certificateService::checkDuplicateCertificates, this::getTrustStore)
+        );
+
     }
 
     @Override
     public void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword) throws CryptoSpiException {
         executeWithLock(() ->
-                doReplaceKeyStore(storeContent, storeFileName, storePassword)
+                replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_KEYSTORE_NAME,
+                        keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
+                        this::validateKeyStoreCertificateTypes, this::getKeyStore)
         );
     }
 
-    private void doReplaceKeyStore(byte[] storeContent, String storeFileName, String storePassword) {
-        replaceStore(storeContent, storeFileName, storePassword, DOMIBUS_KEYSTORE_NAME,
-                keystorePersistenceService::getKeyStorePersistenceInfo, this::doReloadKeyStore, this::getKeyStore, this::validateKeyStoreCertificateTypes);
+    public List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword){
+        List<ValidationIssue> issues = executeWithLock(() ->
+                replaceStore(storeContent, storeFileName, storePassword, false, DOMIBUS_KEYSTORE_NAME,
+                        keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
+                        this::validateKeyStoreCertificateTypes, this::getKeyStore)
+        );
+        return coreMapper.validationIssueListToValidationIssueDtoList(issues);
+    }
+
+
+    @Override
+    public List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoDTO) {
+        List<ValidationIssue> issues = executeWithLock(() ->
+                replaceStore(storeContentInfoDTO.getContent(), storeContentInfoDTO.getFileName(), storeContentInfoDTO.getPassword(),
+                        storeContentInfoDTO.isAllowChangingDiskStoreProps(), DOMIBUS_KEYSTORE_NAME,
+                        keystorePersistenceService::getKeyStorePersistenceInfo, this::reloadKeyStore,
+                        this::validateKeyStoreCertificateTypes, this::getKeyStore)
+        );
+        return coreMapper.validationIssueListToValidationIssueDtoList(issues);
     }
 
     @Override
     public void replaceTrustStore(String storeFileLocation, String storePassword) throws CryptoSpiException {
-        executeWithLock(() -> {
-            Path path = Paths.get(storeFileLocation);
-            String storeName = path.getFileName().toString();
-            byte[] storeContent = getContentFromFile(storeFileLocation);
-            doReplaceTrustStore(storeContent, storeName, storePassword);
-        });
+        Path path = Paths.get(storeFileLocation);
+        String storeName = path.getFileName().toString();
+        byte[] storeContent = getContentFromFile(storeFileLocation, DomibusResourceType.DOMIBUS_TRUSTSTORE);
+        replaceTrustStore(storeContent, storeName, storePassword);
     }
 
     @Override
     public void replaceKeyStore(String storeFileLocation, String storePassword) {
-        executeWithLock(() -> {
-            Path path = Paths.get(storeFileLocation);
-            String storeName = path.getFileName().toString();
-            byte[] storeContent = getContentFromFile(storeFileLocation);
-            doReplaceKeyStore(storeContent, storeName, storePassword);
-        });
+        Path path = Paths.get(storeFileLocation);
+        String storeName = path.getFileName().toString();
+        byte[] storeContent = getContentFromFile(storeFileLocation, DomibusResourceType.DOMIBUS_KEYSTORE);
+        replaceKeyStore(storeContent, storeName, storePassword);
     }
 
     @Override
@@ -520,14 +468,14 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
     @Override
     public boolean addCertificate(X509Certificate certificate, String alias, boolean overwrite) {
         List<CertificateEntry> certificates = Collections.singletonList(new CertificateEntry(alias, certificate));
-        return addCertificates(overwrite, certificates);
+        return addCertificates(certificates, overwrite);
     }
 
     @Override
     public void addCertificate(List<CertificateEntrySpi> certs, boolean overwrite) {
         List<CertificateEntry> certificates = certs.stream().map(el -> new CertificateEntry(el.getAlias(), el.getCertificate()))
                 .collect(Collectors.toList());
-        addCertificates(overwrite, certificates);
+        addCertificates(certificates, overwrite);
     }
 
     @Override
@@ -561,44 +509,76 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return certificateService.isStoreChangedOnDisk(getKeyStore(), keystorePersistenceService.getKeyStorePersistenceInfo());
     }
 
-    protected boolean addCertificates(boolean overwrite, List<CertificateEntry> certificates) {
-        return executeWithLock(() -> {
-            boolean added = certificateService.addCertificates(keystorePersistenceService.getTrustStorePersistenceInfo(), certificates, overwrite);
-            if (added) {
-                doResetTrustStore();
-            }
-            return added;
-        });
+    /**
+     * Enters the mutation boundary through the coordinator's entry that admits the caller's
+     * transaction, because its caller may be the dynamic discovery, which adds the certificate an
+     * SMP returned while the transaction of the message being sent is open, and refusing that caller
+     * breaks the send without protecting anything the operation reads. The store reloads share that
+     * entry for the reason stated on {@link #executeWithLockInCallerTransaction}. Removal,
+     * replacement and every other operation keep the strict entry.
+     */
+    private boolean addCertificates(List<CertificateEntry> certificates, boolean overwrite) {
+        return executeWithLockInCallerTransaction(() -> doAddCertificates(certificates, overwrite));
     }
 
-    private byte[] getContentFromFile(String location) {
-        try {
-            return fileServiceUtil.getContentFromFile(location);
-        } catch (IOException e) {
-            throw new DomibusCertificateException("Could not read store from [" + location + "]");
+    private boolean doAddCertificates(List<CertificateEntry> certificates, boolean overwrite) {
+        BiFunction<KeystorePersistenceInfo, KeyStore, Boolean> storeChanger =
+                (persistenceInfo, diskStore) -> certificateService.addCertificates(diskStore, certificates, overwrite);
+        Consumer<KeystorePersistenceInfo> auditer = persistenceInfo -> auditService.addCertificateAddedAudit(persistenceInfo.getName());
+        return changeCertificates(storeChanger, auditer);
+    }
+
+    private boolean removeCertificates(List<String> aliases) {
+        return executeWithLock(() -> doRemoveCertificates(aliases));
+    }
+
+    private boolean doRemoveCertificates(List<String> aliases) {
+        BiFunction<KeystorePersistenceInfo, KeyStore, Boolean> storeChanger =
+                (persistenceInfo, diskStore) -> certificateService.removeCertificates(diskStore, aliases);
+        Consumer<KeystorePersistenceInfo> auditer = persistenceInfo -> auditService.addCertificateRemovedAudit(persistenceInfo.getName());
+        return changeCertificates(storeChanger, auditer);
+    }
+
+    private boolean changeCertificates(BiFunction<KeystorePersistenceInfo, KeyStore, Boolean> storeChanger, Consumer<KeystorePersistenceInfo> auditer) {
+        KeystorePersistenceInfo persistenceInfo = keystorePersistenceService.getTrustStorePersistenceInfo();
+        String storeName = persistenceInfo.getName();
+
+        KeyStore diskStore = certificateService.getStore(persistenceInfo);
+
+        boolean outcome = storeChanger.apply(persistenceInfo, diskStore);
+        KeyStore newStore = diskStore;
+
+        boolean identical = securityUtil.areKeystoresIdentical(getTrustStore(), newStore);
+
+        if (!identical) {
+            LOG.info("Current store [{}] is different from the persisted one.", storeName);
+
+            LOG.debug("Saving store [{}] to disk.", storeName);
+            keystorePersistenceService.saveStore(newStore, persistenceInfo);
+
+            auditer.accept(persistenceInfo);
+
+            LOG.info("Reloading store [{}].", storeName);
+            reloadTrustStore();
+        } else {
+            LOG.info("Current store [{}] is identical with the persisted one, no reloading.", storeName);
         }
+        return outcome;
     }
 
-    protected boolean removeCertificates(List<String> aliases) {
-        return executeWithLock(() -> {
-            boolean removed = certificateService.removeCertificates(keystorePersistenceService.getTrustStorePersistenceInfo(), aliases);
-            if (removed) {
-                doResetTrustStore();
-            }
-            return removed;
-        });
-    }
-
-    protected void replaceStore(byte[] storeContent, String storeFileName, String storePassword,
-                                String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                                Runnable storeReloader, Supplier<KeyStore> storeGetter,
-                                Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
-
-        KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword);
+    protected List<ValidationIssue> replaceStore(byte[] storeContent, String storeFileName, String storePassword, boolean allowChangingDiskStoreProps,
+                                   String storeName, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
+                                   Runnable storeReloader, Function<KeyStore, List<ValidationIssue>> storeValidator,
+                                   Supplier<KeyStore> storeGetter) throws CryptoSpiException {
+        KeyStoreContentInfo storeContentInfo = certificateHelper.createStoreContentInfo(storeName, storeFileName, storeContent, storePassword, allowChangingDiskStoreProps);
         KeyStore newStore = certificateService.loadStore(storeContentInfo);
         try {
             KeyStore currentStore = storeGetter.get();
-            if (securityUtil.areKeystoresIdentical(newStore, currentStore)) {
+            // identical certificates prove nothing about the password: an upload that keeps the
+            // content and changes the password is a re-key and must reach the persistence layer
+            boolean rekeysPassword = allowChangingDiskStoreProps
+                    && !StringUtils.equals(storePassword, persistenceInfoGetter.get().getPassword());
+            if (securityUtil.areKeystoresIdentical(newStore, currentStore) && !rekeysPassword) {
                 throw new SameResourceCryptoSpiException(storeName, storeFileName,
                         String.format("Current store [%s] was not replaced with the content of the file [%s] because they are identical.", storeName, storeFileName));
             }
@@ -611,8 +591,12 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             LOG.info("Setting the store [{}] with entries [{}].", storeName, certificateService.getStoreEntries(newStore));
         }
 
+        List<ValidationIssue> issues = new ArrayList<>();
         try {
-            certificateTypeValidator.accept(newStore);
+            if (storeValidator != null) {
+                List<ValidationIssue> validationIssues = storeValidator.apply(newStore);
+                issues.addAll(validationIssues);
+            }
 
             KeystorePersistenceInfo persistenceInfo = persistenceInfoGetter.get();
             certificateService.replaceStore(storeContentInfo, persistenceInfo, false);
@@ -622,15 +606,13 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
 
         LOG.debug("Store [{}] successfully replaced with entries [{}].", storeName, certificateService.getStoreEntries(newStore));
         storeReloader.run();
-    }
 
-    protected void validateTrustStoreCertificateTypes(KeyStore trustStore) {
-        LOG.debug("No certificate type validation is done for the [{}] since security profiles are not supported in this version of Domibus", trustStore.getType());
+        return issues;
     }
 
     protected void initTrustStore() {
         initStore(DOMIBUS_TRUSTSTORE_NAME, this::loadTrustStoreProperties, keystorePersistenceService::getTrustStorePersistenceInfo,
-                (keyStore, profileConfiguration) -> profileConfiguration.getMerlin().setTrustStore(keyStore), this::validateTrustStoreCertificateTypes);
+                (trustStore) -> merlin.setTrustStore(trustStore), certificateService::checkDuplicateCertificates);
     }
 
     protected void loadTrustStoreProperties() {
@@ -638,7 +620,7 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         loadStoreProperties(persistenceInfo, this::loadTrustStorePropertiesForMerlin);
     }
 
-    protected void loadStoreProperties(KeystorePersistenceInfo persistenceInfo, BiConsumer<KeystorePersistenceInfo, SecurityProfileAliasConfiguration> storePropertiesLoader) {
+    protected void loadStoreProperties(KeystorePersistenceInfo persistenceInfo, Consumer<KeystorePersistenceInfo> storePropertiesLoader) {
         final String trustStoreType = persistenceInfo.getType();
         final String trustStorePassword = persistenceInfo.getPassword();
 
@@ -649,31 +631,44 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             throw new ConfigurationException(message);
         }
 
-        securityProfileAliasConfigurations.forEach(
-                profileConfiguration -> storePropertiesLoader.accept(persistenceInfo, profileConfiguration));
+        storePropertiesLoader.accept(persistenceInfo);
     }
 
-    private void loadTrustStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileAliasConfiguration profileAliasConfiguration) {
+    private byte[] getContentFromFile(String location, String name) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
         try {
-            profileAliasConfiguration.getMerlin()
-                    .loadProperties(getTrustStoreProperties(persistenceInfo.getType(), persistenceInfo.getPassword()), Merlin.class.getClassLoader(), null);
+            final DomibusResource resource = domibusConfigurationProvider.getResource(location, name);
+            DomibusResourceUtil domibusResourceUtil = new DomibusResourceUtil();
+            return domibusResourceUtil.domibusResourceToByteArray(resource);
+        } catch (Exception e) {
+            throw new DomibusCertificateException("Could not read store [" + name + "] from [" + location + "]");
+        }
+    }
+
+    private void loadTrustStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo) {
+        try {
+            final Properties trustStoreProperties = getTrustStoreProperties(persistenceInfo.getType(), persistenceInfo.getPassword());
+            merlin.loadProperties(trustStoreProperties, Merlin.class.getClassLoader(), null);
+            merlinLoadedStorePasswords.put(persistenceInfo.getName(), persistenceInfo.getPassword());
         } catch (WSSecurityException | IOException e) {
             LOG.error("Error occurred when loading the properties of the TrustStore");
             throw new CryptoException(DomibusCoreErrorCode.DOM_001, "Error occurred when loading the properties of TrustStore: " + e.getMessage(), e);
         }
     }
 
-    protected void validateKeyStoreCertificateTypes(KeyStore keystore) {
-        LOG.debug("No certificate type validation is done for the [{}] since security profiles are not supported in this version of Domibus", keystore.getType());
+    protected List<ValidationIssue> validateKeyStoreCertificateTypes(KeyStore keystore) {
+        List<ValidationIssue> issues = new ArrayList<>();
+        this.domainCryptoServiceListeners.forEach(listener -> issues.addAll(listener.onValidateKeystore(domain, keystore)));
+        return issues;
     }
 
     protected void initKeyStore() {
         initStore(DOMIBUS_KEYSTORE_NAME, this::loadKeyStoreProperties, keystorePersistenceService::getKeyStorePersistenceInfo,
-                (keyStore, profileConfiguration) -> profileConfiguration.getMerlin().setKeyStore(keyStore), this::validateKeyStoreCertificateTypes);
+                (keyStore) -> merlin.setKeyStore(keyStore), this::validateKeyStoreCertificateTypes);
     }
 
     protected void initStore(String storeName, Runnable propertiesLoader, Supplier<KeystorePersistenceInfo> persistenceInfoGetter,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> merlinStoreSetter, Consumer<KeyStore> certificateTypeValidator) {
+                             Consumer<KeyStore> merlinStoreSetter, Consumer<KeyStore> storeValidator) {
         LOG.debug("Initializing the [{}] certificate provider for domain [{}]", storeName, domain);
 
         domainTaskExecutor.submit(() -> {
@@ -682,86 +677,16 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
             KeyStore store = certificateService.getStore(persistenceInfoGetter.get());
 
             try {
-                certificateTypeValidator.accept(store);
+                if (storeValidator != null) {
+                    storeValidator.accept(store);
+                }
             } catch (CertificateException e) {
-                LOG.error("Error validating store [{}]: {}", storeName, e.getMessage());
+                LOG.error("Error validating store [{}]: {}", storeName, e.getMessage(), e);
             }
-
-            securityProfileAliasConfigurations.forEach(
-                    profileConfiguration -> merlinStoreSetter.accept(store, profileConfiguration));
+            merlinStoreSetter.accept(store);
         }, domain);
 
         LOG.debug("Finished initializing the [{}] certificate provider for domain [{}]", storeName, domain);
-    }
-
-    private void addSecurityProfileAliasConfiguration(String aliasProperty, String passwordProperty, SecurityProfile securityProfile) {
-        final String aliasValue = domibusPropertyProvider.getProperty(domain, aliasProperty);
-        final String passwordValue = domibusPropertyProvider.getProperty(domain, passwordProperty);
-
-        String aliasDescription = StringUtils.substringBefore(StringUtils.substringAfter(aliasProperty, "key.private."), "alias=");
-
-        if (StringUtils.isNotBlank(aliasValue) && StringUtils.isBlank(passwordValue)) {
-            String message = String.format("The private key password corresponding to the alias=[%s] was not set for domain [%s]: ", aliasValue, domain);
-            throw new ConfigurationException(message);
-        }
-
-        checkIfAliasIsDuplicated(aliasValue, aliasDescription);
-
-        if (StringUtils.isNotBlank(aliasValue)) {
-            SecurityProfileAliasConfiguration profileAliasConfiguration = new SecurityProfileAliasConfiguration(aliasValue, passwordValue, new Merlin(), securityProfile, aliasDescription);
-            securityProfileAliasConfigurations.add(profileAliasConfiguration);
-        }
-    }
-
-    private void checkIfAliasIsDuplicated(String aliasValue, String aliasDescription) {
-        Optional<SecurityProfileAliasConfiguration> existing = securityProfileAliasConfigurations.stream()
-                .filter(configuration -> configuration.getAlias().equalsIgnoreCase(aliasValue))
-                .findFirst();
-        if (existing.isPresent()) {
-            String message = getDuplicateErrorMessage(aliasValue, aliasDescription, existing.get());
-            throw new ConfigurationException(message);
-        }
-    }
-
-    private String getDuplicateErrorMessage(String aliasValue, String aliasDescription, SecurityProfileAliasConfiguration profileConfiguration) {
-        if (securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain)) {
-            return String.format("Both legacy single keystore alias [%s] and security profile alias [%s] for [%s] are defined for domain: [%s]",
-                    aliasValue, profileConfiguration.getAlias(), aliasDescription, domain);
-        }
-        return String.format("Keystore alias [%s] for [%s] already used on domain [%s] for [%s]. All RSA and ECC aliases (decrypt, sign) must be different from each other.",
-                aliasValue, aliasDescription, domain, profileConfiguration.getDescription());
-    }
-
-    protected void createSecurityProfileAliasConfigurations() {
-
-        securityProfileAliasConfigurations.clear();
-
-        //without Security Profiles
-        boolean legacySingleAliasKeystore = securityProfileValidatorService.isLegacySingleAliasKeystoreDefined(domain);
-        if (legacySingleAliasKeystore) {
-            addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_PASSWORD, null);
-        }
-
-        //RSA Profile
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_PASSWORD, SecurityProfile.RSA);
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_PASSWORD, SecurityProfile.RSA);
-
-        //ECC Profile
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_PASSWORD, SecurityProfile.ECC);
-        addSecurityProfileAliasConfiguration(DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_ALIAS, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_PASSWORD, SecurityProfile.ECC);
-
-        if (legacySingleAliasKeystore && securityProfileAliasConfigurations.size() > 1) {
-            LOG.error("Both legacy single keystore alias and security profiles are defined for domain [{}]. Please define only legacy single keystore alias" +
-                    " or security profiles.", domain);
-
-            throw new ConfigurationException("Both legacy single keystore alias and security profiles are defined for domain: " + domain);
-        }
-
-        if (securityProfileAliasConfigurations.size() == 0) {
-            throw new ConfigurationException("No keystore alias defined for domain: " + domain);
-        }
-
-        LOG.debug("Created security profile alias configurations for domain [{}]", domain);
     }
 
     protected void loadKeyStoreProperties() {
@@ -769,33 +694,29 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         loadStoreProperties(persistenceInfo, this::loadKeyStorePropertiesForMerlin);
     }
 
-    private void loadKeyStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo, SecurityProfileAliasConfiguration profileAliasConfiguration) {
+    private void loadKeyStorePropertiesForMerlin(KeystorePersistenceInfo persistenceInfo) {
         try {
-            profileAliasConfiguration.getMerlin()
-                    .loadProperties(getKeyStoreProperties(profileAliasConfiguration.getAlias(), persistenceInfo.getType(), persistenceInfo.getPassword()),
+            merlin
+                    .loadProperties(getKeyStoreProperties(persistenceInfo.getType(), persistenceInfo.getPassword()),
                             Merlin.class.getClassLoader(), null);
+            merlinLoadedStorePasswords.put(persistenceInfo.getName(), persistenceInfo.getPassword());
         } catch (WSSecurityException | IOException e) {
             LOG.error("Error occurred when loading the properties of the keystore");
             throw new CryptoException(DomibusCoreErrorCode.DOM_001, "Error occurred when loading the properties of keystore: " + e.getMessage(), e);
         }
     }
 
-    protected Properties getKeyStoreProperties(String alias, String keystoreType, String keystorePassword) {
-        if (StringUtils.isEmpty(alias)) {
-            LOG.error("The keystore alias [{}] for domain [{}] is null", alias, domain);
-            throw new ConfigurationException("Error while trying to load the keystore alias for domain: " + domain);
-        }
-
+    protected Properties getKeyStoreProperties(String keystoreType, String keystorePassword) {
         Properties properties = new Properties();
         properties.setProperty(Merlin.PREFIX + Merlin.KEYSTORE_TYPE, keystoreType);
         final String keyStorePasswordProperty = Merlin.PREFIX + Merlin.KEYSTORE_PASSWORD; //NOSONAR
         properties.setProperty(keyStorePasswordProperty, keystorePassword);
-        properties.setProperty(Merlin.PREFIX + Merlin.KEYSTORE_ALIAS, alias);
+//        properties.setProperty(Merlin.PREFIX + Merlin.KEYSTORE_ALIAS, alias);//we don't need to set the default certificate: it will be loaded at runtime based on the alias
 
         Properties logProperties = new Properties();
         logProperties.putAll(properties);
         logProperties.remove(keyStorePasswordProperty);
-        LOG.debug("Keystore properties for domain [{}] and alias [{}]are [{}]", domain, alias, logProperties);
+        LOG.debug("Keystore properties for domain [{}] [{}]are [{}]", domain, logProperties);
 
         return properties;
     }
@@ -815,36 +736,42 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
         return result;
     }
 
-    private void doReloadKeyStore() throws CryptoSpiException {
-        reloadStore(keystorePersistenceService::getKeyStorePersistenceInfo, this::getKeyStore, this::loadKeyStoreProperties,
-                (keyStore, securityProfileConfiguration) -> securityProfileConfiguration.getMerlin().setKeyStore(keyStore),
+    private boolean reloadKeyStore() throws CryptoSpiException {
+        return reloadStore(keystorePersistenceService::getKeyStorePersistenceInfo, this::getKeyStore, this::loadKeyStoreProperties,
+                (keyStore) -> merlin.setKeyStore(keyStore),
                 signalService::signalKeyStoreUpdate, this::validateKeyStoreCertificateTypes);
     }
 
-    private void doReloadTrustStore() throws CryptoSpiException {
-        reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
-                (keyStore, securityProfileConfiguration) -> securityProfileConfiguration.getMerlin().setTrustStore(keyStore),
-                signalService::signalTrustStoreUpdate, this::validateTrustStoreCertificateTypes);
+    private boolean reloadTrustStore() throws CryptoSpiException {
+        return reloadStore(keystorePersistenceService::getTrustStorePersistenceInfo, this::getTrustStore, this::loadTrustStoreProperties,
+                (keyStore) -> merlin.setTrustStore(keyStore),
+                signalService::signalTrustStoreUpdate, certificateService::checkDuplicateCertificates);
     }
 
-    private void reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
-                             Supplier<KeyStore> storeGetter,
-                             Runnable storePropertiesLoader,
-                             BiConsumer<KeyStore, SecurityProfileAliasConfiguration> storeSetter,
-                             Consumer<Domain> signaller,
-                             Consumer<KeyStore> certificateTypeValidator) throws CryptoSpiException {
+    private boolean reloadStore(Supplier<KeystorePersistenceInfo> persistenceGetter,
+                                Supplier<KeyStore> storeGetter,
+                                Runnable storePropertiesLoader,
+                                Consumer<KeyStore> storeSetter,
+                                Consumer<Domain> signaller,
+                                Consumer<KeyStore> storeValidator) throws CryptoSpiException {
         KeystorePersistenceInfo persistenceInfo = persistenceGetter.get();
         String storeLocation = persistenceInfo.getFileLocation();
         try {
             final KeyStore newStore = certificateService.getStore(persistenceInfo);
             String storeName = persistenceInfo.getName();
-            certificateTypeValidator.accept(newStore);
+            if (storeValidator != null) {
+                storeValidator.accept(newStore);
+            }
 
             try {
                 KeyStore currentStore = storeGetter.get();
-                if (securityUtil.areKeystoresIdentical(currentStore, newStore)) {
+                // content identity alone does not prove there is nothing to reload: a password
+                // re-key changes a store property while leaving the certificates untouched, so
+                // skipping also requires the password Merlin was loaded with to still be current
+                if (securityUtil.areKeystoresIdentical(currentStore, newStore)
+                        && StringUtils.equals(merlinLoadedStorePasswords.get(storeName), persistenceInfo.getPassword())) {
                     LOG.info("[{}] on disk and in memory are identical, so no reloading.", storeName);
-                    return;
+                    return false;
                 }
 
                 LOG.info("Replacing the current [{}] with entries [{}] with the one from the file [{}] with entries [{}] on domain [{}].",
@@ -855,38 +782,51 @@ public class DefaultDomainCryptoServiceSpiImpl implements DomainCryptoServiceSpi
                         storeName, storeLocation, certificateService.getStoreEntries(newStore), domain);
             }
             storePropertiesLoader.run();
-            securityProfileAliasConfigurations.forEach(securityProfileConfiguration -> {
-                storeSetter.accept(newStore, securityProfileConfiguration);
-                securityProfileConfiguration.getMerlin().clearCache();
-            });
+            storeSetter.accept(newStore);
+            merlin.clearCache();
+            domibusLocalCacheService.clearCache(MultiDomainCryptoServiceImpl.CERT_VALIDATION_BY_ALIAS);
 
             signaller.accept(domain);
+            return true;
         } catch (CryptoException ex) {
             throw new CryptoSpiException("Error while replacing the keystore from file " + storeLocation, ex);
         }
     }
 
-    private void executeWithLock(Runnable task) {
-        try {
-            synchronizationService.execute(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK);
-        } catch (DomibusSynchronizationException ex) {
-            Throwable cause = ExceptionUtils.getRootCause(ex);
-            if (cause instanceof CryptoSpiException) {
-                throw (CryptoSpiException) cause;
-            }
-            throw new CryptoSpiException(cause);
-        }
+    /**
+     * The whole read, change and write of a store runs inside the platform's one mutation
+     * boundary, which hands back whatever the operation raised. This wrapper adds only the
+     * translation this provider's contract owes: the refusals its callers answer for arrive as
+     * themselves, and everything else arrives as the exception the SPI declares, carrying what
+     * actually failed rather than the deepest thing underneath it.
+     */
+    private <R> R executeWithLock(Supplier<R> task) {
+        return executeTranslatingFailures(() -> storeMutationCoordinator.execute(task));
     }
 
-    private <R> R executeWithLock(Callable<R> task) {
+    /**
+     * The same boundary and the same translation, entered through
+     * {@link HarmonyStoreMutationCoordinator#executeInCallerTransaction}, which owns the
+     * transaction-coordination contract. The certificate addition and the four store reloads (the
+     * refresh and the reset of the truststore and of the keystore) use it. The replacements, the
+     * removals and every other operation of this provider keep the strict entry.
+     */
+    private <R> R executeWithLockInCallerTransaction(Supplier<R> task) {
+        return executeTranslatingFailures(
+                () -> storeMutationCoordinator.executeInCallerTransaction(task));
+    }
+
+    private <R> R executeTranslatingFailures(Supplier<R> arbitrated) {
         try {
-            return synchronizationService.execute(task, DB_SYNC_LOCK_KEY, JAVA_CHANGE_LOCK);
-        } catch (DomibusSynchronizationException ex) {
-            Throwable cause = ExceptionUtils.getRootCause(ex);
-            if (cause instanceof CryptoSpiException) {
-                throw (CryptoSpiException) cause;
-            }
-            throw new CryptoSpiException(cause);
+            return arbitrated.get();
+        } catch (CryptoSpiException | HarmonyPropertyLockedException | RequestValidationException
+                | HarmonyImmutableDeliveryException answeredOneLayerUp) {
+            // a write the configuration layer below this provider refused, an upload refused for
+            // what it carries and a delivery a mount makes impossible are not provider failures:
+            // each is answered as its own refusal by the layer that knows what it means
+            throw answeredOneLayerUp;
+        } catch (RuntimeException providerFailure) {
+            throw new CryptoSpiException(providerFailure);
         }
     }
 }

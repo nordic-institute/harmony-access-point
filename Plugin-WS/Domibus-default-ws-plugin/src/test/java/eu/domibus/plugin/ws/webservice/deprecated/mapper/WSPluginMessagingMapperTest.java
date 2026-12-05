@@ -1,13 +1,13 @@
 package eu.domibus.plugin.ws.webservice.deprecated.mapper;
 
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBElement;
-import javax.xml.bind.JAXBException;
-import javax.xml.bind.Unmarshaller;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Unmarshaller;
 import java.io.InputStream;
 
 /**
@@ -31,7 +31,7 @@ public class WSPluginMessagingMapperTest {
 
         Messaging messaging = new WSPluginMessagingMapperImpl().messagingToEntity(messagingFromFile);
 
-        Assert.assertNotNull(messaging.getUserMessage());
+        Assertions.assertNotNull(messaging.getUserMessage());
 
     }
 

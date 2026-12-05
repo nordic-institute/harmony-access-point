@@ -1,21 +1,24 @@
-import {AfterViewInit, ChangeDetectorRef, Component, Inject, OnInit, ViewChild} from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import {AfterViewInit, ChangeDetectorRef, Component, Inject, OnInit, ViewChild, OnDestroy} from '@angular/core';
+import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
 import {ColumnPickerBase} from 'app/common/column-picker/column-picker-base';
 import {IdentifierRo, PartyResponseRo, ProcessInfoRo} from '../support/party';
 import {PartyIdentifierDetailsComponent} from '../party-identifier-details/party-identifier-details.component';
 import {PartyService} from '../support/party.service';
 import {AlertService} from '../../common/alert/alert.service';
 import {EditPopupBaseComponent} from '../../common/edit-popup-base.component';
-import {UntypedFormGroup} from '@angular/forms';
+import {UntypedFormGroup, FormControl, FormGroupDirective, NgForm} from '@angular/forms';
+import {ErrorStateMatcher} from '@angular/material/core';
 import {DialogsService} from '../../common/dialogs/dialogs.service';
+import {TrustStoreService} from '../../truststore/support/trustore.service';
+import {PropertiesService} from '../../properties/support/properties.service';
 
 @Component({
   selector: 'app-party-details',
-  providers: [PartyService],
+  providers: [PartyService, TrustStoreService],
   templateUrl: './party-details.component.html',
   styleUrls: ['./party-details.component.css']
 })
-export class PartyDetailsComponent extends EditPopupBaseComponent implements OnInit, AfterViewInit {
+export class PartyDetailsComponent extends EditPopupBaseComponent implements OnInit, AfterViewInit, OnDestroy {
 
   processesRows: ProcessInfoRo[] = [];
   allProcesses: string[];
@@ -32,20 +35,37 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
 
   endpointPattern = '^(?:(?:(?:https?):)?\\/\\/)(?:\\S+)$';
 
+  readOnly: boolean;
+
+  securityProfiles: string[];
+  securityProfilesActive = false;
+  profilesActiveButNoSecurityProfiles = false;
+
+  // the placeholder constant for 'No Security Profile' only inside this component
+  noSecurityProfile = 'NO_SECURITY_PROFILE';
+
+  securityProfilesErrorMatcher: ErrorStateMatcher = {
+    isErrorState: (control: FormControl | null, form: FormGroupDirective | NgForm | null): boolean => {
+      return (this.securityProfilesActive === false) || (this.profilesActiveButNoSecurityProfiles === true);
+    }
+  };
+
   constructor(public dialogRef: MatDialogRef<PartyDetailsComponent>, @Inject(MAT_DIALOG_DATA) public data: any,
               private dialogsService: DialogsService, public partyService: PartyService, public alertService: AlertService,
-              private cdr: ChangeDetectorRef) {
+              private cdr: ChangeDetectorRef, private trustStoreService: TrustStoreService, private propertiesService: PropertiesService) {
 
     super(dialogRef, data);
 
     this.party = data.edit;
     this.identifiers = this.party.identifiers;
     this.allProcesses = data.allProcesses;
+    this.readOnly = data.readOnly;
 
     this.formatProcesses();
   }
 
-  ngOnInit() {
+  async ngOnInit() {
+    await this.initSecurityProfile();
     this.initColumns();
   }
 
@@ -94,9 +114,43 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
     );
   }
 
+  private async initSecurityProfile(): Promise<void> {
+    // read flag and profiles
+    this.securityProfilesActive = await this.propertiesService.areSecurityProfilesActive();
+    if (this.securityProfilesActive) {
+      this.securityProfiles = await this.trustStoreService.getSecurityProfiles();
+      if (this.securityProfiles?.length === 0) {
+        this.profilesActiveButNoSecurityProfiles = true;
+      }
+    } else {
+      this.securityProfiles = [];
+    }
+
+    // normalize securityProfile for edit: replace null/undefined/empty string with placeholder constant
+    let sp = this.party?.securityProfile;
+    sp = (typeof sp === 'string') ? sp.trim() : sp;
+    if (sp === null || sp === undefined || sp === '') {
+      this.party.securityProfile = this.noSecurityProfile;
+      return;
+    }
+
+    // be sure that the value of security profile is part of the list of security profiles
+    const profileFound = Array.isArray(this.securityProfiles) && this.securityProfiles.indexOf(sp) !== -1;
+    if (!profileFound) {
+      this.party.securityProfile = this.noSecurityProfile;
+      this.markDirty();
+      this.alertService.warning(``, `Security profile "${sp}" is not available anymore and was reset.`);
+    }
+  }
+
   uploadCertificate() {
     if (!this.party.name) {
       this.alertService.error('Please provide a party name in order to import a certificate.');
+      return;
+    }
+
+    if (this.readOnly) {
+      this.alertService.error('Cannot import a certificate, dialog is read only mode.');
       return;
     }
 
@@ -210,6 +264,10 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   onSubmitForm() {
     this.persistProcesses();
     this.party.joinedIdentifiers = this.party.identifiers.map(el => el.partyId).join(', ');
+    // on exit with OK: restore placeholder constant to null for persistence
+    if (this.party && this.party.securityProfile === this.noSecurityProfile) {
+      this.party.securityProfile = null;
+    }
   }
 
   persistProcesses() {
@@ -263,6 +321,13 @@ export class PartyDetailsComponent extends EditPopupBaseComponent implements OnI
   onImportClicked($event: MouseEvent) {
     if (!this.party.name) {
       $event.preventDefault();
+    }
+  }
+
+  ngOnDestroy(): void {
+    // on any exit (OK or Cancel) ensure the placeholder constant is not left on the model
+    if (this.party && this.party.securityProfile === this.noSecurityProfile) {
+      this.party.securityProfile = null;
     }
   }
 }

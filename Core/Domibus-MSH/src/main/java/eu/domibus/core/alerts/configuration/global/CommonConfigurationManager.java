@@ -6,7 +6,6 @@ import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.property.validators.DomibusPropertyValidator;
 import eu.domibus.core.alerts.model.service.ConfigurationLoader;
-import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -49,19 +48,20 @@ public class CommonConfigurationManager {
     protected CommonConfiguration readConfiguration() {
         final boolean emailActive = isSendEmailActive();
         final Integer alertLifeTimeInDays = domibusPropertyProvider.getIntegerProperty(DOMIBUS_ALERT_CLEANER_ALERT_LIFETIME);
+        final Integer eventLifeTimeInDays = domibusPropertyProvider.getIntegerProperty(DOMIBUS_ALERT_CLEANER_EVENT_LIFETIME);
 
         if (!emailActive) {
-            return new CommonConfiguration(alertLifeTimeInDays);
+            return new CommonConfiguration(alertLifeTimeInDays, eventLifeTimeInDays);
         }
 
-        return readDomainEmailConfiguration(alertLifeTimeInDays);
+        return readDomainEmailConfiguration(alertLifeTimeInDays, eventLifeTimeInDays);
     }
 
     private Boolean isSendEmailActive() {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_ALERT_MAIL_SENDING_ACTIVE);
     }
 
-    protected CommonConfiguration readDomainEmailConfiguration(Integer alertLifeTimeInDays) {
+    protected CommonConfiguration readDomainEmailConfiguration(Integer alertLifeTimeInDays, Integer eventLifeTimeInDays) {
         final String alertEmailSender = domibusPropertyProvider.getProperty(DOMIBUS_ALERT_SENDER_EMAIL);
         final String alertEmailReceiver = domibusPropertyProvider.getProperty(DOMIBUS_ALERT_RECEIVER_EMAIL);
 
@@ -82,6 +82,6 @@ public class CommonConfigurationManager {
             }
         }
 
-        return new CommonConfiguration(alertLifeTimeInDays, alertEmailSender, alertEmailReceiver);
+        return new CommonConfiguration(alertLifeTimeInDays, eventLifeTimeInDays, alertEmailSender, alertEmailReceiver);
     }
 }

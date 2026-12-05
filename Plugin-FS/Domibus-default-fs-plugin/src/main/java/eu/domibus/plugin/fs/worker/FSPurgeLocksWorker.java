@@ -20,7 +20,7 @@ public class FSPurgeLocksWorker extends DomibusQuartzJobExtBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, DomainDTO domain) {
-        fsPurgeLocksService.purge();
+        fsPurgeLocksService.purge(() -> !isSchedulerRunning(context));
     }
 
 }

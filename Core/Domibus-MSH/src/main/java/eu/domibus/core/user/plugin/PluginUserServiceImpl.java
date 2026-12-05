@@ -28,6 +28,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusGeneralConstants.*;
 
@@ -61,10 +62,8 @@ public class PluginUserServiceImpl implements PluginUserService {
     @Autowired
     PluginUserPasswordHistoryDao pluginUserPasswordHistoryDao;
 
-    @Autowired
-    private AuthCoreMapper authCoreMapper;
-
     @Override
+    @Transactional(readOnly = true)
     public List<AuthenticationEntity> findUsers(AuthType authType, AuthRole authRole, String originalUser, String userName, int page, int pageSize) {
         Map<String, Object> filters = createFilterMap(authType, authRole, originalUser, userName);
         List<AuthenticationEntity> users = authenticationDAO.findPaged(page * pageSize, pageSize, "entityId", true, filters);
@@ -72,6 +71,7 @@ public class PluginUserServiceImpl implements PluginUserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countUsers(AuthType authType, AuthRole authRole, String originalUser, String userName) {
         Map<String, Object> filters = createFilterMap(authType, authRole, originalUser, userName);
         return authenticationDAO.countEntries(filters);
@@ -94,14 +94,14 @@ public class PluginUserServiceImpl implements PluginUserService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void triggerPasswordAlerts() {
-        userAlertsService.triggerPasswordExpirationEvents();
+    public void triggerPasswordAlerts(BooleanSupplier shouldStop) {
+        userAlertsService.triggerPasswordExpirationEvents(shouldStop);
     }
 
     @Transactional(propagation = Propagation.REQUIRED)
     @Override
-    public void reactivateSuspendedUsers() {
-        userSecurityPolicyManager.reactivateSuspendedUsers();
+    public void reactivateSuspendedUsers(BooleanSupplier shouldStop) {
+        userSecurityPolicyManager.reactivateSuspendedUsers(shouldStop);
     }
 
     /**
@@ -194,7 +194,7 @@ public class PluginUserServiceImpl implements PluginUserService {
         return filters;
     }
 
-    protected void insertNewUser(AuthenticationEntity u, Domain domain) {
+    public void insertNewUser(AuthenticationEntity u, Domain domain) {
         if (u.getPassword() != null) {
             userSecurityPolicyManager.validateComplexity(u.getUserName(), u.getPassword());
             u.setPassword(bcryptEncoder.encode(u.getPassword()));
@@ -227,7 +227,7 @@ public class PluginUserServiceImpl implements PluginUserService {
         userSecurityPolicyManager.changePassword(user, newPassword);
     }
 
-    protected void deleteUser(AuthenticationEntity u) {
+    public void deleteUser(AuthenticationEntity u) {
         AuthenticationEntity entity = authenticationDAO.read(u.getEntityId());
         delete(entity);
 

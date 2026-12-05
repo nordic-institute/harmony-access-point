@@ -18,7 +18,7 @@ import org.apache.commons.vfs2.VFS;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -101,12 +101,25 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
         setPartyInfoToSubmission(submission, metadata.getPartyInfo());
         setCollaborationInfoToSubmission(submission, metadata.getCollaborationInfo());
         setMessagePropertiesToSubmission(submission, metadata.getMessageProperties());
+        submission.setDynamicDiscoveryValueSource(getDynamicDiscoveryValueSource(metadata));
         try {
             setPayloadToSubmission(submission, messageIn.getPayloads(), metadata);
         } catch (FSPayloadException ex) {
             throw new FSPluginException("Could not set payload to Submission", ex);
         }
         return submission;
+    }
+
+    private eu.domibus.common.DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(UserMessage metadata) {
+        eu.domibus.plugin.fs.ebms3.DynamicDiscoveryValueSource dynamicDiscoveryValueSource = metadata.getDynamicDiscoveryValueSource();
+        if(dynamicDiscoveryValueSource == null) {
+            return null;
+        }
+        try {
+            return eu.domibus.common.DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSource.value());
+        } catch (IllegalArgumentException e) {
+            throw new FSPluginException("Value for dynamicDiscoveryValueSource property:[" + dynamicDiscoveryValueSource.value() + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
+        }
     }
 
     protected void setPayloadToSubmission(Submission submission, final Map<String, FSPayload> dataHandlers, UserMessage metadata) {
@@ -205,6 +218,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     protected List<Property> extractAdditionalPropertyListFromMetadata(UserMessage metadata) {
         PartProperties partProperties = extractPartPropertiesFromMetadata(metadata);
         if (partProperties == null) {
+            //Return null because PartProperties cannot be empty.
             return null;
         }
         List<Property> propertyList = new ArrayList<>();
@@ -235,7 +249,7 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
             FSPayload fsPayload = new FSPayload(mimeType, fileName, payload.getPayloadDatahandler());
             if (StringUtils.isNotEmpty(payload.getFilepath())) {
                 fsPayload.setFilePath(payload.getFilepath());
-                try (FileObject fileObject = VFS.getManager().resolveFile(payload.getFilepath())){
+                try (FileObject fileObject = VFS.getManager().resolveFile(payload.getFilepath())) {
                     fsPayload.setFileSize(fileObject.getContent().getSize());
                 } catch (FileSystemException e) {
                     LOG.warn("File [{}] not found to get the size", payload.getFilepath());
@@ -299,6 +313,9 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     }
 
     protected MessageProperties getMessagePropertiesFromSubmission(Submission submission) {
+        if(CollectionUtils.isEmpty(submission.getMessageProperties())){
+            return null;
+        }
         MessageProperties messageProperties = objectFactory.createMessageProperties();
 
         for (Submission.TypedProperty typedProperty : submission.getMessageProperties()) {
@@ -332,16 +349,18 @@ public class FSMessageTransformer implements MessageRetrievalTransformer<FSMessa
     protected CollaborationInfo getCollaborationInfoFromSubmission(Submission submission) {
         CollaborationInfo collaborationInfo = objectFactory.createCollaborationInfo();
 
-        if (StringUtils.isNotBlank(submission.getAgreementRef())) {
+        final String agreementRefValue = submission.getAgreementRef();
+        if (StringUtils.isNotBlank(agreementRefValue)) {
             AgreementRef agreementRef = objectFactory.createAgreementRef();
             agreementRef.setType(submission.getAgreementRefType());
-            agreementRef.setValue(submission.getAgreementRef());
+            agreementRef.setValue(agreementRefValue);
             collaborationInfo.setAgreementRef(agreementRef);
         }
 
         Service service = objectFactory.createService();
         service.setType(submission.getServiceType());
         service.setValue(submission.getService());
+
 
         collaborationInfo.setService(service);
         collaborationInfo.setAction(submission.getAction());

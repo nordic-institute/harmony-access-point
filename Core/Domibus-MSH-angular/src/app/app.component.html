@@ -66,8 +66,12 @@
           <span>Truststore</span>
         </button>
         <button mat-raised-button class="sideNavButton" [routerLink]="['/tlstruststore']" routerLinkActive="active" *ngIf="isAdmin()" id="tls_truststore_id">
-          <mat-icon mat-tooltip="TLS Truststore">https</mat-icon>
-          <span>TLS</span>
+          <mat-icon mat-tooltip="TLS MSH Truststore">https</mat-icon>
+          <span>TLS MSH</span>
+        </button>
+        <button mat-raised-button class="sideNavButton" [routerLink]="['/tlsgenerictruststore']" routerLinkActive="active" *ngIf="isAdmin()" id="tls_generic_truststore_id">
+          <mat-icon mat-tooltip="TLS Generic Truststore">https</mat-icon>
+          <span>TLS Generic</span>
         </button>
       </div>
     </mat-expansion-panel>
@@ -108,6 +112,10 @@
       <mat-icon mat-tooltip="Add or Delete Domains">dns</mat-icon>
       <span>Domains</span>
     </button>
+    <button mat-raised-button class="sideNavButton" [routerLink]="['/cachemanagement']" routerLinkActive="active" *ngIf="isAdminMultiAware()" id="caches_id">
+      <mat-icon mat-tooltip="List and clear caches">folder_special</mat-icon>
+      <span>Cache Management</span>
+    </button>
     <a
       mat-raised-button
       class="sideNavButton"
@@ -115,7 +123,7 @@
       target="_blank"
       rel="noopener"
     >
-      <mat-icon matTooltip="View licence info">business</mat-icon>
+      <mat-icon matTooltip="Licence info">business</mat-icon>
       <span>Licence info</span>
       <mat-icon iconPositionEnd class="open-external-icon">open_in_new</mat-icon>
     </a>

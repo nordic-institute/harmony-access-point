@@ -60,17 +60,35 @@
 
   <ng-template #propertyValueTpl let-row="row" let-value="value" ngx-datatable-cell-template>
     <div class="input-group property-view" *ngIf="row.composable">
-      <button mat-icon-button [disabled]="!row.writable" (click)="addNewNestedProperty(row)" button-click-behaviour style="float: right;">
+      <button mat-icon-button [disabled]="!row.writable || row.locked" (click)="addNewNestedProperty(row)" button-click-behaviour style="float: right;">
         <mat-icon matTooltip="New" matTooltipPosition="above">note_add</mat-icon>
       </button>
-    </div>
-    <div class="input-group property-view" *ngIf="!row.writable">
-      <span [class.wrong-value]="row.value != null && row.originalValue != row.usedValue">{{row.value}}</span>
 
-      <button mat-icon-button *ngIf="row.type == 'PASSWORD'" button-click-behaviour [matTooltip]="!row.passwordVisible?'See password':'Hide password'"
-              (click)="toggleViewPassword(row)" style="display: inline-block; float: right;">
-        <mat-icon matTooltipPosition="above">{{!row.passwordVisible ? 'visibility': 'visibility_off'}}</mat-icon>
-      </button>
+      <div class="locked-note" *ngIf="row.locked">
+        <mat-icon>lock</mat-icon>
+        <span class="locked-value">{{lockMessage(row)}}</span>
+      </div>
+    </div>
+    <div class="input-group property-view" *ngIf="row.locked && !row.composable">
+      <span class="locked-value">{{row.value}}</span>
+
+      <div class="locked-note">
+        <mat-icon>lock</mat-icon>
+        <span class="locked-value">{{lockMessage(row)}}</span>
+      </div>
+    </div>
+
+    <div class="input-group property-view" *ngIf="underCustody(row)">
+      <span class="locked-value">{{row.value}}</span>
+
+      <div class="locked-note">
+        <mat-icon>lock</mat-icon>
+        <span class="locked-value">{{custodyMessage()}}</span>
+      </div>
+    </div>
+
+    <div class="input-group property-view" *ngIf="!row.writable && !row.locked">
+      <span [class.wrong-value]="row.value != null && row.originalValue != row.usedValue">{{row.value}}</span>
 
       <div *ngIf="row.originalValue != row.usedValue" style="margin-top: 5px;">
         <mat-icon matTooltip="This is the value actually used in Harmony AP."
@@ -81,8 +99,8 @@
     </div>
 
     <div class="input-group property-edit" *ngIf="canWriteProperty(row)">
-      <input matInput [type]="row.type == 'PASSWORD' && !row.passwordVisible ?'password':'text'" autocomplete="off" class="form-control property-value" [class.wrong-value]="row.originalValue != row.usedValue"
-             [(ngModel)]="row.value"
+      <input matInput [type]="row.type == 'PASSWORD' ?'password':'text'" autocomplete="off" class="form-control property-value" [class.wrong-value]="row.originalValue != row.usedValue"
+             [(ngModel)]="row.value" [placeholder]="row.type == 'PASSWORD' ? '******': ''"
              (focus)="onPropertyValueFocus(row)"
              (blur)="onPropertyValueBlur(row)"
              (keydown.enter)="updateProperty(row)"
@@ -90,11 +108,6 @@
       >
 
       <div class="property-edit-buttons">
-        <button mat-icon-button *ngIf="row.type == 'PASSWORD'" button-click-behaviour [matTooltip]="!row.passwordVisible?'See password':'Hide password'"
-                (click)="toggleViewPassword(row)">
-          <mat-icon matTooltipPosition="above" >{{!row.passwordVisible ? 'visibility': 'visibility_off'}}</mat-icon>
-        </button>
-
           <button mat-icon-button (click)="updateProperty(row)" [disabled]="!canUpdate(row)" matTooltip="Save" button-click-behaviour>
             <mat-icon matTooltipPosition="above">save</mat-icon>
           </button>
@@ -102,10 +115,14 @@
           <button mat-icon-button (click)="revertProperty(row)" [disabled]="!canUpdate(row)" matTooltip="Undo" button-click-behaviour>
             <mat-icon matTooltipPosition="above">undo</mat-icon>
           </button>
+
+          <button mat-icon-button (click)="resetProperty(row)" [disabled]="!canResetProperty(row)" matTooltip="Reset to default" button-click-behaviour>
+            <mat-icon matTooltipPosition="above">settings_backup_restore</mat-icon>
+          </button>
         </div>
 
       <div *ngIf="row.originalValue != row.usedValue" style="margin-top: 5px;">
-        <mat-icon (click)="syncValues(row)" matTooltip="This is the value actually used in Harmony AP. Click to fix in file."
+        <mat-icon (click)="syncValues(row)" matTooltip="This is the value actually used in Harmony AP. Click to store it as the configured value."
                   style="vertical-align: bottom;color: red; cursor: pointer;">error</mat-icon>
         <div style="display: inline-block;"> Actual value: {{row.usedValue}}</div>
       </div>

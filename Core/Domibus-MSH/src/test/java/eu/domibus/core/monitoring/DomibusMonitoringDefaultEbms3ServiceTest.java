@@ -2,15 +2,17 @@ package eu.domibus.core.monitoring;
 
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.monitoring.domain.*;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.scheduler.DomibusScheduler;
 import eu.domibus.core.user.UserService;
+import eu.domibus.api.property.DomibusConfigurationService;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +20,7 @@ import java.util.List;
  * @author Soumya Chandran (azhikso)
  * @since 4.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class DomibusMonitoringDefaultEbms3ServiceTest {
     @Tested
     DomibusMonitoringDefaultService domibusMonitoringDefaultService;
@@ -31,6 +33,12 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
 
     @Injectable
     DomibusScheduler domibusQuartzScheduler;
+
+    @Injectable
+    DomibusConfigurationService domibusConfigurationService;
+
+    @Injectable
+    DomainContextProvider domainContextProvider;
 
     private static final String DB_STATUS_FILTER = "db";
 
@@ -53,7 +61,7 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         }};
        MonitoringInfo monitoringInfo = domibusMonitoringDefaultService.getMonitoringDetails(filter);
 
-        Assert.assertNotNull(monitoringInfo);
+        Assertions.assertNotNull(monitoringInfo);
     }
 
     @Test
@@ -70,7 +78,7 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
 
         MonitoringInfo monitoringInfo = domibusMonitoringDefaultService.getMonitoringDetails(filter);
 
-        Assert.assertNotNull(monitoringInfo);
+        Assertions.assertNotNull(monitoringInfo);
     }
 
     @Test
@@ -81,17 +89,23 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
         triggerInfo.setJobName("Retry Worker");
         triggerInfoList.add(triggerInfo);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
         List<String> filter = new ArrayList<>();
         filter.add(QUARTZ_STATUS_FILTER);
         new Expectations() {{
-         domibusQuartzScheduler.getTriggerInfo();
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+            domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
         MonitoringInfo monitoringInfo = domibusMonitoringDefaultService.getMonitoringDetails(filter);
 
-        Assert.assertNotNull(monitoringInfo);
+        Assertions.assertNotNull(monitoringInfo);
     }
 
     @Test
@@ -101,9 +115,12 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
         QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
         triggerInfo.setJobName("Retry Worker");
         triggerInfoList.add(triggerInfo);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
         quartzInfo.setName(QUARTZ_STATUS_FILTER);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
         List<String> filter = new ArrayList<>();
         filter.add(ALL_STATUS_FILTER);
         new Expectations() {{
@@ -111,13 +128,15 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
             times =1;
             jmsManager.getDestinationSize("pull");
             result = 5;
-            domibusQuartzScheduler.getTriggerInfo();
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+            domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
         MonitoringInfo monitoringInfo = domibusMonitoringDefaultService.getMonitoringDetails(filter);
 
-        Assert.assertNotNull(monitoringInfo);
+        Assertions.assertNotNull(monitoringInfo);
     }
     @Test
     public void getDataBaseDetailsTest() {
@@ -128,7 +147,7 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
 
         DataBaseInfo dataBaseInfo = domibusMonitoringDefaultService.getDataBaseDetails();
 
-        Assert.assertNotNull(dataBaseInfo);
+        Assertions.assertNotNull(dataBaseInfo);
     }
 
     @Test
@@ -141,24 +160,30 @@ public class DomibusMonitoringDefaultEbms3ServiceTest {
 
         JmsBrokerInfo jmsBrokerInfo = domibusMonitoringDefaultService.getJMSBrokerDetails();
 
-        Assert.assertNotNull(jmsBrokerInfo);
+        Assertions.assertNotNull(jmsBrokerInfo);
     }
 
     @Test
-    public void getQuartzDetailsTest() throws Exception {
+    public void getQuartzDetailsTest() {
         QuartzInfo quartzInfo = new QuartzInfo();
         List<QuartzTriggerDetails> triggerInfoList = new ArrayList<>();
         QuartzTriggerDetails triggerInfo = new QuartzTriggerDetails();
         quartzInfo.setName("Quartz Trigger");
         triggerInfoList.add(triggerInfo);
-        quartzInfo.setQuartzTriggerDetails(triggerInfoList);
+        QuartzSchedulerDetails schedulerDetails = new QuartzSchedulerDetails();
+        schedulerDetails.setQuartzTriggerDetails(triggerInfoList);
+        List<QuartzSchedulerDetails> schedulers = new ArrayList<>();
+        schedulers.add(schedulerDetails);
+        quartzInfo.setQuartzSchedulerDetails(schedulers);
         new Expectations() {{
-            domibusQuartzScheduler.getTriggerInfo();
+            domibusConfigurationService.isMultiTenantAware();
+            result = false;
+            domibusQuartzScheduler.getQuartzInfo();
             result = quartzInfo;
         }};
 
-        QuartzInfo quartzInfoResult = domibusMonitoringDefaultService.getQuartzTriggerDetails();
+        QuartzInfo quartzInfoResult = domibusMonitoringDefaultService.getQuartzInfo();
 
-        Assert.assertNotNull(quartzInfoResult);
+        Assertions.assertNotNull(quartzInfoResult);
     }
 }

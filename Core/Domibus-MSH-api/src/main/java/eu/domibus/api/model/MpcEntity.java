@@ -7,7 +7,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * @author Cosmin Baciu
@@ -21,7 +21,7 @@ import javax.persistence.*;
             @QueryHint(name = "org.hibernate.cacheable", value = "true")
         },
         // NOTE: the domain parameter is added to the query to ensure hibernate includes the domain in the cache key
-        query = "select mpc from MpcEntity mpc where mpc.value=:MPC and :DOMAIN=:DOMAIN")
+        query = "select mpc from MpcEntity mpc where lower(mpc.value) = lower(:MPC) and :DOMAIN=:DOMAIN order by mpc.value asc")
 @org.hibernate.annotations.Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
 public class MpcEntity extends AbstractBaseEntity {
 

@@ -2,32 +2,20 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.cache.DomibusLocalCacheService;
 import eu.domibus.api.multitenancy.Domain;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyChangeNotifier;
-import eu.domibus.api.property.DomibusPropertyException;
-import eu.domibus.api.property.DomibusPropertyMetadata;
-import eu.domibus.api.util.RegexUtil;
-import eu.domibus.core.converter.DomibusCoreMapper;
-import eu.domibus.core.util.backup.BackupService;
-import eu.domibus.ext.domain.DomainDTO;
-import eu.domibus.ext.services.DomibusPropertyManagerExt;
+import eu.domibus.api.property.*;
+import eu.domibus.api.property.HarmonyPropertyChangeException.Outcome;
+import eu.domibus.core.certificate.HarmonyTlsResourceAuthority;
+import eu.domibus.core.property.store.HarmonyPropertyStore;
+import eu.domibus.core.property.store.HarmonyPropertyStore.StoredChange;
+import eu.domibus.core.property.vault.DomibusVaultPropertyProvider;
+import eu.domibus.core.property.vault.PropertyVaultHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
+import eu.europa.ec.edelivery.vault.api.VaultApi;
+import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.MutablePropertySources;
 import org.springframework.stereotype.Service;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.List;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN;
-import static eu.domibus.api.property.Module.MSH;
-import static eu.domibus.api.property.Module.UNKNOWN;
 
 /**
  * Responsible for changing the values of domibus properties
@@ -37,9 +25,6 @@ import static eu.domibus.api.property.Module.UNKNOWN;
  */
 @Service
 public class PropertyChangeManager {
-
-    public static final String LINE_COMMENT_PREFIX = "#";
-    public static final String PROPERTY_VALUE_DELIMITER = "=";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PropertyChangeManager.class);
 
@@ -51,51 +36,88 @@ public class PropertyChangeManager {
 
     private final PropertyProviderHelper propertyProviderHelper;
 
-    private final ConfigurableEnvironment environment;
-
     private final DomibusLocalCacheService domibusLocalCacheService;
 
-    private final DomibusConfigurationService domibusConfigurationService;
+    protected DomibusVaultPropertyProvider domibusVaultPropertyProvider;
 
-    private final BackupService backupService;
+    private final PropertyVaultHelper propertyVaultHelper;
 
-    private final DomibusCoreMapper coreMapper;
+    private final HarmonyPropertyStore harmonyPropertyStore;
 
-    private final RegexUtil regexUtil;
+    private final HarmonyConfigurationLockResolver harmonyConfigurationLockResolver;
+
+    private final HarmonyTlsResourceAuthority harmonyTlsResourceAuthority;
 
     public PropertyChangeManager(GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                  PropertyRetrieveManager propertyRetrieveManager,
                                  PropertyProviderHelper propertyProviderHelper,
-                                 ConfigurableEnvironment environment,
                                  // needs to be lazy because we do have a conceptual cyclic dependency:
                                  // BeanX->PropertyProvider->PropertyChangeManager->PropertyChangeNotifier->PropertyChangeListenerX->BeanX
                                  @Lazy DomibusPropertyChangeNotifier propertyChangeNotifier, DomibusLocalCacheService domibusLocalCacheService,
-                                 DomibusConfigurationService domibusConfigurationService, BackupService backupService, DomibusCoreMapper coreMapper, RegexUtil regexUtil) {
+                                 PropertyVaultHelper propertyVaultHelper,
+                                 DomibusVaultPropertyProvider domibusVaultPropertyProvider,
+                                 HarmonyPropertyStore harmonyPropertyStore,
+                                 HarmonyConfigurationLockResolver harmonyConfigurationLockResolver,
+                                 HarmonyTlsResourceAuthority harmonyTlsResourceAuthority) {
         this.propertyRetrieveManager = propertyRetrieveManager;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
         this.propertyProviderHelper = propertyProviderHelper;
-        this.environment = environment;
         this.propertyChangeNotifier = propertyChangeNotifier;
         this.domibusLocalCacheService = domibusLocalCacheService;
-        this.domibusConfigurationService = domibusConfigurationService;
-        this.backupService = backupService;
-        this.coreMapper = coreMapper;
-        this.regexUtil = regexUtil;
+        this.domibusVaultPropertyProvider = domibusVaultPropertyProvider;
+        this.propertyVaultHelper = propertyVaultHelper;
+        this.harmonyPropertyStore = harmonyPropertyStore;
+        this.harmonyConfigurationLockResolver = harmonyConfigurationLockResolver;
+        this.harmonyTlsResourceAuthority = harmonyTlsResourceAuthority;
     }
 
     protected void setPropertyValue(Domain domain, String propertyName, String propertyValue, boolean broadcast) throws DomibusPropertyException {
+        harmonyConfigurationLockResolver.refuseWhenLocked(domain, propertyName);
+
         DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
 
-        //keep old value in case of an exception
-        String oldValue = getInternalPropertyValue(domain, propertyName);
+        // a store location or type that would put a consumer on the connector's store must agree
+        // with the credential declared for it, judged before the row moves
+        harmonyTlsResourceAuthority.requireCoherentAssociation(domain, propertyName, propertyValue);
 
         //try to set the new value
-        doSetPropertyValue(domain, propertyName, propertyValue);
+        StoredChange change = doSetPropertyValue(domain, propMeta, propertyName, propertyValue);
 
-        //let the custom property listeners do their job
-        signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, oldValue);
+        //let the custom property listeners do their job but on the unformatted value
+        signalPropertyValueChanged(domain, propertyName, propertyValue, broadcast, propMeta, change);
     }
 
+    /**
+     * Resets a property: deletes its UI-owned store row so the value re-resolves to the next source
+     * (a catalog or factory default). The change listeners receive the re-resolved value, and a
+     * broadcast tells peers to reload. On a listener failure the shared compensation puts the row
+     * back as it was stored, when nothing moved it since.
+     */
+    protected void resetPropertyValue(Domain domain, String propertyName, boolean broadcast) throws DomibusPropertyException {
+        harmonyConfigurationLockResolver.refuseWhenLocked(domain, propertyName);
+
+        DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
+
+        // the association the reset would leave is the value the ladder serves without this
+        // scope's row, read with that one row masked and every other source in place
+        String candidate = harmonyPropertyStore.withRowMasked(domain, propertyName,
+                () -> getInternalPropertyValue(domain, propertyName));
+        harmonyTlsResourceAuthority.requireCoherentAssociation(domain, propertyName, candidate);
+
+        //delete the store row
+        StoredChange change = doResetPropertyValue(domain, propMeta, propertyName);
+
+        //the listeners and peers see the re-resolved (next-source) value
+        String effectiveValue = getInternalPropertyValue(domain, propertyName);
+        signalPropertyValueChanged(domain, propertyName, effectiveValue, broadcast, propMeta, change);
+    }
+
+    /**
+     * Get property without cache
+     * @param domain
+     * @param propertyName
+     * @return
+     */
     protected String getInternalPropertyValue(Domain domain, String propertyName) {
         if (domain == null) {
             return propertyRetrieveManager.getInternalProperty(propertyName);
@@ -103,7 +125,77 @@ public class PropertyChangeManager {
         return propertyRetrieveManager.getInternalProperty(domain, propertyName);
     }
 
-    protected void doSetPropertyValue(Domain domain, String propertyName, String propertyValue) {
+    /**
+     * Persists the value where it belongs: the Vault for a secret the Vault manages, the store
+     * otherwise. Returns the store's durable change, null when the Vault took the value, because a
+     * Vault secret has no store row the compensation could put back.
+     */
+    protected StoredChange doSetPropertyValue(Domain domain, DomibusPropertyMetadata propMeta, String propertyName, String propertyValue) {
+        String propertyKey = getPropertyKey(domain, propertyName);
+
+        boolean isVaultActive = BooleanUtils.toBoolean(getInternalPropertyValue(domain, DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_ACTIVE));
+        if (isVaultActive) {
+            LOG.info("Vault is active; checking if we need to set the property [{}] in the vault.", propertyName);
+            //vault is active
+            final VaultApi vaultApi = domibusVaultPropertyProvider.getVaultProvider(domain);
+            if (vaultApi == null) {
+                throw new DomibusPropertyException("Vault is active, but the vault provider for domain [" + domain + "] is not found.");
+            }
+
+            final boolean shouldPropertyBeHandledInVault = propertyVaultHelper.isPropertyManagedInVault(
+                    propertyName,
+                    propMeta,
+                    vaultPropertyName -> getInternalPropertyValue(domain, vaultPropertyName));
+            if (shouldPropertyBeHandledInVault) {
+                LOG.info("Property [{}] is a secret and will be stored in the Vault.", propertyName);
+
+                vaultApi.storeSecret(propertyKey, propertyValue);
+                return null;
+            }
+            LOG.info("Property [{}] will be stored as non-secret.", propertyName);
+            return persistValueInDomibusEnvironmentAndInFileOrExternalRepository(domain, propMeta, propertyName, propertyValue);
+        }
+        return persistValueInDomibusEnvironmentAndInFileOrExternalRepository(domain, propMeta, propertyName, propertyValue);
+    }
+
+    protected StoredChange doResetPropertyValue(Domain domain, DomibusPropertyMetadata propMeta, String propertyName) {
+        String propertyKey = getPropertyKey(domain, propertyName);
+
+        boolean isVaultActive = BooleanUtils.toBoolean(getInternalPropertyValue(domain, DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_VAULT_ACTIVE));
+        if (isVaultActive) {
+            final VaultApi vaultApi = domibusVaultPropertyProvider.getVaultProvider(domain);
+            if (vaultApi == null) {
+                throw new DomibusPropertyException("Vault is active, but the vault provider for domain [" + domain + "] is not found.");
+            }
+            // the reset classifies the key it would delete, the scoped one the write stored under
+            final boolean shouldPropertyBeHandledInVault = propertyVaultHelper.isPropertyManagedInVault(
+                    propertyKey,
+                    propMeta,
+                    vaultPropertyName -> getInternalPropertyValue(domain, vaultPropertyName));
+            if (shouldPropertyBeHandledInVault) {
+                // a vault-managed secret has no store row to delete, and secret management is out of scope here
+                throw new DomibusPropertyException("Property [" + propertyName + "] is a vault-managed secret and cannot be reset here.");
+            }
+        }
+
+        StoredChange change = harmonyPropertyStore.deleteRow(domain, propertyName);
+        // the snapshot without the row is published on this node, so it re-resolves to the next
+        // source, then the changed property's cached entry is invalidated
+        publishStoredChange(domain, propMeta);
+        return change;
+    }
+
+    private StoredChange persistValueInDomibusEnvironmentAndInFileOrExternalRepository(Domain domain, DomibusPropertyMetadata propMeta, String propertyName, String propertyValue) {
+        LOG.info("Setting property [{}] in the property repository.", propertyName);
+
+        StoredChange change = saveInFileOrExternalRepository(domain, propertyName, propertyValue);
+        // the store row is the only local state: the snapshot is published on this node, then
+        // the changed property's cached entry is invalidated
+        publishStoredChange(domain, propMeta);
+        return change;
+    }
+
+    private String getPropertyKey(Domain domain, String propertyName) {
         String propertyKey;
         //calculate property key
         if (propertyProviderHelper.isMultiTenantAware()) {
@@ -113,15 +205,20 @@ public class PropertyChangeManager {
             // in single-tenancy mode - the property key is always the property name
             propertyKey = propertyName;
         }
-
-        //set the value
-        setValueInDomibusPropertySource(propertyKey, propertyValue);
-
-        saveInFile(domain, propertyName, propertyValue, propertyKey);
+        return propertyKey;
     }
 
+    /**
+     * Runs the change listeners on the value the write left. A rejection compensates the durable
+     * change, where the row still holds what the write left, republishes the store as it is after
+     * that, and reaches the caller as a {@link HarmonyPropertyChangeException} carrying which of
+     * the three outcomes the row took: restored, left alone because a later change moved it, or
+     * unconfirmed because the restoration itself failed or the value lives in the Vault. The old
+     * effective value is never written back: it may have come from a source the store never held.
+     * A failure after the compensation is attached to that rejection and never replaces it.
+     */
     protected void signalPropertyValueChanged(Domain domain, String propertyName, String propertyValue,
-                                              boolean broadcast, DomibusPropertyMetadata propMeta, String oldValue) {
+                                              boolean broadcast, DomibusPropertyMetadata propMeta, StoredChange change) {
         String domainCode = domain != null ? domain.getCode() : null;
         boolean shouldBroadcast = broadcast && propMeta.isClusterAware();
         LOG.debug("Property [{}] changed its value on domain [{}], broadcasting is [{}]", propMeta, domainCode, shouldBroadcast);
@@ -129,26 +226,109 @@ public class PropertyChangeManager {
         try {
             propertyChangeNotifier.signalPropertyValueChanged(domainCode, propertyName, propertyValue, shouldBroadcast);
         } catch (DomibusPropertyException ex) {
-            LOG.error("An error occurred when executing property change listeners for property [{}]. Reverting to the former value.", propertyName, ex);
-            try {
-                // revert to old value. A "null" value is not supported, use "empty" instead.
-                doSetPropertyValue(domain, propertyName, oldValue == null ? StringUtils.EMPTY : oldValue);
-                //clear the cache manually here since we are not calling the set method through dispatcher class
-                domibusLocalCacheService.evict(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, propertyProviderHelper.getCacheKeyValue(domain, propMeta));
-                // the original property set failed likely due to the change listener validation so, there is no side effect produced and no need to call the listener again
-//                propertyChangeNotifier.signalPropertyValueChanged(domainCode, propertyName, oldValue, shouldBroadcast);
-                throw ex;
-            } catch (DomibusPropertyException ex2) {
-                LOG.error("An error occurred while trying to revert property [{}]. Exiting.", propertyName, ex2);
-                throw ex2;
-            }
+            LOG.error("An error occurred when executing property change listeners for property [{}]. Undoing the stored change.", propertyName, ex);
+            HarmonyPropertyChangeException rejection = compensate(domain, domainCode, propertyName, change, ex);
+            republishAfterRejection(domain, propertyName, propMeta, rejection);
+            throw rejection;
         }
+    }
+
+    private HarmonyPropertyChangeException compensate(Domain domain, String domainCode, String propertyName, StoredChange change,
+                                                      DomibusPropertyException listenerRejection) {
+        if (change == null) {
+            LOG.error("Property [{}] was stored in the Vault, which this compensation does not reach: the Vault keeps the rejected value.", propertyName);
+            return new HarmonyPropertyChangeException(propertyName, domainCode, Outcome.UNCONFIRMED, listenerRejection);
+        }
+        Outcome outcome;
+        try {
+            outcome = switch (harmonyPropertyStore.restoreIfUnchanged(domain, propertyName, change)) {
+                case RESTORED -> Outcome.RESTORED;
+                case SKIPPED -> Outcome.SKIPPED;
+            };
+        } catch (RuntimeException restorationFailure) {
+            LOG.error("An error occurred while undoing the rejected change of property [{}].", propertyName, restorationFailure);
+            HarmonyPropertyChangeException rejection = new HarmonyPropertyChangeException(propertyName, domainCode, Outcome.UNCONFIRMED, listenerRejection);
+            rejection.addSuppressed(restorationFailure);
+            return rejection;
+        }
+        return new HarmonyPropertyChangeException(propertyName, domainCode, outcome, listenerRejection);
+    }
+
+    /**
+     * Makes this node serve the durable state as the compensation left it. The snapshot re-read and
+     * the cache eviction are attempted independently, because either one alone still corrects
+     * part of what this node serves. The order is the write's: the snapshot is published before
+     * the cached entry is dropped.
+     */
+    private void republishAfterRejection(Domain domain, String propertyName, DomibusPropertyMetadata propMeta,
+                                         HarmonyPropertyChangeException rejection) {
+        try {
+            harmonyPropertyStore.refreshSnapshot();
+        } catch (RuntimeException refreshFailure) {
+            LOG.error("Could not re-read the property store after the rejected change of property [{}].", propertyName, refreshFailure);
+            rejection.addSuppressed(refreshFailure);
+        }
+        try {
+            //clear the cache manually here since we are not calling the set method through dispatcher class
+            domibusLocalCacheService.evict(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, propertyProviderHelper.getCacheKeyValue(domain, propMeta));
+        } catch (RuntimeException evictionFailure) {
+            LOG.error("Could not evict the cached value of property [{}] after its rejected change.", propertyName, evictionFailure);
+            rejection.addSuppressed(evictionFailure);
+        }
+    }
+
+    /** The reason a listener rejection states: its root cause's message when it has one. */
+    private static String rootMessage(DomibusPropertyException ex) {
+        Throwable rootCause = ExceptionUtils.getRootCause(ex);
+        return rootCause == null || rootCause.getMessage() == null ? ex.getMessage() : rootCause.getMessage();
+    }
+
+    /**
+     * Applies a property change signalled by a peer. The signal is an invalidation: this node reloads
+     * the durable store, evicts the cache, then re-resolves through the ladder and fires the change
+     * listeners with the resolved value so hot-adjust takes effect. The store row is the signal:
+     * present means a peer set the value (the re-resolution returns it), absent means a peer reset it
+     * (the re-resolution falls to the next source). The store is already authoritative (the editing
+     * node committed the row before signalling), so this never re-persists: a listener rejection
+     * cannot undo the change, it only leaves the rejecting component on its previous configuration
+     * until the next successful change. The log tells the three stages apart: the notice was
+     * processed, the source refreshed, the consumers applied or rejected.
+     */
+    public void applyClusterPropertyChange(Domain domain, String propertyName) {
+        DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
+
+        publishStoredChange(domain, propMeta);
+        LOG.info("property change notice [{}] processed: source refreshed", propertyName);
+
+        String cacheKey = propertyProviderHelper.getCacheKeyValue(domain, propMeta);
+        String effectiveValue = getInternalPropertyValue(domain, propertyName);
+        String domainCode = domain != null ? domain.getCode() : null;
+        try {
+            propertyChangeNotifier.signalPropertyValueChanged(domainCode, propertyName, effectiveValue, false);
+            LOG.info("property change notice [{}] processed: consumers applied", propertyName);
+        } catch (DomibusPropertyException ex) {
+            LOG.error("property change notice [{}] processed: consumers rejected: [{}]. Reads on this node"
+                    + " already resolve the shared store value, but the rejecting component keeps its previous"
+                    + " configuration", propertyName, rootMessage(ex), ex);
+            domibusLocalCacheService.evict(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, cacheKey);
+        }
+    }
+
+    /**
+     * Publishes the store snapshot and invalidates the changed property's cached value before
+     * listeners are notified. The lock read can repopulate domibus.synchronization.timeout during
+     * a write or reset. Concurrent readers can repopulate other properties before publication.
+     * The changed key is therefore evicted after the snapshot is installed.
+     */
+    private void publishStoredChange(Domain domain, DomibusPropertyMetadata propMeta) {
+        harmonyPropertyStore.refreshSnapshot();
+        domibusLocalCacheService.evict(DomibusLocalCacheService.DOMIBUS_PROPERTY_CACHE, propertyProviderHelper.getCacheKeyValue(domain, propMeta));
     }
 
     protected String computePropertyKeyInMultiTenancy(Domain domain, String propertyName) {
         String propertyKey = null;
         DomibusPropertyMetadata prop = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-        if (domain != null) {
+        if (domain != null && prop.isDomain()) {
             propertyKey = computePropertyKeyForDomain(domain, propertyName, prop);
         } else {
             propertyKey = computePropertyKeyWithoutDomain(propertyName, prop);
@@ -180,210 +360,8 @@ public class PropertyChangeManager {
         return propertyKey;
     }
 
-    protected void setValueInDomibusPropertySource(String propertyKey, String propertyValue) {
-        MutablePropertySources propertySources = environment.getPropertySources();
-        DomibusPropertiesPropertySource domibusPropertiesPropertySource = (DomibusPropertiesPropertySource) propertySources.get(DomibusPropertiesPropertySource.NAME);
-        domibusPropertiesPropertySource.setProperty(propertyKey, propertyValue);
-
-        DomibusPropertiesPropertySource updatedDomibusPropertiesSource = (DomibusPropertiesPropertySource) propertySources.get(DomibusPropertiesPropertySource.UPDATED_PROPERTIES_NAME);
-        updatedDomibusPropertiesSource.setProperty(propertyKey, propertyValue);
+    protected StoredChange saveInFileOrExternalRepository(Domain domain, String propertyName, String propertyValue) {
+        return harmonyPropertyStore.saveRow(domain, propertyName, propertyValue);
     }
 
-    protected void saveInFile(Domain domain, String propertyName, String propertyValue, String propertyKey) {
-        File propertyFile = getConfigurationFile(domain, propertyName);
-        replacePropertyInFile(propertyFile, propertyKey, propertyValue, domain);
-    }
-
-    private File getConfigurationFile(Domain domain, String propertyName) {
-        DomibusPropertyMetadata propMeta = globalPropertyMetadataManager.getPropertyMetadata(propertyName);
-        if (StringUtils.equalsAny(propMeta.getModule(), MSH, UNKNOWN)) {
-            LOG.debug("Getting property file for MSH property [{}] on domain [{}].", propertyName, domain);
-            String domibusPropertyFileName = getDomibusPropertyFileName(domain, propMeta);
-            File propertyFile = getFile(domibusPropertyFileName);
-            if (!Files.exists(propertyFile.toPath())) {
-                throw new DomibusPropertyException(String.format("MSH property file for domain [%s] could not be found at the location [%s]", domain, domibusPropertyFileName));
-            }
-            return propertyFile;
-        } else {
-            DomibusPropertyManagerExt manager = globalPropertyMetadataManager.getManagerForProperty(propertyName);
-            LOG.debug("Getting property file of external module [{}] property [{}] on domain [{}].", manager.getClass(), propertyName, domain);
-            return getExternalModulePropertyFile(domain, manager, propMeta);
-        }
-    }
-
-    private String getDomibusPropertyFileName(Domain domain, DomibusPropertyMetadata propMeta) {
-        if (!propertyProviderHelper.isMultiTenantAware()) {
-            String configurationFileName = domibusConfigurationService.getConfigurationFileName();
-            LOG.debug("Properties file name in single-tenancy mode for property [{}] is [{}].", propMeta.getName(), configurationFileName);
-            return configurationFileName;
-        }
-        if (domain != null) {
-            return getDomainDomibusPropertyFile(domain, propMeta);
-        }
-        return getGlobalOrSuperDomibusPropertyFileName(propMeta);
-    }
-
-    private String getGlobalOrSuperDomibusPropertyFileName(DomibusPropertyMetadata propMeta) {
-        if (propMeta.isSuper()) {
-            String configurationFileNameForSuper = domibusConfigurationService.getSuperConfigurationFileName();
-            LOG.debug("Properties file name in multi-tenancy mode for super property [{}] is [{}].", propMeta.getName(), configurationFileNameForSuper);
-            return configurationFileNameForSuper;
-        }
-        if (propMeta.isGlobal()) {
-            String configurationFileName = domibusConfigurationService.getConfigurationFileName();
-            LOG.debug("Properties file name in multi-tenancy mode for global property [{}] is [{}].", propMeta.getName(), configurationFileName);
-            return configurationFileName;
-        }
-        throw new DomibusPropertyException(String.format("Property [%s] is not applicable for global or super usage so it cannot be set.", propMeta.getName()));
-    }
-
-    private String getDomainDomibusPropertyFile(Domain domain, DomibusPropertyMetadata propMeta) {
-        if (propMeta.isDomain()) {
-            String configurationFileName = domibusConfigurationService.getConfigurationFileName(domain);
-            LOG.debug("Properties file name in multi-tenancy mode for property [{}] on domain [{}] is [{}].", propMeta.getName(), domain, configurationFileName);
-            return configurationFileName;
-        }
-        throw new DomibusPropertyException(String.format("Property [%s] is not applicable for domain usage so it cannot be set.", propMeta.getName()));
-    }
-
-    private File getExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
-        if (!propertyProviderHelper.isMultiTenantAware()) {
-            String configurationFileName = manager.getConfigurationFileName();
-            LOG.debug("Properties file name in single-tenancy mode for property [{}] is [{}].", propMeta.getName(), configurationFileName);
-            File propertyFile = getFile(configurationFileName);
-            if (!Files.exists(propertyFile.toPath())) {
-                LOG.info("Properties file for module [{}] could not be found at the location [{}]; creating it now.", propMeta.getName(), configurationFileName);
-                try {
-                    propertyFile = Files.createFile(propertyFile.toPath()).toFile();
-                } catch (IOException e) {
-                    throw new DomibusPropertyException(String.format("Could not create the properties file for module [%s] at the location [%s].",
-                            propMeta.getName(), domain, configurationFileName), e);
-                }
-            }
-            return propertyFile;
-        }
-
-        if (domain != null) {
-            return getDomainExternalModulePropertyFile(domain, manager, propMeta);
-        }
-        return getGlobalExternalModulePropertyFile(manager, propMeta);
-    }
-
-    private File getGlobalExternalModulePropertyFile(DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
-        if (propMeta.isGlobal()) {
-            String configurationFileName = manager.getConfigurationFileName();
-            LOG.debug("Properties file name in multi-tenancy mode for global property [{}] is [{}].", propMeta.getName(), configurationFileName);
-            File propertyFile = getFile(configurationFileName);
-            if (!Files.exists(propertyFile.toPath())) {
-                throw new DomibusPropertyException(String.format("Global properties file for module [%s] could not be found at the location [%s]",
-                        propMeta.getName(), configurationFileName));
-            }
-            return propertyFile;
-        }
-        throw new DomibusPropertyException(String.format("Property [%s] is not applicable for global usage so it cannot be set.", propMeta.getName()));
-    }
-
-    private File getDomainExternalModulePropertyFile(Domain domain, DomibusPropertyManagerExt manager, DomibusPropertyMetadata propMeta) {
-        if (propMeta.isDomain()) {
-            DomainDTO extDomain = coreMapper.domainToDomainDTO(domain);
-            String configurationFileName = manager.getConfigurationFileName(extDomain)
-                    .orElseThrow(() -> new DomibusPropertyException(String.format("Could not find properties file name for external module [%s] on domain [%s].",
-                            manager.getClass(), domain)));
-            LOG.debug("Properties file name in multi-tenancy mode for property [{}] on domain [{}] is [{}].", propMeta.getName(), domain, configurationFileName);
-            File propertyFile = getFile(configurationFileName);
-            if (!Files.exists(propertyFile.toPath())) {
-                LOG.info("Domain properties file for module [{}] and domain [{}] could not be found at the location [{}]; creating it now.",
-                        propMeta.getName(), domain, configurationFileName);
-                try {
-                    propertyFile = Files.createFile(propertyFile.toPath()).toFile();
-                } catch (IOException e) {
-                    throw new DomibusPropertyException(String.format("Could not create the domain properties file for module [%s] and domain [%s] at the location [%s].",
-                            propMeta.getName(), domain, configurationFileName), e);
-                }
-            }
-            return propertyFile;
-        }
-        throw new DomibusPropertyException(String.format("Property [%s] is not applicable for domain usage so it cannot be set.", propMeta.getName()));
-    }
-
-    private File getFile(String domibusPropertyFileName) {
-        String fullName = domibusConfigurationService.getConfigLocation() + File.separator + domibusPropertyFileName;
-        return new File(fullName);
-    }
-
-    protected void replacePropertyInFile(File configurationFile, String propertyName, String newPropertyValue, Domain domain) {
-        final List<String> lines = replaceOrAddProperty(configurationFile, propertyName, newPropertyValue);
-
-        manageBackups(configurationFile, domain);
-
-        try {
-            Files.write(configurationFile.toPath(), lines);
-        } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not write property [%s] to file [%s] ", propertyName, configurationFile), e);
-        }
-    }
-
-    protected List<String> replaceOrAddProperty(File configurationFile, String propertyName, String newPropertyValue) {
-        String propertyNameValueLine = propertyName + PROPERTY_VALUE_DELIMITER + newPropertyValue;
-        try {
-            List<String> lines = Files.readAllLines(configurationFile.toPath());
-            // to make sure we do not replace a property that lists other props (like encryption.property)
-            int i = findLineWithProperty(propertyName, lines);
-            if (i >= 0) {
-                LOG.debug("Replacing property [{}] in file [{}] with value [{}].", propertyName, configurationFile.getName(), newPropertyValue);
-                lines.set(i, propertyNameValueLine);
-            } else {
-                // could not find, so just add at the end
-                LOG.debug("Could not find property [{}] in file [{}] (probably it had a fall-back value set in the global file); adding value [{}] at the end of the file.",
-                        propertyName, configurationFile.getName(), newPropertyValue);
-                lines.add(propertyNameValueLine);
-            }
-            return lines;
-        } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not replace properties: could not read configuration file [%s]", configurationFile), e);
-        }
-    }
-
-    public int findLineWithProperty(String propertyName, List<String> lines) {
-        String valueToSearch = LINE_COMMENT_PREFIX + "?" + propertyName + "\\s*" + PROPERTY_VALUE_DELIMITER + ".*";
-        // go backwards so that, in case there are more than one line with the same property, replace the last one because it has precedence
-        for (int i = lines.size() - 1; i >= 0; i--) {
-            String line = lines.get(i);
-            if (regexUtil.matches(valueToSearch, StringUtils.trim(line))) {
-                // found it, exit
-                LOG.debug("Found property [{}] in file.", propertyName);
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    private void manageBackups(File configurationFile, Domain domain) {
-        Integer period = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_PERIOD_MIN, 24);
-        try {
-            backupService.backupFileIfOlderThan(configurationFile,"backups", period);
-        } catch (IOException e) {
-            throw new DomibusPropertyException(String.format("Could not back up [%s]", configurationFile), e);
-        }
-
-        Integer maxFiles = getPropertyValueAsInteger(domain, DOMIBUS_PROPERTY_BACKUP_HISTORY_MAX, 10);
-        try {
-            backupService.deleteBackupsIfMoreThan(configurationFile, maxFiles);
-        } catch (IOException e) {
-            LOG.info("Could not delete back up history for [{}] due to [{}]", configurationFile, e);
-        }
-    }
-
-    protected Integer getPropertyValueAsInteger(Domain domain, String propertyName, int defaultValue) {
-        Integer timeout;
-        String propVal = null;
-        try {
-            propVal = getInternalPropertyValue(domain, propertyName);
-            timeout = Integer.valueOf(propVal);
-        } catch (final NumberFormatException e) {
-            LOG.warn("Could not parse the property [{}] value [{}] to an integer; returning [{}].", propertyName, propVal, defaultValue, e);
-            timeout = defaultValue;
-        }
-        return timeout;
-    }
 }

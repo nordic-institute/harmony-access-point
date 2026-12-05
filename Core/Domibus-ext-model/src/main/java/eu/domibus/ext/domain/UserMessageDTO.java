@@ -16,6 +16,8 @@ public class UserMessageDTO implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    protected MSHRoleDTO mshRole;
+
     /**
      * User Message Info details {@link MessageInfoDTO}
      */
@@ -140,6 +142,14 @@ public class UserMessageDTO implements Serializable {
      */
     public void setMpc(String mpc) {
         this.mpc = mpc;
+    }
+
+    public MSHRoleDTO getMshRole() {
+        return mshRole;
+    }
+
+    public void setMshRole(MSHRoleDTO mshRole) {
+        this.mshRole = mshRole;
     }
 
     @Override

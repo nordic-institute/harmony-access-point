@@ -1,5 +1,5 @@
 import {Component, Inject} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {EditPopupBaseComponent} from '../../common/edit-popup-base.component';
 import {PropertiesService, PropertyModel} from '../../properties/support/properties.service';
 import {AlertService} from '../../common/alert/alert.service';
@@ -42,7 +42,7 @@ export class ManageBackendsComponent extends EditPopupBaseComponent {
       }
       let prop: PropertyModel = await this.propertiesService.getProperty(propName);
       prop.value = newValue + '';
-      await this.propertiesService.updateProperty(prop);
+      await this.propertiesService.updateProperty(prop.name, prop.value, prop.type);
 
       row.active = newValue;
       this.alertService.success(`Backend connector <b>${row.name}</b> was successfully ${newValueText}.`);

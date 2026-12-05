@@ -12,20 +12,20 @@ import eu.domibus.core.csv.CsvServiceImpl;
 import eu.domibus.core.message.MessageLogInfo;
 import eu.domibus.core.message.MessagesLogService;
 import eu.domibus.core.message.testservice.TestService;
-import eu.domibus.core.party.PartyDao;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
+import eu.domibus.core.util.DateUtilImpl;
 import eu.domibus.web.rest.ro.MessageLogFilterRequestRO;
 import eu.domibus.web.rest.ro.MessageLogRO;
 import eu.domibus.web.rest.ro.MessageLogResultRO;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.*;
 
@@ -33,20 +33,16 @@ import java.util.*;
  * @author Tiago Miguel
  * @since 3.3
  */
-@RunWith(Parameterized.class)
-public class MessageLogResourceParamTest {
+class MessageLogResourceParamTest {
 
     private static final String CSV_TITLE = "Conversation Id, From Party Id, To Party Id, Original Sender, Final Recipient, ref To Message Id, Message Id, Message Status, Notification Status, " +
-            "MSH Role, Message Type, Deleted, Received, Send Attempts, Send Attempts Max, Next Attempt, Failed, Restored, Message Subtype";
+            "MSH Role, Message Type, Deleted, Received, Downloaded, Send Attempts, Send Attempts Max, Next Attempt, Failed, Restored, Message Subtype";
 
     @Tested
     MessageLogResource messageLogResource;
 
     @Injectable
     TestService testService;
-
-    @Injectable
-    PartyDao partyDao;
 
     @Injectable
     DateUtil dateUtil;
@@ -63,32 +59,47 @@ public class MessageLogResourceParamTest {
     @Injectable
     RequestFilterUtils requestFilterUtils;
 
-    @Parameterized.Parameter(0)
-    public MessageType messageType;
-
-    @Parameterized.Parameter(1)
-    public Boolean testMessage;
-
     @Injectable
     FieldBlacklistValidator fieldBlacklistValidator;
 
     @Injectable
     DomibusPropertyProvider domibusPropertyProvider;
 
-    @Parameterized.Parameters(name = "{index}: messageType=\"{0}\" testMessage=\"{2}\"")
-    public static Collection<Object[]> values() {
-        return Arrays.asList(new Object[][]{
-                {MessageType.USER_MESSAGE, null},
-                {MessageType.USER_MESSAGE, true},
-                {MessageType.SIGNAL_MESSAGE, null},
-                {MessageType.SIGNAL_MESSAGE, true},
-        });
+    @ParameterizedTest
+    @EnumSource(MessageType.class)
+    void testMessageLog(MessageType messageType) {
+        ReflectionTestUtils.setField(messageLogResource, "requestFilterUtils", new RequestFilterUtils(new DateUtilImpl()));
+
+        getMessageLogExe(messageType, false);
     }
 
-    @Test
-    public void testMessageLog() {
+    @ParameterizedTest
+    @EnumSource(MessageType.class)
+    void testMessageLog_test(MessageType messageType) {
+        ReflectionTestUtils.setField(messageLogResource, "requestFilterUtils", new RequestFilterUtils(new DateUtilImpl()));
+
+        getMessageLogExe(messageType, true);
+    }
+
+    @ParameterizedTest
+    @EnumSource(MessageType.class)
+    void testMessageLogInfoGetCsv(MessageType messageType) throws CsvException {
+        ReflectionTestUtils.setField(messageLogResource, "requestFilterUtils", new RequestFilterUtils(new DateUtilImpl()));
+
+        getCsv(messageType, false);
+    }
+
+    @ParameterizedTest
+    @EnumSource(MessageType.class)
+    void testMessageLogInfoGetCsv_test(MessageType messageType) throws CsvException {
+        ReflectionTestUtils.setField(messageLogResource, "requestFilterUtils", new RequestFilterUtils(new DateUtilImpl()));
+
+        getCsv(messageType, true);
+    }
+
+    private void getMessageLogExe(MessageType messageType, Boolean testMessage1) {
         // Given
-        final MessageLogRO messageLogRO = createMessageLog(messageType, testMessage);
+        final MessageLogRO messageLogRO = createMessageLog(messageType, testMessage1);
         final List<MessageLogRO> resultList = Collections.singletonList(messageLogRO);
         MessageLogResultRO expectedMessageLogResult = new MessageLogResultRO();
         expectedMessageLogResult.setMessageLogEntries(resultList);
@@ -99,30 +110,30 @@ public class MessageLogResourceParamTest {
         }};
 
         // When
-        final MessageLogResultRO messageLogResultRO = getMessageLog(messageType, testMessage);
+        final MessageLogResultRO messageLogResultRO = getMessageLog(messageType, testMessage1);
 
         // Then
-        Assert.assertNotNull(messageLogResultRO);
-        Assert.assertEquals(1, messageLogResultRO.getMessageLogEntries().size());
+        Assertions.assertNotNull(messageLogResultRO);
+        Assertions.assertEquals(1, messageLogResultRO.getMessageLogEntries().size());
 
         MessageLogRO actualMessageLogRO = messageLogResultRO.getMessageLogEntries().get(0);
-        Assert.assertEquals(messageLogRO.getMessageId(), actualMessageLogRO.getMessageId());
-        Assert.assertEquals(messageLogRO.getMessageStatus(), actualMessageLogRO.getMessageStatus());
-        Assert.assertEquals(messageLogRO.getMessageType(), actualMessageLogRO.getMessageType());
-        Assert.assertEquals(messageLogRO.getDeleted(), actualMessageLogRO.getDeleted());
-        Assert.assertEquals(messageLogRO.getMshRole(), actualMessageLogRO.getMshRole());
-        Assert.assertEquals(messageLogRO.getNextAttempt(), actualMessageLogRO.getNextAttempt());
-        Assert.assertEquals(messageLogRO.getNotificationStatus(), actualMessageLogRO.getNotificationStatus());
-        Assert.assertEquals(messageLogRO.getReceived(), actualMessageLogRO.getReceived());
-        Assert.assertEquals(messageLogRO.getSendAttempts(), actualMessageLogRO.getSendAttempts());
-        Assert.assertEquals(messageLogRO.getTestMessage(), actualMessageLogRO.getTestMessage());
+        Assertions.assertEquals(messageLogRO.getMessageId(), actualMessageLogRO.getMessageId());
+        Assertions.assertEquals(messageLogRO.getMessageStatus(), actualMessageLogRO.getMessageStatus());
+        Assertions.assertEquals(messageLogRO.getMessageType(), actualMessageLogRO.getMessageType());
+        Assertions.assertEquals(messageLogRO.getDeleted(), actualMessageLogRO.getDeleted());
+        Assertions.assertEquals(messageLogRO.getMshRole(), actualMessageLogRO.getMshRole());
+        Assertions.assertEquals(messageLogRO.getNextAttempt(), actualMessageLogRO.getNextAttempt());
+        Assertions.assertEquals(messageLogRO.getNotificationStatus(), actualMessageLogRO.getNotificationStatus());
+        Assertions.assertEquals(messageLogRO.getReceived(), actualMessageLogRO.getReceived());
+        Assertions.assertEquals(messageLogRO.getDownloaded(), actualMessageLogRO.getDownloaded());
+        Assertions.assertEquals(messageLogRO.getSendAttempts(), actualMessageLogRO.getSendAttempts());
+        Assertions.assertEquals(messageLogRO.getTestMessage(), actualMessageLogRO.getTestMessage());
     }
 
-    @Test
-    public void testMessageLogInfoGetCsv() throws CsvException {
+    private void getCsv(final MessageType messageType, final Boolean testMessage) {
         // Given
         Date date = new Date();
-        List<MessageLogInfo> messageList = getMessageList(messageType, date, testMessage);
+        List<MessageLogInfo> messageList = getMessageList(date, testMessage);
 
         new Expectations() {{
             messagesLogService.findAllInfoCSV(messageType, anyInt, "received", true, (HashMap<String, Object>) any, Collections.emptyList());
@@ -131,7 +142,7 @@ public class MessageLogResourceParamTest {
             csvServiceImpl.exportToCSV(messageList, null, (Map<String, String>) any, (List<String>) any);
             result = CSV_TITLE +
                     "conversationId,fromPartyId,toPartyId,originalSender,finalRecipient,refToMessageId,messageId," + MessageStatus.ACKNOWLEDGED + "," +
-                    NotificationStatus.NOTIFIED + "," + MSHRole.RECEIVING + "," + messageType + "," + date + "," + date + ",1,5," + date + "," +
+                    NotificationStatus.NOTIFIED + "," + MSHRole.RECEIVING + "," + messageType + "," + date + "," + date + "," + date + ",1,5," + date + "," +
                     date + "," + date + "," + testMessage + System.lineSeparator();
         }};
 
@@ -144,10 +155,10 @@ public class MessageLogResourceParamTest {
         }});
 
         // Then
-        Assert.assertEquals(HttpStatus.OK, csv.getStatusCode());
-        Assert.assertEquals(CSV_TITLE +
+        Assertions.assertEquals(HttpStatus.OK, csv.getStatusCode());
+        Assertions.assertEquals(CSV_TITLE +
                         "conversationId,fromPartyId,toPartyId,originalSender,finalRecipient,refToMessageId,messageId," + MessageStatus.ACKNOWLEDGED + "," + NotificationStatus.NOTIFIED + "," +
-                        MSHRole.RECEIVING + "," + messageType + "," + date + "," + date + ",1,5," + date + "," + date + "," + date + "," + testMessage + System.lineSeparator(),
+                        MSHRole.RECEIVING + "," + messageType + "," + date + "," + date + "," + date + ",1,5," + date + "," + date + "," + date + "," + testMessage + System.lineSeparator(),
                 csv.getBody());
     }
 
@@ -168,6 +179,7 @@ public class MessageLogResourceParamTest {
         messageLogRO.setMessageType(messageType);
         messageLogRO.setDeleted(new Date());
         messageLogRO.setReceived(new Date());
+        messageLogRO.setDownloaded(new Date());
         messageLogRO.setFromPartyId("fromPartyId");
         messageLogRO.setToPartyId("toPartyId");
         messageLogRO.setConversationId("conversationId");
@@ -204,13 +216,13 @@ public class MessageLogResourceParamTest {
      * @param testMessage test Message
      * @return <code>List</code> of <code>MessageLogInfo</code> objects
      */
-    private List<MessageLogInfo> getMessageList(MessageType messageType, Date date, Boolean testMessage) {
+    private List<MessageLogInfo> getMessageList(Date date, Boolean testMessage) {
         List<MessageLogInfo> result = new ArrayList<>();
         MessageLogInfo messageLog = new MessageLogInfo("messageId", 1L, 1L, 1L,
                 date, date, 1, 5, date, 1L,
                 "conversationId", 1L, 1L, "originalSender", "finalRecipient",
                 "refToMessageId", date, date, testMessage, false, false, 1L, 1L,
-                "pluginType", 1L, date, date, date, date);
+                "pluginType", 1L, date, date, date, date,null, "rsa", date);
         result.add(messageLog);
         return result;
     }

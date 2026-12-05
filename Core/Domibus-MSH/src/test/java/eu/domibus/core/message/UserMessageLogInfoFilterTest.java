@@ -1,16 +1,17 @@
 package eu.domibus.core.message;
 
 import com.google.common.collect.ImmutableMap;
-import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.message.dictionary.*;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -20,7 +21,7 @@ import java.util.Map;
  * @author Tiago Miguel
  * @since 3.3
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UserMessageLogInfoFilterTest {
 
     private static final String QUERY = "select new eu.domibus.core.message.MessageLogInfo(log, message.collaborationInfo.conversationId, partyFrom.value, partyTo.value, propsFrom.value, propsTo.value, info.refToMessageId) from UserMessageLog log, " +
@@ -50,14 +51,14 @@ public class UserMessageLogInfoFilterTest {
     private ActionDao actionDao;
 
     @Injectable
-    private DateUtil dateUtil;
+    TsidUtil tsidUtil;
 
     @Tested
     UserMessageLogInfoFilter userMessageLogInfoFilter;
 
     private static HashMap<String, Object> filters = new HashMap<>();
 
-    @BeforeClass
+    @BeforeAll
     public static void before() {
         filters = MessageLogInfoFilterTest.returnFilters();
     }
@@ -71,40 +72,40 @@ public class UserMessageLogInfoFilterTest {
 
         String query = userMessageLogInfoFilter.getFilterMessageLogQuery("column", true, filters, Collections.emptyList());
 
-        Assert.assertEquals(QUERY, query);
+        Assertions.assertEquals(QUERY, query);
     }
 
     @Test
     public void testGetHQLKeyConversationId() {
-        Assert.assertEquals("message.conversationId", userMessageLogInfoFilter.getHQLKey("conversationId"));
+        Assertions.assertEquals("message.conversationId", userMessageLogInfoFilter.getHQLKey("conversationId"));
     }
 
     @Test
     public void testGetHQLKeyMessageId() {
-        Assert.assertEquals("log.messageStatus", userMessageLogInfoFilter.getHQLKey("messageStatus"));
+        Assertions.assertEquals("log.messageStatus", userMessageLogInfoFilter.getHQLKey("messageStatus"));
     }
 
     @Test
     public void testFilterQuery() {
         StringBuilder resultQuery = userMessageLogInfoFilter.filterQuery("select * from table where column = ''", "messageId", true, filters);
         String resultQueryString = resultQuery.toString();
-        Assert.assertTrue(resultQueryString.contains("log.notificationStatus = :notificationStatus"));
-        Assert.assertTrue(resultQueryString.contains("and message.partyInfo.from.fromPartyId IN :fromPartyId"));
-        Assert.assertTrue(resultQueryString.contains("log.sendAttemptsMax = :sendAttemptsMax"));
-        Assert.assertTrue(resultQueryString.contains("propsFrom.value = :originalSender"));
-        Assert.assertTrue(resultQueryString.contains("log.received <= :receivedTo"));
-        Assert.assertTrue(resultQueryString.contains("message.messageId = :messageId"));
-        Assert.assertTrue(resultQueryString.contains("message.refToMessageId = :refToMessageId"));
-        Assert.assertTrue(resultQueryString.contains("log.received = :received"));
-        Assert.assertTrue(resultQueryString.contains("log.sendAttempts = :sendAttempts"));
-        Assert.assertTrue(resultQueryString.contains("propsTo.value = :finalRecipient"));
-        Assert.assertTrue(resultQueryString.contains("log.nextAttempt = :nextAttempt"));
-        Assert.assertTrue(resultQueryString.contains("log.messageStatus = :messageStatus"));
-        Assert.assertTrue(resultQueryString.contains("log.deleted = :deleted"));
-        Assert.assertTrue(resultQueryString.contains("log.received >= :receivedFrom"));
-        Assert.assertTrue(resultQueryString.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
-        Assert.assertTrue(resultQueryString.contains("log.mshRole = :mshRole"));
-        Assert.assertTrue(resultQueryString.contains("order by message.messageId asc"));
+        Assertions.assertTrue(resultQueryString.contains("log.notificationStatus = :notificationStatus"));
+        Assertions.assertTrue(resultQueryString.contains("and message.partyInfo.from.fromPartyId IN :fromPartyId"));
+        Assertions.assertTrue(resultQueryString.contains("log.sendAttemptsMax = :sendAttemptsMax"));
+        Assertions.assertTrue(resultQueryString.contains("propsFrom.value = :originalSender"));
+        Assertions.assertTrue(resultQueryString.contains("log.received <= :receivedTo"));
+        Assertions.assertTrue(resultQueryString.contains("message.messageId = :messageId"));
+        Assertions.assertTrue(resultQueryString.contains("message.refToMessageId = :refToMessageId"));
+        Assertions.assertTrue(resultQueryString.contains("log.received = :received"));
+        Assertions.assertTrue(resultQueryString.contains("log.sendAttempts = :sendAttempts"));
+        Assertions.assertTrue(resultQueryString.contains("propsTo.value = :finalRecipient"));
+        Assertions.assertTrue(resultQueryString.contains("log.nextAttempt = :nextAttempt"));
+        Assertions.assertTrue(resultQueryString.contains("log.messageStatus = :messageStatus"));
+        Assertions.assertTrue(resultQueryString.contains("log.deleted = :deleted"));
+        Assertions.assertTrue(resultQueryString.contains("log.received >= :receivedFrom"));
+        Assertions.assertTrue(resultQueryString.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
+        Assertions.assertTrue(resultQueryString.contains("log.mshRole = :mshRole"));
+        Assertions.assertTrue(resultQueryString.contains("order by message.messageId asc"));
     }
 
     @Test
@@ -118,19 +119,15 @@ public class UserMessageLogInfoFilterTest {
 
         String result = userMessageLogInfoFilter.getCountMessageLogQuery(filters);
 
-        Assert.assertTrue(result.contains(userMessageLogInfoFilter.getMainTable()));
-
-        Assert.assertTrue(result.contains("left join message.messageProperties propsFrom"));
-        Assert.assertTrue(result.contains("propsFrom.name = 'originalSender'"));
-
-        Assert.assertFalse(result.contains("left join message.messageProperties propsTo"));
-        Assert.assertFalse(result.contains("left join message.partyInfo.from.fromPartyId"));
-
-        Assert.assertTrue(result.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
-        Assert.assertFalse(result.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
-
-        Assert.assertTrue(result.contains("message.service IN :serviceType"));
-        Assert.assertTrue(result.contains("message.service IN :serviceValue"));
+        Assertions.assertTrue(result.contains(userMessageLogInfoFilter.getMainTable()));
+        Assertions.assertTrue(result.contains("left join message.messageProperties propsFrom"));
+        Assertions.assertTrue(result.contains("propsFrom.name = 'originalSender'"));
+        Assertions.assertFalse(result.contains("left join message.messageProperties propsTo"));
+        Assertions.assertFalse(result.contains("left join message.partyInfo.from.fromPartyId"));
+        Assertions.assertTrue(result.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
+        Assertions.assertFalse(result.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
+        Assertions.assertTrue(result.contains("message.service IN :serviceType"));
+        Assertions.assertTrue(result.contains("message.service IN :serviceValue"));
     }
 
     @Test
@@ -144,18 +141,14 @@ public class UserMessageLogInfoFilterTest {
 
         String result = userMessageLogInfoFilter.getFilterMessageLogQuery("column", true, filters, Collections.emptyList());
 
-        Assert.assertTrue(result.contains(userMessageLogInfoFilter.getMainTable()));
-
-        Assert.assertTrue(result.contains("left join message.messageProperties propsFrom"));
-        Assert.assertTrue(result.contains("propsFrom.name = 'originalSender'"));
-
-        Assert.assertFalse(result.contains("left join message.messageProperties propsTo"));
-        Assert.assertFalse(result.contains("left join message.partyInfo.from.fromPartyId"));
-
-        Assert.assertTrue(result.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
-        Assert.assertFalse(result.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
-
-        Assert.assertTrue(result.contains("message.service IN :serviceType"));
-        Assert.assertTrue(result.contains("message.service IN :serviceValue"));
+        Assertions.assertTrue(result.contains(userMessageLogInfoFilter.getMainTable()));
+        Assertions.assertTrue(result.contains("left join message.messageProperties propsFrom"));
+        Assertions.assertTrue(result.contains("propsFrom.name = 'originalSender'"));
+        Assertions.assertFalse(result.contains("left join message.messageProperties propsTo"));
+        Assertions.assertFalse(result.contains("left join message.partyInfo.from.fromPartyId"));
+        Assertions.assertTrue(result.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
+        Assertions.assertFalse(result.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
+        Assertions.assertTrue(result.contains("message.service IN :serviceType"));
+        Assertions.assertTrue(result.contains("message.service IN :serviceValue"));
     }
 }

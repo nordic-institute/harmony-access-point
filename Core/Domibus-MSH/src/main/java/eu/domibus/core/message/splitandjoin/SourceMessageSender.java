@@ -6,16 +6,20 @@ import eu.domibus.api.message.attempt.MessageAttemptStatus;
 import eu.domibus.api.model.*;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.security.ChainCertificateInvalidException;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.api.security.SecurityProfileException;
+import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
+import eu.domibus.core.crypto.SecurityProfileProviderImpl;
 import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.sender.EbMS3MessageBuilder;
 import eu.domibus.core.ebms3.sender.MessageSender;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
-import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
 import eu.domibus.core.message.PartInfoDao;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
@@ -28,8 +32,8 @@ import org.apache.cxf.interceptor.Fault;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.soap.SOAPFaultException;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.soap.SOAPFaultException;
 import java.sql.Timestamp;
 import java.util.List;
 
@@ -63,19 +67,16 @@ public class SourceMessageSender implements MessageSender {
     private MessageExchangeService messageExchangeService;
 
     @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
-    protected UpdateRetryLoggingService updateRetryLoggingService;
-
-    @Autowired
     protected SplitAndJoinService splitAndJoinService;
+
+    @Autowired
+    SecurityProfileProviderImpl securityProfileProvider;
 
     @Autowired
     protected PartInfoDao partInfoDao;
@@ -83,12 +84,17 @@ public class SourceMessageSender implements MessageSender {
     @Override
     public void sendMessage(final UserMessage userMessage, final UserMessageLog userMessageLog) {
         final Domain currentDomain = domainContextProvider.getCurrentDomain();
-        domainTaskExecutor.submitLongRunningTask(() -> doSendMessage(userMessage), currentDomain);
+        domainTaskExecutor.submitLongRunningTask(
+                () -> doSendMessage(userMessage),
+                currentDomain,
+                null,
+                null);
     }
 
     protected void doSendMessage(final UserMessage userMessage) {
         String messageId = userMessage.getMessageId();
         LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
+        LOG.putMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID, String.valueOf(userMessage.getEntityId()));
 
         LOG.debug("Sending SourceMessage");
 
@@ -100,19 +106,31 @@ public class SourceMessageSender implements MessageSender {
 
         ReliabilityChecker.CheckResult reliabilityCheck = ReliabilityChecker.CheckResult.SEND_FAIL;
         try {
-            final String pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-            LOG.debug("PMode key found : [{}]", pModeKey);
-            LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.info("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
+            final MessageExchangeConfiguration exchangeConfig = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, ProcessingType.PUSH); // FIXME: split and join with pull - EDELIVERY-4092
+            LOG.debug("Message exchange configuration found : [{}]", exchangeConfig);
+            LegConfiguration legConfiguration = pModeProvider.getLegConfigurationByName(exchangeConfig.getLeg());
 
-            Party sendingParty = pModeProvider.getSenderParty(pModeKey);
+            Party sendingParty = pModeProvider.getPartyByName(exchangeConfig.getSenderParty());
             Validate.notNull(sendingParty, "Initiator party was not found");
-            Party receiverParty = pModeProvider.getReceiverParty(pModeKey);
+            Party receiverParty = pModeProvider.getPartyByName(exchangeConfig.getReceiverParty());
             Validate.notNull(receiverParty, "Responder party was not found");
 
+            SecurityProfileConfiguration securityProfileConfiguration;
             try {
-                messageExchangeService.verifyReceiverCertificate(legConfiguration, receiverParty.getName());
-                messageExchangeService.verifySenderCertificate(legConfiguration, sendingParty.getName());
+                securityProfileConfiguration = securityProfileProvider.getSecurityProfileConfigurationWithRSAAsDefault(legConfiguration.getSecurity().getSecurityProfile());
+                Validate.notNull(securityProfileConfiguration, "Security configuration was not found");
+            } catch (final SecurityProfileException | NullPointerException e) {
+                throw EbMS3ExceptionBuilder.getInstance()
+                        .ebMS3ErrorCode(ErrorCode.EbMS3ErrorCode.EBMS_0010)
+                        .message("No security configuration found")
+                        .mshRole(MSHRole.SENDING)
+                        .cause(e)
+                        .build();
+            }
+
+            try {
+                messageExchangeService.verifyReceiverCertificate(securityProfileConfiguration, legConfiguration, receiverParty.getName());
+                messageExchangeService.verifySenderCertificate(securityProfileConfiguration, legConfiguration, sendingParty.getName());
             } catch (ChainCertificateInvalidException cciEx) {
                 LOG.securityError(DomibusMessageCode.SEC_INVALID_X509CERTIFICATE, cciEx);
                 attemptError = cciEx.getMessage();
@@ -157,6 +175,8 @@ public class SourceMessageSender implements MessageSender {
                 messageAttemptService.create(attempt);
 
                 LOG.debug("Finished sending SourceMessage");
+                LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ID);
+                LOG.removeMDC(DomibusLogger.MDC_MESSAGE_ENTITY_ID);
             } catch (Exception ex) {
                 LOG.error("Finally exception when marking message as failed", ex);
             }

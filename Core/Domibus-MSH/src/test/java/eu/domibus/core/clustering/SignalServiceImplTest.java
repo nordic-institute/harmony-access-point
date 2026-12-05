@@ -3,80 +3,87 @@ package eu.domibus.core.clustering;
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.jms.JMSMessageBuilder;
-import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.messaging.MessageConstants;
-import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import jakarta.jms.Topic;
+import mockit.Mocked;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.*;
+import org.mockito.junit.jupiter.MockitoExtension;
 
-import javax.jms.Topic;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
+import static org.mockito.Mockito.verify;
 
 /**
  * @author Catalin Enache
  * @since 4.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(MockitoExtension.class)
 public class SignalServiceImplTest {
 
-    @Injectable
+    @Mock
     protected JMSManager jmsManager;
 
-    @Injectable
+    @Mock
     protected Topic clusterCommandTopic;
 
-    @Injectable
+    @Mock
     protected DomainContextProvider domainContextProvider;
 
-    @Injectable
+    @Mock
     protected DomibusConfigurationService domibusConfigurationService;
 
-    @Tested
+    @Mock
+    protected DomibusPropertyProvider domibusPropertyProvider;
+
+    @Spy
+    @InjectMocks
     SignalServiceImpl signalService;
 
     @Test
     public void testSignalTrustStoreUpdate_NoException_MessageSent(final @Mocked Domain domain) {
-
-        new Expectations(signalService) {{
-
-        }};
-
         //tested method
         signalService.signalTrustStoreUpdate(domain);
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
 
-        new Verifications() {{
-            Map<String, String> commandPropertiesActual;
-            signalService.sendMessage(commandPropertiesActual = withCapture());
-            Assert.assertNotNull(commandPropertiesActual);
-            Assert.assertEquals(Command.RELOAD_TRUSTSTORE, commandPropertiesActual.get(Command.COMMAND));
-            Assert.assertEquals(domain.getCode(), commandPropertiesActual.get(MessageConstants.DOMAIN));
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(signalService).sendMessage(captor.capture());
 
-        }};
+        final Map<String, String> commandPropertiesActual = captor.getValue();
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertEquals(Command.RELOAD_TRUSTSTORE, commandPropertiesActual.get(Command.COMMAND));
+        Assertions.assertEquals(domain.getCode(), commandPropertiesActual.get(MessageConstants.DOMAIN));
     }
 
     @Test
     public void testSignalPModeUpdate_NoException_MessageSent() {
-
-        new Expectations(signalService) {{
-        }};
+        Mockito.when(domainContextProvider.getCurrentDomain()).thenReturn(DomainService.DEFAULT_DOMAIN);
 
         //tested method
         signalService.signalPModeUpdate();
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
 
-        new Verifications() {{
-            Map<String, String> commandPropertiesActual;
-            signalService.sendMessage(commandPropertiesActual = withCapture());
-            Assert.assertNotNull(commandPropertiesActual);
-            Assert.assertEquals(Command.RELOAD_PMODE, commandPropertiesActual.get(Command.COMMAND));
-            Assert.assertEquals(domainContextProvider.getCurrentDomain().getCode(), commandPropertiesActual.get(MessageConstants.DOMAIN));
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(signalService).sendMessage(captor.capture());
 
-        }};
+        final Map<String, String> commandPropertiesActual = captor.getValue();
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertEquals(Command.RELOAD_PMODE, commandPropertiesActual.get(Command.COMMAND));
+        Assertions.assertEquals(domainContextProvider.getCurrentDomain().getCode(), commandPropertiesActual.get(MessageConstants.DOMAIN));
     }
 
 
@@ -85,97 +92,92 @@ public class SignalServiceImplTest {
         final String name = "eu.domibus";
         final String level = "INFO";
 
-        new Expectations(signalService) {{
-        }};
 
         //tested method
         signalService.signalLoggingSetLevel(name, level);
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
 
-        new Verifications() {{
-            Map<String, String> commandPropertiesActual;
-            signalService.sendMessage(commandPropertiesActual = withCapture());
-            Assert.assertNotNull(commandPropertiesActual);
-            Assert.assertEquals(Command.LOGGING_SET_LEVEL, commandPropertiesActual.get(Command.COMMAND));
-            Assert.assertEquals(level, commandPropertiesActual.get(CommandProperty.LOG_LEVEL));
-            Assert.assertEquals(name, commandPropertiesActual.get(CommandProperty.LOG_NAME));
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(signalService).sendMessage(captor.capture());
 
-        }};
+        final Map<String, String> commandPropertiesActual = captor.getValue();
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertEquals(Command.LOGGING_SET_LEVEL, commandPropertiesActual.get(Command.COMMAND));
+        Assertions.assertEquals(level, commandPropertiesActual.get(CommandProperty.LOG_LEVEL));
+        Assertions.assertEquals(name, commandPropertiesActual.get(CommandProperty.LOG_NAME));
     }
 
     @Test
     public void testSignalResetLogging_NoException_MessageSent() {
-
-        new Expectations(signalService) {{
-        }};
-
         //tested method
         signalService.signalLoggingReset();
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
 
-        new Verifications() {{
-            Map<String, String> commandPropertiesActual;
-            signalService.sendMessage(commandPropertiesActual = withCapture());
-            Assert.assertNotNull(commandPropertiesActual);
-            Assert.assertEquals(Command.LOGGING_RESET, commandPropertiesActual.get(Command.COMMAND));
-        }};
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(signalService).sendMessage(captor.capture());
+
+        final Map<String, String> commandPropertiesActual = captor.getValue();
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertEquals(Command.LOGGING_RESET, commandPropertiesActual.get(Command.COMMAND));
     }
 
 
     @Test
-    public void testSendMessage_NoException_MessageSent(final @Mocked JMSMessageBuilder jmsMessageBuilder, final @Mocked JmsMessage jmsMessage, final @Mocked Map<String, String> commandProperties) {
-
-        new Expectations(signalService) {{
-            domibusConfigurationService.isClusterDeployment();
-            result = true;
-
-            JMSMessageBuilder.create();
-            result = jmsMessageBuilder;
-
-            jmsMessageBuilder.properties(commandProperties);
-            result = jmsMessageBuilder;
-
-            jmsMessageBuilder.build();
-            result = jmsMessage;
-        }};
-
+    public void testSendMessage_NoException_MessageSent() {
         //tested method
-        signalService.sendMessage(commandProperties);
+        Map<String, String> commandProperties = new HashMap<>();
 
-        new Verifications() {{
-            jmsManager.sendMessageToTopic(jmsMessage, clusterCommandTopic, true);
-        }};
+        Mockito.when(domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)).thenReturn(true);
+
+        signalService.sendMessage(commandProperties);
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
+
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(jmsManager).sendMessageToTopic(Mockito.any(), Mockito.any(), Mockito.anyBoolean());
     }
 
     @Test
     public void signalMessageFiltersUpdated() {
-        new Expectations(signalService) {{
-            domainContextProvider.getCurrentDomain().getCode();
-            result = "default";
-        }};
+        Mockito.when(domainContextProvider.getCurrentDomain()).thenReturn(DomainService.DEFAULT_DOMAIN);
 
+        //tested method
         signalService.signalMessageFiltersUpdated();
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
 
-        new Verifications() {{
-            Map<String, String> commandPropertiesActual;
-            signalService.sendMessage(commandPropertiesActual = withCapture());
-            Assert.assertNotNull(commandPropertiesActual);
-            Assert.assertEquals(Command.MESSAGE_FILTER_UPDATE, commandPropertiesActual.get(Command.COMMAND));
-        }};
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(signalService).sendMessage(captor.capture());
+
+        final Map<String, String> commandPropertiesActual = captor.getValue();
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertEquals(Command.MESSAGE_FILTER_UPDATE, commandPropertiesActual.get(Command.COMMAND));
     }
 
     @Test
     public void signalClearCaches() {
-        new Expectations(signalService) {{
-            domainContextProvider.getCurrentDomainSafely();
-            result = new Domain("default", "default");
-        }};
+        Mockito.when(domainContextProvider.getCurrentDomainSafely()).thenReturn(DomainService.DEFAULT_DOMAIN);
 
+        //tested method
         signalService.signalClearCaches();
+        signalService.tlsMshCertificateListeners = new ArrayList<>();
+        signalService.domibusCertificateListeners = new ArrayList<>();
 
-        new Verifications() {{
-            Map<String, String> commandPropertiesActual;
-            signalService.sendMessage(commandPropertiesActual = withCapture());
-            Assert.assertNotNull(commandPropertiesActual);
-            Assert.assertEquals(Command.EVICT_CACHES, commandPropertiesActual.get(Command.COMMAND));
-        }};
+        // Capture the argument of the doSomething function
+        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(signalService).sendMessage(captor.capture());
+
+        final Map<String, String> commandPropertiesActual = captor.getValue();
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertNotNull(commandPropertiesActual);
+        Assertions.assertEquals(Command.EVICT_CACHES, commandPropertiesActual.get(Command.COMMAND));
     }
 }

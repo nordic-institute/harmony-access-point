@@ -1,19 +1,20 @@
 package eu.domibus.core.message;
 
 import com.google.common.collect.ImmutableMap;
-import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
+import eu.domibus.core.audit.model.Audit;
 import eu.domibus.core.message.dictionary.*;
 import mockit.Expectations;
 import mockit.Injectable;
-import mockit.Mocked;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import java.util.*;
 
 import static org.mockito.Mockito.spy;
@@ -22,13 +23,14 @@ import static org.mockito.Mockito.spy;
  * @author Tiago Miguel
  * @since 3.3
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MessageLogInfoFilterTest {
-
-    public static final String QUERY1 = "select * from table where z = 1 and log.notificationStatus = :notificationStatus and partyFrom.value = :fromPartyId and log.sendAttemptsMax = :sendAttemptsMax and propsFrom.value = :originalSender and log.received <= :receivedTo and message.collaborationInfo.conversationId = :conversationId and log.messageId = :messageId and info.refToMessageId = :refToMessageId and log.received = :received and log.sendAttempts = :sendAttempts and propsTo.value = :finalRecipient and log.nextAttempt = :nextAttempt and log.messageStatus = :messageStatus and log.deleted = :deleted and log.messageType = :messageType and log.received >= :receivedFrom and partyTo.value = :toPartyId and log.mshRole = :mshRole order by log.messageStatus";
 
     @Tested
     MessageLogInfoFilter messageLogInfoFilter;
+
+    @Injectable
+    TsidUtil tsidUtil;
 
     @Injectable
     ServiceDao serviceDao;
@@ -47,9 +49,6 @@ public class MessageLogInfoFilterTest {
 
     @Injectable
     private ActionDao actionDao;
-
-    @Injectable
-    private DateUtil dateUtil;
 
     public static HashMap<String, Object> returnFilters() {
         HashMap<String, Object> filters = new HashMap<>();
@@ -78,12 +77,35 @@ public class MessageLogInfoFilterTest {
 
     @Test
     public void testGetHQLKeyMessageStatus() {
-        Assert.assertEquals("log.messageStatus", messageLogInfoFilter.getHQLKey("messageStatus"));
+        Assertions.assertEquals("log.messageStatus", messageLogInfoFilter.getHQLKey("messageStatus"));
     }
 
     @Test
     public void testGetHQLKeyFromPartyId() {
-        Assert.assertEquals("message.partyInfo.from.fromPartyId", messageLogInfoFilter.getHQLKey("fromPartyId"));
+        Assertions.assertEquals("message.partyInfo.from.fromPartyId", messageLogInfoFilter.getHQLKey("fromPartyId"));
+    }
+
+    @Test
+    public void testGetHQLKeyToPartyId() {
+        Assertions.assertEquals("message.partyInfo.to.toPartyId", messageLogInfoFilter.getHQLKey("toPartyId"));
+    }
+    @Test
+    public void testGetHQLKeyOriginalSender() {
+        Assertions.assertEquals("propsFrom.value", messageLogInfoFilter.getHQLKey("originalSender"));
+    }
+    @Test
+    public void testGetHQLKeyFinalRecipient() {
+        Assertions.assertEquals("propsTo.value", messageLogInfoFilter.getHQLKey("finalRecipient"));
+    }
+
+    @Test
+    public void testGetHQLKeyDeleted() {
+        Assertions.assertEquals("log.deleted", messageLogInfoFilter.getHQLKey("deleted"));
+    }
+
+    @Test
+    public void testGetHQLKeyMshRole() {
+        Assertions.assertEquals("log.mshRole", messageLogInfoFilter.getHQLKey("mshRole"));
     }
 
     @Test
@@ -91,24 +113,24 @@ public class MessageLogInfoFilterTest {
         StringBuilder filterQuery = messageLogInfoFilter.filterQuery("select * from table where z = 1", "messageStatus", false, returnFilters());
 
         String filterQueryString = filterQuery.toString();
-        Assert.assertTrue(filterQueryString.contains("log.notificationStatus = :notificationStatus"));
-        Assert.assertTrue(filterQueryString.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
-        Assert.assertTrue(filterQueryString.contains("log.sendAttemptsMax = :sendAttemptsMax"));
-        Assert.assertTrue(filterQueryString.contains("propsFrom.value = :originalSender"));
-        Assert.assertTrue(filterQueryString.contains("log.received <= :receivedTo"));
-        Assert.assertTrue(filterQueryString.contains("message.messageId = :messageId"));
-        Assert.assertTrue(filterQueryString.contains("message.refToMessageId = :refToMessageId"));
-        Assert.assertTrue(filterQueryString.contains("log.received = :received"));
-        Assert.assertTrue(filterQueryString.contains("log.sendAttempts = :sendAttempts"));
-        Assert.assertTrue(filterQueryString.contains("propsTo.value = :finalRecipient"));
-        Assert.assertTrue(filterQueryString.contains("log.nextAttempt = :nextAttempt"));
-        Assert.assertTrue(filterQueryString.contains("log.messageStatus = :messageStatus"));
-        Assert.assertTrue(filterQueryString.contains("log.deleted = :deleted"));
-        Assert.assertTrue(filterQueryString.contains("log.received >= :receivedFrom"));
-        Assert.assertTrue(filterQueryString.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
-        Assert.assertTrue(filterQueryString.contains("log.mshRole = :mshRole"));
+        Assertions.assertTrue(filterQueryString.contains("log.notificationStatus = :notificationStatus"));
+        Assertions.assertTrue(filterQueryString.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
+        Assertions.assertTrue(filterQueryString.contains("log.sendAttemptsMax = :sendAttemptsMax"));
+        Assertions.assertTrue(filterQueryString.contains("propsFrom.value = :originalSender"));
+        Assertions.assertTrue(filterQueryString.contains("log.received <= :receivedTo"));
+        Assertions.assertTrue(filterQueryString.contains("message.messageId = :messageId"));
+        Assertions.assertTrue(filterQueryString.contains("message.refToMessageId = :refToMessageId"));
+        Assertions.assertTrue(filterQueryString.contains("log.received = :received"));
+        Assertions.assertTrue(filterQueryString.contains("log.sendAttempts = :sendAttempts"));
+        Assertions.assertTrue(filterQueryString.contains("propsTo.value = :finalRecipient"));
+        Assertions.assertTrue(filterQueryString.contains("log.nextAttempt = :nextAttempt"));
+        Assertions.assertTrue(filterQueryString.contains("log.messageStatus = :messageStatus"));
+        Assertions.assertTrue(filterQueryString.contains("log.deleted = :deleted"));
+        Assertions.assertTrue(filterQueryString.contains("log.received >= :receivedFrom"));
+        Assertions.assertTrue(filterQueryString.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
+        Assertions.assertTrue(filterQueryString.contains("log.mshRole = :mshRole"));
 
-        Assert.assertTrue(filterQueryString.contains("log.messageStatus desc"));
+        Assertions.assertTrue(filterQueryString.contains("log.messageStatus desc"));
     }
 
     @Test
@@ -116,22 +138,24 @@ public class MessageLogInfoFilterTest {
         StringBuilder filterQuery = messageLogInfoFilter.filterQuery("select * from table where z = 1", "messageStatus", true, returnFilters());
 
         String filterQueryString = filterQuery.toString();
-        Assert.assertTrue(filterQueryString.contains("log.notificationStatus = :notificationStatus"));
-        Assert.assertTrue(filterQueryString.contains("log.sendAttemptsMax = :sendAttemptsMax"));
-        Assert.assertTrue(filterQueryString.contains("propsFrom.value = :originalSender"));
-        Assert.assertTrue(filterQueryString.contains("log.received <= :receivedTo"));
-        Assert.assertTrue(filterQueryString.contains("message.messageId = :messageId"));
-        Assert.assertTrue(filterQueryString.contains("message.refToMessageId = :refToMessageId"));
-        Assert.assertTrue(filterQueryString.contains("log.received = :received"));
-        Assert.assertTrue(filterQueryString.contains("log.sendAttempts = :sendAttempts"));
-        Assert.assertTrue(filterQueryString.contains("propsTo.value = :finalRecipient"));
-        Assert.assertTrue(filterQueryString.contains("log.nextAttempt = :nextAttempt"));
-        Assert.assertTrue(filterQueryString.contains("log.messageStatus = :messageStatus"));
-        Assert.assertTrue(filterQueryString.contains("log.deleted = :deleted"));
-        Assert.assertTrue(filterQueryString.contains("log.received >= :receivedFrom"));
-        Assert.assertTrue(filterQueryString.contains("log.mshRole = :mshRole"));
+        Assertions.assertTrue(filterQueryString.contains("log.notificationStatus = :notificationStatus"));
+        Assertions.assertTrue(filterQueryString.contains("message.partyInfo.from.fromPartyId IN :fromPartyId"));
+        Assertions.assertTrue(filterQueryString.contains("log.sendAttemptsMax = :sendAttemptsMax"));
+        Assertions.assertTrue(filterQueryString.contains("propsFrom.value = :originalSender"));
+        Assertions.assertTrue(filterQueryString.contains("log.received <= :receivedTo"));
+        Assertions.assertTrue(filterQueryString.contains("message.messageId = :messageId"));
+        Assertions.assertTrue(filterQueryString.contains("message.refToMessageId = :refToMessageId"));
+        Assertions.assertTrue(filterQueryString.contains("log.received = :received"));
+        Assertions.assertTrue(filterQueryString.contains("log.sendAttempts = :sendAttempts"));
+        Assertions.assertTrue(filterQueryString.contains("propsTo.value = :finalRecipient"));
+        Assertions.assertTrue(filterQueryString.contains("log.nextAttempt = :nextAttempt"));
+        Assertions.assertTrue(filterQueryString.contains("log.messageStatus = :messageStatus"));
+        Assertions.assertTrue(filterQueryString.contains("log.deleted = :deleted"));
+        Assertions.assertTrue(filterQueryString.contains("log.received >= :receivedFrom"));
+        Assertions.assertTrue(filterQueryString.contains("message.partyInfo.to.toPartyId IN :toPartyId"));
+        Assertions.assertTrue(filterQueryString.contains("log.mshRole = :mshRole"));
 
-        Assert.assertTrue(filterQueryString.contains("log.messageStatus asc"));
+        Assertions.assertTrue(filterQueryString.contains("log.messageStatus asc"));
     }
 
     @Test
@@ -140,24 +164,29 @@ public class MessageLogInfoFilterTest {
         TypedQuery<MessageLogInfo> messageLogInfoTypedQuery = messageLogInfoFilter.applyParameters(typedQuery, returnFilters());
     }
 
-
     @Test
-    public void getCountMessageLogQuery(@Mocked Map<String, Object> filters) {
-        String result = messageLogInfoFilter.getCountMessageLogQuery(filters);
-        Assert.assertTrue(result.contains("select count"));
+    public void getCountMessageLogQuery() {
+        String result = messageLogInfoFilter.getCountMessageLogQuery(new HashMap<>());
+        Assertions.assertTrue(result.contains("select count"));
     }
 
     @Test
-    public void getMessageLogIdQuery(@Mocked Map<String, Object> filters) {
-        String result = messageLogInfoFilter.getMessageLogIdQuery(filters);
-        Assert.assertTrue(result.contains("select log.id"));
+    public void getMessageLogIdQuery() {
+
+        new Expectations(messageLogInfoFilter){{
+            messageLogInfoFilter.createFromMappings();
+            result = new HashMap<String, List<String>>();
+        }};
+        String result = messageLogInfoFilter.getMessageLogIdQuery(new HashMap<>());
+        Assertions.assertTrue(result.contains("select log.id"));
     }
 
     @Test
-    public void getQuery(@Mocked Map<String, Object> filters) {
+    public void getQuery() {
         String selectExpression = "selectExpression";
         String countQueryBody = "countQueryBody";
         StringBuilder resultQuery = new StringBuilder("resultQuery");
+        HashMap<String, Object> filters = new HashMap<>();
 
         new Expectations(messageLogInfoFilter) {{
             messageLogInfoFilter.getCountQueryBody(filters);
@@ -167,16 +196,17 @@ public class MessageLogInfoFilterTest {
         }};
 
         String result = messageLogInfoFilter.getQuery(filters, selectExpression);
-        Assert.assertEquals(resultQuery.toString(), result);
+        Assertions.assertEquals(resultQuery.toString(), result);
     }
 
     @Test
-    public void getCountQueryBody(@Mocked Map<String, Object> allFilters, @Mocked Map<String, Object> filters) {
+    public void getCountQueryBody() {
         StringBuilder fromQuery = new StringBuilder("fromQuery");
         StringBuilder whereQuery = new StringBuilder("whereQuery");
+        HashMap<String, Object> filters = new HashMap<>();
 
         new Expectations(messageLogInfoFilter) {{
-            messageLogInfoFilter.getNonEmptyParams(allFilters);
+            messageLogInfoFilter.getNonEmptyParams(filters);
             result = filters;
             messageLogInfoFilter.createFromClause(filters);
             result = fromQuery;
@@ -184,8 +214,8 @@ public class MessageLogInfoFilterTest {
             result = whereQuery;
         }};
 
-        String result = messageLogInfoFilter.getCountQueryBody(allFilters);
-        Assert.assertEquals("fromQuery where whereQuery", result);
+        String result = messageLogInfoFilter.getCountQueryBody(new HashMap<>());
+        Assertions.assertEquals("fromQuery where whereQuery", result);
     }
 
     @Test
@@ -199,8 +229,8 @@ public class MessageLogInfoFilterTest {
 
         String messageTable = ", UserMessage message left join log.messageInfo info ";
         Map<String, List<String>> mappings = ImmutableMap.of(
-                "message", Arrays.asList(messageTable),
-                "info", Arrays.asList(messageTable));
+                "message", Collections.singletonList(messageTable),
+                "info", Collections.singletonList(messageTable));
 
         new Expectations(messageLogInfoFilter) {{
             messageLogInfoFilter.createFromMappings();
@@ -210,8 +240,8 @@ public class MessageLogInfoFilterTest {
         }};
 
         StringBuilder result = messageLogInfoFilter.createFromClause(filters);
-        Assert.assertTrue(result.toString().contains(mainTable));
-        Assert.assertFalse(result.toString().contains(messageTable));
+        Assertions.assertTrue(result.toString().contains(mainTable));
+        Assertions.assertFalse(result.toString().contains(messageTable));
     }
 
     @Test
@@ -224,8 +254,8 @@ public class MessageLogInfoFilterTest {
 
         String messageTable = ", UserMessage message left join log.messageInfo info ";
         Map<String, List<String>> mappings = ImmutableMap.of(
-                "message", Arrays.asList(messageTable),
-                "info", Arrays.asList(messageTable));
+                "message", Collections.singletonList(messageTable),
+                "info", Collections.singletonList(messageTable));
 
         new Expectations(messageLogInfoFilter) {{
             messageLogInfoFilter.createFromMappings();
@@ -235,8 +265,8 @@ public class MessageLogInfoFilterTest {
         }};
 
         StringBuilder result = messageLogInfoFilter.createFromClause(filters);
-        Assert.assertTrue(result.toString().contains(mainTable));
-        Assert.assertTrue(result.toString().contains(messageTable));
+        Assertions.assertTrue(result.toString().contains(mainTable));
+        Assertions.assertTrue(result.toString().contains(messageTable));
     }
 
     @Test
@@ -249,8 +279,8 @@ public class MessageLogInfoFilterTest {
 
         String messageTable = ", UserMessage message left join log.messageInfo info ";
         Map<String, List<String>> mappings = ImmutableMap.of(
-                "message", Arrays.asList(messageTable),
-                "info", Arrays.asList(messageTable),
+                "message", Collections.singletonList(messageTable),
+                "info", Collections.singletonList(messageTable),
                 "partyFrom", Arrays.asList(messageTable));
 
         new Expectations(messageLogInfoFilter) {{
@@ -261,8 +291,8 @@ public class MessageLogInfoFilterTest {
         }};
 
         StringBuilder result = messageLogInfoFilter.createFromClause(filters);
-        Assert.assertTrue(result.toString().contains(mainTable));
-        Assert.assertTrue(result.toString().contains(messageTable));
+        Assertions.assertTrue(result.toString().contains(mainTable));
+        Assertions.assertTrue(result.toString().contains(messageTable));
     }
 
     @Test
@@ -271,7 +301,7 @@ public class MessageLogInfoFilterTest {
 
         String messageCriteria = "message.messageInfo = info ";
         Map<String, List<String>> mappings = ImmutableMap.of(
-                "message", Arrays.asList(messageCriteria),
+                "message", Collections.singletonList(messageCriteria),
                 "propsFrom", Arrays.asList(messageCriteria, "and propsFrom.name = 'originalSender' "));
 
         new Expectations(messageLogInfoFilter) {{
@@ -280,7 +310,7 @@ public class MessageLogInfoFilterTest {
         }};
 
         StringBuilder result = messageLogInfoFilter.createWhereQuery(fromQuery);
-        Assert.assertTrue(StringUtils.isEmpty(result.toString()));
+        Assertions.assertTrue(StringUtils.isEmpty(result.toString()));
     }
 
     @Test
@@ -289,7 +319,7 @@ public class MessageLogInfoFilterTest {
 
         String messageCriteria = "message.messageInfo = info ";
         Map<String, List<String>> mappings = ImmutableMap.of(
-                "message", Arrays.asList(messageCriteria),
+                "message", Collections.singletonList(messageCriteria),
                 "propsFrom", Arrays.asList(messageCriteria, "and propsFrom.name = 'originalSender' "));
 
         new Expectations(messageLogInfoFilter) {{
@@ -298,7 +328,7 @@ public class MessageLogInfoFilterTest {
         }};
 
         StringBuilder result = messageLogInfoFilter.createWhereQuery(fromQuery);
-        Assert.assertTrue(result.toString().contains(messageCriteria));
+        Assertions.assertTrue(result.toString().contains(messageCriteria));
     }
 
     @Test
@@ -308,7 +338,7 @@ public class MessageLogInfoFilterTest {
         String messageCriteria = "message.messageInfo = info ";
         String propsCriteria = "and propsFrom.name = 'originalSender' ";
         Map<String, List<String>> mappings = ImmutableMap.of(
-                "message", Arrays.asList(messageCriteria),
+                "message", Collections.singletonList(messageCriteria),
                 "propsFrom", Arrays.asList(messageCriteria, propsCriteria));
 
         new Expectations(messageLogInfoFilter) {{
@@ -317,8 +347,8 @@ public class MessageLogInfoFilterTest {
         }};
 
         StringBuilder result = messageLogInfoFilter.createWhereQuery(fromQuery);
-        Assert.assertTrue(result.toString().contains(messageCriteria));
-        Assert.assertTrue(result.toString().contains(propsCriteria));
+        Assertions.assertTrue(result.toString().contains(messageCriteria));
+        Assertions.assertTrue(result.toString().contains(propsCriteria));
 
     }
 }

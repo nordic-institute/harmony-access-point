@@ -1,5 +1,7 @@
 package eu.domibus.api.property.encryption;
 
+import eu.domibus.api.multitenancy.Domain;
+
 import java.io.File;
 
 /**
@@ -8,7 +10,14 @@ import java.io.File;
  */
 public interface PasswordDecryptionContext {
 
-    String getProperty(String propertyName);
+    String getProperty(Domain domain, String propertyName);
 
+    /**
+     * Use {@link PasswordDecryptionContext#getEncryptedKeyLocation} and {@link eu.domibus.configuration.spi.DomibusConfigurationManagerSpi#getResource}
+     */
+    @Deprecated
     File getEncryptedKeyFile();
+
+    String getEncryptedKeyLocation(Domain domain);
+
 }

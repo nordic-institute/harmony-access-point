@@ -13,6 +13,7 @@ import eu.domibus.web.rest.ro.TestServiceMessageInfoRO;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import java.io.IOException;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static com.codahale.metrics.MetricRegistry.name;
@@ -53,27 +55,27 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
     }
 
     @Override
-    public void sendTestMessages() {
+    public void sendTestMessages(BooleanSupplier shouldStop) {
         if (!isMonitoringEnabled()) {
             LOG.debug("Connection monitoring for others is not enabled; exiting;");
             return;
         }
 
-        sendTestMessagesTo(this::getAllMonitoredPartiesButMyself);
+        sendTestMessagesTo(this::getAllMonitoredPartiesButMyself, shouldStop);
     }
 
     @Override
-    public void sendTestMessageToMyself() {
+    public void sendTestMessageToMyself(BooleanSupplier shouldStop) {
         if (!isSelfMonitoringEnabled()) {
             LOG.info("Self Connection monitoring is not enabled; exiting;");
             return;
         }
 
-        sendTestMessagesTo(this::getMyself);
+        sendTestMessagesTo(this::getMyself, shouldStop);
     }
 
     @Override
-    public void deleteReceivedTestMessageHistory() {
+    public void deleteReceivedTestMessageHistory(BooleanSupplier shouldStop) {
         if (!isDeleteHistoryEnabled()) {
             LOG.debug("Delete received test message history is not enabled; exiting.");
             return;
@@ -95,6 +97,10 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
         }
 
         for (String party : deleteHistoryParties) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Delete received test message history needs to stop now.");
+                break;
+            }
             testService.deleteReceivedMessageHistoryFromParty(connectionMonitoringHelper.getDestinationParty(party));
         }
     }
@@ -139,7 +145,7 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
         return monitoringEnabled;
     }
 
-    private void sendTestMessagesTo(BiFunction<List<String>, List<String>, List<String>> getMonitoredPartiesFn) {
+    private void sendTestMessagesTo(BiFunction<List<String>, List<String>, List<String>> getMonitoredPartiesFn, BooleanSupplier shouldStop) {
         List<String> testableParties = partyService.findPushToPartyNamesForTest();
         if (CollectionUtils.isEmpty(testableParties)) {
             LOG.debug("There are no available parties to test");
@@ -159,6 +165,10 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
         }
 
         for (String partyPair : monitoredParties) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Send test messages needs to stop now.");
+                break;
+            }
             String senderParty = connectionMonitoringHelper.getSourceParty(partyPair);
             String receiverParty = connectionMonitoringHelper.getDestinationParty(partyPair);
             try {
@@ -204,6 +214,7 @@ public class ConnectionMonitoringServiceImpl implements ConnectionMonitoringServ
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Map<String, ConnectionMonitorRO> getConnectionStatus(String senderPartyId, List<String> partyIds) {
         Map<String, ConnectionMonitorRO> result = new HashMap<>();
         for (String partyId : partyIds) {

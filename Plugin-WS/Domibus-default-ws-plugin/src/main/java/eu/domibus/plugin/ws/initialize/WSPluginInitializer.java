@@ -9,7 +9,7 @@ import eu.domibus.plugin.ws.webservice.deprecated.WSPluginConfiguration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.xml.ws.Endpoint;
+import jakarta.xml.ws.Endpoint;
 
 /**
  * @since 5.1.1
@@ -40,6 +40,8 @@ public class WSPluginInitializer implements PluginInitializer {
 
         wsPlugin.publish("/wsplugin");
         wsPluginDeprecated.publish("/backend");
+
+        LOG.info("Finished publishing the WS Plugin endpoints");
     }
 
     @Override

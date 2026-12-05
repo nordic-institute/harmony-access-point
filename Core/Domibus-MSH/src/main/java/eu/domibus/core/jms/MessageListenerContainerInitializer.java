@@ -25,8 +25,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.jms.listener.MessageListenerContainer;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
-import javax.annotation.PreDestroy;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -83,8 +83,12 @@ public class MessageListenerContainerInitializer implements DomainsAware {
     }
 
     public void initialize() {
+        LOG.info("Initializing message listeners");
+
         final List<Domain> domains = domainService.getDomains();
         createInstancesFor(domains);
+
+        LOG.info("Finished initializing message listeners");
     }
 
     @PreDestroy
@@ -162,6 +166,8 @@ public class MessageListenerContainerInitializer implements DomainsAware {
     }
 
     private void createInstancesFor(Domain domain) {
+        LOG.info("Initializing message listeners for domain [{}]", domain.getCode());
+
         createSendMessageListenerContainers(domain);
         createSendLargeMessageListenerContainer(domain);
         createSplitAndJoinListenerContainer(domain);
@@ -170,6 +176,8 @@ public class MessageListenerContainerInitializer implements DomainsAware {
         createEArchiveMessageListenerContainer(domain);
         createRetentionListenerContainer(domain);
         createMessageListenersForPlugins(domain);
+
+        LOG.info("Finished initializing message listeners for domain [{}]", domain.getCode());
     }
 
     /**

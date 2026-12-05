@@ -24,16 +24,18 @@ import eu.domibus.plugin.ws.exception.WSMessageLogNotFoundException;
 import eu.domibus.plugin.ws.message.WSMessageLogDao;
 import eu.domibus.plugin.ws.message.WSMessageLogEntity;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
+import eu.domibus.plugin.ws.webservice.WSPluginDateUtil;
 import eu.domibus.plugin.ws.webservice.WebServiceImpl;
 import eu.domibus.plugin.ws.webservice.deprecated.mapper.WSPluginMessagingMapper;
+import jakarta.xml.ws.BindingType;
+import jakarta.xml.ws.Holder;
+import jakarta.xml.ws.soap.SOAPBinding;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.cxf.common.util.CollectionUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.xml.ws.BindingType;
-import javax.xml.ws.Holder;
-import javax.xml.ws.soap.SOAPBinding;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -48,7 +50,7 @@ import java.util.stream.Collectors;
  */
 @SuppressWarnings("ValidExternallyBoundObject")
 @Deprecated
-@javax.jws.WebService(
+@jakarta.jws.WebService(
         serviceName = "BackendService_1_1",
         portName = "BACKEND_PORT",
         targetNamespace = "http://org.ecodex.backend/1_1/",
@@ -77,16 +79,19 @@ public class WebServicePluginImpl implements BackendInterface {
 
     protected WSMessageLogDao wsMessageLogDao;
 
-    private DomainContextExtService domainContextExtService;
+    private final DomainContextExtService domainContextExtService;
 
     protected WSPluginPropertyManager wsPluginPropertyManager;
 
-    private AuthenticationExtService authenticationExtService;
+    private final AuthenticationExtService authenticationExtService;
 
     protected MessageExtService messageExtService;
 
     private WSPluginImpl wsPlugin;
     private WSPluginMessagingMapper messagingMapper;
+
+    @Autowired
+    WSPluginDateUtil wsPluginDateUtil;
 
     public WebServicePluginImpl(MessageAcknowledgeExtService messageAcknowledgeExtService,
                                 WebServicePluginExceptionFactory webServicePluginExceptionFactory,
@@ -121,19 +126,17 @@ public class WebServicePluginImpl implements BackendInterface {
     public SubmitResponse submitMessage(SubmitRequest submitRequest, Messaging ebMSHeaderInfo) throws SubmitMessageFault {
         LOG.debug("Received message");
 
-
         if (ebMSHeaderInfo.getUserMessage().getMessageInfo() == null) {
             MessageInfo messageInfo = new MessageInfo();
-            messageInfo.setTimestamp(LocalDateTime.now());
             ebMSHeaderInfo.getUserMessage().setMessageInfo(messageInfo);
-        } else {
-            final String submittedMessageId = ebMSHeaderInfo.getUserMessage().getMessageInfo().getMessageId();
-            if (StringUtils.isNotEmpty(submittedMessageId)) {
-                //if there is a submitted messageId we trim it
-                LOG.debug("Submitted messageId=[{}]", submittedMessageId);
-                String trimmedMessageId = messageExtService.cleanMessageIdentifier(submittedMessageId);
-                ebMSHeaderInfo.getUserMessage().getMessageInfo().setMessageId(trimmedMessageId);
-            }
+        }
+        ebMSHeaderInfo.getUserMessage().getMessageInfo().setTimestamp(wsPluginDateUtil.fromNow());
+        final String submittedMessageId = ebMSHeaderInfo.getUserMessage().getMessageInfo().getMessageId();
+        if (StringUtils.isNotEmpty(submittedMessageId)) {
+            //if there is a submitted messageId we trim it
+            LOG.debug("Submitted messageId=[{}]", submittedMessageId);
+            String trimmedMessageId = messageExtService.cleanMessageIdentifier(submittedMessageId);
+            ebMSHeaderInfo.getUserMessage().getMessageInfo().setMessageId(trimmedMessageId);
         }
         eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging message = messagingMapper.messagingToEntity(ebMSHeaderInfo);
 
@@ -271,7 +274,7 @@ public class WebServicePluginImpl implements BackendInterface {
     }
 
     @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 300) // 5 minutes
+    @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 300, readOnly = true) // 5 minutes
     public ListPendingMessagesResponse listPendingMessages(final Object listPendingMessagesRequest) {
         DomainDTO domainDTO = domainContextExtService.getCurrentDomainSafely();
         LOG.info("ListPendingMessages for domain [{}]", domainDTO);
@@ -349,7 +352,7 @@ public class WebServicePluginImpl implements BackendInterface {
             userMessage = wsPlugin.downloadMessage(trimmedMessageId, null);
         } catch (final WSMessageLogNotFoundException wsmlnfEx) {
             LOG.businessError(DomibusMessageCode.BUS_MSG_NOT_FOUND, wsmlnfEx, trimmedMessageId);
-            throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFault("No message with id [" + trimmedMessageId + "] pending for download"));
+            throw new RetrieveMessageFault(MESSAGE_NOT_FOUND_ID + trimmedMessageId + "]", webServicePluginExceptionFactory.createFault("No message with id [" + trimmedMessageId + "] pending for download"), wsmlnfEx);
         } catch (final MessageNotFoundException mnfEx) {
             if (LOG.isDebugEnabled()) {
                 LOG.debug(MESSAGE_NOT_FOUND_ID + retrieveMessageRequest.getMessageID() + "]", mnfEx);
@@ -473,11 +476,12 @@ public class WebServicePluginImpl implements BackendInterface {
             if (errorResult.getNotified() != null) {
                 dateTime = errorResult.getNotified().toInstant().atZone(ZoneOffset.UTC).toLocalDateTime();
             }
-            errorResultImpl.setNotified(dateTime);
+
+            errorResultImpl.setNotified(wsPluginDateUtil.fromLocalDateTime(dateTime));
             if (errorResult.getTimestamp() != null) {
                 dateTime = errorResult.getTimestamp().toInstant().atZone(ZoneOffset.UTC).toLocalDateTime();
             }
-            errorResultImpl.setTimestamp(dateTime);
+            errorResultImpl.setTimestamp(wsPluginDateUtil.fromLocalDateTime(dateTime));
             errorList.getItem().add(errorResultImpl);
         }
         return errorList;

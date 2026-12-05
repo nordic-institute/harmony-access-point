@@ -4,11 +4,12 @@ import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -19,11 +20,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jws.WebMethod;
-import javax.jws.WebResult;
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.*;
-import javax.xml.ws.soap.SOAPBinding;
+import jakarta.jws.WebMethod;
+import jakarta.jws.WebResult;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.*;
+import jakarta.xml.ws.soap.SOAPBinding;
 import java.io.File;
 
 
@@ -49,7 +50,7 @@ public class MSHSourceMessageWebservice implements Provider<SOAPMessage> {
     protected SplitAndJoinService splitAndJoinService;
 
     @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Autowired
     protected SoapUtil soapUtil;
@@ -87,6 +88,7 @@ public class MSHSourceMessageWebservice implements Provider<SOAPMessage> {
             userMessageRequest = splitAndJoinService.getUserMessage(new File(sourceMessageFileName), contentTypeString);
             Ebms3Messaging ebms3Messaging = messageUtil.getMessaging(userMessageRequest);
             userMessage = ebms3Converter.convertFromEbms3(ebms3Messaging.getUserMessage());
+            UserMessageDefaultService.setMDCContext(userMessage);
         } catch (Exception e) {
             LOG.error("Error getting the Messaging object from the SOAPMessage", e);
             throw new WebServiceException(e);
@@ -99,8 +101,12 @@ public class MSHSourceMessageWebservice implements Provider<SOAPMessage> {
         final UserMessage finalUserMessage = userMessage;
         domainTaskExecutor.submitLongRunningTask(
                 () -> splitAndJoinService.createUserFragmentsFromSourceFile(sourceMessageFileName, finalUserMessageRequest, finalUserMessage, contentTypeString, compression),
-                () -> splitAndJoinService.setSourceMessageAsFailed(finalUserMessage),
-                currentDomain);
+                currentDomain,
+                null,
+                (exception) -> {
+                    LOG.error("Could not create UserMessage fragments from source file", exception);
+                    splitAndJoinService.setSourceMessageAsFailed(finalUserMessage);
+                });
 
         try {
             SOAPMessage responseMessage = xmlUtil.getMessageFactorySoap12().createMessage();

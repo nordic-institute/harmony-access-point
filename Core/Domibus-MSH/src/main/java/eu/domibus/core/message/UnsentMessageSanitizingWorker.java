@@ -8,6 +8,7 @@ import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.EventProperties;
 import eu.domibus.core.alerts.service.EventService;
@@ -24,9 +25,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static java.util.concurrent.TimeUnit.MINUTES;
 import static org.apache.commons.collections4.CollectionUtils.isEmpty;
 
 /**
@@ -61,15 +62,19 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
     private PModeProvider pModeProvider;
 
     @Autowired
+    TsidUtil tsidUtil;
+
+    @Autowired
     private EventService eventService;
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) throws JobExecutionException {
         LOG.debug("UnsentMessageSanitizingWorker to be executed");
-        authUtils.runWithSecurityContext(this::sanitize, "unsent_user", "unsent_password");
+        BooleanSupplier shouldStop = () -> !isSchedulerRunning(context);
+        authUtils.runWithSecurityContext(() -> sanitize(shouldStop), "unsent_user", "unsent_password");
     }
 
-    protected void sanitize() {
+    protected void sanitize(BooleanSupplier shouldStop) {
         int ignoreMinutes = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STUCK_IGNORE_RECENT_MINUTES);
         LOG.debug("Checking for unsent messages that have been stuck for more than [{}] minutes", ignoreMinutes);
 
@@ -89,11 +94,11 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
             return;
         }
 
-        long maxEntityId = dateUtil.getMaxEntityId(MINUTES.toSeconds(retryIgnoreMinutes));
+        long maxEntityId = tsidUtil.createMaxEntityId(retryIgnoreMinutes);
 
         // check the SendRetryWorker properties and log WARN if any apparent overlap
         int sendRetryTimeoutDelay = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MSH_RETRY_TIMEOUT_DELAY);
-        long minEntityIdOfSendRetryWorker = dateUtil.getMinEntityId(MINUTES.toSeconds(maxRetryTimeout + sendRetryTimeoutDelay));
+        long minEntityIdOfSendRetryWorker = tsidUtil.createMinEntityId(maxRetryTimeout + sendRetryTimeoutDelay);
         if (minEntityIdOfSendRetryWorker <= maxEntityId) {
             // minEntityIdOfSendRetryWorker is the min entity id that the SendRetryWorker would process if started at the same moment;
             // this does not cover the case when the SendRetryWorker is already running (and runs for an unexpectedly long time),
@@ -108,15 +113,19 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
 
         int maxMessageCount = domibusPropertyProvider.getIntegerProperty(DOMIBUS_MESSAGES_STUCK_MAX_COUNT);
         if (maxMessageCount == 0) {
-            // no messages will be retried; an alert will be raised instead
-            long count = userMessageLogDao.countUnsentMessages(minutesAgo, maxEntityId);
-            if (count == 0) {
-                LOG.debug("No stuck unsent messages found before [{}]", minutesAgo);
-                return;
-            }
+            if (eventService.isActive(EventType.OLD_ONGOING_MESSAGES)) {
+                // no messages will be retried; an alert will be raised instead
+                long count = userMessageLogDao.countUnsentMessages(minutesAgo, maxEntityId);
+                if (count == 0) {
+                    LOG.debug("No stuck unsent messages found before [{}]", minutesAgo);
+                    return;
+                }
 
-            LOG.info("Found [{}] unsent stuck messages before [{}], threshold id: [{}]", count, minutesAgo, maxEntityId);
-            eventService.enqueueEvent(EventType.OLD_ONGOING_MESSAGES, "" + maxEntityId, new EventProperties(count, minutesAgo));
+                LOG.info("Found [{}] unsent stuck messages before [{}], threshold id: [{}]", count, minutesAgo, maxEntityId);
+                eventService.enqueueEvent(EventType.OLD_ONGOING_MESSAGES, "" + maxEntityId, new EventProperties(count, minutesAgo));
+            } else {
+                LOG.debug("No messages will be retried, as the [{}] property is set to 0", DOMIBUS_MESSAGES_STUCK_MAX_COUNT);
+            }
             return;
         }
 
@@ -131,8 +140,13 @@ public class UnsentMessageSanitizingWorker extends DomibusQuartzJobBean {
         LOG.trace("Unsent messages {}", unsentMessageDtos);
 
         for (UserMessageLogDto unsentMessageDto : unsentMessageDtos) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Sanitize needs to stop now.");
+                break;
+            }
+
             try {
-                userMessageService.sendEnqueuedMessage(unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId());
+                userMessageService.sendEnqueuedOrWaitingMessage(unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId());
             } catch (UserMessageException e) {
                 skippedMessageIds.add(unsentMessageDto.getMessageId());
                 LOG.trace("UserMessage [{}] with entityId [{}] skipped", unsentMessageDto.getMessageId(), unsentMessageDto.getEntityId(), e);

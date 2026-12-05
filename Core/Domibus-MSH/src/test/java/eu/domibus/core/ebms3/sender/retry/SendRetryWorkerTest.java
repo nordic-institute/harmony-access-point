@@ -3,6 +3,7 @@ package eu.domibus.core.ebms3.sender.retry;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.pmode.ConfigurationDAO;
@@ -10,9 +11,9 @@ import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.quartz.JobExecutionContext;
 
 import java.util.Arrays;
@@ -22,7 +23,7 @@ import java.util.List;
  * @author Catalin Enache
  * @since 4.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class SendRetryWorkerTest {
 
     public static final long MESSAGE_ID_1 = 123;
@@ -52,6 +53,8 @@ public class SendRetryWorkerTest {
     @Injectable
     ConfigurationDAO configurationDAO;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
 
     @Test
     public void executeJob(@Injectable JobExecutionContext context, @Injectable Domain domain) throws Exception {
@@ -63,6 +66,9 @@ public class SendRetryWorkerTest {
             retryService.enqueueMessage(anyLong);
 
             configurationDAO.configurationExists();
+            result = true;
+
+            domibusQuartzStatusService.isSchedulerRunning(context);
             result = true;
         }};
 

@@ -16,9 +16,9 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.jms.listener.DefaultMessageListenerContainer;
 import org.springframework.jms.listener.MessageListenerContainer;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.Queue;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.Queue;
+import jakarta.jms.Session;
 
 /**
  * Configuration class for JMS queues used in FS Plugin
@@ -68,8 +68,6 @@ public class FSMessageListenerContainerConfiguration {
         messageListenerContainer.setConcurrency(queueConcurrency);
         messageListenerContainer.setSessionTransacted(true);
         messageListenerContainer.setSessionAcknowledgeMode(Session.SESSION_TRANSACTED);
-
-        messageListenerContainer.afterPropertiesSet();
 
         return messageListenerContainer;
     }

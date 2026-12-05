@@ -3,16 +3,18 @@ package eu.domibus.core.user.ui;
 import eu.domibus.core.dao.ListDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.SetJoin;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
-import javax.persistence.criteria.SetJoin;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusGeneralConstants.JPA_ESCAPE_CHAR;
 
 /**
  * Filtering users from database based on search criteria's
@@ -64,7 +66,7 @@ public class UserFilteringDao extends ListDao<User> {
     protected Predicate addUserNamePredicate(CriteriaBuilder criteriaBuilder, Root<User> userEntity, Map<String, Object> filters) {
         Object filterValue = filters.get(USER_NAME);
         if (filterValue != null) {
-            return criteriaBuilder.like(userEntity.get(USER_NAME), (String) filterValue);
+            return criteriaBuilder.like(userEntity.get(USER_NAME), (String) filterValue, JPA_ESCAPE_CHAR);
         }
         return null;
     }

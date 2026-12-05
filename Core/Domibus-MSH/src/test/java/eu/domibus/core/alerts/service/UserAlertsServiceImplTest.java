@@ -18,20 +18,21 @@ import eu.domibus.core.user.UserPersistenceService;
 import eu.domibus.core.user.ui.User;
 import eu.domibus.core.user.ui.UserDao;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Ion Perpegel
  * @since 4.1
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UserAlertsServiceImplTest {
 
     @Injectable
@@ -65,7 +66,8 @@ public class UserAlertsServiceImplTest {
     private UserAlertsServiceImpl userAlertsService;
 
     @Test
-    public void testSendPasswordExpiredAlerts(@Injectable UserDaoBase<UserEntityBase> dao,
+    public void testSendPasswordExpiredAlerts(@Mocked LocalDate localDate,
+            @Injectable UserDaoBase<UserEntityBase> dao,
                                               @Injectable RepetitiveAlertConfiguration alertConfiguration) {
         final LocalDate today = LocalDate.of(2018, 10, 15);
         final Integer maxPasswordAge = 10;
@@ -83,7 +85,7 @@ public class UserAlertsServiceImplTest {
         final List<User> users = Arrays.asList(user1, user2);
         EventType eventType = EventType.PASSWORD_EXPIRED;
 
-        new Expectations(LocalDate.class) {{
+        new Expectations() {{
             LocalDate.now();
             result = today;
         }};
@@ -106,7 +108,7 @@ public class UserAlertsServiceImplTest {
             result = EventType.PASSWORD_EXPIRED;
         }};
 
-        userAlertsService.triggerExpiredEvents(false);
+        userAlertsService.triggerExpiredEvents(false, () -> false);
 
         new VerificationsInOrder() {{
             eventService.enqueuePasswordExpirationEvent(EventType.PASSWORD_EXPIRED, (User) any, maxPasswordAge);
@@ -115,7 +117,8 @@ public class UserAlertsServiceImplTest {
     }
 
     @Test
-    public void testSendPasswordImminentExpirationAlerts(@Injectable UserDaoBase<UserEntityBase> dao,
+    public void testSendPasswordImminentExpirationAlerts(@Mocked LocalDate localDate,
+                                                         @Injectable UserDaoBase<UserEntityBase> dao,
                                                          @Injectable RepetitiveAlertConfiguration alertConfiguration) {
         final LocalDate today = LocalDate.of(2018, 10, 15);
         final Integer maxPasswordAge = 10;
@@ -134,7 +137,7 @@ public class UserAlertsServiceImplTest {
 
         EventType eventType = EventType.PASSWORD_IMMINENT_EXPIRATION;
 
-        new Expectations(LocalDate.class) {{
+        new Expectations() {{
             LocalDate.now();
             result = today;
         }};
@@ -157,7 +160,7 @@ public class UserAlertsServiceImplTest {
             result = users;
         }};
 
-        userAlertsService.triggerImminentExpirationEvents(false);
+        userAlertsService.triggerImminentExpirationEvents(false, () -> false);
 
         new VerificationsInOrder() {{
             eventService.enqueuePasswordExpirationEvent(EventType.PASSWORD_IMMINENT_EXPIRATION, (UserEntityBase) any, maxPasswordAge);
@@ -181,7 +184,7 @@ public class UserAlertsServiceImplTest {
             result = false;
         }};
 
-        userAlertsService.triggerImminentExpirationEvents(false);
+        userAlertsService.triggerImminentExpirationEvents(false, () -> false);
 
         new FullVerifications() {
         };
@@ -190,13 +193,13 @@ public class UserAlertsServiceImplTest {
     @Test
     public void testSendPasswordAlerts() {
         new Expectations(userAlertsService) {{
-            userAlertsService.triggerExpiredEvents(true);
-            userAlertsService.triggerExpiredEvents(false);
-            userAlertsService.triggerImminentExpirationEvents(true);
-            userAlertsService.triggerImminentExpirationEvents(false);
+            userAlertsService.triggerExpiredEvents(true, (BooleanSupplier) any);
+            userAlertsService.triggerExpiredEvents(false, (BooleanSupplier) any);
+            userAlertsService.triggerImminentExpirationEvents(true, (BooleanSupplier) any);
+            userAlertsService.triggerImminentExpirationEvents(false, (BooleanSupplier) any);
         }};
 
-        userAlertsService.triggerPasswordExpirationEvents();
+        userAlertsService.triggerPasswordExpirationEvents(() -> false);
 
         new FullVerifications() {
         };
@@ -205,13 +208,13 @@ public class UserAlertsServiceImplTest {
     @Test
     public void testSendPasswordAlerts_exception() {
         new Expectations(userAlertsService) {{
-            userAlertsService.triggerExpiredEvents(true);
-            result = new Exception("ERROR");
-            userAlertsService.triggerImminentExpirationEvents(true);
-            result = new Exception("ERROR");
+            userAlertsService.triggerExpiredEvents(true, (BooleanSupplier) any);
+            result = new Exception("Mock error");
+            userAlertsService.triggerImminentExpirationEvents(true, (BooleanSupplier) any);
+            result = new Exception("Mock error");
         }};
 
-        userAlertsService.triggerPasswordExpirationEvents();
+        userAlertsService.triggerPasswordExpirationEvents(() -> false);
 
         new FullVerifications() {
         };
@@ -234,7 +237,7 @@ public class UserAlertsServiceImplTest {
             result = 0;
         }};
 
-        userAlertsService.triggerExpiredEvents(false);
+        userAlertsService.triggerExpiredEvents(false, () -> false);
 
         new VerificationsInOrder() {{
             userAlertsService.getUserDao();

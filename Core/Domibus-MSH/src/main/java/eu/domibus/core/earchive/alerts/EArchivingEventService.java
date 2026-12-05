@@ -23,11 +23,8 @@ public class EArchivingEventService {
 
     private final EventService eventService;
 
-    private final AlertConfigurationService alertConfigurationService;
-
-    public EArchivingEventService(EventService eventService, AlertConfigurationService alertConfigurationService) {
+    public EArchivingEventService(EventService eventService) {
         this.eventService = eventService;
-        this.alertConfigurationService = alertConfigurationService;
     }
 
     public void sendEventMessageNotFinal(String messageId, MessageStatus messageStatus) {
@@ -36,8 +33,7 @@ public class EArchivingEventService {
     }
 
     public boolean isEventMessageNotFinalActive() {
-        AlertModuleConfiguration alertConfiguration = alertConfigurationService.getConfiguration(AlertType.ARCHIVING_MESSAGES_NON_FINAL);
-        if (!alertConfiguration.isActive()) {
+        if (!eventService.isActive(EventType.ARCHIVING_MESSAGES_NON_FINAL)) {
             LOG.debug("E-Archiving messages not final alerts module is not enabled, no alert will be created");
             return false;
         }

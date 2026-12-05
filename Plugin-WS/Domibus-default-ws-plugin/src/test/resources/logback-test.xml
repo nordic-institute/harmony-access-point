@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
+    <conversionRule conversionWord="domibusLine" converterClass="eu.domibus.logging.DomibusLineOfCallerConverter"/>
+    <conversionRule conversionWord="classNameConverter" converterClass="eu.domibus.logging.DomibusClassNameOfCallerConverter"/>
     <appender name="stdout" class="ch.qos.logback.core.ConsoleAppender">
         <Target>System.out</Target>
         <encoder>
-            <pattern>%d{ISO8601} %5p %c{1}:%domibusLine - %m%n</pattern>
+            <pattern>%d{ISO8601} %p %classNameConverter{1}:%domibusLine - %m%n</pattern>
         </encoder>
     </appender>
     <logger name="eu.domibus" level="INFO"/>

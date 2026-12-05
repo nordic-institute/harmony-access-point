@@ -40,7 +40,7 @@ class PModeUtils {
             (authenticationUser, authenticationPwd) = Domibus.retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
 
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/pmode",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/pmode",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-F", "description=" + pmDescription,
@@ -82,7 +82,7 @@ class PModeUtils {
 //        String output = fetchCookieHeader(side, context, log)
         String pmodeFile = Domibus.computePathRessources(baseFilePath, extFilePath, context, log)
 
-        def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/pmode",
+        def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/pmode",
                              "-F", "description=" + pmDescription,
                              "-F", "file=@" + pmodeFile,
                              "-v"]
@@ -242,7 +242,7 @@ class PModeUtils {
             (authenticationUser, authenticationPwd) = Domibus.retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
 
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/pmode/current",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/pmode/current",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Content-Type: application/json",
                                  "-H", "X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -282,7 +282,7 @@ class PModeUtils {
         def retrievedID = getCurrentPmodeID(side,context,log,testRunner,domainValue,authUser, authPwd)
         try{
             (authenticationUser, authenticationPwd) = Domibus.retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/pmode/" + retrievedID + "?noAudit=true",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/pmode/" + retrievedID + "?noAudit=true",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Accept: application/json, text/plain, */*",
                                  "-H", "X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -404,7 +404,7 @@ class PModeUtils {
         LogUtils.debugLog("  updatePmodeParameterRest  [][]  formattedPath: "+formattedPath, log)
 
         try{
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/pmode",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/pmode",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-F", "description=" + pmDescription,
@@ -442,7 +442,7 @@ class PModeUtils {
 		def pmDescription = "SoapUI sample test description for PMode upload."
 		
         try{
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/pmode",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/pmode",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-F", "description=" + pmDescription,
@@ -668,7 +668,7 @@ class PModeUtils {
 
         try{
             (authenticationUser, authenticationPwd) = Domibus.retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/party/list?pageSize=100",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/party/list?pageSize=100",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Content-Type: application/json",
                                  "-H", "X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -726,7 +726,7 @@ class PModeUtils {
 
             def curlParams = JsonOutput.toJson(partyMap).toString()
 
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/party/update",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/party/update",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Content-Type: application/json",
                                  "-H", "X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),

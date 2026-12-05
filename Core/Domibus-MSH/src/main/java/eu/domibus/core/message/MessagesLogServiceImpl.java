@@ -2,9 +2,7 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.MessageType;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.converter.MessageCoreMapper;
-import eu.domibus.core.message.nonrepudiation.NonRepudiationService;
 import eu.domibus.core.message.signal.SignalMessageLogDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -55,6 +53,7 @@ public class MessagesLogServiceImpl implements MessagesLogService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countMessages(MessageType messageType, Map<String, Object> filters) {
         MessageLogDao dao = getMessageLogDao(messageType);
         return dao.countEntries(filters);
@@ -92,6 +91,13 @@ public class MessagesLogServiceImpl implements MessagesLogService {
         return resultList;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> findMessageEntityIds(MessageType messageType, Map<String, Object> filters, int max) {
+        MessageLogDao dao = getMessageLogDao(messageType);
+        return dao.findMessageEntityIdsPaged(filters, max);
+    }
+
     protected List<MessageLogInfo> countAndFilter(MessageLogDao dao, int from, int max, String column, boolean asc, Map<String, Object> filters,
                                                   List<String> fields, MessageLogResultRO result) {
         List<MessageLogInfo> resultList = new ArrayList<>();
@@ -100,7 +106,7 @@ public class MessagesLogServiceImpl implements MessagesLogService {
             resultList = dao.findAllInfoPaged(from, max, column, asc, filters, fields);
 
             resultList.forEach(msgInfo -> {
-                messageLogDictionaryDataService.addDictionaryData(fields, msgInfo);
+                messageLogDictionaryDataService.addDictionaryData(msgInfo);
             });
         }
 

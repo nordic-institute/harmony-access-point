@@ -1,9 +1,10 @@
 import {Component, Inject, OnInit, ViewChild} from '@angular/core';
-import {MAT_DIALOG_DATA, MatDialogRef} from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {HttpClient} from '@angular/common/http';
 import {AlertService} from '../../common/alert/alert.service';
 import {FileUploadValidatorService} from '../../common/file-upload-validator.service';
 import {AbstractControl, NgControl, NgForm} from '@angular/forms';
+import {ValidationResponseRO} from '../../common/alert/support/multiple-items-response';
 
 @Component({
   selector: 'app-pmode-upload',
@@ -12,7 +13,7 @@ import {AbstractControl, NgControl, NgForm} from '@angular/forms';
 })
 export class PmodeUploadComponent implements OnInit {
 
-  private url = 'rest/pmode';
+  private url = 'rest/internal/admin/pmode';
   submitInProgress = false;
   description = '';
   useFileSelector = true;
@@ -61,7 +62,7 @@ export class PmodeUploadComponent implements OnInit {
       input.append('file', file);
       input.append('description', (this.description || '').trim().replace(/\t/g, ' '));
 
-      const res = await this.http.post<string>(this.url, input).toPromise();
+      const res = await this.http.post<ValidationResponseRO>(this.url, input).toPromise();
 
       this.alertService.success(res, 10000);
       this.dialogRef.close({done: true});

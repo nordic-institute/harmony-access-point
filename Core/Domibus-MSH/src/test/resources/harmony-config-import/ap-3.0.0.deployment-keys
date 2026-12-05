@@ -1,0 +1,34 @@
+# The property keys the Harmony 3.0.0 deployment prepares from catalog names only, each with the
+# catalog name that declares it, as the two samples' environments give them: no conditional row
+# holds in either.
+activeMQ.JMX.authentication=HARMONY_BROKER_JMX_AUTH_ENABLED
+activeMQ.JMX.tls.mode=HARMONY_BROKER_JMX_TLS_MODE
+activeMQ.JMXURL=HARMONY_BROKER_JMX_URL
+activeMQ.brokerName=HARMONY_BROKER_NAME
+activeMQ.embedded.configurationFile=HARMONY_BROKER_CONFIG_PATH
+activeMQ.jmx.active=HARMONY_BROKER_JMX_ENABLED
+activeMQ.tls.mode=HARMONY_BROKER_TLS_MODE
+activeMQ.transportConnector.uri=HARMONY_BROKER_URL
+domibus.cache.location=HARMONY_CACHE_DIR
+domibus.database.schema=HARMONY_DB_SCHEMA
+domibus.datasource.driverClassName=HARMONY_DB_DRIVER
+domibus.datasource.password=HARMONY_DB_PASSWORD
+domibus.datasource.url=HARMONY_DB_URL
+domibus.datasource.user=HARMONY_DB_USER
+domibus.deployment.clustered=HARMONY_CLUSTER_ENABLED
+domibus.password.encryption.key.location=HARMONY_ENCRYPTION_KEY_DIR
+domibus.quartz.datasource.driverClassName=HARMONY_SCHEDULER_DB_DRIVER
+domibus.quartz.datasource.password=HARMONY_SCHEDULER_DB_PASSWORD
+domibus.quartz.datasource.url=HARMONY_SCHEDULER_DB_URL
+domibus.quartz.datasource.user=HARMONY_SCHEDULER_DB_USER
+domibus.security.key.private.alias=HARMONY_IDENTITY_KEY_ALIAS
+domibus.security.keystore.location=HARMONY_IDENTITY_KEYSTORE_PATH
+domibus.security.keystore.type=HARMONY_IDENTITY_KEYSTORE_TYPE
+domibus.security.tls.keystore.location=HARMONY_TLS_KEYSTORE_PATH
+domibus.security.tls.keystore.password=HARMONY_TLS_KEYSTORE_PASSWORD
+domibus.security.tls.keystore.type=HARMONY_TLS_KEYSTORE_TYPE
+domibus.security.tls.truststore.location=HARMONY_TLS_TRUSTSTORE_PATH
+domibus.security.tls.truststore.password=HARMONY_TLS_TRUSTSTORE_PASSWORD
+domibus.security.tls.truststore.type=HARMONY_TLS_TRUSTSTORE_TYPE
+domibus.security.truststore.location=HARMONY_IDENTITY_TRUSTSTORE_PATH
+domibus.security.truststore.type=HARMONY_IDENTITY_TRUSTSTORE_TYPE

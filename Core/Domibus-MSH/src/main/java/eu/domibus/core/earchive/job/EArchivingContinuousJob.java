@@ -36,7 +36,7 @@ public class EArchivingContinuousJob extends DomibusQuartzJobBean {
             LOG.debug("Missing pMode configuration.");
             return;
         }
-        eArchiveBatchService.startBatch(domain, EArchiveRequestType.CONTINUOUS);
+        eArchiveBatchService.startBatch(domain, EArchiveRequestType.CONTINUOUS, () -> !isSchedulerRunning(context));
     }
 
 }

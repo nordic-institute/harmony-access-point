@@ -3,12 +3,9 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
-import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis10.OasisSMP10Extension;
-import eu.europa.ec.dynamicdiscovery.core.extension.impl.oasis20.OasisSMP20Extension;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -30,8 +27,6 @@ public class DynamicDiscoveryServiceOASIS extends AbstractDynamicDiscoveryServic
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryServiceOASIS.class);
 
-    private static final List<IExtension> DOCUMENT_EXTENSIONS = Arrays.asList(new OasisSMP10Extension(), new OasisSMP20Extension());
-
     @Override
     protected String getPartyIdTypePropertyName() {
         return DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_PARTYID_TYPE;
@@ -48,7 +43,7 @@ public class DynamicDiscoveryServiceOASIS extends AbstractDynamicDiscoveryServic
     }
 
     @Override
-    protected List<IExtension> getSMPDocumentExtensions() {
-        return DOCUMENT_EXTENSIONS;
+    protected List<IExtension> getSMPExtensions() {
+        return getSMPExtensions(DOMIBUS_DYNAMICDISCOVERY_OASISCLIENT_DOCUMENT_EXTENSIONS);
     }
 }

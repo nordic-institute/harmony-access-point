@@ -1,24 +1,27 @@
 package eu.domibus.core.payload.encryption;
 
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.payload.encryption.PayloadEncryptionService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.EncryptionUtil;
 import eu.domibus.core.encryption.EncryptionKeyDao;
 import eu.domibus.core.encryption.EncryptionKeyEntity;
 import eu.domibus.core.encryption.EncryptionUsage;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import java.util.List;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE;
 
 /**
  * @author Cosmin Baciu
@@ -29,23 +32,31 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PayloadEncryptionServiceImpl.class);
 
-    @Autowired
-    protected EncryptionKeyDao encryptionKeyDao;
+    protected final EncryptionKeyDao encryptionKeyDao;
 
-    @Autowired
-    protected DomainContextProvider domainContextProvider;
+    protected final DomainContextProvider domainContextProvider;
 
-    @Autowired
-    protected EncryptionUtil encryptionUtil;
+    protected final EncryptionUtil encryptionUtil;
 
-    @Autowired
-    protected DomainService domainService;
+    protected final DomainService domainService;
 
-    @Autowired
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected final DomibusTaskExecutor domainTaskExecutor;
 
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
+
+    public PayloadEncryptionServiceImpl(EncryptionKeyDao encryptionKeyDao,
+                                        DomainContextProvider domainContextProvider,
+                                        EncryptionUtil encryptionUtil,
+                                        DomainService domainService,
+                                        DomibusTaskExecutor domainTaskExecutor,
+                                        DomibusPropertyProvider domibusPropertyProvider) {
+        this.encryptionKeyDao = encryptionKeyDao;
+        this.domainContextProvider = domainContextProvider;
+        this.encryptionUtil = encryptionUtil;
+        this.domainService = domainService;
+        this.domainTaskExecutor = domainTaskExecutor;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+    }
 
     @Override
     public void createPayloadEncryptionKeyForAllDomainsIfNotExists() {
@@ -65,26 +76,26 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
     }
 
     private void createPayloadEncryptionKeyForAllDomainsIfNotExists(List<Domain> domains) {
-        LOG.debug("Creating encryption key for all domains if not yet exists");
+        LOG.info("Creating encryption key for all domains if not yet exists");
 
         for (Domain domain : domains) {
             createPayloadEncryptionKeyIfNotExists(domain);
         }
 
-        LOG.debug("Finished creating encryption key for all domains if not yet exists");
+        LOG.info("Finished creating encryption key for all domains if not yet exists");
     }
 
     @Override
     public void createPayloadEncryptionKeyIfNotExists(Domain domain) {
-        final Boolean encryptionActive = domibusConfigurationService.isPayloadEncryptionActive(domain);
+        final boolean encryptionActive = BooleanUtils.isTrue(domibusPropertyProvider.getBooleanProperty(domain, DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE));
         if (encryptionActive) {
-            domainTaskExecutor.submit(() -> createPayloadEncryptionKeyIfNotExists(), domain);
+            domainTaskExecutor.submit(this::createPayloadEncryptionKey, domain);
         } else {
             LOG.debug("Payload encryption is not activated for domain [{}]", domain);
         }
     }
 
-    protected void createPayloadEncryptionKeyIfNotExists() {
+    protected void createPayloadEncryptionKey() {
         LOG.debug("Checking if the encryption key should be created");
 
         final EncryptionKeyEntity payloadKey = encryptionKeyDao.findByUsage(EncryptionUsage.PAYLOAD);
@@ -93,7 +104,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
             return;
         }
 
-        LOG.debug("Creating payload encryption key");
+        LOG.info("Creating payload encryption key");
 
         final SecretKey secretKey = encryptionUtil.generateSecretKey();
         final byte[] iv = encryptionUtil.generateIV();
@@ -104,7 +115,7 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
 
         encryptionKeyDao.create(encryptionKeyEntity);
 
-        LOG.debug("Finished creating payload encryption key");
+        LOG.info("Finished creating payload encryption key");
     }
 
     protected void removePayloadEncryptionKey(Domain domain) {
@@ -150,4 +161,12 @@ public class PayloadEncryptionServiceImpl implements PayloadEncryptionService {
         return decryptCipher;
     }
 
+
+    @Override
+    public boolean isPayloadEncryptionActive(UserMessage userMessage) {
+        //EDELIVERY-4749 - SplitAndJoin limitation
+        final boolean isPayloadEncryptionActive = !userMessage.isSplitAndJoin() && domibusPropertyProvider.getBooleanProperty(domainContextProvider.getCurrentDomain(), DOMIBUS_PAYLOAD_ENCRYPTION_ACTIVE);
+        LOG.debug("Is payload encryption active? [{}]", isPayloadEncryptionActive);
+        return isPayloadEncryptionActive;
+    }
 }

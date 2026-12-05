@@ -9,6 +9,12 @@ public class PullRequestDTO {
 
     private String mpc;
 
+    public PullRequestDTO() { }
+
+    public PullRequestDTO(String mpc) {
+        this.mpc = mpc;
+    }
+
     public String getMpc() {
         return mpc;
     }

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -39,15 +40,15 @@ public class FSPurgeLocksService {
         this.fsPluginProperties = fsPluginProperties;
     }
 
-    public void purge() {
+    public void purge(BooleanSupplier shouldStop) {
         LOG.debug("Purging orphan lock files....");
 
         final String domain = fsDomainService.getFSPluginDomain();
 
-        purgeForDomain(domain);
+        purgeForDomain(domain, shouldStop);
     }
 
-    protected void purgeForDomain(String domain) {
+    protected void purgeForDomain(String domain, BooleanSupplier shouldStop) {
         Integer expirationLimit = fsPluginProperties.getLocksPurgeExpired(domain);
         if (expirationLimit == 0) {
             LOG.debug("Exiting purge lock files for domain [{}] as the expiration limit is set to 0.", domain);
@@ -66,6 +67,10 @@ public class FSPurgeLocksService {
             LOG.debug("Found [{}] locked file names: [{}]", lockFiles.size(), lockFiles.stream().map(file -> file.getName().getBaseName()).toArray());
 
             for (FileObject lockFile : lockFiles) {
+                if (shouldStop != null && shouldStop.getAsBoolean()) {
+                    LOG.info("Purge for domain needs to stop now.");
+                    break;
+                }
                 String dataFileName = fsFileNameHelper.stripLockSuffix(targetFolder.getName().getRelativeName(lockFile.getName()));
                 if (!fsFilesManager.fileExists(targetFolder, dataFileName)) {
                     LOG.debug("File [{}] does not exists so delete the corresponding lock file.", dataFileName);

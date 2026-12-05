@@ -15,12 +15,21 @@ class ErrorMessageCreator {
 
     private final ErrorResult errorResult;
     private final String endpoint;
+
+    private String messageId;
+    private long messageEntityId;
     private final NotificationType notificationType;
 
-    public ErrorMessageCreator(ErrorResult errorResult, String endpoint, NotificationType notificationType) {
+    public ErrorMessageCreator(long messageEntityId,
+                               String messageId,
+                               ErrorResult errorResult,
+                               String endpoint,
+                               NotificationType notificationType) {
         this.errorResult = errorResult;
         this.endpoint = endpoint;
+        this.messageId = messageId;
         this.notificationType = notificationType;
+        this.messageEntityId = messageEntityId;
     }
 
     public JmsMessageDTO createMessage() {
@@ -46,8 +55,9 @@ class ErrorMessageCreator {
                 jmsMessageBuilder.property(JMSMessageConstants.ERROR_CODE, errorResult.getErrorCode().getErrorCodeName());
             }
             jmsMessageBuilder.property(JMSMessageConstants.ERROR_DETAIL, errorResult.getErrorDetail());
-            jmsMessageBuilder.property(MESSAGE_ID, errorResult.getMessageInErrorId());
         }
+        jmsMessageBuilder.property(MESSAGE_ID, messageId);
+        jmsMessageBuilder.property(MESSAGE_ENTITY_ID, messageEntityId);
 
         return jmsMessageBuilder.build();
     }

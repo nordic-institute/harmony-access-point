@@ -5,25 +5,25 @@ import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpi;
+import eu.domibus.configuration.spi.DomibusConfigurationManagerSpiException;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
+import eu.domibus.core.property.DomibusConfigurationServiceUtil;
+import eu.domibus.core.property.PropertyProviderHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.io.IOCase;
-import org.apache.commons.io.filefilter.FileFilterUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
-import java.io.FilenameFilter;
+import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMAIN_TITLE;
-import static eu.domibus.core.property.DomibusPropertyConfiguration.MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX;
+import static eu.domibus.core.property.DomibusPropertyProviderImpl.DOMAIN_TITLE_MAX_LENGTH;
 
 
 /**
@@ -37,14 +37,12 @@ public class DomainDaoImpl implements DomainDao {
 
     protected static final String DOMAIN_NAME_REGEX = "^[a-z0-9_]*$";
 
-    protected final DomibusPropertyProvider domibusPropertyProvider;
+    protected final PropertyProviderHelper propertyProviderHelper;
+    protected ConfigurableEnvironment configurableEnvironment;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
-
-    public DomainDaoImpl(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService) {
-        this.domibusPropertyProvider = domibusPropertyProvider;
-
-        this.domibusConfigurationService = domibusConfigurationService;
+    public DomainDaoImpl(PropertyProviderHelper propertyProviderHelper, ConfigurableEnvironment configurableEnvironment) {
+        this.propertyProviderHelper = propertyProviderHelper;
+        this.configurableEnvironment = configurableEnvironment;
     }
 
     @Override
@@ -52,7 +50,7 @@ public class DomainDaoImpl implements DomainDao {
         LOG.trace("Finding all domains");
 
         List<Domain> result = new ArrayList<>();
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!propertyProviderHelper.isMultiTenantAware()) {
             LOG.trace("Domibus is running in non multitenant mode, adding only the default domain");
             result.add(DomainService.DEFAULT_DOMAIN);
             return result;
@@ -92,26 +90,26 @@ public class DomainDaoImpl implements DomainDao {
     }
 
     protected String getDomainTitle(Domain domain) {
-        String domainTitle = domibusPropertyProvider.getProperty(domain, DOMAIN_TITLE);
+        String propertyKey = DOMAIN_TITLE;
+        if (propertyProviderHelper.isMultiTenantAware()) {
+            propertyKey = propertyProviderHelper.getPropertyKeyForDomain(domain, DOMAIN_TITLE);
+        }
+
+        LOG.debug("Getting the domain title for domain [{}] using property key [{}]", domain.getCode(), propertyKey);
+        String domainTitle = configurableEnvironment.getProperty(propertyKey);
         if (StringUtils.isEmpty(domainTitle)) {
             domainTitle = domain.getCode();
+        }
+        if ((StringUtils.length(domainTitle) > DOMAIN_TITLE_MAX_LENGTH)) {
+            LOG.warn("Cannot change domain title to [{}] because it is greater than the maximum allowed length [{}].", domainTitle, DOMAIN_TITLE_MAX_LENGTH);
+            return StringUtils.left(domainTitle, 50);
         }
         return domainTitle;
     }
 
     protected List<String> findAllDomainCodes() {
-        final String configLocation = domibusConfigurationService.getConfigLocation();
-        File confDirectory = new File(configLocation + File.separator + DomainService.DOMAINS_HOME);
-        final File[] domainHomes = confDirectory.listFiles(File::isDirectory);
-        if (domainHomes == null) {
-            LOG.warn("Invalid domains path: [{}]", confDirectory);
-            return null;
-        }
-        LOG.debug("Domain directories identified:[{}]", Arrays.stream(domainHomes).map(File::getName).collect(Collectors.toList()));
-        //filter the domain home directories that contain files with name '-domibus.properties' only
-        List<String> filteredDomainHomes = Arrays.stream(domainHomes).filter(domainDir -> domainDir.listFiles((FilenameFilter) FileFilterUtils.suffixFileFilter(MULTITENANT_DOMIBUS_PROPERTIES_SUFFIX, IOCase.SENSITIVE)).length > 0).map(File::getName).sorted().collect(Collectors.toList());
-        LOG.debug("Filtered Domain Homes with property files: [{}]", filteredDomainHomes);
-        return filteredDomainHomes;
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+        return domibusConfigurationProvider.getDomains();
     }
 
     protected void checkValidDomain(List<Domain> domains, String domainCode) {
@@ -133,11 +131,20 @@ public class DomainDaoImpl implements DomainDao {
     }
 
     protected void checkConfigFile(String domainCode) {
+        final DomibusConfigurationManagerSpi domibusConfigurationProvider = DomibusConfigurationManagerSpiProvider.getConfigurationProvider();
+
         Domain domain = new Domain(domainCode, domainCode);
-        String configFile = domibusConfigurationService.getConfigLocation() + File.separator + domibusConfigurationService.getConfigurationFileName(domain);
-        File f = new File(configFile);
-        if (!f.exists() || f.isDirectory()) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("The domain [%s] does not have a properties file defined.", domainCode));
+        final boolean isSingleTenantAware = !propertyProviderHelper.isMultiTenantAware();
+        final String domainConfigurationFileName = DomibusConfigurationServiceUtil.getConfigurationFileName(domain, isSingleTenantAware);
+
+        try {
+            //this method will throw an exception in case the domain configuration file does not exists
+            DomibusResource resource = domibusConfigurationProvider.getResource(domainConfigurationFileName, domainConfigurationFileName);
+            resource.close();
+        } catch (DomibusConfigurationManagerSpiException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("The domain [%s] does not have a properties file defined.", domainCode), e);
+        } catch (IOException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, String.format("Could not close input stream for Domibus resource [%s].", domainConfigurationFileName), e);
         }
     }
 }

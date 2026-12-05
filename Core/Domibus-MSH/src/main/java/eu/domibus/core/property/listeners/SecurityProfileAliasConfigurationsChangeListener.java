@@ -29,7 +29,9 @@ public class SecurityProfileAliasConfigurationsChangeListener implements Domibus
 
     @Override
     public boolean handlesProperty(String propertyName) {
-        return StringUtils.startsWithIgnoreCase(propertyName, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX);
+        return StringUtils.startsWithIgnoreCase(propertyName, DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEY_PRIVATE_PREFIX)
+                || StringUtils.startsWithIgnoreCase(propertyName, "domibus.security.profile")
+                || StringUtils.contains(propertyName, "transportprofileas4");
     }
 
     @Override

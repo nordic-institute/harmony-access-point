@@ -7,7 +7,7 @@ mat-sidenav-container {
   height: 100%;
 }
 mat-sidenav-container button {
-  margin-bottom: 10px;
+margin-bottom: 10px;
 }
 
 mat-sidenav {

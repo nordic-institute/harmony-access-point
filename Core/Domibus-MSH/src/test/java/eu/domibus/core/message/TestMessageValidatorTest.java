@@ -3,22 +3,19 @@ package eu.domibus.core.message;
 import eu.domibus.api.ebms3.Ebms3Constants;
 import eu.domibus.api.model.*;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import org.junit.Assert;
-import org.junit.Test;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
 
-import static eu.domibus.common.ErrorCode.EBMS_0001;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class TestMessageValidatorTest {
-    String pmodeKey = "pmodeKey";
 
     private static final String STRING_TYPE = "string";
     private static final String DEF_PARTY_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
@@ -33,8 +30,8 @@ public class TestMessageValidatorTest {
     public void testCheckTestMessage_false() {
         UserMessage userMessage = createSampleUserMessage();
 
-        Assert.assertFalse("Expecting false for test message as valid data message is supplied ",
-                testMessageValidator.checkTestMessage(userMessage));
+        Assertions.assertFalse(testMessageValidator.checkTestMessage(userMessage),
+                "Expecting false for test message as valid data message is supplied ");
     }
 
     @Test
@@ -44,8 +41,8 @@ public class TestMessageValidatorTest {
         userMessage.getService().setValue(Ebms3Constants.TEST_SERVICE);
         userMessage.getAction().setValue(Ebms3Constants.TEST_ACTION);
 
-        Assert.assertTrue("Expecting true for Check Test Message with modified data",
-                testMessageValidator.checkTestMessage(userMessage));
+        Assertions.assertTrue(testMessageValidator.checkTestMessage(userMessage),
+                "Expecting true for Check Test Message with modified data");
     }
 
     @Test
@@ -113,7 +110,7 @@ public class TestMessageValidatorTest {
         PartyInfo partyInfo = new PartyInfo();
 
         From from = new From();
-        PartyRole role = getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator");
+        PartyRole role = getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender");
         from.setFromRole(role);
 
         PartyId sender = new PartyId();
@@ -123,7 +120,7 @@ public class TestMessageValidatorTest {
         partyInfo.setFrom(from);
 
         To to = new To();
-        to.setToRole(getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder"));
+        to.setToRole(getPartyRole("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"));
 
         PartyId receiver = new PartyId();
         receiver.setValue(RED);

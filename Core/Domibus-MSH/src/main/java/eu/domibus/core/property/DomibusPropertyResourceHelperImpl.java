@@ -1,8 +1,11 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.*;
 import eu.domibus.api.security.AuthUtils;
+import eu.domibus.core.property.store.HarmonyPropertyStore;
 import eu.domibus.core.rest.validators.DomibusPropertyValueValidator;
 import eu.domibus.core.rest.validators.FieldBlacklistValidator;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -24,6 +27,10 @@ import java.util.stream.Collectors;
 import static eu.domibus.api.property.DomibusPropertyMetadata.NAME_SEPARATOR;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTIES_PASSWORD_VIEW_ALLOW;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PROPERTY_LENGTH_MAX;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_KEYSTORE_PASSWORD;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD;
 
 /**
  * Responsible with getting the domibus properties that can be changed at runtime, getting and setting their values
@@ -40,15 +47,25 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     public static final String PASSWORD_MASK = "";
 
-    DecimalFormat decimalFormat = new DecimalFormat("0.#");
+    /**
+     * The store passwords the application holds custody of: their value is what opens the store
+     * on disk, so the console neither edits nor resets them as plain values. They change with the
+     * store, through the upload routes that re-key it. One definition serves the admission and the
+     * presentation.
+     */
+    private static final Set<String> PASSWORDS_UNDER_CUSTODY = Set.of(
+            DOMIBUS_SECURITY_KEYSTORE_PASSWORD,
+            DOMIBUS_SECURITY_TRUSTSTORE_PASSWORD,
+            DOMIBUS_SECURITY_TLS_TRUSTSTORE_PASSWORD,
+            DOMIBUS_SECURITY_TLS_GENERIC_TRUSTSTORE_PASSWORD);
 
-    private final DomibusConfigurationService domibusConfigurationService;
+    DecimalFormat decimalFormat = new DecimalFormat("0.#");
 
     private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final AuthUtils authUtils;
 
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domainTaskExecutor;
 
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
@@ -56,22 +73,36 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
     private final FieldBlacklistValidator propertyNameBlacklistValidator;
 
+    private final HarmonyConfigurationLockResolver harmonyConfigurationLockResolver;
+
+    private final HarmonyPropertyStore harmonyPropertyStore;
+
+    private final HarmonyStoredChoiceWriter storedChoiceWriter;
+
+    private final DomainContextProvider domainContextProvider;
+
     protected Map<SortMapKey, Comparator<DomibusProperty>> sortingComparatorsMap = new HashMap<>();
 
-    public DomibusPropertyResourceHelperImpl(DomibusConfigurationService domibusConfigurationService,
-                                             DomibusPropertyProvider domibusPropertyProvider,
+    public DomibusPropertyResourceHelperImpl(DomibusPropertyProvider domibusPropertyProvider,
                                              AuthUtils authUtils,
-                                             DomainTaskExecutor domainTaskExecutor,
+                                             DomibusTaskExecutor domainTaskExecutor,
                                              GlobalPropertyMetadataManager globalPropertyMetadataManager,
                                              DomibusPropertyValueValidator domibusPropertyValueValidator,
-                                             FieldBlacklistValidator propertyNameBlacklistValidator) {
-        this.domibusConfigurationService = domibusConfigurationService;
+                                             FieldBlacklistValidator propertyNameBlacklistValidator,
+                                             HarmonyConfigurationLockResolver harmonyConfigurationLockResolver,
+                                             HarmonyPropertyStore harmonyPropertyStore,
+                                             HarmonyStoredChoiceWriter storedChoiceWriter,
+                                             DomainContextProvider domainContextProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
         this.domibusPropertyValueValidator = domibusPropertyValueValidator;
         this.propertyNameBlacklistValidator = propertyNameBlacklistValidator;
+        this.harmonyConfigurationLockResolver = harmonyConfigurationLockResolver;
+        this.harmonyPropertyStore = harmonyPropertyStore;
+        this.storedChoiceWriter = storedChoiceWriter;
+        this.domainContextProvider = domainContextProvider;
         this.propertyNameBlacklistValidator.init();
 
         initSortMap();
@@ -110,16 +141,20 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
         }
     }
 
+    /**
+     * The administrative save, see {@link HarmonyStoredChoiceWriter}. The lock is checked here,
+     * before any equality shortcut and before the asynchronous dispatch of a global property, so a
+     * locked property answers its refusal whatever value was submitted.
+     */
     @Override
     public void setPropertyValue(String propertyName, boolean isDomain, String propertyValue) throws DomibusPropertyException {
         validatePropertyWrite(propertyName, propertyValue);
+        harmonyConfigurationLockResolver.refuseWhenLocked(operationDomain(isDomain), propertyName);
 
-        DomibusPropertyMetadata.Type propertyType = domibusPropertyProvider.getPropertyType(propertyName);
+        String loggableValue = globalPropertyMetadataManager.getPropertyMetadata(propertyName).getLoggableValue(propertyValue);
         if (isDomain) {
-            LOG.debug("Setting the value [{}] for the domain property [{}] in the current domain.", propertyValue, propertyName);
-            domibusPropertyProvider.setProperty(propertyName, propertyValue);
-            LOG.info("Property [{}] updated to [{}]", propertyName,
-                    propertyType == DomibusPropertyMetadata.Type.PASSWORD ? "******" : propertyValue);
+            LOG.debug("Setting the value [{}] for the domain property [{}] in the current domain.", loggableValue, propertyName);
+            saveStoredChoice(propertyName, propertyValue, loggableValue);
             return;
         }
         if (!authUtils.isSuperAdmin()) {
@@ -127,11 +162,65 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
         }
         // for non-domain properties, we set the value in the null-domain context:
         domainTaskExecutor.submit(() -> {
-            LOG.debug("Setting the value [{}] for the global/super property [{}].", propertyValue, propertyName);
-            domibusPropertyProvider.setProperty(propertyName, propertyValue);
-            LOG.info("Property [{}] updated to [{}]", propertyName,
-                    propertyType == DomibusPropertyMetadata.Type.PASSWORD ? "******" : propertyValue);
+            LOG.debug("Setting the value [{}] for the global/super property [{}].", loggableValue, propertyName);
+            saveStoredChoice(propertyName, propertyValue, loggableValue);
         });
+    }
+
+    private void saveStoredChoice(String propertyName, String propertyValue, String loggableValue) {
+        Optional<String> storedChoice = harmonyPropertyStore.storedValue(propertyName);
+        if (storedChoice.isPresent() && StringUtils.equals(storedChoice.get(), propertyValue)) {
+            LOG.info("Property [{}] already has the stored choice [{}], nothing to write", propertyName, loggableValue);
+            return;
+        }
+        storedChoiceWriter.setStoredChoice(propertyName, propertyValue);
+        LOG.info("Property [{}] updated to [{}]", propertyName, loggableValue);
+    }
+
+    /** Global and super operations run without a domain, domain operations use the current one. */
+    private Domain operationDomain(boolean isDomain) {
+        return isDomain ? domainContextProvider.getCurrentDomainSafely() : null;
+    }
+
+    @Override
+    public void resetPropertyValue(String propertyName, boolean isDomain) throws DomibusPropertyException {
+        validatePropertyReset(propertyName);
+        harmonyConfigurationLockResolver.refuseWhenLocked(operationDomain(isDomain), propertyName);
+
+        if (isDomain) {
+            LOG.debug("Resetting the domain property [{}] in the current domain.", propertyName);
+            domibusPropertyProvider.resetProperty(propertyName);
+            LOG.info("Property [{}] reset to the configuration ladder", propertyName);
+            return;
+        }
+        if (!authUtils.isSuperAdmin()) {
+            throw new DomibusPropertyException("Cannot reset global or super properties if not a super user.");
+        }
+        // for non-domain properties, we reset in the null-domain context:
+        domainTaskExecutor.submit(() -> {
+            LOG.debug("Resetting the global/super property [{}].", propertyName);
+            domibusPropertyProvider.resetProperty(propertyName);
+            LOG.info("Property [{}] reset to the configuration ladder", propertyName);
+        });
+    }
+
+    private void validatePropertyReset(String propertyName) {
+        DomibusPropertyMetadata propMeta = getPropertyMetadata(propertyName);
+        validatePropertyMetadata(propertyName, propMeta);
+        refuseWhenUnderCustody(propertyName);
+        validateGlobal(propertyName, propMeta);
+        checkAllowPassword(propertyName, propMeta);
+        validatePropertyName(propMeta, propertyName);
+    }
+
+    private static boolean underCustody(String propertyName) {
+        return PASSWORDS_UNDER_CUSTODY.contains(propertyName);
+    }
+
+    private static void refuseWhenUnderCustody(String propertyName) {
+        if (underCustody(propertyName)) {
+            throw new HarmonyPropertyCustodyException(propertyName);
+        }
     }
 
     @Override
@@ -235,6 +324,8 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
 
         validatePropertyMetadata(propertyName, propMeta);
 
+        refuseWhenUnderCustody(propertyName);
+
         validateGlobal(propertyName, propMeta);
 
         checkAllowPassword(propertyName, propMeta);
@@ -294,14 +385,16 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
         }
 
         if (propertyValue.length() > maxLength) {
-            throw new DomibusPropertyException("Invalid property value [" + propertyValue + "] for property [" + propertyName + "]. " +
+            String loggableValue = globalPropertyMetadataManager.getPropertyMetadata(propertyName).getLoggableValue(propertyValue);
+            throw new DomibusPropertyException("Invalid property value [" + loggableValue + "] for property [" + propertyName + "]. " +
                     "Maximum accepted length is: " + maxLength);
         }
     }
 
     protected void validateNumericPropertyMinAndMaxValue(String propertyValue, DomibusPropertyMetadata propMeta) {
         if (!propMeta.getTypeAsEnum().isNumeric()) {
-            LOG.debug("Validated property value [{}] is not the type of numeric, positive integer and positive decimal, exiting.", propertyValue);
+            LOG.debug("Validated property value [{}] is not the type of numeric, positive integer and positive decimal, exiting.",
+                    propMeta.getLoggableValue(propertyValue));
             return;
         }
         if (propMeta.getTypeAsEnum() == DomibusPropertyMetadata.Type.NUMERIC) {
@@ -326,23 +419,23 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
     }
 
     protected void validatePositiveIntegerMaxValue(String propertyValue, DomibusPropertyMetadata propMeta) {
-        if (new BigInteger(propertyValue).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
-            throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum integer value allowed", propertyValue));
-        }
+            if (new BigInteger(propertyValue).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
+                throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum integer value allowed", propertyValue));
+            }
     }
 
     protected void validatePositiveDecimalMaxValue(String propertyValue, DomibusPropertyMetadata propMeta) {
 
-        String values[] = propertyValue.split("\\.");
-        if (values.length > 1) {
-            if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE - 1L)) > 0) {
-                throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
+            String values[] = propertyValue.split("\\.");
+            if (values.length > 1) {
+                if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE - 1L)) > 0) {
+                    throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
+                }
+            } else {
+                if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
+                    throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
+                }
             }
-        } else {
-            if (new BigInteger(values[0]).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0) {
-                throw new DomibusPropertyException(String.format("Invalid property value. The value [%s] is greater than the maximum decimal value allowed", propertyValue));
-            }
-        }
     }
 
     protected DomibusPropertyMetadata getPropertyMetadata(String propertyName) {
@@ -365,7 +458,38 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
     protected DomibusProperty getValueAndCreateProperty(DomibusPropertyMetadata propMeta) {
         String propertyValue = domibusPropertyProvider.getProperty(propMeta.getName());
         String usedValue = getUsedValue(propMeta, propertyValue);
-        return createProperty(propMeta, propertyValue, usedValue);
+        DomibusProperty property = createProperty(propMeta, propertyValue, usedValue);
+        applyLock(property);
+        property.setHasStoreRow(harmonyPropertyStore.hasRow(propMeta.getName()));
+        return property;
+    }
+
+    /**
+     * Marks a property locked when the console may not change it: an environment feed (HARMONY_*
+     * operator/legacy/derived, or a raw {@code -D}/native variable) governs it and outranks the
+     * store, or the deployment owns the setting. The reason, the channel and the variable the
+     * message names are carried to the UI, and so is the permanent restriction that outlives a
+     * governing variable: deployment ownership, or the application's custody of a store password.
+     * Independent of the encryption (redaction) axis.
+     */
+    private void applyLock(DomibusProperty property) {
+        String name = property.getMetadata().getName();
+        if (StringUtils.isBlank(name)) {
+            return;
+        }
+        // the listing runs in the context of the scope it presents: the domain's for a domain
+        // listing, the null-domain context for the global and super one
+        harmonyConfigurationLockResolver.resolve(domainContextProvider.getCurrentDomainSafely(), name)
+                .ifPresent(lock -> {
+                    property.setLocked(true);
+                    property.setLockedByChannel(lock.lockedByChannel());
+                    property.setLockedByVariable(lock.lockedByVariable());
+                    property.setLockReason(lock.reason().name());
+                    property.setEditRefusedReason(lock.editRefusedReason());
+                });
+        if (underCustody(name)) {
+            property.setEditRefusedReason(HarmonyPropertyCustodyException.EDIT_REFUSED_REASON);
+        }
     }
 
     private String getUsedValue(DomibusPropertyMetadata propMeta, String propertyValue) {
@@ -390,8 +514,8 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
                 // NEDS-174: Most "numeric" properties should probably be integers.
                 // As a workaround and for backwards compatibility, report the used value as integer
                 // unless the value really is decimal or not exactly representable as integer
-                if ( !Double.isNaN(value) && !Double.isInfinite(value)
-                        && Math.rint(value) == value && Math.abs(value) < (double)(1L << 53)) {
+                if (!Double.isNaN(value) && !Double.isInfinite(value)
+                        && Math.rint(value) == value && Math.abs(value) < (double) (1L << 53)) {
                     return decimalFormat.format(value);
                 } else {
                     return String.valueOf(value);
@@ -423,7 +547,7 @@ public class DomibusPropertyResourceHelperImpl implements DomibusPropertyResourc
                 .filter(prop -> filter.getModule() == null || StringUtils.equals(filter.getModule(), prop.getModule()))
                 .collect(Collectors.toList());
 
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             return knownProps;
         }
 

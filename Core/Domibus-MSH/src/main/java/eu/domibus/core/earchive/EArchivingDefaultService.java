@@ -6,6 +6,7 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.DateUtil;
 import eu.domibus.core.converter.EArchiveBatchMapper;
 import eu.domibus.core.earchive.job.EArchiveBatchDispatcherService;
 import eu.domibus.core.earchive.job.EArchivingRetentionService;
@@ -23,13 +24,18 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.validation.constraints.NotNull;
+import jakarta.jms.Queue;
+import jakarta.validation.constraints.NotNull;
 import java.util.Collections;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static eu.domibus.api.earchive.EArchiveBatchStatus.ARCHIVED;
+import static eu.domibus.api.earchive.EArchiveBatchStatus.ARCHIVE_FAILED;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_EARCHIVE_REST_API_RETURN_MESSAGES;
+import static eu.domibus.logging.DomibusMessageCode.BUS_ARCHIVE_BATCH_ARCHIVED_NOTIFICATION_RECEIVED;
+import static eu.domibus.logging.DomibusMessageCode.BUS_ARCHIVE_BATCH_ERROR_NOTIFICATION_RECEIVED;
 
 /**
  * @author François Gautier
@@ -56,7 +62,7 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
 
     private final EArchivingRetentionService eArchivingRetentionService;
 
-    private final EArchiveBatchUtils eArchiveBatchUtils;
+    private final EArchiveBatchUtil eArchiveBatchUtil;
 
     private final DomainContextProvider domainContextProvider;
 
@@ -68,6 +74,8 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
 
     private final Queue eArchiveNotificationQueue;
 
+    protected DateUtil dateUtil;
+
     public EArchivingDefaultService(EArchiveBatchStartDao eArchiveBatchStartDao,
                                     @Lazy UserMessageLogDefaultService userMessageLogDefaultService,
                                     EArchiveBatchDao eArchiveBatchDao,
@@ -77,21 +85,23 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
                                     EArchiveBatchMapper eArchiveBatchMapper,
                                     EArchiveBatchDispatcherService eArchiveBatchDispatcherService,
                                     EArchivingRetentionService eArchivingRetentionService,
-                                    EArchiveBatchUtils eArchiveBatchUtils,
+                                    EArchiveBatchUtil eArchiveBatchUtil,
                                     DomainContextProvider domainContextProvider,
-                                    DomibusPropertyProvider domibusPropertyProvider) {
+                                    DomibusPropertyProvider domibusPropertyProvider,
+                                    DateUtil dateUtil) {
         this.eArchiveBatchStartDao = eArchiveBatchStartDao;
         this.eArchiveBatchDao = eArchiveBatchDao;
         this.eArchiveBatchUserMessageDao = eArchiveBatchUserMessageDao;
         this.eArchiveBatchMapper = eArchiveBatchMapper;
         this.eArchiveBatchDispatcherService = eArchiveBatchDispatcherService;
         this.eArchivingRetentionService = eArchivingRetentionService;
-        this.eArchiveBatchUtils = eArchiveBatchUtils;
+        this.eArchiveBatchUtil = eArchiveBatchUtil;
         this.domainContextProvider = domainContextProvider;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.userMessageLogDefaultService = userMessageLogDefaultService;
         this.jmsManager = jmsManager;
         this.eArchiveNotificationQueue = eArchiveNotificationQueue;
+        this.dateUtil = dateUtil;
     }
 
     @Override
@@ -107,18 +117,30 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long getStartDateContinuousArchive() {
-        return eArchiveBatchUtils.extractDateFromPKUserMessageId(eArchiveBatchStartDao.read(CONTINUOUS_ID).getLastPkUserMessage());
+        final EArchiveBatchStart eArchiveBatchStart = eArchiveBatchStartDao.read(CONTINUOUS_ID);
+        final Long lastPkUserMessage = eArchiveBatchStart.getLastPkUserMessage();
+        return primaryKeyToHourDate(lastPkUserMessage);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long getStartDateSanityArchive() {
-        return eArchiveBatchUtils.extractDateFromPKUserMessageId(eArchiveBatchStartDao.read(SANITY_ID).getLastPkUserMessage());
+        final EArchiveBatchStart eArchiveBatchStart = eArchiveBatchStartDao.read(SANITY_ID);
+        final Long lastPkUserMessage = eArchiveBatchStart.getLastPkUserMessage();
+        return primaryKeyToHourDate(lastPkUserMessage);
+    }
+
+    protected Long primaryKeyToHourDate(Long primaryKey) {
+        final Long dateAsLong = eArchiveBatchUtil.extractDateFromPKUserMessageId(primaryKey);
+        final Date date = new Date(dateAsLong);
+        return Long.valueOf(dateUtil.getIdPkDateHourPrefix(date));
     }
 
     private void updateEArchiveBatchStart(int sanityId, Long startMessageDate) {
         EArchiveBatchStart byReference = eArchiveBatchStartDao.findByReference(sanityId);
-        long lastPkUserMessage = eArchiveBatchUtils.dateToPKUserMessageId(startMessageDate);
+        long lastPkUserMessage = eArchiveBatchUtil.dateToPKUserMessageId(startMessageDate);
         if (LOG.isDebugEnabled()) {
             LOG.debug("New start date archive [{}] batch lastPkUserMessage : [{}]", byReference.getDescription(), lastPkUserMessage);
         }
@@ -127,12 +149,13 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long getBatchRequestListCount(EArchiveBatchFilter filter) {
         return eArchiveBatchDao.getBatchRequestListCount(filter);
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public List<EArchiveBatchRequestDTO> getBatchRequestList(EArchiveBatchFilter filter) {
         Boolean returnMessages = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_REST_API_RETURN_MESSAGES);
         List<EArchiveBatchEntity> requestDTOList = eArchiveBatchDao.getBatchRequestList(filter);
@@ -147,6 +170,7 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<String> getExportedBatchUserMessageList(String batchId, Integer pageStart, Integer pageSize) {
         EArchiveBatchEntity batch = eArchiveBatchDao.findEArchiveBatchByBatchId(batchId);
         if (batch == null) {
@@ -157,10 +181,11 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
                 || batch.getEArchiveBatchStatus() == EArchiveBatchStatus.STARTED) {
             return Collections.emptyList();
         }
-        return eArchiveBatchUtils.getMessageIds(eArchiveBatchUserMessageDao.getBatchMessageList(batch.getEntityId(), pageStart, pageSize));
+        return eArchiveBatchUtil.getMessageIds(eArchiveBatchUserMessageDao.getBatchMessageList(batch.getEntityId(), pageStart, pageSize));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long getExportedBatchUserMessageListCount(String batchId) {
         EArchiveBatchEntity batch = eArchiveBatchDao.findEArchiveBatchByBatchId(batchId);
         if (batch == null) {
@@ -176,14 +201,17 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<String> getNotArchivedMessages(Long startMessageId, Long endMessageId, Integer pageStart, Integer pageSize) {
         if (startMessageId == null) {
             startMessageId = 0L;
         }
-        return eArchiveBatchUtils.getMessageIds(eArchiveBatchDao.getNotArchivedMessages(startMessageId, endMessageId, pageStart, pageSize));
+        final List<EArchiveBatchUserMessage> notArchivedMessages = eArchiveBatchDao.getNotArchivedMessages(startMessageId, endMessageId, pageStart, pageSize);
+        return eArchiveBatchUtil.getMessageIds(notArchivedMessages);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Long getNotArchivedMessagesCount(Long startMessageId, Long endMessageId) {
         if (startMessageId == null) {
             startMessageId = 0L;
@@ -206,6 +234,7 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public EArchiveBatchRequestDTO getBatch(String batchId) {
         EArchiveBatchEntity copyBatch = eArchiveBatchDao.findEArchiveBatchByBatchId(batchId);
         return eArchiveBatchMapper.eArchiveBatchRequestEntityToDto(copyBatch);
@@ -219,25 +248,28 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
         if (eArchiveBatchEntity == null) {
             throw new DomibusEArchiveException(DomibusCoreErrorCode.DOM_009, "eArchive batch not found batchId: [" + batchId + "]");
         }
-        DomibusMessageCode messageCode;
-        if (batchStatus == EArchiveBatchStatus.ARCHIVED) {
-            messageCode = DomibusMessageCode.BUS_ARCHIVE_BATCH_ARCHIVED_NOTIFICATION_RECEIVED;
-            // submit jms message to update batch messages to "archived"
-            eArchiveBatchDispatcherService.enqueueEArchive(eArchiveBatchEntity, domainContextProvider.getCurrentDomain(), EArchiveBatchStatus.ARCHIVED.name());
-        } else if (batchStatus == EArchiveBatchStatus.ARCHIVE_FAILED) {
-            messageCode = DomibusMessageCode.BUS_ARCHIVE_BATCH_ERROR_NOTIFICATION_RECEIVED;
-        } else {
-            throw new DomibusEArchiveException("Client submitted invalid batch status [" + batchStatus + "] for batchId: [" + batchId + "]. " +
-                    "Only ARCHIVED and ARCHIVE_FAILED are allowed!");
-        }
+        DomibusMessageCode messageCode = getDomibusMessageCode(batchStatus, batchId);
 
         EArchiveBatchEntity result = eArchiveBatchDao.setStatus(eArchiveBatchEntity, batchStatus, message, messageCode.getCode());
         LOG.businessInfo(messageCode, batchId, message);
+        if (batchStatus == ARCHIVED) {
+            // submit jms message to update batch messages to "archived"
+            eArchiveBatchDispatcherService.enqueueEArchive(eArchiveBatchEntity, domainContextProvider.getCurrentDomain(), ARCHIVED.name());
+        }
         return eArchiveBatchMapper.eArchiveBatchRequestEntityToDto(result);
     }
 
+    private DomibusMessageCode getDomibusMessageCode(EArchiveBatchStatus batchStatus, String batchId) {
+        if (batchStatus == ARCHIVED) {
+            return BUS_ARCHIVE_BATCH_ARCHIVED_NOTIFICATION_RECEIVED;
+        } else if (batchStatus == ARCHIVE_FAILED) {
+            return BUS_ARCHIVE_BATCH_ERROR_NOTIFICATION_RECEIVED;
+        }
+        throw new DomibusEArchiveException("Client submitted invalid batch status [" + batchStatus + "] for batchId: [" + batchId + "]. " +
+                "Only ARCHIVED and ARCHIVE_FAILED are allowed!");
+    }
+
     /**
-     *
      * @param entityId
      * @param fetchEarchiveBatchUm
      * @return {@link EArchiveBatchEntity}
@@ -281,28 +313,30 @@ public class EArchivingDefaultService implements DomibusEArchiveService {
     public void executeBatchIsExported(EArchiveBatchEntity eArchiveBatchByBatchId, List<EArchiveBatchUserMessage> userMessageDtos) {
         setStatus(eArchiveBatchByBatchId, EArchiveBatchStatus.EXPORTED);
         LOG.businessInfo(DomibusMessageCode.BUS_ARCHIVE_BATCH_EXPORTED, eArchiveBatchByBatchId.getBatchId(), eArchiveBatchByBatchId.getStorageLocation());
-        userMessageLogDefaultService.updateStatusToExported(eArchiveBatchUtils.getEntityIds(userMessageDtos));
+        userMessageLogDefaultService.updateStatusToExported(eArchiveBatchUtil.getEntityIds(userMessageDtos));
         sendToNotificationQueue(eArchiveBatchByBatchId, EArchiveBatchStatus.EXPORTED);
     }
 
     @Transactional
     public void executeBatchIsArchived(EArchiveBatchEntity eArchiveBatchByBatchId, List<EArchiveBatchUserMessage> userMessageDtos) {
-        LOG.debug("Update messages archived date for batch [{}]", eArchiveBatchByBatchId.batchId);
-        userMessageLogDefaultService.updateUserMessagesArchived(eArchiveBatchUtils.getEntityIds(userMessageDtos));
-        if (eArchiveBatchByBatchId.getEArchiveBatchStatus() != EArchiveBatchStatus.ARCHIVED &&
-                eArchiveBatchByBatchId.getEArchiveBatchStatus() != EArchiveBatchStatus.DELETED) {  // batch was already deleted from file system
-            LOG.debug("Set batch status ARCHIVED, for batch [{}], previous status [{}]", eArchiveBatchByBatchId.batchId, eArchiveBatchByBatchId.eArchiveBatchStatus);
-            setStatus(eArchiveBatchByBatchId, EArchiveBatchStatus.ARCHIVED); // status has to be set, useful for replacing DELETED  status with a date
+        LOG.debug("Update messages archived date for batch [{}]", eArchiveBatchByBatchId.getBatchId());
+        userMessageLogDefaultService.updateUserMessagesArchived(eArchiveBatchUtil.getEntityIds(userMessageDtos));
+        if (eArchiveBatchByBatchId.getEArchiveBatchStatus() != ARCHIVED &&
+                eArchiveBatchByBatchId.getDateDeleted() == null) {  // batch was already deleted from file system
+            LOG.debug("Set batch status ARCHIVED, for batch [{}], previous status [{}]", eArchiveBatchByBatchId.getBatchId(), eArchiveBatchByBatchId.getEArchiveBatchStatus());
+            setStatus(eArchiveBatchByBatchId, ARCHIVED); // status has to be set, useful for replacing DELETED  status with a date
         }
-        if (userMessageDtos.size() > 0) {
+        if (!userMessageDtos.isEmpty()) {
             LOG.businessInfo(DomibusMessageCode.BUS_ARCHIVE_BATCH_ARCHIVED,
-                    eArchiveBatchByBatchId.getBatchId(), eArchiveBatchByBatchId.getStorageLocation(),
-                    userMessageDtos.get(userMessageDtos.size() - 1), userMessageDtos.get(0));
+                    eArchiveBatchByBatchId.getBatchId(),
+                    userMessageDtos.get(0),
+                    userMessageDtos.get(userMessageDtos.size() - 1),
+                    eArchiveBatchByBatchId.getStorageLocation());
         }
     }
 
     public void executeDeleteBatch(EArchiveBatchEntity eArchiveBatchByBatchId) {
-        LOG.debug("Execute delete batch [{}]", eArchiveBatchByBatchId.batchId);
+        LOG.debug("Execute delete batch [{}]", eArchiveBatchByBatchId.getBatchId());
         eArchivingRetentionService.deleteBatch(eArchiveBatchByBatchId);
     }
 }

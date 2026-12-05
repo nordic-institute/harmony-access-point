@@ -24,19 +24,19 @@
 				<partyIdType name="partyTypeUrn" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered"/>
 				<partyIdType name="partyTypeEmpty" value=""/>
 			</partyIdTypes>
-			<party name="red_gw" endpoint="http://localhost:8180/domibus/services/msh?domain=default" allowChunking="false">
+			<party name="red_gw" endpoint="http://localhost:8180/services/msh?domain=default" allowChunking="false">
 				<identifier partyId="domibus-red" partyIdType="partyTypeUrn"/>
 			</party>
-			<party name="blue_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=default" allowChunking="false">
+			<party name="blue_gw" endpoint="http://localhost:8080/services/msh?domain=default" allowChunking="false">
 				<identifier partyId="domibus-blue" partyIdType="partyTypeUrn"/>
 			</party>
-			<party name="domibus_c2dom1_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=domibus_c2dom1" allowChunking="false">
+			<party name="domibus_c2dom1_gw" endpoint="http://localhost:8080/services/msh?domain=domibus_c2dom1" allowChunking="false">
 				<identifier partyId="domibus-blue-dom1" partyIdType="partyTypeUrn"/>
 			</party>
-			<party name="a_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=a" allowChunking="false">
+			<party name="a_gw" endpoint="http://localhost:8080/services/msh?domain=a" allowChunking="false">
 				<identifier partyId="domibus-blue-dom3" partyIdType="partyTypeUrn"/>
 			</party>
-			<party name="length_equal_50_aaaabbbbbbbbbbbbbbbbbbbbcccccccccc_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=length_equal_50_aaaabbbbbbbbbbbbbbbbbbbbcccccccccc" allowChunking="false">
+			<party name="length_equal_50_aaaabbbbbbbbbbbbbbbbbbbbcccccccccc_gw" endpoint="http://localhost:8080/services/msh?domain=length_equal_50_aaaabbbbbbbbbbbbbbbbbbbbcccccccccc" allowChunking="false">
 				<identifier partyId="domibus-blue-dom4" partyIdType="partyTypeUrn"/>
 			</party>
 		</parties>

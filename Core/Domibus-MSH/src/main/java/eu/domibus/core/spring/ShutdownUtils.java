@@ -26,6 +26,16 @@ public class ShutdownUtils {
         System.exit(1);
     }
 
+    /**
+     * Ends the JVM on a failure of the boot pass, after every log line is flushed. The boot pass
+     * runs once, so this can never fire on a hot refresh.
+     */
+    public static void exitOnBootFailure(String message, Throwable failure) {
+        LOG.error(message, failure);
+        shutdownLogger();
+        System.exit(1);
+    }
+
     public static void shutdownLogger() {
         try {
             LOG.warn(WarningUtil.warnOutput("Domibus is stopping."));

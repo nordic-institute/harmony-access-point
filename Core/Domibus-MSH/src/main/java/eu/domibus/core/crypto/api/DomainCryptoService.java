@@ -1,10 +1,13 @@
 package eu.domibus.core.crypto.api;
 
-import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.pki.CertificateEntry;
 import eu.domibus.api.pki.DomibusCertificateException;
 import eu.domibus.api.pki.KeyStoreContentInfo;
+import eu.domibus.api.pki.KeystorePersistenceInfo;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.TrustStoreEntry;
+import eu.domibus.ext.domain.ValidationIssueDTO;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -46,11 +49,13 @@ public interface DomainCryptoService {
 
     String getPrivateKeyPassword(String alias);
 
-    void replaceTrustStore(KeyStoreContentInfo storeInfo);
+    List<ValidationIssue> replaceTrustStore(KeyStoreContentInfo storeInfo);
 
     KeyStore getKeyStore();
 
     KeyStore getTrustStore();
+
+    Crypto getCrypto();
 
     X509Certificate getCertificateFromKeyStore(String alias) throws KeyStoreException;
 
@@ -70,11 +75,13 @@ public interface DomainCryptoService {
 
     KeyStoreContentInfo getKeyStoreContent();
 
+    KeystorePersistenceInfo getKeyStorePersistenceInfo();
+
     List<TrustStoreEntry> getTrustStoreEntries();
 
     KeyStoreContentInfo getTrustStoreContent();
 
-    void replaceKeyStore(KeyStoreContentInfo storeInfo);
+    List<ValidationIssue> replaceKeyStore(KeyStoreContentInfo storeInfo);
 
     void resetKeyStore();
 

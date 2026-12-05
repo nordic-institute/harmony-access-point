@@ -1,57 +1,71 @@
 package eu.domibus.core.security;
 
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.api.security.DomibusUserDetails;
 import eu.domibus.api.security.functions.AuthenticatedProcedure;
 import eu.domibus.web.security.DomibusUserDetailsImpl;
-import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.Expectations;
+import mockit.FullVerifications;
+import mockit.Injectable;
+import mockit.Mock;
+import mockit.MockUp;
+import mockit.Mocked;
+import mockit.Tested;
+import mockit.Verifications;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.core.Is.is;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author François Gautier
  * @since 4.2
  */
-@SuppressWarnings("AccessStaticViaInstance")
-@RunWith(JMockit.class)
+@SuppressWarnings({"AccessStaticViaInstance", "DataFlowIssue"})
+@ExtendWith(JMockitExtension.class)
 public class AuthUtilsImplTest {
 
     public static final String STRING = "TEST";
     @Injectable
     protected DomibusPropertyProvider domibusPropertyProvider;
 
-    @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
-
     @Tested
     private AuthUtilsImpl authUtilsImpl;
 
     @Test
-    public void getOriginalUserFromSecurityContext_user(
-            @Mocked SecurityContextHolder securityContextHolder,
-            @Injectable Authentication authentication) {
+    void getOriginalUserFromSecurityContext_user(@Injectable Authentication authentication,
+                                                        @Injectable SecurityContext securityContext
+    ) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isUnsecureLoginAllowed();
             result = false;
 
-            SecurityContextHolder.getContext().getAuthentication();
+            securityContext.getAuthentication();
             result = authentication;
 
             authentication.getAuthorities();
@@ -69,14 +83,19 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getOriginalUserFromSecurityContext_superAdmin(
-            @Mocked SecurityContextHolder securityContextHolder,
-            @Injectable Authentication authentication) {
+    void getOriginalUserFromSecurityContext_superAdmin(@Injectable Authentication authentication,
+                                                              @Injectable SecurityContext securityContext) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isUnsecureLoginAllowed();
             result = false;
 
-            SecurityContextHolder.getContext().getAuthentication();
+            securityContext.getAuthentication();
             result = authentication;
 
             authentication.getAuthorities();
@@ -91,14 +110,20 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getOriginalUserFromSecurityContext_admin(
-            @Mocked SecurityContextHolder securityContextHolder,
-            @Injectable Authentication authentication) {
+    void getOriginalUserFromSecurityContext_admin(@Injectable Authentication authentication,
+                                                         @Injectable SecurityContext securityContext
+    ) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isUnsecureLoginAllowed();
             result = false;
 
-            SecurityContextHolder.getContext().getAuthentication();
+            securityContext.getAuthentication();
             result = authentication;
 
             authentication.getAuthorities();
@@ -112,38 +137,46 @@ public class AuthUtilsImplTest {
         };
     }
 
-    @Test(expected = AuthenticationException.class)
-    public void getOriginalUserFromSecurityContext_noAuth(
-            @Mocked SecurityContextHolder securityContextHolder) {
-        new Expectations(authUtilsImpl) {{
-            authUtilsImpl.isUnsecureLoginAllowed();
-            result = false;
-
-            SecurityContextHolder.getContext().getAuthentication();
-            result = null;
-        }};
-        authUtilsImpl.getOriginalUserWithUnsecureLoginAllowed();
-        new FullVerifications() {
+    @Test
+    void getOriginalUserFromSecurityContext_noAuth(@Injectable SecurityContext securityContext) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
         };
-    }
-
-    @Test(expected = AuthenticationException.class)
-    public void getOriginalUserFromSecurityContext_noContext(
-            @Mocked SecurityContextHolder securityContextHolder) {
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isUnsecureLoginAllowed();
             result = false;
 
-            SecurityContextHolder.getContext();
+            securityContext.getAuthentication();
             result = null;
         }};
-        authUtilsImpl.getOriginalUserWithUnsecureLoginAllowed();
+        Assertions.assertThrows(AuthenticationException.class, () -> authUtilsImpl.getOriginalUserWithUnsecureLoginAllowed());
         new FullVerifications() {
         };
     }
 
     @Test
-    public void getOriginalUserFromSecurityContext_unsecureLoginAllowed() {
+    void getOriginalUserFromSecurityContext_noContext(@Injectable SecurityContext securityContext) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return null;
+            }
+        };
+        new Expectations(authUtilsImpl) {{
+            authUtilsImpl.isUnsecureLoginAllowed();
+            result = false;
+
+        }};
+        Assertions.assertThrows(AuthenticationException.class, () -> authUtilsImpl.getOriginalUserWithUnsecureLoginAllowed());
+        new FullVerifications() {
+        };
+    }
+
+    @Test
+    void getOriginalUserFromSecurityContext_unsecureLoginAllowed() {
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isUnsecureLoginAllowed();
             result = true;
@@ -154,9 +187,15 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getUserDetails_noAuth(@Mocked SecurityContextHolder securityContextHolder) {
+    void getUserDetails_noAuth(@Injectable SecurityContext securityContext) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
         new Expectations() {{
-            SecurityContextHolder.getContext().getAuthentication();
+            securityContext.getAuthentication();
             result = null;
         }};
         assertNull(authUtilsImpl.getUserDetails());
@@ -165,22 +204,30 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getUserDetails_noContext(@Mocked SecurityContextHolder securityContextHolder) {
-        new Expectations() {{
-            SecurityContextHolder.getContext();
-            result = null;
-        }};
+    void getUserDetails_noContext() {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return null;
+            }
+        };
         assertNull(authUtilsImpl.getUserDetails());
         new FullVerifications() {
         };
     }
 
     @Test
-    public void getUserDetails_noUserDetails(
-            @Mocked SecurityContextHolder securityContextHolder,
-            @Injectable Authentication authentication) {
+    void getUserDetails_noUserDetails(@Injectable Authentication authentication,
+                                             @Injectable SecurityContext securityContext
+    ) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
         new Expectations() {{
-            SecurityContextHolder.getContext().getAuthentication();
+            securityContext.getAuthentication();
             result = authentication;
 
             authentication.getPrincipal();
@@ -192,12 +239,18 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getUserDetails(
-            @Mocked SecurityContextHolder securityContextHolder,
-            @Injectable Authentication authentication,
-            @Injectable DomibusUserDetailsImpl userDetails) {
+    void getUserDetails(@Injectable Authentication authentication,
+                               @Injectable DomibusUserDetailsImpl userDetails,
+                               @Injectable SecurityContext securityContext
+    ) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
         new Expectations() {{
-            SecurityContextHolder.getContext().getAuthentication();
+            securityContext.getAuthentication();
             result = authentication;
 
             authentication.getPrincipal();
@@ -209,7 +262,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getAuthenticatedUser_noAuth(@Mocked SecurityContextHolder securityContextHolder) {
+    void getAuthenticatedUser_noAuth() {
         new Expectations() {{
             SecurityContextHolder.getContext().getAuthentication();
             result = null;
@@ -220,7 +273,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void getAuthenticatedUser_noContext(@Mocked SecurityContextHolder securityContextHolder) {
+    void getAuthenticatedUser_noContext() {
         new Expectations() {{
             SecurityContextHolder.getContext();
             result = null;
@@ -231,9 +284,9 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void isUnsecureLoginAllowed() {
+    void isUnsecureLoginAllowed() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
             result = true;
@@ -244,9 +297,9 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void isUnsecureLoginAllowed_multitenant() {
+    void isUnsecureLoginAllowed_multitenant() {
         new Expectations() {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
         }};
         assertFalse(authUtilsImpl.isUnsecureLoginAllowed());
@@ -256,7 +309,7 @@ public class AuthUtilsImplTest {
 
 
     @Test
-    public void isSuperAdmin() {
+    void isSuperAdmin() {
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.checkAdminRights(AuthRole.ROLE_AP_ADMIN);
             result = true;
@@ -268,7 +321,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void isAdmin() {
+    void isAdmin() {
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.checkAdminRights(AuthRole.ROLE_ADMIN);
             result = true;
@@ -280,7 +333,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void hasUserOrAdminRole_ok() {
+    void hasUserOrAdminRole_ok() {
 
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isAdmin();
@@ -297,8 +350,8 @@ public class AuthUtilsImplTest {
         };
     }
 
-    @Test(expected = AuthenticationException.class)
-    public void hasUserOrAdminRole_blankUser() {
+    @Test
+    void hasUserOrAdminRole_blankUser() {
 
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isAdmin();
@@ -309,14 +362,14 @@ public class AuthUtilsImplTest {
             result = "";
         }};
 
-        authUtilsImpl.checkHasAdminRoleOrUserRoleWithOriginalUser();
+        Assertions.assertThrows(AuthenticationException.class, () -> authUtilsImpl.checkHasAdminRoleOrUserRoleWithOriginalUser());
 
         new FullVerifications() {
         };
     }
 
     @Test
-    public void hasUserOrAdminRole_isSuperAdmin() {
+    void hasUserOrAdminRole_isSuperAdmin() {
 
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isAdmin();
@@ -332,7 +385,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void hasUserOrAdminRole_isAdmin() {
+    void hasUserOrAdminRole_isAdmin() {
 
         new Expectations(authUtilsImpl) {{
             authUtilsImpl.isAdmin();
@@ -346,13 +399,19 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void setAuthenticationToSecurityContextWithRole(@Mocked SecurityContextHolder securityContextHolder) {
+    void setAuthenticationToSecurityContextWithRole(@Injectable SecurityContext securityContext) {
+        new MockUp<SecurityContextHolder>() {
+            @Mock
+            SecurityContext getContext() {
+                return securityContext;
+            }
+        };
 
         authUtilsImpl.setAuthenticationToSecurityContext("user", "pwd", AuthRole.ROLE_USER);
 
         new FullVerifications() {{
             Authentication authentication;
-            securityContextHolder.getContext()
+            securityContext
                     .setAuthentication(authentication = withCapture());
 
             assertThat(authentication.getCredentials(), is("pwd"));
@@ -365,7 +424,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void setAuthenticationToSecurityContext(@Mocked SecurityContextHolder securityContextHolder) {
+    void setAuthenticationToSecurityContext(@Mocked SecurityContextHolder securityContextHolder) {
 
         authUtilsImpl.setAuthenticationToSecurityContext("user", "pwd");
         new FullVerifications() {{
@@ -383,7 +442,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void checkAdminRights_authIsNull(
+    void checkAdminRights_authIsNull(
             @Mocked SecurityContextHolder securityContextHolder) {
 
         new Expectations() {{
@@ -398,7 +457,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void checkAdminRights_noAuthorities(
+    void checkAdminRights_noAuthorities(
             @Mocked SecurityContextHolder securityContextHolder,
             @Injectable Authentication authentication) {
 
@@ -417,7 +476,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void checkAdminRights_found(
+    void checkAdminRights_found(
             @Mocked SecurityContextHolder securityContextHolder,
             @Injectable Authentication authentication) {
 
@@ -441,9 +500,8 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void checkAdminRights_notFound(
+    void checkAdminRights_notFound(
             @Mocked SecurityContextHolder securityContextHolder,
-            @Injectable AuthRole authRole,
             @Injectable Authentication authentication) {
 
         new Expectations() {{
@@ -461,9 +519,9 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void isAdminMultiAware_multiTenant() {
+    void isAdminMultiAware_multiTenant() {
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             authUtilsImpl.isSuperAdmin();
@@ -477,9 +535,9 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void isAdminMultiAware_MonoTenant() {
+    void isAdminMultiAware_MonoTenant() {
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = false;
 
             authUtilsImpl.isAdmin();
@@ -493,14 +551,14 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void runWithSecurityContext_AddSecurityContext(@Injectable AuthenticatedProcedure expectedFunction) {
+    void runWithSecurityContext_AddSecurityContext(@Injectable AuthenticatedProcedure expectedFunction) {
         String expectedUsername = UUID.randomUUID().toString();
         String expectedPassword = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
-            result=true;
+            domibusPropertyProvider.isMultiTenantAware();
+            result = true;
 
-            authUtilsImpl.setAuthenticationToSecurityContext(anyString, anyString, (AuthRole)any);
+            authUtilsImpl.setAuthenticationToSecurityContext(anyString, anyString, (AuthRole) any);
             expectedFunction.invoke();
             authUtilsImpl.clearSecurityContext();
         }};
@@ -513,24 +571,24 @@ public class AuthUtilsImplTest {
             String password;
             AuthRole role;
             authUtilsImpl.runWithSecurityContext(function = withCapture(),
-                    username=withCapture(), password=withCapture(), role=withCapture());
-            Assert.assertEquals(expectedFunction, function);
-            Assert.assertEquals(expectedUsername,username);
-            Assert.assertEquals(expectedPassword,password);
-            Assert.assertEquals(AuthRole.ROLE_ADMIN,role);
+                    username = withCapture(), password = withCapture(), role = withCapture());
+            Assertions.assertEquals(expectedFunction, function);
+            Assertions.assertEquals(expectedUsername, username);
+            Assertions.assertEquals(expectedPassword, password);
+            Assertions.assertEquals(AuthRole.ROLE_ADMIN, role);
         }};
     }
 
     @Test
-    public void runWithSecurityContext_NoSecurityContext(@Injectable AuthenticatedProcedure expectedFunction) {
+    void runWithSecurityContext_NoSecurityContext(@Injectable AuthenticatedProcedure expectedFunction) {
         String expectedUsername = UUID.randomUUID().toString();
         String expectedPassword = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
-            result=false;
+            domibusPropertyProvider.isMultiTenantAware();
+            result = false;
 
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
-            result=true;
+            result = true;
 
             expectedFunction.invoke();
         }};
@@ -539,24 +597,24 @@ public class AuthUtilsImplTest {
 
         new FullVerifications(authUtilsImpl) {{
             authUtilsImpl.setAuthenticationToSecurityContext(anyString, anyString, (AuthRole) any);
-            times=0;
+            times = 0;
             expectedFunction.invoke();
             authUtilsImpl.clearSecurityContext();
-            times=0;
+            times = 0;
         }};
     }
 
     @Test
-    public void runWithSecurityContext_NoSecurityContext_Force(@Injectable AuthenticatedProcedure expectedFunction) {
+    void runWithSecurityContext_NoSecurityContext_Force(@Injectable AuthenticatedProcedure expectedFunction) {
         // same tests as runWithSecurityContext_NoSecurityContext but force the security context
         String expectedUsername = UUID.randomUUID().toString();
         String expectedPassword = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
-            domibusConfigurationService.isMultiTenantAware();
-            result=false;
+            domibusPropertyProvider.isMultiTenantAware();
+            result = false;
 
             domibusPropertyProvider.getBooleanProperty(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED);
-            result=true;
+            result = true;
 
             expectedFunction.invoke();
         }};
@@ -565,15 +623,15 @@ public class AuthUtilsImplTest {
 
         new FullVerifications(authUtilsImpl) {{
             authUtilsImpl.setAuthenticationToSecurityContext(anyString, anyString, (AuthRole) any);
-            times=1;
+            times = 1;
             expectedFunction.invoke();
             authUtilsImpl.clearSecurityContext();
-            times=1;
+            times = 1;
         }};
     }
 
     @Test
-    public void runWithSecurityContext_ClearSecurityContextOnThrowException(@Injectable AuthenticatedProcedure runnable) {
+    void runWithSecurityContext_ClearSecurityContextOnThrowException(@Injectable AuthenticatedProcedure runnable) {
         String username = UUID.randomUUID().toString();
         String password = UUID.randomUUID().toString();
         new Expectations(authUtilsImpl) {{
@@ -588,7 +646,7 @@ public class AuthUtilsImplTest {
             // ignore
         }
         // verify that clearSecurityContext was called
-        new FullVerificationsInOrder(authUtilsImpl) {{
+        new FullVerifications(authUtilsImpl) {{
             authUtilsImpl.setAuthenticationToSecurityContext(anyString, anyString, (AuthRole) any);
             runnable.invoke();
             authUtilsImpl.clearSecurityContext();
@@ -596,7 +654,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void clearSecurityContext(@Mocked SecurityContextHolder securityContextHolder) {
+    void clearSecurityContext(@Mocked SecurityContextHolder securityContextHolder) {
 
         new Expectations() {{
             securityContextHolder.clearContext();
@@ -608,7 +666,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void testExecuteOnLoggedUser_PrincipalExists(final @Mocked SecurityContext securityContext, final @Mocked Authentication authentication,
+    void testExecuteOnLoggedUser_PrincipalExists(final @Mocked SecurityContext securityContext, final @Mocked Authentication authentication,
                                                         @Mocked Consumer<DomibusUserDetails> domibusUserDetailsConsumer) {
         Set<GrantedAuthority> authorities = new HashSet<>();
         final DomibusUserDetailsImpl domibusUserDetails = new DomibusUserDetailsImpl("username", "password", authorities);
@@ -638,7 +696,7 @@ public class AuthUtilsImplTest {
     }
 
     @Test
-    public void testExecuteOnLoggedUser_PrincipalDoesntExists(final @Mocked SecurityContext securityContext, @Mocked Consumer<DomibusUserDetails> domibusUserDetailsConsumer) {
+    void testExecuteOnLoggedUser_PrincipalDoesntExists(final @Mocked SecurityContext securityContext, @Mocked Consumer<DomibusUserDetails> domibusUserDetailsConsumer) {
         new Expectations(authUtilsImpl) {{
             new MockUp<SecurityContextHolder>() {
                 @Mock

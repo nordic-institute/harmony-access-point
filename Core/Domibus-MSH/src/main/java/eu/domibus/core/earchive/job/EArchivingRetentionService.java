@@ -1,24 +1,30 @@
 package eu.domibus.core.earchive.job;
 
 import com.codahale.metrics.MetricRegistry;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.earchive.EArchiveBatchStatus;
+import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.earchive.EArchiveBatchDao;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
+import eu.domibus.core.earchive.storage.DomibusEArchiveManagerSpiProviderImpl;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
+import eu.domibus.core.spi.earchive.DomibusEArchiveManagerSpi;
+import eu.domibus.core.spi.util.DeleteFolderResult;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.io.FileUtils;
-import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.ZoneOffset;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+import java.util.function.BooleanSupplier;
 
 import static com.codahale.metrics.MetricRegistry.name;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -38,15 +44,23 @@ public class EArchivingRetentionService {
 
     protected final EArchiveFileStorageProvider storageProvider;
 
+    protected final DomibusEArchiveManagerSpiProviderImpl domibusEArchiveManagerSpiProvider;
+
+    protected final DomainContextProvider domainContextProvider;
+
     private final MetricRegistry metricRegistry;
 
     public EArchivingRetentionService(EArchiveBatchDao eArchiveBatchDao,
                                       DomibusPropertyProvider domibusPropertyProvider,
                                       EArchiveFileStorageProvider storageProvider,
+                                      DomibusEArchiveManagerSpiProviderImpl domibusEArchiveManagerSpiProvider,
+                                      DomainContextProvider domainContextProvider,
                                       MetricRegistry metricRegistry) {
         this.eArchiveBatchDao = eArchiveBatchDao;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.storageProvider = storageProvider;
+        this.domibusEArchiveManagerSpiProvider = domibusEArchiveManagerSpiProvider;
+        this.domainContextProvider = domainContextProvider;
         this.metricRegistry = metricRegistry;
     }
 
@@ -62,7 +76,7 @@ public class EArchivingRetentionService {
 
     @Timer(clazz = EArchivingRetentionService.class, value = "earchive_cleanStoredBatches")
     @Counter(clazz = EArchivingRetentionService.class, value = "earchive_cleanStoredBatches")
-    public void cleanStoredBatches() {
+    public void cleanStoredBatches(BooleanSupplier shouldStop) {
         final Boolean eArchiveActive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_ACTIVE);
         if (!eArchiveActive) {
             LOG.debug("eArchiving is not enabled for current domain, so no storage cleaning.");
@@ -71,44 +85,60 @@ public class EArchivingRetentionService {
 
         final Integer maxBatchesToDelete = domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_MAX);
 
-        Set<EArchiveBatchStatus> eligibleStatuses = EnumSet.of(EArchiveBatchStatus.EXPIRED,
+        List<EArchiveBatchStatus> eligibleStatuses = Arrays.asList(EArchiveBatchStatus.EXPIRED,
                 EArchiveBatchStatus.ARCHIVED,
                 EArchiveBatchStatus.ARCHIVE_FAILED,
                 EArchiveBatchStatus.FAILED);
 
-        final Boolean deleteFromDB = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB);
+        final boolean deleteFromDB = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB);
+        List<EArchiveBatchEntity> batches;
         if (deleteFromDB) {
             // for getting old, not-deleted batches from db (when deleteFromDB was false)
-            eligibleStatuses.add(EArchiveBatchStatus.DELETED);
+            batches = eArchiveBatchDao.findByStatusIncludingDeleted(eligibleStatuses, maxBatchesToDelete);
+        } else {
+            batches = eArchiveBatchDao.findByStatusExcludingDeleted(eligibleStatuses, maxBatchesToDelete);
         }
-        List<EArchiveBatchEntity> batches = eArchiveBatchDao.findBatchesByStatus(new ArrayList<>(eligibleStatuses), maxBatchesToDelete);
         LOG.debug("[{}] batches eligible for deletion found", batches.size());
 
-        batches.forEach((batch) -> deleteBatch(batch, deleteFromDB));
+        for (EArchiveBatchEntity batch : batches) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Clean stored batches needs to stop now.");
+                break;
+            }
+
+            deleteBatch(batch, deleteFromDB);
+        }
     }
 
     public void deleteBatch(EArchiveBatchEntity batch) {
         deleteBatch(batch, domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_RETENTION_DELETE_DB));
     }
 
-    protected void deleteBatch(EArchiveBatchEntity batch, Boolean deleteFromDB) {
+    protected void deleteBatch(EArchiveBatchEntity batch, boolean deleteFromDB) {
         metricRegistry.timer(name("earchive_cleanStoredBatches", "delete_one_batch", "timer")).time(
                 () -> {
                     LOG.debug("Deleting eArchive structure for batchId [{}]", batch.getBatchId());
-                    Path folderToClean = Paths.get(storageProvider.getCurrentStorage().getStorageDirectory().getAbsolutePath(), batch.getBatchId());
+                    Path folderToClean = Paths.get(storageProvider.getCurrentStorage().getEArchiveLocation(), batch.getBatchId());
                     LOG.debug("Clean folder [{}]", folderToClean);
 
                     try {
-                        if (batch.getEArchiveBatchStatus() != EArchiveBatchStatus.DELETED) {
+                        if (batch.getDateDeleted() == null) {
                             LOG.debug("Deleting eArchive files from disk [{}]", folderToClean);
-                            FileUtils.deleteDirectory(folderToClean.toFile());
+
+                            DomibusEArchiveManagerSpi domibusPayloadManagerSpiForCurrentDomain = domibusEArchiveManagerSpiProvider.getDomibusEArchiveManagerSpiForCurrentDomain();
+
+                            Domain currentDomain = domainContextProvider.getCurrentDomain();
+                            DeleteFolderResult deleteFolderResult = domibusPayloadManagerSpiForCurrentDomain.deleteFolder(currentDomain.getCode(), batch.getBatchId());
+                            if (deleteFolderResult.getResult() != DeleteFolderResult.Result.OK) {
+                                LOG.error("Error [{}] when deleting folder for batch [{}] DomibusEArchiveManagerSpi : [{}]", deleteFolderResult, batch.getBatchId(), domibusPayloadManagerSpiForCurrentDomain.getIdentifier());
+                            }
                         }
                         if (deleteFromDB) {
                             LOG.debug("Deleting physically batch [{}] from the database", batch.getBatchId());
                             eArchiveBatchDao.delete(batch);
                         } else {
                             LOG.debug("Marking as deleted the batch [{}]", batch.getBatchId());
-                            eArchiveBatchDao.setStatus(batch, EArchiveBatchStatus.DELETED, "", "");
+                            eArchiveBatchDao.markAsDeleted(batch);
                         }
                     } catch (Exception e) {
                         LOG.error("Error when deleting batch [{}]", batch.getBatchId(), e);

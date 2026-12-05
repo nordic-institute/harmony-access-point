@@ -3,8 +3,8 @@ package eu.domibus.core.audit.model;
 import eu.domibus.api.audit.envers.RevisionLogicalName;
 import eu.domibus.core.audit.envers.ModificationType;
 
-import javax.persistence.DiscriminatorValue;
-import javax.persistence.Entity;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import java.util.Date;
 
 /**

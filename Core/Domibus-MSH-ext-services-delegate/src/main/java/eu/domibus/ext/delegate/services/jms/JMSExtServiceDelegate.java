@@ -11,7 +11,7 @@ import eu.domibus.messaging.MessageNotFoundException;
 import org.springframework.jms.core.JmsOperations;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.Collection;
 
 /**

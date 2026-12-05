@@ -9,6 +9,7 @@ import {DomainService} from '../../security/domain.service';
 
 @Injectable()
 export class UserService {
+  private url = 'rest/internal/admin/user';
 
   constructor(private http: HttpClient,
               private alertService: AlertService,
@@ -17,22 +18,22 @@ export class UserService {
   }
 
   getUsers(criteria: UserSearchCriteria): Promise<UserResponseRO[]> {
-    return this.http.get<UserResponseRO[]>('rest/user/users', {params: this.buildSearchParams(criteria)}).toPromise();
+    return this.http.get<UserResponseRO[]>(this.url + '/users', {params: this.buildSearchParams(criteria)}).toPromise();
   }
 
   getUserNames(): Observable<string[]> {
     const criteria = new UserSearchCriteria();
     criteria.deleted_notSet = true;
-    return this.http.get<UserResponseRO[]>('rest/user/users', {params: this.buildSearchParams(criteria)})
+    return this.http.get<UserResponseRO[]>(this.url + '/users', {params: this.buildSearchParams(criteria)})
       .pipe(map((users: UserResponseRO[]) => users.map(u => u.userName)));
   }
 
   getUserRoles(): Observable<string[]> {
-    return this.http.get<string[]>('rest/user/userroles')
+    return this.http.get<string[]>(this.url + '/roles')
   }
 
   deleteUsers(users: Array<UserResponseRO>): void {
-    this.http.post('rest/user/delete', users).subscribe(res => {
+    this.http.post(this.url + '/delete', users).subscribe(res => {
       this.alertService.success('User(s) deleted');
     }, err => {
       this.alertService.exception('Error deleting user: ', err);
@@ -40,12 +41,12 @@ export class UserService {
   }
 
   async isDomainVisible(): Promise<boolean> {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     return isMultiDomain && this.securityService.isCurrentUserSuperAdmin();
   }
 
   async checkConfiguredCorrectlyForMultitenancy(users: UserResponseRO[]) {
-    const isMultiDomain = await this.domainService.isMultiDomain().toPromise();
+    const isMultiDomain = await this.domainService.isMultiDomain();
     if (isMultiDomain) {
       const usersWithoutDomain = users.filter(user => !user.deleted && !user.domain);
       if (usersWithoutDomain.length > 0) {
@@ -56,26 +57,15 @@ export class UserService {
   }
 
   private buildSearchParams(criteria: UserSearchCriteria): HttpParams {
-    const {
-      authRole,
-      userName,
-      pageStart,
-      pageSize
-    } = criteria;
-
-    let params = new HttpParams()
-        .set('pageStart', String(pageStart))
-        .set('pageSize', String(pageSize));
-
     const deleted = criteria.deleted_notSet ? 'all' : (criteria.deleted === true).toString();
-    params = params.set('deleted', deleted);
+    let params = new HttpParams().set('deleted', deleted);
 
-    if (authRole) {
-      params = params.set('authRole', authRole);
+    if (criteria.authRole) {
+      params = params.set('authRole', criteria.authRole);
     }
 
-    if (userName) {
-      params = params.set('userName', userName);
+    if (criteria.userName) {
+      params = params.set('userName', criteria.userName);
     }
 
     return params;
@@ -88,7 +78,5 @@ export class UserSearchCriteria {
   userName: string;
   deleted: boolean = false;
   deleted_notSet: boolean = false;
-  pageStart: number = 0;
-  pageSize: number = -1;
   i: number = 0;
 }

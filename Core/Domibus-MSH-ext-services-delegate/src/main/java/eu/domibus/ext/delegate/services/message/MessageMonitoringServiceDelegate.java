@@ -1,22 +1,28 @@
 package eu.domibus.ext.delegate.services.message;
 
+import eu.domibus.api.exceptions.DomibusDateTimeException;
+import eu.domibus.api.message.UserMessageException;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.message.attempt.MessageAttempt;
 import eu.domibus.api.message.attempt.MessageAttemptService;
 import eu.domibus.api.messaging.MessageNotFoundException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.pmode.PModeException;
+import eu.domibus.api.pull.PullRequestSenderService;
 import eu.domibus.api.security.AuthUtils;
+import eu.domibus.api.usermessage.RestoreFailedMessagesResponse;
 import eu.domibus.api.usermessage.UserMessageRestoreService;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.ext.delegate.mapper.MessageExtMapper;
 import eu.domibus.ext.domain.MessageAttemptDTO;
+import eu.domibus.ext.domain.RestoreFailedMessagesResponseDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
-import eu.domibus.ext.exceptions.DomibusErrorCode;
+import eu.domibus.ext.exceptions.DomibusDateTimeExtException;
 import eu.domibus.ext.exceptions.MessageMonitorExtException;
+import eu.domibus.ext.exceptions.UserMessageExtException;
 import eu.domibus.ext.services.MessageMonitorExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,6 +44,8 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
 
     protected UserMessageSecurityService userMessageSecurityService;
 
+    protected PullRequestSenderService pullRequestSenderService;
+
     private AuthUtils authUtils;
     protected UserMessageRestoreService restoreService;
 
@@ -46,13 +54,15 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
                                             MessageAttemptService messageAttemptService,
                                             UserMessageSecurityService userMessageSecurityService,
                                             AuthUtils authUtils,
-                                            UserMessageRestoreService restoreService) {
+                                            UserMessageRestoreService restoreService,
+                                            PullRequestSenderService pullRequestSenderService) {
         this.userMessageService = userMessageService;
         this.messageExtMapper = messageExtMapper;
         this.messageAttemptService = messageAttemptService;
         this.userMessageSecurityService = userMessageSecurityService;
         this.authUtils = authUtils;
         this.restoreService = restoreService;
+        this.pullRequestSenderService = pullRequestSenderService;
     }
 
     @Override
@@ -80,15 +90,35 @@ public class MessageMonitoringServiceDelegate implements MessageMonitorExtServic
     }
 
     @Override
-    public void sendEnqueuedMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException {
+    public void sendWaitingMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException {
         userMessageSecurityService.checkMessageAuthorization(messageId, MSHRole.SENDING);
-        userMessageService.sendEnqueuedMessage(messageId, null /* messageEntityId not known at this point */);
+        userMessageService.sendWaitingMessage(messageId);
     }
 
     @Override
-    public List<String> restoreFailedMessagesDuringPeriod(Long begin, Long end) throws AuthenticationExtException, MessageMonitorExtException {
+    public void sendEnqueuedMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException {
+        userMessageSecurityService.checkMessageAuthorization(messageId, MSHRole.SENDING);
+        userMessageService.sendEnqueuedMessage(messageId);
+    }
+
+    @Override
+    public RestoreFailedMessagesResponseDTO restoreFailedMessagesDuringPeriod(String failedStartDate, String failedEndDate,
+                                                                              String fromPartyId, String toPartyId, String processingType) {
         String originalUser = getOriginalUserOrNullIfAdmin();
-        return restoreService.restoreFailedMessagesDuringPeriod(begin, end, null, originalUser);
+        try {
+            RestoreFailedMessagesResponse response = restoreService.restoreFailedMessagesDuringPeriod(
+                    failedStartDate, failedEndDate, fromPartyId, toPartyId, processingType, null, originalUser);
+            return messageExtMapper.restoreFailedMessagesResponseToDTO(response);
+        } catch (IllegalArgumentException e) {
+            throw new UserMessageExtException(e);
+        } catch (DomibusDateTimeException e) {
+            throw new DomibusDateTimeExtException("Invalid interval", e);
+        }
+    }
+
+    @Override
+    public void sendPullRequest(String receiverParty, String legName) throws PModeException {
+        pullRequestSenderService.initiatePullRequest(receiverParty, legName);
     }
 
     @Override

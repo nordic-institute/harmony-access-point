@@ -8,22 +8,24 @@ import eu.domibus.core.ebms3.receiver.interceptor.*;
 import eu.domibus.core.ebms3.receiver.policy.SetPolicyInInterceptor;
 import eu.domibus.core.ebms3.receiver.policy.SetPolicyInServerInterceptor;
 import eu.domibus.core.ebms3.receiver.policy.SetPolicyOutInterceptorServer;
+import eu.domibus.core.ebms3.sender.interceptor.CxfInterceptorsConfiguration;
 import eu.domibus.core.ebms3.sender.interceptor.HttpHeaderInInterceptor;
 import eu.domibus.core.ebms3.sender.interceptor.HttpHeaderOutInterceptor;
 import eu.domibus.core.logging.cxf.DomibusLoggingEventSender;
-import eu.domibus.core.ebms3.receiver.interceptor.MessageResponseSentBackendNotifierInterceptor;
 import eu.domibus.core.message.nonrepudiation.SaveRawEnvelopeInterceptor;
+import eu.domibus.core.message.pull.SoapEnvelopeBodyValidatorOutInterceptor;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.ext.logging.LoggingFeature;
 import org.apache.cxf.jaxws.EndpointImpl;
 import org.apache.cxf.jaxws.handler.SetCodeValueFaultOutInterceptor;
 import org.apache.cxf.ws.security.tokenstore.EHCacheTokenStore;
+import org.apache.cxf.ws.security.wss4j.WSS4JOutInterceptor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import javax.xml.ws.Endpoint;
+import jakarta.xml.ws.Endpoint;
 import java.util.*;
 import java.util.concurrent.Executor;
 
@@ -48,24 +50,29 @@ public class MSHWebserviceConfiguration {
                         SimpleKeystorePasswordCallback simpleKeystorePasswordCallback,
                         Wss4JMultiDomainCryptoProvider wss4JMultiDomainCryptoProvider,
                         DomibusReadyInterceptor domibusReadyInterceptor,
+                        ClearThreadLocalValuesInterceptor clearThreadLocalValuesInterceptor,
                         SetDomainInInterceptor setDomainInInterceptor,
+                        AbortChainInterceptor abortChainInterceptor,
                         TrustSenderInterceptor trustSenderInterceptor,
                         SetPolicyInServerInterceptor setPolicyInServerInterceptor,
                         PropertyValueExchangeInterceptor propertyValueExchangeInterceptor,
                         HttpHeaderInInterceptor httpHeaderInInterceptor,
+                        HeaderAttributesStrippingInterceptor headerAttributesStrippingInterceptor,
                         ClearMDCInterceptor clearMDCInterceptor,
                         SetPolicyOutInterceptorServer setPolicyOutInterceptorServer,
                         SaveRawEnvelopeInterceptor saveRawEnvelopeInterceptor,
+                        SoapEnvelopeBodyValidatorOutInterceptor soapEnvelopeBodyValidatorOutInterceptor,
                         HttpHeaderOutInterceptor httpHeaderOutInterceptor,
                         @Qualifier("domibusSetCodeValueFaultOutInterceptor") SetCodeValueFaultOutInterceptor setCodeValueFaultOutInterceptor,
+                        @Qualifier(CxfInterceptorsConfiguration.WSS4J_OUT_INTERCEPTOR) WSS4JOutInterceptor wss4JOutInterceptor,
                         FaultInHandler faultInHandler,
                         MessageResponseSentBackendNotifierInterceptor messageResponseSentBackendNotifierInterceptor) {
         EndpointImpl endpoint = new EndpointImpl(domibusBus, mshWebservice);
         Map<String, Object> endpointProperties = getEndpointProperties(ehCacheTokenStore, simpleKeystorePasswordCallback, wss4JMultiDomainCryptoProvider);
         endpoint.setProperties(endpointProperties);
-        endpoint.setInInterceptors(Arrays.asList(domibusReadyInterceptor, setDomainInInterceptor, trustSenderInterceptor, setPolicyInServerInterceptor, propertyValueExchangeInterceptor, httpHeaderInInterceptor));
-        endpoint.setOutInterceptors(Arrays.asList(clearMDCInterceptor, setPolicyOutInterceptorServer,
-                httpHeaderOutInterceptor, saveRawEnvelopeInterceptor, messageResponseSentBackendNotifierInterceptor));
+        endpoint.setInInterceptors(Arrays.asList(domibusReadyInterceptor, clearThreadLocalValuesInterceptor, setDomainInInterceptor, abortChainInterceptor, trustSenderInterceptor, setPolicyInServerInterceptor, headerAttributesStrippingInterceptor, propertyValueExchangeInterceptor, httpHeaderInInterceptor));
+        endpoint.setOutInterceptors(Arrays.asList(clearMDCInterceptor, setPolicyOutInterceptorServer, wss4JOutInterceptor,
+                httpHeaderOutInterceptor, soapEnvelopeBodyValidatorOutInterceptor, saveRawEnvelopeInterceptor, messageResponseSentBackendNotifierInterceptor));
         endpoint.setOutFaultInterceptors(Arrays.asList(setCodeValueFaultOutInterceptor, clearMDCInterceptor));
         endpoint.setFeatures(Arrays.asList(loggingFeature));
         endpoint.setHandlers(Arrays.asList(faultInHandler));

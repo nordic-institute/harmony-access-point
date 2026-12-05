@@ -8,6 +8,16 @@
       </mat-form-field>
 
       <mat-form-field style="width:100%">
+        <mat-label>Processing Type</mat-label>
+        <input matInput value="{{message?.processingType}}" readonly/>
+      </mat-form-field>
+
+      <mat-form-field style="width:100%">
+        <mat-label>AP Role</mat-label>
+        <input matInput  value="{{message?.mshRole}}" readonly/>
+      </mat-form-field>
+
+      <mat-form-field style="width:100%">
         <mat-label>From Party Id</mat-label>
         <input matInput value="{{message?.fromPartyId}}" readonly/>
       </mat-form-field>
@@ -43,8 +53,8 @@
       </mat-form-field>
 
       <mat-form-field style="width:100%">
-        <mat-label>AP Role</mat-label>
-        <input matInput  value="{{message?.mshRole}}" readonly/>
+        <mat-label>Security Profile</mat-label>
+        <input matInput  value="{{message?.securityProfile}}" readonly/>
       </mat-form-field>
 
       <mat-form-field style="width:100%">

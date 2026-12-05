@@ -150,6 +150,10 @@ class Domibus{
                     GroovyUtils.registerJdbcDriver("com.mysql.cj.jdbc.Driver")
                     sql = Sql.newInstance(url, dbUser, dbPassword, driver)
                     break
+                case "mariadb":
+                    GroovyUtils.registerJdbcDriver("org.mariadb.jdbc.Driver")
+                    sql = Sql.newInstance(url, dbUser, dbPassword, driver)
+                    break
                 case "oracle":
                     GroovyUtils.registerJdbcDriver("oracle.jdbc.driver.OracleDriver")
                     sql = Sql.newInstance(url, dbUser, dbPassword, driver)
@@ -1626,7 +1630,7 @@ class Domibus{
 
         (authenticationUser, authenticationPwd) = retrieveAdminCredentials(context, log, side, authenticationUser, authenticationPwd)
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/application/fourcornerenabled",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/user/application/fourcornerenabled",
                              "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                              "-H", "Content-Type: application/json",
                              "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -1642,7 +1646,7 @@ class Domibus{
 
         log.info "  isMultitenancy  [][]  Checking if Domibus is deployed in multitenancy for Domibus \"$side\"."
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/application/multitenancy",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/user/application/multitenancy",
                              "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                              "-H", "Content-Type: application/json",
                              "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, userLogin, passwordLogin),
@@ -1663,7 +1667,7 @@ class Domibus{
 
         (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/application/name",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/public/application/title",
                              "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                              "-H", "Content-Type: application/json",
                              "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -1686,7 +1690,7 @@ class Domibus{
             return "default"
         }
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/user/domain",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/user/security/user/domain",
                              "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                              "-H", "Content-Type: application/json",
                              "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, userLogin, passwordLogin),
@@ -1707,11 +1711,11 @@ class Domibus{
     static def setDomain(String side, context, log, String domainValue, String userLogin = SUPER_USER, String passwordLogin = SUPER_USER_PWD){
         debugLog("  ====  Calling \"setDomain\".", log)
         debugLog("  setDomain  [][]  Set domain for Domibus $side.", log)
-        if (domainValue == getDomain(side, context, log)) {
+        if (domainValue == getDomain(side, context, log, "code", userLogin, passwordLogin)) {
             debugLog("  setDomain  [][]  Requested domain is equal to the current value: no action needed", log)
         } else {
             debugLog("  setDomain  [][]  Calling curl command to switch to domain \"$domainValue\"", log)
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/user/domain",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/super/security/user/domain",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Content-Type: text/plain",
                                  "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, userLogin, passwordLogin),
@@ -1747,12 +1751,14 @@ class Domibus{
      * @param authPwd
      * @return
      */
-    static def disableDomain(String side, context, log, String domainName, String authUser = SUPER_USER, String authPwd = SUPER_USER_PWD){
+    static def disableDomain(String side, context, log, String domainName, String authUser = null, String authPwd = null){
         debugLog("  ====  Calling \"disableDomain\".", log)
+        def resolvedAuthUser = authUser != null ? authUser : context.expand('${#Project#superAdminUsername}')
+        def resolvedAuthPwd = authPwd != null ? authPwd : context.expand('${#Project#superAdminPassword}')
         try {
             debugLog("  disableDomain  [][]  Fetch domains list and verify that domain \"$domainName\" exists and is enabled.",log)
-            if (checkDomainExistsAndIsEnabledDisabled(side, context, log, domainName, true)) {
-                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/domains/$domainName","--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt", "-H", "Content-Type: application/json", "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authUser, authPwd), "-X", "DELETE", "-v"]
+            if (checkDomainExistsAndIsEnabledDisabled(side, context, log, domainName, true, resolvedAuthUser, resolvedAuthPwd)) {
+                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/super/domains/$domainName","--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt", "-H", "Content-Type: application/json", "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, resolvedAuthUser, resolvedAuthPwd), "-X", "DELETE", "-v"]
                 def commandResult = runCommandInShell(commandString, log)
                 assert(commandResult[1]==~ /(?s).*HTTP\/\d.\d\s*200.*/),"Error:disableDomain: Error while trying to disable domain $domainName."
                 log.info "  disableDomain  [][]  Domain \"$domainName\" was disabled."
@@ -1772,16 +1778,18 @@ class Domibus{
      * @param passwordLogin
      * @return
      */
-    static def enableDomain(String side, context, log, String domainName, String userLogin = SUPER_USER, String passwordLogin = SUPER_USER_PWD){
+    static def enableDomain(String side, context, log, String domainName, String userLogin = null, String passwordLogin = null){
         debugLog("  ====  Calling \"enableDomain\".", log)
+        def resolvedAuthUser = userLogin != null ? userLogin : context.expand('${#Project#superAdminUsername}')
+        def resolvedAuthPwd = passwordLogin != null ? passwordLogin : context.expand('${#Project#superAdminPassword}')
         try {
             debugLog("  enableDomain  [][]  Fetch domains list and verify that domain \"$domainName\" exists and is disabled.",log)
-            if (checkDomainExistsAndIsEnabledDisabled(side, context, log, domainName, false)) {
+            if (checkDomainExistsAndIsEnabledDisabled(side, context, log, domainName, false, resolvedAuthUser, resolvedAuthPwd)) {
                 debugLog("  enableDomain  [][]  Calling curl command to enable domain \"$domainName\"", log)
-                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/domains",
+                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/super/domains",
                                      "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                      "-H", "Content-Type: text/plain",
-                                     "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, userLogin, passwordLogin),
+                                     "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, resolvedAuthUser, resolvedAuthPwd),
                                      "-X", "POST","-v",
                                      "--data-binary", "$domainName"]
                 def commandResult = runCommandInShell(commandString, log)
@@ -1794,10 +1802,13 @@ class Domibus{
         }
     }
 
-    static def checkDomainExistsAndIsEnabledDisabled(String side, context, log, String domainName, boolean isEnabled) {
+    // The credentials are required: this precheck authenticates before the mutation does, and the
+    // side token it obtains is cached for the rest of the operation, so an identity resolved only
+    // at the mutation would never reach the wire.
+    static def checkDomainExistsAndIsEnabledDisabled(String side, context, log, String domainName, boolean isEnabled, String authUser, String authPwd) {
         def jsonSlurper = new JsonSlurper()
-        def domainsMap = jsonSlurper.parseText(getDomains(side, context, log))
-        def activeDomainsMap = jsonSlurper.parseText(getDomains(side, context, log, true))
+        def domainsMap = jsonSlurper.parseText(getDomains(side, context, log, false, authUser, authPwd))
+        def activeDomainsMap = jsonSlurper.parseText(getDomains(side, context, log, true, authUser, authPwd))
 
         if (!domainExists(domainsMap, domainName, log)) {
             log.info "  disableDomain/enableDomain  [][]  Domain \"$domainName\" doesn't exist. No action needed."
@@ -1839,11 +1850,11 @@ class Domibus{
         (authenticationUser, authenticationPwd) = retrieveAdminCredentials(context, log, side, authenticationUser, authenticationPwd)
         def commandString = null
         if (!onlyActive) {
-            commandString = "curl " + urlToDomibus(side, log, context) + "/rest/domains -b " + context.expand('${projectDir}') +
+            commandString = "curl " + urlToDomibus(side, log, context) + "/rest/internal/super/domains -b " + context.expand('${projectDir}') +
                     File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: " +
                     returnXsfrToken(side, context, log, authenticationUser, authenticationPwd) + "\" -X GET "
         } else {
-            commandString = "curl " + urlToDomibus(side, log, context) + "/rest/domains?active=true -b " + context.expand('${projectDir}') +
+            commandString = "curl " + urlToDomibus(side, log, context) + "/rest/internal/super/domains?active=true -b " + context.expand('${projectDir}') +
                     File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: " +
                     returnXsfrToken(side, context, log, authenticationUser, authenticationPwd) + "\" -X GET "
         }
@@ -1880,7 +1891,7 @@ class Domibus{
 
         (authenticationUser, authenticationPwd) = retrieveAdminCredentials(context, log, side, authenticationUser, authenticationPwd)
 
-        def commandString = "curl " + urlToDomibus(side, log, context) + "/rest/user/users -b " + context.expand( '${projectDir}')+ File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) +"\" -X GET "
+        def commandString = "curl " + urlToDomibus(side, log, context) + "/rest/internal/admin/user/users -b " + context.expand( '${projectDir}')+ File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) +"\" -X GET "
         def commandResult = runCommandInShell(commandString, log)
         assert((commandResult[1]==~ /(?s).*HTTP\/\d.\d\s*200.*/) || commandResult[1].contains("successfully")),"Error:getAdminConsoleUsers: Error while trying to connect to domibus."
         return commandResult[0].substring(5)
@@ -1905,7 +1916,7 @@ class Domibus{
                 def curlParams = "[ { \"roles\": \"$userRole\",\"domain\": \"$domainValue\", \"userName\": \"$userAC\", \"password\": \"$passwordAC\", \"status\": \"NEW\", \"active\": true, \"suspended\": false, \"authorities\": [], \"deleted\": false } ]"
                 debugLog("  addAdminConsoleUser  [][]  Inserting user \"$userAC\" in list.", log)
                 debugLog("  addAdminConsoleUser  [][]  User \"$userAC\" parameters: $curlParams.", log)
-                def commandString = ["curl ",urlToDomibus(side, log, context) + "/rest/user/users",
+                def commandString = ["curl ",urlToDomibus(side, log, context) + "/rest/internal/admin/user/users",
                                      "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                      "-H", "Content-Type: application/json",
                                      "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -1956,7 +1967,7 @@ class Domibus{
                 assert(userDeleted != null),"Error:removeAdminConsoleUser: Error while fetching the \"deleted\" status of user \"$userAC\"."
                 if (!userDeleted) {
                     def curlParams = "[ { \"userName\": \"$userAC\", \"roles\": \"$roleAC\", \"active\": true, \"authorities\": [ \"$roleAC\" ], \"status\": \"REMOVED\", \"suspended\": false, \"deleted\": true } ]"
-                    def commandString = ["curl ", urlToDomibus(side, log, context) + "/rest/user/users", "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt", "-H", "\"Content-Type: application/json\"", "-H", "\"X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd) + "\"", "-v","-X", "PUT", "--data-binary", formatJsonForCurl(curlParams, log)]
+                    def commandString = ["curl ", urlToDomibus(side, log, context) + "/rest/internal/admin/user/users", "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt", "-H", "\"Content-Type: application/json\"", "-H", "\"X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd) + "\"", "-v","-X", "PUT", "--data-binary", formatJsonForCurl(curlParams, log)]
                     def commandResult = runCommandInShell(commandString, log)
                     assert(commandResult[1]==~ /(?s).*HTTP\/\d.\d\s*200.*/),"Error:removeAdminConsoleUser: Error while trying to remove user $userAC."
                     log.info "  removeAdminConsoleUser  [][]  User \"$userAC\" Removed."
@@ -1973,7 +1984,7 @@ class Domibus{
         debugLog("  ====  Calling \"loginAdminConsole\".", log)
         def json = ifWindowsEscapeJsonString('{\"username\":\"' + "${userLogin}" + '\",\"password\":\"' + "${passwordLogin}" + '\"}')
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/authentication",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/public/security/authentication",
                              "-i",
                              "-v",
                              "-H",  "Content-Type: application/json",
@@ -2003,7 +2014,7 @@ class Domibus{
         try{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/user/password",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/user/security/user/password",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H",  "Content-Type: application/json",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -2032,7 +2043,7 @@ class Domibus{
 
         (authenticationUser, authenticationPwd) = retrieveAdminCredentials(context, log, side, authenticationUser, authenticationPwd)
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/plugin/users?pageSize=10000",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/plugin/users?pageSize=10000",
                              "--cookie", context.expand( '${projectDir}')+ File.separator + "cookie.txt",
                              "-H", 'Content-Type: application/json',
                              "-H", "X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) ,
@@ -2063,7 +2074,7 @@ class Domibus{
                         ' \"authRoles\": \"' + "${userRole}" + '\", \"password\": \"' + "${passwordPl}" + '\", \"active\": \"true\" } ]'
                 debugLog("  addPluginUser  [][]  Inserting user $userPl in the list.", log)
                 debugLog("  addPluginUser  [][]  curlParams: " + curlParams, log)
-                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/plugin/users",
+                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/plugin/users",
                                      "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                      "-H", "Content-Type: application/json",
                                      "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -2123,7 +2134,7 @@ class Domibus{
                 def curlParams = "[ { \"entityId\": \"$entityId\", \"userName\": \"$userPl\", \"password\": null, \"certificateId\": null,\"authRoles\": \"$rolePl\", \"authenticationType\": \"BASIC\", \"status\": \"REMOVED\", \"active\": $active, \"suspended\": $suspended } ]"
 
                 debugLog("  removePluginUser  [][]  curlParams: " + curlParams, log)
-                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/plugin/users",
+                def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/plugin/users",
                                      "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                      "-H", "Content-Type: application/json",
                                      "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -2176,7 +2187,7 @@ class Domibus{
             def curlParams = "[ { \"entityId\": \"$entityId\", \"userName\": \"$userPl\", \"password\": \"$newPassword\", \"certificateId\": null,\"authRoles\": \"$rolePl\", \"authenticationType\": \"BASIC\", \"status\": \"UPDATED\", \"active\": $active, \"suspended\": $suspended } ]"
 
             debugLog("  updatePluginUser  [][]  curlParams: " + curlParams, log)
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/plugin/users",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/plugin/users",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Content-Type: application/json",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -2262,7 +2273,7 @@ class Domibus{
             def json = ifWindowsEscapeJsonString('{\"username\":\"' + "${username}" + '\",\"password\":\"' + "${wrongPass}" + '\"}')
 
             // Try to login with wrong password
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/authentication",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/public/security/authentication",
                                  "-H",  "Content-Type: application/json",
                                  "--data-binary", json, "-c", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-i"]
@@ -2351,7 +2362,7 @@ class Domibus{
 
         (authenticationUser, authenticationPwd) = retrieveAdminCredentials(context, log, side, authenticationUser, authenticationPwd)
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/messagefilters",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/messagefilters",
                              "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                              "-H", "Content-Type: application/json",
                              "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -2444,7 +2455,7 @@ class Domibus{
                     log.info "-------------------------------------------------------------"
                     log.info "Received filtersMap after formatting: " +formatJsonForCurl(curlParams, log)
 
-                    def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/messagefilters",
+                    def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/messagefilters",
                                          "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                          "-H", "Content-Type: application/json",
                                          "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -2469,7 +2480,7 @@ class Domibus{
         debugLog("  ====  Calling \"fetchCookieHeader\".", log)
         def json = ifWindowsEscapeJsonString('{\"username\":\"' + "${userLogin}" + '\",\"password\":\"' + "${passwordLogin}" + '\"}')
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/authentication",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/public/security/authentication",
                              "-i",
                              "-H",  "Content-Type: application/json",
                              "--data-binary", json, "-c", context.expand('${projectDir}') + File.separator + "cookie.txt",
@@ -2636,13 +2647,13 @@ class Domibus{
         def multitenancyOn = getMultitenancyFromSide(side, context, log)
         if (multitenancyOn) {
             log.info("  retrieveAdminCredentialsForDomain  [][]  retrieveAdminCredentialsForDomain for Domibus $side and domain $domainValue.")
-            debugLog("  retrieveAdminCredentialsForDomain  [][]  First, set domain to $domainValue.", log)
-            setDomain(side, context, log, domainValue)
-            // If authentication details are not fully provided, use default values
+            // Resolved before the domain switch below, which authenticates with this same pair
             if ( (authUser == null) || (authPwd == null) ) {
-                authenticationUser = SUPER_USER
-                authenticationPwd = SUPER_USER_PWD
+                authenticationUser = context.expand('${#Project#superAdminUsername}')
+                authenticationPwd = context.expand('${#Project#superAdminPassword}')
             }
+            debugLog("  retrieveAdminCredentialsForDomain  [][]  First, set domain to $domainValue.", log)
+            setDomain(side, context, log, domainValue, authenticationUser, authenticationPwd)
         } else {
             log.info("  retrieveAdminCredentialsForDomain  [][]  retrieveAdminCredentialsForDomain for Domibus $side.")
             // If authentication details are not fully provided, use default values
@@ -3033,7 +3044,7 @@ class Domibus{
         try{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/configuration/properties/" + propName,
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/configuration/properties/" + propName,
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H",  "Content-Type: text/plain",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -3071,7 +3082,7 @@ class Domibus{
         try{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/configuration/properties?showDomain=$showDomain&name=$propName",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/configuration/properties?showDomain=$showDomain&name=$propName",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H",  "Content-Type: text/xml",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -3299,7 +3310,7 @@ class Domibus{
             } else {
                 def curlParams = "[ { \"roles\": \"$userRole\", \"userName\": \"$userAC\", \"password\": \"$passwordAC\", \"status\": \"NEW\", \"active\": true, \"suspended\": false, \"authorities\": [], \"deleted\": false } ]"
                 debugLog("  userInputCheck_PUT  [][]  User \"$userAC\" parameters: $curlParams.", log)
-                def commandString = ["curl ",urlToDomibus(side, log, context) + "/rest/user/users",
+                def commandString = ["curl ",urlToDomibus(side, log, context) + "/rest/internal/admin/user/users",
                                      "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                      "-H", "Content-Type: application/json",
                                      "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
@@ -3332,7 +3343,7 @@ class Domibus{
         try{
             //(authenticationUser, authenticationPwd) = retrieveAdminCredentials(context, log, side, authenticationUser, authenticationPwd)
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
-            def commandString = "curl " + urlToDomibus(side, log, context) + "/rest/messagelog?orderBy=received&asc=false&messageId="+ data +"&messageType=USER_MESSAGE&page=0&pageSize=10 -b " + context.expand( '${projectDir}')+ File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) + "\" -X GET "
+            def commandString = "curl " + urlToDomibus(side, log, context) + "/rest/internal/user/messagelog?orderBy=received&asc=false&messageId="+ data +"&messageType=USER_MESSAGE&page=0&pageSize=10 -b " + context.expand( '${projectDir}')+ File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) + "\" -X GET "
             def commandResult = runCommandInShell(commandString, log)
             if(listType.toLowerCase() == "blacklist"){
                 assert(commandResult[0]==~ /(?s).*Forbidden character.*detected.*/),"Error:userInputCheck_GET: Forbidden character not detected."
@@ -3354,7 +3365,7 @@ class Domibus{
         def commandResult = ""
         def json = ifWindowsEscapeJsonString('{\"username\":\"' + "${userLogin}" + '\",\"password\":\"' + "${passwordLogin}" + '\"}')
 
-        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/security/authentication",
+        def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/public/security/authentication",
                              "-i",
                              "-H",  "Content-Type: application/json",
                              "--data-binary", json, "-c", context.expand('${projectDir}') + File.separator + "cookie.txt",
@@ -3420,12 +3431,12 @@ class Domibus{
 
         try{
             // Try to retrieve the queue name from domibus to avoid problems like in case of cluster
-            def commandString = "curl " + urlToDomibus(side, log, context) + "/rest/jms/destinations -b " + context.expand( '${projectDir}')+ File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) +"\" -X GET "
+            def commandString = "curl " + urlToDomibus(side, log, context) + "/rest/internal/admin/jms/destinations -b " + context.expand( '${projectDir}')+ File.separator + "cookie.txt -v -H \"Content-Type: application/json\" -H \"X-XSRF-TOKEN: "+ returnXsfrToken(side,context,log,authenticationUser,authenticationPwd) +"\" -X GET "
             commandResult = runCommandInShell(commandString, log)
             def detailedQueueName = retrieveQueueNameFromDomibus(commandResult[0].substring(5),queueName,context,log)
             debugLog("  browseJmsQueue  [][]  Queue name set to \"" + detailedQueueName + "\".", log)
 
-            commandString = ["curl", urlToDomibus(side, log, context) + "/rest/jms/messages?source=$detailedQueueName",
+            commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/jms/messages?source=$detailedQueueName",
                              "-H",  "Content-Type: application/json",
                              "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                              "-X", "GET",
@@ -3582,7 +3593,7 @@ class Domibus{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
             def json = ifWindowsEscapeJsonString('{\"name\":\"' + "${packageName}" + '\",\"level\":\"' + "${logLevel}" + '\"}')
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/logging/loglevel",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/logging/loglevel",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-H",  "Content-Type: application/json",
@@ -3609,7 +3620,7 @@ class Domibus{
         try{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/logging/loglevel?loggerName=$packageName&showClasses=false&page=0&pageSize=500&orderBy=name&asc=false",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/logging/loglevel?loggerName=$packageName&showClasses=false&page=0&pageSize=500&orderBy=name&asc=false",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-H",  "Content-Type: text/xml",
@@ -3736,7 +3747,7 @@ class Domibus{
 
         try{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/uireplication/count",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/uireplication/count",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-H",  "Content-Type: application/json",
@@ -3776,7 +3787,7 @@ class Domibus{
 
         try{
             (authenticationUser, authenticationPwd) = retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/uireplication/sync",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/uireplication/sync",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-H",  "Content-Type: application/json",
@@ -4159,7 +4170,7 @@ class Domibus{
 
             def curlParams = JsonOutput.toJson(partyMap).toString()
 
-            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/party/update",
+            def commandString = ["curl", urlToDomibus(side, log, context) + "/rest/internal/admin/party/update",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H", "Content-Type: application/json",
                                  "-H", "X-XSRF-TOKEN: " + returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),

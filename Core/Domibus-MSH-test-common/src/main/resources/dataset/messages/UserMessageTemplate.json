@@ -11,7 +11,7 @@
         "entityId": 0
       },
       "role": {
-        "value": "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator",
+        "value": "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender",
         "entityId": 0
       }
     },
@@ -22,7 +22,7 @@
         "entityId": 0
       },
       "role": {
-        "value": "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder",
+        "value": "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver",
         "entityId": 0
       }
     }

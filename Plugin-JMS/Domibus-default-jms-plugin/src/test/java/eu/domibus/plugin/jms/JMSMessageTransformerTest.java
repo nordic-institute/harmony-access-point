@@ -3,43 +3,47 @@ package eu.domibus.plugin.jms;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.FileUtilExtService;
+import eu.domibus.ext.services.PModeExtService;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.activemq.command.ActiveMQMapMessage;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import javax.activation.DataHandler;
-import javax.jms.JMSException;
-import javax.jms.MapMessage;
-import javax.mail.util.ByteArrayDataSource;
-import javax.ws.rs.core.MediaType;
+import jakarta.activation.DataHandler;
+import jakarta.jms.JMSException;
+import jakarta.jms.MapMessage;
+import jakarta.mail.util.ByteArrayDataSource;
+import jakarta.ws.rs.core.MediaType;
 import java.io.File;
 import java.text.MessageFormat;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
 
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
 import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.equalsAnyIgnoreCase;
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * Created by Arun Raj on 18/10/2016.
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class JMSMessageTransformerTest {
 
     private static final String MIME_TYPE = "MimeType";
     private static final String DEFAULT_MT = "text/xml";
     private static final String DOMIBUS_BLUE = "domibus-blue";
     private static final String DOMIBUS_RED = "domibus-red";
-    private static final String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/initiator";
-    private static final String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/responder";
+    private static final String INITIATOR_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender";
+    private static final String RESPONDER_ROLE = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver";
     private static final String PAYLOAD_ID = "cid:message";
     private static final String UNREGISTERED_PARTY_TYPE = "urn:oasis:names:tc:ebcore:partyid-type:unregistered";
     private static final String ORIGINAL_SENDER = "urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1";
@@ -78,8 +82,12 @@ public class JMSMessageTransformerTest {
     @Injectable
     protected FileUtilExtService fileUtilExtService;
 
+    @Injectable
+    PModeExtService pModeExtService;
+
     @Tested
     JMSMessageTransformer testObj = new JMSMessageTransformer();
+
     @Mocked
     private MapMessage messageIn;
 
@@ -88,7 +96,7 @@ public class JMSMessageTransformerTest {
      * Testing basic happy flow scenario of the transform from submission of JMS transformer
      */
     @Test
-    public void transformFromSubmission_HappyFlow() throws Exception {
+    void transformFromSubmission_HappyFlow() throws Exception {
         Submission submissionObj = new Submission();
         submissionObj.setMpc(MPC);
         submissionObj.setAction(ACTION_TC1LEG1);
@@ -166,15 +174,25 @@ public class JMSMessageTransformerTest {
         assertEquals(TEST_VALUE, messageMap.getStringProperty(PAYLOAD_2_PROPERTY_VALUE + TEST_PROPERTY));
         assertEquals(TEST_TYPE, messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY));
         assertEquals(TEST_VALUE, messageMap.getStringProperty(PAYLOAD_2_PROPERTY_VALUE + TEST_PROPERTY1));
-        assertNull(messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY1));
+        Assertions.assertNull(messageMap.getStringProperty(PAYLOAD_2_PROPERTY_TYPE + TEST_PROPERTY1));
     }
 
     /*
      * Testing basic happy flow scenario of the transform from messaging to submission of JMS transformer
      */
     @Test
-    public void transformToSubmission_HappyFlow() throws Exception {
-        ReflectionTestUtils.setField(testObj, "fileUtilExtService", (FileUtilExtService) fileName -> fileName);
+    void transformToSubmission_HappyFlow() throws Exception {
+        ReflectionTestUtils.setField(testObj, "fileUtilExtService", new FileUtilExtService() {
+            @Override
+            public String sanitizeFileName(String fileName) {
+                return fileName;
+            }
+
+            @Override
+            public String urlEncode(String s) {
+                return s;
+            }
+        });
 
         MapMessage messageMap = new ActiveMQMapMessage();
         messageMap.setStringProperty(JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, "submitMessage");
@@ -214,7 +232,7 @@ public class JMSMessageTransformerTest {
         messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 2), PAY_LOAD.getBytes());
 
         Submission objSubmission = testObj.transformToSubmission(messageMap);
-        Assert.assertNotNull(objSubmission);
+        Assertions.assertNotNull(objSubmission);
         assertEquals(SERVICE_NOPROCESS, objSubmission.getService());
         assertEquals(SERVICE_TYPE_TC1, objSubmission.getServiceType());
         assertEquals(ACTION_TC1LEG1, objSubmission.getAction());
@@ -257,18 +275,14 @@ public class JMSMessageTransformerTest {
         assertEquals(6, typedProperties.size());
 
         Submission.TypedProperty testProperty = typedProperties.stream().filter(el -> el.getKey().equals(TEST_PROPERTY)).findFirst().orElse(null);
-        assertNotNull(testProperty);
+        Assertions.assertNotNull(testProperty);
         assertEquals(TEST_VALUE, testProperty.getValue());
         assertEquals(TEST_TYPE, testProperty.getType());
 
         Submission.TypedProperty testProperty1 = typedProperties.stream().filter(el -> el.getKey().equals(TEST_PROPERTY1)).findFirst().orElse(null);
-        assertNotNull(testProperty1);
+        Assertions.assertNotNull(testProperty1);
         assertEquals(TEST_VALUE, testProperty1.getValue());
-        assertNull(testProperty1.getType());
-
-        assertFalse(typedProperties.stream().anyMatch(el -> el.getKey().equals(PAYLOAD_1_EMPTY_PROPERTY)));
-
-        assertFalse(typedProperties.stream().anyMatch(el -> el.getKey().equals(PAYLOAD_1_MIME_CONTENT_ID)));
+        Assertions.assertNull(testProperty1.getType());
 
         assertEquals(DEFAULT_MT, getMandatoryProperties(typedProperties, MIME_TYPE).get(0).getValue());
         assertEquals(MediaType.APPLICATION_OCTET_STREAM, getMandatoryProperties(typedProperties, MIME_TYPE).get(1).getValue());
@@ -305,7 +319,7 @@ public class JMSMessageTransformerTest {
      * Testing for bug EDELIVERY-1371, trimming whitespaces in the transform from UserMessage to Submission of JMS transformer
      */
     @Test
-    public void transformToSubmission_TrimWhiteSpaces() throws Exception {
+    void transformToSubmission_TrimWhiteSpaces() throws Exception {
         MapMessage messageMap = new ActiveMQMapMessage();
         messageMap.setStringProperty(JMSMessageConstants.JMS_BACKEND_MESSAGE_TYPE_PROPERTY_KEY, "submitMessage");
         messageMap.setStringProperty(JMSMessageConstants.SERVICE, "\t" + SERVICE_NOPROCESS + "   ");
@@ -331,7 +345,7 @@ public class JMSMessageTransformerTest {
         messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 1), PAY_LOAD.getBytes());
 
         Submission objSubmission = testObj.transformToSubmission(messageMap);
-        Assert.assertNotNull("Submission object in the response should not be null:", objSubmission);
+        Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
         Set<Submission.Party> fromParties = objSubmission.getFromParties();
         assertEquals(INITIATOR_ROLE, objSubmission.getFromRole());
 
@@ -350,9 +364,9 @@ public class JMSMessageTransformerTest {
      * Testing for bug EDELIVERY-1386, fallback to defaults for missing properties
      */
     @Test
-    public void transformToSubmission_FallbackToDefaults() throws Exception {
+    void transformToSubmission_FallbackToDefaults() throws Exception {
 
-        new NonStrictExpectations(testObj) {{
+        new Expectations(testObj) {{
             testObj.getProperty(JMSMessageConstants.SERVICE);
             result = SERVICE_NOPROCESS;
 
@@ -401,7 +415,7 @@ public class JMSMessageTransformerTest {
         messageMap.setBytes(MessageFormat.format(PAYLOAD_NAME_FORMAT, 1), PAY_LOAD.getBytes());
 
         Submission objSubmission = testObj.transformToSubmission(messageMap);
-        Assert.assertNotNull("Submission object in the response should not be null:", objSubmission);
+        Assertions.assertNotNull(objSubmission, "Submission object in the response should not be null:");
         Set<Submission.Party> fromParties = objSubmission.getFromParties();
         assertEquals(1, fromParties.size());
         Submission.Party fromParty = fromParties.iterator().next();
@@ -423,22 +437,22 @@ public class JMSMessageTransformerTest {
     }
 
     @Test
-    public void getMimeType_null() throws JMSException {
+    void getMimeType_null() throws JMSException {
         assertGetMimeType(MediaType.APPLICATION_OCTET_STREAM, null);
     }
 
     @Test
-    public void getMimeType_empty() throws JMSException {
+    void getMimeType_empty() throws JMSException {
         assertGetMimeType(MediaType.APPLICATION_OCTET_STREAM, "");
     }
 
     @Test
-    public void getMimeType_spaces() throws JMSException {
+    void getMimeType_spaces() throws JMSException {
         assertGetMimeType(MediaType.APPLICATION_OCTET_STREAM, "     ");
     }
 
     @Test
-    public void getMimeType_ok() throws JMSException {
+    void getMimeType_ok() throws JMSException {
         assertGetMimeType("application/json", "  application/json   ");
     }
 

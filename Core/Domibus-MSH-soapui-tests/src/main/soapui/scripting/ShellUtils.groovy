@@ -1,8 +1,8 @@
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 
 class ShellUtils {
-    def static LOG = Logger.getLogger(SoapUIConstants.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(SoapUIConstants.SOAPUI_LOGGER_NAME)
 
     static def runCommandInShell(inputCommand) {
         LOG.debug("Calling \"runCommandInShell\".")

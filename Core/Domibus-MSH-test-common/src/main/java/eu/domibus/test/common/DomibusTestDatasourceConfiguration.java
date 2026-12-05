@@ -26,7 +26,7 @@ import java.io.InputStream;
 import java.util.TimeZone;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DATABASE_SCHEMA;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * @author Cosmin Baciu
@@ -63,13 +63,16 @@ public class DomibusTestDatasourceConfiguration {
     }
 
     private HikariDataSource createDataSource() {
-        JdbcDataSource h2DataSource = createH2Datasource();
-
         HikariDataSource dataSource = new HikariDataSource();
-        dataSource.setDriverClassName("org.h2.Driver");
-        dataSource.setJdbcUrl(h2DataSource.getUrl());
-        dataSource.setUsername(h2DataSource.getUser());
-        dataSource.setPassword(h2DataSource.getPassword());
+        if (HarmonyWitnessDatasource.isSelected()) {
+            pointAtWitnessEngine(dataSource);
+        } else {
+            JdbcDataSource h2DataSource = createH2Datasource();
+            dataSource.setDriverClassName("org.h2.Driver");
+            dataSource.setJdbcUrl(h2DataSource.getUrl());
+            dataSource.setUsername(h2DataSource.getUser());
+            dataSource.setPassword(h2DataSource.getPassword());
+        }
         dataSource.setAutoCommit(false);
 
         dataSource.setConnectionTestQuery("SELECT 1");
@@ -78,6 +81,23 @@ public class DomibusTestDatasourceConfiguration {
         dataSource.setIdleTimeout(5 * 1000L);
         dataSource.setMaximumPoolSize(100);
         return dataSource;
+    }
+
+    /**
+     * The witness path. The schema already exists, provisioned by the deployed changelog before the
+     * integration suite started, so nothing is created here and the embedded store's initialization scripts do
+     * not run. The dialect follows the engine, and both it and the schema name are published as
+     * system properties, which is how this configuration already hands the schema to the rest of the
+     * context.
+     */
+    private void pointAtWitnessEngine(HikariDataSource dataSource) {
+        String database = HarmonyWitnessDatasource.singleTenantDatabase();
+        System.setProperty(DOMIBUS_DATABASE_SCHEMA, database);
+        HarmonyWitnessDatasource.pointAtWitnessEngine(dataSource, database);
+
+        HarmonyWitnessSeed.applyToDomainSchema(database);
+
+        LOG.info(highlightInfo("Witnessing the deployed schema on database [" + database + "]"));
     }
 
     private JdbcDataSource createH2Datasource() {

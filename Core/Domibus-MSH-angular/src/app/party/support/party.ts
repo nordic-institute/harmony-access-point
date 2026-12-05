@@ -12,6 +12,8 @@ export class PartyResponseRo {
 
   name: string;
 
+  dynamic: boolean;
+
   endpoint: string;
 
   processes;
@@ -27,6 +29,8 @@ export class PartyResponseRo {
   certificate: CertificateRo;
 
   certificateContent: string;
+
+  securityProfile: string;
 }
 
 export class IdentifierRo {

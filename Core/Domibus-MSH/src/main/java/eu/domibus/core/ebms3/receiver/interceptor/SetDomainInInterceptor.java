@@ -3,7 +3,7 @@ package eu.domibus.core.ebms3.receiver.interceptor;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
 import eu.domibus.core.ebms3.receiver.policy.SetPolicyInInterceptor;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.ServletRequestUtils;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * @author Cosmin Baciu
@@ -39,7 +39,7 @@ public class SetDomainInInterceptor extends AbstractSoapInterceptor {
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     protected DomainService domainService;
@@ -78,7 +78,7 @@ public class SetDomainInInterceptor extends AbstractSoapInterceptor {
     }
 
     protected String getDomainCode(HttpServletRequest httpRequest) {
-        if (!domibusConfigurationService.isMultiTenantAware()) {
+        if (!domibusPropertyProvider.isMultiTenantAware()) {
             LOG.debug("Domibus is not configured for multi-tenancy, using the default domain [{}]", DomainService.DEFAULT_DOMAIN.getCode());
             return DomainService.DEFAULT_DOMAIN.getCode();
         }

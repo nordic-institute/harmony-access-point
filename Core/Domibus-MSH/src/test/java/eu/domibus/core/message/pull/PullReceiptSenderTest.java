@@ -1,0 +1,106 @@
+package eu.domibus.core.message.pull;
+
+import eu.domibus.api.ebms3.model.Ebms3Error;
+import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
+import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.common.ErrorCode;
+import eu.domibus.common.model.configuration.LegConfiguration;
+import eu.domibus.core.ebms3.EbMS3Exception;
+import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.MessageExchangeConfiguration;
+import eu.domibus.core.util.MessageUtil;
+import mockit.*;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import jakarta.xml.soap.MessageFactory;
+import jakarta.xml.soap.SOAPConstants;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
+
+/**
+ * @author idragusa
+ * @since 4.1
+ */
+@ExtendWith(JMockitExtension.class)
+public class PullReceiptSenderTest {
+
+    @Injectable
+    private MSHDispatcher mshDispatcher;
+
+    @Injectable
+    protected MessageUtil messageUtil;
+
+    @Tested
+    private PullReceiptSender pullReceiptSender;
+
+    static MessageFactory messageFactory = null;
+
+    @BeforeAll
+    public static void init() throws SOAPException {
+        messageFactory = MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
+    }
+
+    @Test
+    public void sendReceiptOKTest(@Mocked SOAPMessage soapMessage,
+                                  @Mocked String endpoint,
+                                  @Mocked LegConfiguration legConfiguration,
+                                  @Mocked MessageExchangeConfiguration exchangeConfig,
+                                  @Mocked String messsageId,
+                                  @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws EbMS3Exception {
+        new Expectations() {{
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            result = null; // expected response for a pull receipt is null
+        }};
+
+        pullReceiptSender.sendReceipt(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig, messsageId);
+    }
+
+    @Test
+    void sendReceiptNotSignalTest(@Mocked SOAPMessage soapMessage, @Mocked String endpoint, @Mocked LegConfiguration legConfiguration, @Mocked MessageExchangeConfiguration exchangeConfig,
+                                  @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
+        final String messsageId = "123123123123@domibus.eu";
+        Ebms3SignalMessage signalMessage = new Ebms3SignalMessage();
+        Ebms3Error error = new Ebms3Error();
+        error.setErrorCode(ErrorCode.EBMS_0001.getErrorCodeName());
+        error.setErrorDetail("Some details about the test error");
+        error.setRefToMessageInError(messsageId);
+        signalMessage.getError().add(error);
+        Ebms3Messaging messaging = new Ebms3Messaging();
+        messaging.setSignalMessage(signalMessage);
+
+        new Expectations() {{
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            result = messageFactory.createMessage();
+
+            messageUtil.getMessage((SOAPMessage) any);
+            result = messaging;
+        }};
+
+        Assertions.assertThrows(EbMS3Exception.class,
+                () -> pullReceiptSender.sendReceipt(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig, messsageId));
+    }
+
+    @Test
+    public void sendReceiptNullSignalTest(@Mocked SOAPMessage soapMessage, @Mocked String endpoint, @Mocked LegConfiguration legConfiguration, @Mocked MessageExchangeConfiguration exchangeConfig, @Mocked String messsageId,
+                                          @Injectable SecurityProfileConfiguration securityProfileConfiguration) throws Exception {
+        Ebms3Messaging messaging = new Ebms3Messaging();
+        messaging.setSignalMessage(null); // test it doesn't crash when null
+
+        new Expectations() {{
+            mshDispatcher.dispatch(soapMessage, endpoint, false, securityProfileConfiguration, legConfiguration, exchangeConfig.getPmodeKey());
+            result = messageFactory.createMessage();
+
+            messageUtil.getMessage((SOAPMessage) any);
+            result = messaging;
+        }};
+
+        pullReceiptSender.sendReceipt(soapMessage, endpoint, securityProfileConfiguration, legConfiguration, exchangeConfig, messsageId);
+
+    }
+
+}

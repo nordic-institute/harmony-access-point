@@ -18,8 +18,12 @@ public class DomibusResourcesUtil {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusResourcesUtil.class);
 
+    private DomibusResourcesUtil() {
+        //Util class
+    }
+
     public static void copyResourceToDisk(File domibusConfigLocation, String resourceFolder, String destFolder) throws IOException {
-        LOG.info("Copying from [{}] to [{}]", resourceFolder, destFolder);
+        LOG.debug("Copying from [{}] to [{}]", resourceFolder, destFolder);
 
         final File destDirectory = new File(domibusConfigLocation, destFolder);
         FileUtils.forceMkdir(destDirectory);
@@ -31,19 +35,20 @@ public class DomibusResourcesUtil {
             final String fileName = resource.getFilename();
             final String url = resource.getURL().toString();
 
-            //we only take into account resources from the domibus-msh-test module(the case when the AbstractIT is used by a plugin/extension)
+            //we only take into account resources from the test module(the case when the AbstractIT is used by a plugin/extension)
+            //the module directory carries the upstream name inside the reactor and the artifact carries the Harmony name when it comes from the local repository, so both are matched
             //when the AbstractIT is running in the tomcat module we don't have to copy the resources because they are already in the src/test/resources directory and they are copied automatically
-            if (!StringUtils.containsIgnoreCase(url, "domibus-msh-test")) {
+            if (!StringUtils.containsIgnoreCase(url, "domibus-msh-test") && !StringUtils.containsIgnoreCase(url, "harmony-msh-test")) {
                 LOG.debug("Skip copying file [{}]", url);
                 continue;
             }
 
             if (resource.isReadable() && fileName != null) {
-                LOG.info("Copying resource [{}] to [{}]", resource, destDirectory);
+                LOG.debug("Copying resource [{}] to [{}]", resource, destDirectory);
                 final File destinationPath = new File(destDirectory, fileName);
                 Files.copy(resource.getInputStream(), destinationPath.toPath(), StandardCopyOption.REPLACE_EXISTING);
             } else {
-                LOG.info("Copying directory [{}] to [{}]", resource, destDirectory);
+                LOG.debug("Copying directory [{}] to [{}]", resource, destDirectory);
                 final String directoryPath = resource.getURL().toString();
                 String directoryClasspath = StringUtils.substringAfter(directoryPath, "target/classes");
                 if (StringUtils.startsWith(directoryClasspath, "/")) {

@@ -1,75 +1,67 @@
 package eu.domibus.core.pmode;
 
-import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.UserMessage;
+import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.usermessage.UserMessageService;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.core.message.MessageExchangeService;
-import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.pull.MpcService;
+import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupService;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
-import eu.domibus.core.message.MessageExchangeConfiguration;
-import eu.domibus.api.model.UserMessage;
 import eu.domibus.messaging.XmlProcessingException;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 /**
  * @author Cosmin Baciu
  * @since 3.3
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PModeDefaultServiceTest {
 
     @Tested
     PModeDefaultService pModeDefaultService;
 
     @Injectable
-    DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
-
+    private MpcService mpcService;
     @Injectable
-    UserMessageDao userMessageDao;
-
+    private UserMessageService userMessageService;
+    @Injectable
+    private PullMessageService pullMessageService;
     @Injectable
     private PModeProvider pModeProvider;
-
     @Injectable
-    DomibusPropertyProvider domibusPropertyProvider;
-
+    private PModeValidationHelper pModeValidationHelper;
+    @Injectable
+    private DomibusPropertyProvider domibusPropertyProvider;
+    @Injectable
+    private DynamicDiscoveryLookupService dynamicDiscoveryLookupService;
     @Injectable
     private MessageExchangeService messageExchangeService;
 
-    @Injectable
-    PModeValidationHelper pModeValidationHelper;
 
-    @Injectable
-    MpcService mpcService;
 
     @Test
     public void testGetLegConfiguration(@Injectable final UserMessage userMessage,
                                         @Injectable final eu.domibus.common.model.configuration.LegConfiguration legConfigurationEntity) throws Exception {
-        final Long messageEntityId = 1L;
-        final MessageExchangeConfiguration messageExchangeConfiguration = new MessageExchangeConfiguration("1", ",", "", "", "", "");
+        final String legName = "leg1";
         new Expectations() {{
-            userMessageDao.findByEntityId(messageEntityId);
-            result = userMessage;
-
-            pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING, anyBoolean);
-            result = messageExchangeConfiguration;
-
-            pModeProvider.getLegConfiguration(messageExchangeConfiguration.getPmodeKey());
+            pModeProvider.getLegConfigurationByName(legName);
             result = legConfigurationEntity;
 
         }};
 
-        pModeDefaultService.getLegConfiguration(messageEntityId);
+        pModeDefaultService.getLegConfiguration(legName);
 
         new Verifications() {{
             pModeDefaultService.convert(legConfigurationEntity);
@@ -95,9 +87,9 @@ public class PModeDefaultServiceTest {
         // When
         try {
             pModeDefaultService.updatePModeFile(file, "description");
-            Assert.fail();
+            Assertions.fail();
         } catch (PModeValidationException ex) {
-            Assert.assertEquals("[DOM_003]:Failed to upload the PMode file due to: ", ex.getMessage());
+            Assertions.assertEquals("[DOM_003]:Failed to upload the PMode file due to: ", ex.getMessage());
         }
 
     }

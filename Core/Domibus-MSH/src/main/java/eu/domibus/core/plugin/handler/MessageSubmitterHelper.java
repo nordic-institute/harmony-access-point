@@ -51,25 +51,38 @@ public class MessageSubmitterHelper {
     @Transactional
     @Timer(clazz = MessageSubmitterHelper.class, value = "persistSentMessage")
     @Counter(clazz = MessageSubmitterHelper.class, value = "persistSentMessage")
-    public void persistSentMessage(UserMessage userMessage, MessageStatus messageStatus, List<PartInfo> partInfos, String pModeKey, LegConfiguration legConfiguration, final String backendName) {
+    public void persistSentMessage(UserMessage userMessage,
+                                   MessageStatus messageStatus,
+                                   List<PartInfo> partInfos,
+                                   ProcessingType processingType,
+                                   LegConfiguration legConfiguration,
+                                   final String backendName,
+                                   DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
         messagingService.saveUserMessageAndPayloads(userMessage, partInfos);
 
         final boolean sourceMessage = userMessage.isSourceMessage();
-        final UserMessageLog userMessageLog = userMessageLogService.save(userMessage, messageStatus.toString(), pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
-                MSHRole.SENDING.toString(), getMaxAttempts(legConfiguration),
-                backendName);
+        final UserMessageLog userMessageLog = userMessageLogService.save(
+                legConfiguration,
+                userMessage,
+                messageStatus.toString(),
+                pModeDefaultService.getNotificationStatus(legConfiguration).toString(),
+                MSHRole.SENDING.toString(),
+                processingType,
+                getMaxAttempts(legConfiguration),
+                backendName,
+                dynamicDiscoveryValueSource);
         if (!sourceMessage) {
-            prepareForPushOrPull(userMessage, userMessageLog, pModeKey, messageStatus);
+            prepareForPushOrPull(userMessage, userMessageLog, legConfiguration, messageStatus);
         }
     }
 
-    public void prepareForPushOrPull(UserMessage userMessage, UserMessageLog userMessageLog, String pModeKey, MessageStatus messageStatus) {
+    public void prepareForPushOrPull(UserMessage userMessage, UserMessageLog userMessageLog, LegConfiguration legConfiguration, MessageStatus messageStatus) {
         if (MessageStatus.READY_TO_PULL != messageStatus) {
             // Sends message to the proper queue if not a message to be pulled.
             userMessageService.scheduleSending(userMessage, userMessageLog);
         } else {
-            LOG.debug("[submit]:Message:[{}] add lock", userMessage.getMessageId());
-            pullMessageService.addPullMessageLock(userMessage, userMessage.getPartyInfo().getToParty(), pModeKey, userMessageLog);
+            LOG.debug("[submit]:Message:[{}] add pull message lock", userMessage.getMessageId());
+            pullMessageService.addPullMessageLock(userMessage, userMessage.getPartyInfo().getToParty(), legConfiguration, userMessageLog);
         }
     }
 

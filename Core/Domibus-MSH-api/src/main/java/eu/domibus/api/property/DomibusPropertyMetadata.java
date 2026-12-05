@@ -1,14 +1,14 @@
 package eu.domibus.api.property;
 
-import eu.domibus.api.property.validators.CronValidator;
-import eu.domibus.api.property.validators.DomibusPropertyValidator;
-import eu.domibus.api.property.validators.RegexpValidator;
+import eu.domibus.api.property.validators.*;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.util.Arrays;
 import java.util.EnumSet;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_PROFILE;
 
 /**
  * @author Ion Perpegel
@@ -138,6 +138,10 @@ public class DomibusPropertyMetadata {
 
     public static DomibusPropertyMetadata getReadOnlyGlobalProperty(String name, Type type, String module) {
         return new DomibusPropertyMetadata(name, type, module, false, Usage.GLOBAL, false, false, false, false);
+    }
+
+    public static DomibusPropertyMetadata getReadOnlyGlobalProperty(String name, Type type, boolean encrypted, String module) {
+        return new DomibusPropertyMetadata(name, type, module, false, Usage.GLOBAL, false, false, encrypted, false);
     }
 
     public DomibusPropertyMetadata() {
@@ -274,12 +278,31 @@ public class DomibusPropertyMetadata {
         this.writable = writable;
     }
 
+    // TODO remove with EDELIVERY-16087
     public boolean isEncrypted() {
         return encrypted;
     }
 
     public void setEncrypted(boolean encrypted) {
         this.encrypted = encrypted;
+    }
+
+    /**
+     * The value as it is allowed to appear in logs and error messages: values of password-typed or
+     * encrypted-at-rest properties are masked, any other value is returned as is. The type is
+     * compared by name so on-the-fly metadata with a non-enum type never throws here.
+     */
+    public String getLoggableValue(String value) {
+        if (isEncrypted() || Type.PASSWORD.name().equals(type)) {
+            return "******";
+        }
+        return value;
+    }
+
+    // TODO remove quickfix with EDELIVERY-16087
+    public boolean isNestedPasswordProperty() {
+        return name.startsWith(DOMIBUS_SECURITY_PROFILE) &&
+            (name.endsWith(".key.private.sign.password") || name.endsWith(".key.private.decrypt.password"));
     }
 
     public boolean isStoredGlobally() {
@@ -373,28 +396,30 @@ public class DomibusPropertyMetadata {
 
         // added so that the default black-list validation is skipped and the type validation is properly done
         PASSWORD(".*"),
-        REGEXP(".*"),
+        REGEXP(new RegexPropertyValidator()),
+        COMMA_SEPARATED_REGEXP_LIST(new CommaSeparatedRegexListPropertyValidator()),
         URI("^[ a-zA-Z0-9._%+\\-:/\\\\?=&\\+~\\!@#$%\\^\\&\\(\\)_\\[\\]{}\\;\\'\\,`]*$"),
         CLASS("^[a-zA-Z0-9_\\.]*$"),
         JNDI("^[a-zA-Z0-9_!\\.\\/\\:]*$"),
         HYPHENED_NAME("^[a-zA-Z0-9_\\-]*$"),
         COMMA_SEPARATED_LIST("^[ a-zA-Z0-9_>\\.\\-\\,]*$"),
+        SEMICOLON_SEPARATED_MAP("^([a-zA-Z0-9_>\\.\\-]*=[   a-zA-Z0-9_>\\.\\-]*\\;?)*$"),
         FREE_TEXT("^[\\x20-\\x7D]*$"),
 
         // no type validation for String except for the default black-list validation
         STRING();
 
         // properties
-        private String regularExpression;
+        private String pattern;
 
         private DomibusPropertyValidator validator;
 
         Type() {
         }
 
-        Type(String regularExpression) {
-            this.regularExpression = regularExpression;
-            this.validator = new RegexpValidator(regularExpression);
+        Type(String pattern) {
+            this.pattern = pattern;
+            this.validator = new PropertyValuePatternValidator(pattern);
         }
 
         Type(DomibusPropertyValidator validator) {
@@ -402,7 +427,7 @@ public class DomibusPropertyMetadata {
         }
 
         public String getRegularExpression() {
-            return regularExpression;
+            return pattern;
         }
 
         public DomibusPropertyValidator getValidator() {

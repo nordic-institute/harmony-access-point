@@ -15,32 +15,22 @@ public class QuartzInfoDTO extends ServiceInfoDTO {
     private static final long serialVersionUID = 1L;
 
     /**
-     * Quartz Trigger details {@link QuartzTriggerDetailsDTO}
+     * Quartz scheduler instances and their statuses
      */
-    protected List<QuartzTriggerDetailsDTO> quartzTriggerInfos;
+    protected List<QuartzSchedulerDetailsDTO> quartzSchedulers;
 
-    /**
-     * Get List of Quartz Trigger details
-     *
-     * @return List of Quartz Trigger details {@link QuartzTriggerDetailsDTO}
-     */
-    public List<QuartzTriggerDetailsDTO> getQuartzTriggerInfos() {
-        return quartzTriggerInfos;
+    public List<QuartzSchedulerDetailsDTO> getQuartzSchedulers() {
+        return quartzSchedulers;
     }
 
-    /**
-     * Set List of Quartz Trigger details
-     *
-     * @param quartzTriggerInfos List of Quartz Trigger details {@link QuartzTriggerDetailsDTO}
-     */
-    public void setQuartzTriggerInfos(List<QuartzTriggerDetailsDTO> quartzTriggerInfos) {
-        this.quartzTriggerInfos = quartzTriggerInfos;
+    public void setQuartzSchedulers(List<QuartzSchedulerDetailsDTO> quartzSchedulers) {
+        this.quartzSchedulers = quartzSchedulers;
     }
 
     @Override
     public String toString() {
         return new ToStringBuilder(this)
-                .append("quartzTriggerInfo", quartzTriggerInfos)
+                .append("quartzSchedulers", quartzSchedulers)
                 .append("name", name)
                 .append("status", status)
                 .toString();

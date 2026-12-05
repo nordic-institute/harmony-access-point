@@ -32,7 +32,7 @@ public class EArchivingSanitizerJob extends DomibusQuartzJobBean {
             LOG.debug("Missing pMode configuration.");
             return;
         }
-        eArchiveBatchService.startBatch(domain, EArchiveRequestType.SANITIZER);
+        eArchiveBatchService.startBatch(domain, EArchiveRequestType.SANITIZER, () -> !isSchedulerRunning(context));
     }
 
 }

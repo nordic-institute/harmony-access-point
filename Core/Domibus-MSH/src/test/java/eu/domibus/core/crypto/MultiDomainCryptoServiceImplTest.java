@@ -11,21 +11,25 @@ import eu.domibus.api.pki.KeystorePersistenceService;
 import eu.domibus.core.certificate.CertificateHelper;
 import eu.domibus.core.crypto.api.DomainCryptoService;
 import mockit.*;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.wss4j.common.ext.WSSecurityException;
-import org.junit.Test;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.ObjectProvider;
 
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Ion Perpegel
  * @since 4.1
  */
+@ExtendWith(JMockitExtension.class)
 public class MultiDomainCryptoServiceImplTest {
 
     @Tested
@@ -67,7 +71,8 @@ public class MultiDomainCryptoServiceImplTest {
         DomainCryptoService res2 = mdCryptoService.getDomainCertificateProvider(domain);
         assertEquals(cryptoService, res2);
 
-        new Verifications() {};
+        new Verifications() {
+        };
     }
 
     @Test
@@ -204,7 +209,7 @@ public class MultiDomainCryptoServiceImplTest {
     }
 
     @Test
-    public void addCertificates(@Mocked DomainCryptoServiceImpl cryptoService, @Mocked List<CertificateEntry> certificates) throws KeyStoreException {
+    public void addCertificates(@Mocked DomainCryptoServiceImpl cryptoService) {
         Domain domain = DomainService.DEFAULT_DOMAIN;
         boolean overwrite = true;
 
@@ -212,7 +217,7 @@ public class MultiDomainCryptoServiceImplTest {
             domainCryptoServiceFactory.domainCryptoService(domain);
             result = cryptoService;
         }};
-
+        List<CertificateEntry> certificates = new ArrayList<>();
         mdCryptoService.addCertificate(domain, certificates, overwrite);
 
         new Verifications() {{

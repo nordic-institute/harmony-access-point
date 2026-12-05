@@ -20,8 +20,10 @@ public interface DomibusLocalCacheService {
     String DISPATCH_CLIENT = "dispatchClient";
     String CRL_BY_CERT = "crlByCert";
     String CRL_BY_URL = "crlByUrl";
+    String OCSP_BY_CERT = "ocspByCert";
     String DOMIBUS_PROPERTY_CACHE = "domibusProperties";
     String DOMIBUS_PROPERTY_METADATA_CACHE = "domibusPropertyMetadata";
+    String DOMIBUS_VAULT_MANAGED_PROPERTIES = "domibusVaultManagedProperties";
 
     void clearCache(String refreshCacheName);
 

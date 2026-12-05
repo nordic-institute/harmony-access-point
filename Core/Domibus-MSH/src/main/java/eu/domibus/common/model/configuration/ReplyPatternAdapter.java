@@ -3,7 +3,7 @@ package eu.domibus.common.model.configuration;
 
 import eu.domibus.common.model.configuration.ReplyPattern;
 
-import javax.xml.bind.annotation.adapters.XmlAdapter;
+import jakarta.xml.bind.annotation.adapters.XmlAdapter;
 
 /**
  * TODO: add class description

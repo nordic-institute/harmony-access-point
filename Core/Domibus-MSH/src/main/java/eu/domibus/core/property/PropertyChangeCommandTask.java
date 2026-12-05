@@ -4,8 +4,6 @@ import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusPropertyMetadata;
-import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.clustering.CommandTask;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
@@ -23,11 +21,11 @@ public class PropertyChangeCommandTask implements CommandTask {
 
     private static final DomibusLogger LOGGER = DomibusLoggerFactory.getLogger(PropertyChangeCommandTask.class);
 
-    private DomibusPropertyProvider domibusPropertyProvider;
-    protected DomainContextProvider domainContextProvider;
+    private final PropertyChangeManager propertyChangeManager;
+    protected final DomainContextProvider domainContextProvider;
 
-    public PropertyChangeCommandTask(DomibusPropertyProvider domibusPropertyProvider, DomainContextProvider domainContextProvider) {
-        this.domibusPropertyProvider = domibusPropertyProvider;
+    public PropertyChangeCommandTask(PropertyChangeManager propertyChangeManager, DomainContextProvider domainContextProvider) {
+        this.propertyChangeManager = propertyChangeManager;
         this.domainContextProvider = domainContextProvider;
     }
 
@@ -41,17 +39,15 @@ public class PropertyChangeCommandTask implements CommandTask {
         LOGGER.debug("Property value change command");
 
         final String propName = properties.get(CommandProperty.PROPERTY_NAME);
-        final String propVal = properties.get(CommandProperty.PROPERTY_VALUE);
-        final DomibusPropertyMetadata.Type propType = domibusPropertyProvider.getPropertyType(propName);
-
         Domain domain = domainContextProvider.getCurrentDomainSafely();
         try {
-            LOGGER.trace("Updating the value of [{}] property on domain [{}], no broadcast", propName, domain);
-            domibusPropertyProvider.setProperty(domain, propName, propVal, false);
-            LOGGER.info("Property [{}] updated to [{}]", propName,
-                    propType == DomibusPropertyMetadata.Type.PASSWORD ? "******" : propVal);
+            // the signal is an invalidation: this node reloads the durable store and re-resolves
+            // through the ladder (the change listeners fire here too), never re-persisting it. The
+            // store row's presence or absence is the change, so no transported value is needed
+            propertyChangeManager.applyClusterPropertyChange(domain, propName);
+            LOGGER.info("Applied cluster property change for [{}] on domain [{}]", propName, domain);
         } catch (Exception ex) {
-            LOGGER.error("Error trying to set property [{}] with value [{}] on domain [{}]", propName, propVal, domain, ex);
+            LOGGER.error("Error applying cluster property change for [{}] on domain [{}]", propName, domain, ex);
         }
     }
 }

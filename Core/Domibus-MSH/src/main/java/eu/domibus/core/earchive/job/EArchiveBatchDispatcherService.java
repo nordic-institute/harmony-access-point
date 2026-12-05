@@ -7,10 +7,9 @@ import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.util.DateUtil;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.core.earchive.EArchiveBatchStart;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
 import eu.domibus.jms.spi.InternalJMSConstants;
@@ -23,10 +22,11 @@ import org.apache.commons.lang3.BooleanUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Queue;
+import jakarta.jms.Queue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
@@ -45,22 +45,20 @@ public class EArchiveBatchDispatcherService {
     private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final EArchivingJobService eArchivingJobService;
-    private final DateUtil dateUtil;
 
     public EArchiveBatchDispatcherService(JMSManager jmsManager,
                                           @Qualifier(InternalJMSConstants.EARCHIVE_QUEUE) Queue eArchiveQueue,
                                           DomibusPropertyProvider domibusPropertyProvider,
-                                          EArchivingJobService eArchivingJobService, DateUtil dateUtil) {
+                                          EArchivingJobService eArchivingJobService) {
         this.jmsManager = jmsManager;
         this.eArchiveQueue = eArchiveQueue;
         this.domibusPropertyProvider = domibusPropertyProvider;
         this.eArchivingJobService = eArchivingJobService;
-        this.dateUtil = dateUtil;
     }
 
     @Timer(clazz = EArchiveBatchDispatcherService.class, value = "earchive_createBatch")
     @Counter(clazz = EArchiveBatchDispatcherService.class, value = "earchive_createBatch")
-    public void startBatch(Domain domain, EArchiveRequestType eArchiveRequestType) {
+    public void startBatch(Domain domain, EArchiveRequestType eArchiveRequestType, BooleanSupplier shouldStop) {
         final String eArchiveActive = domibusPropertyProvider.getProperty(domain, DOMIBUS_EARCHIVE_ACTIVE);
         if (BooleanUtils.isNotTrue(BooleanUtils.toBooleanObject(eArchiveActive))) {
             LOG.debug("eArchiving is not enabled");
@@ -69,7 +67,7 @@ public class EArchiveBatchDispatcherService {
 
         EArchiveBatchStart startDate = eArchivingJobService.getStartDate(eArchiveRequestType);
         Long lastEntityIdProcessed = startDate.getLastPkUserMessage();
-        LOG.info("start eArchive batch for domain [{}] and of type [{}] startDate: [{}]", domain, eArchiveRequestType, dateUtil.getDateHour("" + lastEntityIdProcessed));
+        LOG.info("start eArchive batch for domain [{}] and of type [{}] startDate/lastPkUserMessage: [{}]", domain, eArchiveRequestType, lastEntityIdProcessed);
         Long newLastEntityIdProcessed = lastEntityIdProcessed;
         long maxEntityIdToArchived = eArchivingJobService.getMaxEntityIdToArchived(eArchiveRequestType, lastEntityIdProcessed);
         int batchMaxSize = getProperty(DOMIBUS_EARCHIVE_BATCH_SIZE);
@@ -88,6 +86,11 @@ public class EArchiveBatchDispatcherService {
 
         int numberOfBatchesCreated = 0;
         for (int i = 0; i < maxNumberOfBatchesToCreate; i++) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Start batch needs to stop now.");
+                break;
+            }
+
             try {
                 LOG.info("Preparing batch #[{}] for domain [{}] and type [{}]", i, domain, eArchiveRequestType);
                 EArchiveBatchEntity batchAndEnqueue = createBatchAndEnqueue(newLastEntityIdProcessed, batchMaxSize, batchPayloadMaxSize, maxEntityIdToArchived, domain, eArchiveRequestType);

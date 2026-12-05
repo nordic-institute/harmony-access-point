@@ -5,23 +5,17 @@ import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.DomainsAware;
 import eu.domibus.api.pki.MultiDomainCryptoService;
-import eu.domibus.api.property.DomibusConfigurationService;
-import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.pki.SecurityProfileProvider;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.core.util.WarningUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
-import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.io.FileUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.io.*;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.util.List;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
-import static eu.domibus.api.property.DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
 
 /**
  * Created by idragusa on 4/14/16.
@@ -33,10 +27,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
 
     private static final String BLUE_GW_ALIAS = "blue_gw";
 
-    private static final String DOMIBUS_PROPERTIES_SHA256 = "domibus.properties.sha256";
-
     @Autowired
-    private DomibusConfigurationService domibusConfigurationService;
+    private SecurityProfileProvider securityProfileProvider;
 
     @Autowired
     protected DomainService domainService;
@@ -45,27 +37,12 @@ public class GatewayConfigurationValidator implements DomainsAware {
     protected MultiDomainCryptoService multiDomainCertificateProvider;
 
     @Autowired
-    protected DomibusPropertyProvider domibusPropertyProvider;
-
-    @Autowired
     protected DomainContextProvider domainContextProvider;
 
     public void validateConfiguration() {
-        LOG.info("Checking gateway configuration ...");
+        LOG.info("Checking Domibus configuration");
         validateCertificates();
-
-        try {
-            final InputStream resourceAsStream = this.getClass().getClassLoader().getResourceAsStream(DOMIBUS_PROPERTIES_SHA256);
-            if (resourceAsStream == null) {
-                WarningUtil.warnOutput("Could not verify the configuration file hash [" + DOMIBUS_PROPERTIES_SHA256 + "]");
-                return;
-            }
-            try (BufferedReader br = new BufferedReader((new InputStreamReader(resourceAsStream)))) {
-                validateFileHash(DOMIBUS_PROPERTY_FILE, br.readLine());
-            }
-        } catch (Exception e) {
-            LOG.warn("Could not verify the configuration file hash", e);
-        }
+        LOG.info("Finished checking Domibus configuration");
     }
 
     @Override
@@ -83,6 +60,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
     }
 
     private void validateCertificates(List<Domain> domains) {
+        LOG.info("Started checking gateway configuration.");
+
         for (Domain domain : domains) {
             domainContextProvider.setCurrentDomain(domain);
             try {
@@ -91,6 +70,8 @@ public class GatewayConfigurationValidator implements DomainsAware {
                 domainContextProvider.clearCurrentDomain();
             }
         }
+
+        LOG.info("Finished checking gateway configuration.");
     }
 
     private void validateCerts(Domain domain) {
@@ -115,12 +96,6 @@ public class GatewayConfigurationValidator implements DomainsAware {
             warnOutput(domain, "CERTIFICATES ARE NOT CONFIGURED PROPERLY - NOT FOR PRODUCTION USAGE");
         }
 
-        //check if the aliases defined in domibus.properties exist in the Keystore
-        final String privateKeyRsaSignAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_SIGN_ALIAS);
-        final String privateKeyRsaDecryptAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_RSA_DECRYPT_ALIAS);
-        final String privateKeyEccSignAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_SIGN_ALIAS);
-        final String privateKeyEccDecryptAlias = domibusPropertyProvider.getProperty(domain, DOMIBUS_SECURITY_KEY_PRIVATE_ECC_DECRYPT_ALIAS);
-
         KeyStore keyStore = null;
         try {
             keyStore = multiDomainCertificateProvider.getKeyStore(domain);
@@ -133,17 +108,16 @@ public class GatewayConfigurationValidator implements DomainsAware {
             return;
         }
 
-        if (privateKeyRsaSignAlias != null) {
-            validateAlias(privateKeyRsaSignAlias, keyStore, domain);
-        }
-        if (privateKeyRsaDecryptAlias != null) {
-            validateAlias(privateKeyRsaDecryptAlias, keyStore, domain);
-        }
-        if (privateKeyEccSignAlias != null) {
-            validateAlias(privateKeyEccSignAlias, keyStore, domain);
-        }
-        if (privateKeyEccDecryptAlias != null) {
-            validateAlias(privateKeyEccDecryptAlias, keyStore, domain);
+        final List<SecurityProfileConfiguration> securityProfileConfigurations = securityProfileProvider.getSecurityProfileConfigurations(domain);
+        for (SecurityProfileConfiguration securityProfileConfiguration : securityProfileConfigurations) {
+            if (securityProfileConfiguration.isSignatureEnabled()) {
+                final String signaturePrivateKeyAlias = securityProfileConfiguration.getSignaturePrivateKeyAlias();
+                validateAlias(signaturePrivateKeyAlias, keyStore, domain);
+            }
+            if (securityProfileConfiguration.isEncryptionEnabled()) {
+                final String decryptionPrivateKeyAlias = securityProfileConfiguration.getEncryptionPrivateKeyAlias();
+                validateAlias(decryptionPrivateKeyAlias, keyStore, domain);
+            }
         }
     }
 
@@ -155,25 +129,6 @@ public class GatewayConfigurationValidator implements DomainsAware {
         } catch (KeyStoreException e) {
             LOG.warn("Failed to load certificate with alias: [{}] for domain [{}]! : [{}]", certificateAlias, domain.getCode(), e.getMessage(), e);
         }
-    }
-
-    private void validateFileHash(String filename, String expectedHash) throws IOException {
-        File file = new File(domibusConfigurationService.getConfigLocation(), filename);
-        try {
-            String hash = DigestUtils.sha256Hex(FileUtils.readFileToByteArray(file));
-            LOG.debug("Hash for [{}]: [{}]", filename, hash);
-            if (hash.compareTo(expectedHash) == 0) {
-                warnOutput("SAMPLE CONFIGURATION FILE IS BEING USED - NOT FOR PRODUCTION USAGE " + filename);
-            }
-
-        } catch (IOException e) {
-            LOG.error("Failed to read configuration file " + filename + " " + e.getMessage());
-            throw e;
-        }
-    }
-
-    private void warnOutput(String message) {
-        LOG.warn(WarningUtil.warnOutput(message));
     }
 
     private void warnOutput(Domain domain, String message) {

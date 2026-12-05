@@ -15,7 +15,7 @@ public interface MessageEvent {
 
     Long getMessageEntityId();
 
-    Map<String, String> getProps() ;
+    Map<String, String> getProps();
 
     void addProperty(String key, String value);
 }

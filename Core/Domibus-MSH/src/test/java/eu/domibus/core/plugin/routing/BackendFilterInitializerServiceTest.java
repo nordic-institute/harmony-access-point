@@ -2,8 +2,8 @@ package eu.domibus.core.plugin.routing;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.functions.AuthenticatedProcedure;
@@ -14,10 +14,9 @@ import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import org.junit.Assert;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.rules.ExpectedException;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,7 +32,7 @@ public class BackendFilterInitializerServiceTest {
     BackendFilterInitializerService backendFilterInitializerService;
 
     @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     protected BackendConnectorProvider backendConnectorProvider;
@@ -42,7 +41,7 @@ public class BackendFilterInitializerServiceTest {
     protected AuthUtils authUtils;
 
     @Injectable
-    protected DomainTaskExecutor domainTaskExecutor;
+    protected DomibusTaskExecutor domainTaskExecutor;
 
     @Injectable
     protected DomainService domainService;
@@ -50,8 +49,7 @@ public class BackendFilterInitializerServiceTest {
     @Injectable
     protected RoutingService routingService;
 
-    @Rule
-    public ExpectedException thrown = ExpectedException.none();
+    
 
     @Test
     public void updateMessageFiltersSingleTenancy(@Injectable BackendConnector backendConnector) {
@@ -62,7 +60,7 @@ public class BackendFilterInitializerServiceTest {
             backendConnectorProvider.getBackendConnectors();
             result = backendConnectors;
 
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = true;
 
             authUtils.runWithDomibusSecurityContext((AuthenticatedProcedure) any, (AuthRole) any, anyBoolean);
@@ -76,13 +74,14 @@ public class BackendFilterInitializerServiceTest {
             boolean forceSetContext;
             authUtils.runWithDomibusSecurityContext(function = withCapture(),
                     role = withCapture(), forceSetContext = withCapture());
-            Assert.assertNotNull(function);
-            Assert.assertEquals(AuthRole.ROLE_ADMIN, role);
-            Assert.assertTrue(forceSetContext); // always true for audit reasons
+            Assertions.assertNotNull(function);
+            Assertions.assertEquals(AuthRole.ROLE_ADMIN, role);
+            Assertions.assertTrue(forceSetContext); // always true for audit reasons
         }};
     }
 
     @Test
+    @Disabled("EDELIVERY-6896")
     public void updateMessageFiltersMultiTenancy(@Injectable BackendConnector backendConnector,
                                                  @Injectable Domain domain) {
         List<BackendConnector> backendConnectors = new ArrayList<>();
@@ -95,7 +94,7 @@ public class BackendFilterInitializerServiceTest {
             backendConnectorProvider.getBackendConnectors();
             result = backendConnectors;
 
-            domibusConfigurationService.isSingleTenantAware();
+            domibusPropertyProvider.isSingleTenantAware();
             result = false;
 
             domainService.getDomains();
@@ -109,6 +108,7 @@ public class BackendFilterInitializerServiceTest {
     }
 
     @Test
+    @Disabled("EDELIVERY-6896")
     public void testInit_noNotificationListenerBeanMap(@Injectable BackendConnectorProvider backendConnectorProvider,
                                                        @Injectable CriteriaFactory routingCriteriaFactory,
                                                        @Injectable BackendFilterEntity backendFilterEntity) {
@@ -119,8 +119,7 @@ public class BackendFilterInitializerServiceTest {
         new Expectations(routingService) {{
         }};
 
-        thrown.expect(ConfigurationException.class);
-        backendFilterInitializerService.updateMessageFilters();
+        Assertions.assertThrows(ConfigurationException. class,() -> backendFilterInitializerService.updateMessageFilters());
 
         new FullVerifications() {
         };

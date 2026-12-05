@@ -32,6 +32,7 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
     public static final String PROP_LIST_PUSH_FAILED_MESSAGES_MAXCOUNT = "wsplugin.messages.push.failed.list.max";
     public static final String PROP_LIST_REPUSH_MESSAGES_MAXCOUNT = "wsplugin.messages.repush.list.max";
     public static final String MESSAGE_NOTIFICATIONS = "wsplugin.messages.notifications";
+    public static final String SUBMISSION_PROCESSINGTYPE_DEFAULT = "wsplugin.submission.processingType.default";
 
     public static final String PUSH_ENABLED = "wsplugin.push.enabled";
     public static final String PUSH_ALERT_ACTIVE = "wsplugin.push.alert.active";
@@ -52,11 +53,14 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
     public static final String PUSH_MARK_AS_DOWNLOADED = "wsplugin.push.markAsDownloaded";
     public static final String DOMAIN_ENABLED = "wsplugin.domain.enabled";
 
+    public static final String DOMAINS_DISABLED = "wsplugin.domains.disabled";
+
     private final Map<String, DomibusPropertyMetadataDTO> knownProperties;
 
     public WSPluginPropertyManager() {
         List<DomibusPropertyMetadataDTO> allProperties = Arrays.asList(
-                new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.WS_PLUGIN, Usage.DOMAIN, true),
+                new DomibusPropertyMetadataDTO(DOMAIN_ENABLED, Type.BOOLEAN, Module.WS_PLUGIN, Usage.DOMAIN, false),
+                new DomibusPropertyMetadataDTO(DOMAINS_DISABLED, Type.COMMA_SEPARATED_LIST, Module.WS_PLUGIN, Usage.GLOBAL),
 
                 new DomibusPropertyMetadataDTO(SCHEMA_VALIDATION_ENABLED_PROPERTY, Type.BOOLEAN, Module.WS_PLUGIN, Usage.GLOBAL),
                 new DomibusPropertyMetadataDTO(MTOM_ENABLED_PROPERTY, Type.BOOLEAN, Module.WS_PLUGIN, Usage.GLOBAL),
@@ -65,6 +69,7 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
                 new DomibusPropertyMetadataDTO(PROP_LIST_REPUSH_MESSAGES_MAXCOUNT, Type.NUMERIC, Module.WS_PLUGIN, Usage.GLOBAL),
 
                 new DomibusPropertyMetadataDTO(MESSAGE_NOTIFICATIONS, Type.COMMA_SEPARATED_LIST, Module.WS_PLUGIN, Usage.GLOBAL),
+                new DomibusPropertyMetadataDTO(SUBMISSION_PROCESSINGTYPE_DEFAULT, Type.STRING, Module.WS_PLUGIN, Usage.DOMAIN, true),
 
                 new DomibusPropertyMetadataDTO(PUSH_ENABLED, Type.BOOLEAN, Module.WS_PLUGIN, Usage.DOMAIN, true),
 
@@ -98,8 +103,4 @@ public class WSPluginPropertyManager extends DomibusPropertyExtServiceDelegateAb
         return "ws-plugin.properties";
     }
 
-    public boolean isDomainEnabled(String domain) {
-        String value = getKnownPropertyValue(domain, DOMAIN_ENABLED);
-        return BooleanUtils.toBoolean(value);
-    }
 }

@@ -15,8 +15,10 @@
     <cache uses-template="ttl-3600-heap-5000" alias="policyCache"/>
     <cache uses-template="ttl-3600-heap-5000" alias="backendFilterCache"/>
     <cache uses-template="ttl-3600-heap-5000" alias="tlsCache"/>
+    <cache uses-template="ttl-3600-heap-5000" alias="tlsGenericCache"/>
     <cache uses-template="ttl-3600-heap-5000" alias="certValidationByAlias"/>
     <cache uses-template="ttl-3600-heap-5000" alias="crlByCert"/>
+    <cache uses-template="ttl-3600-heap-5000" alias="ocspByCert"/>
     <cache uses-template="ttl-3600-heap-5000" alias="dispatchClient"/>
     <cache uses-template="ttl-3600-heap-5000" alias="auditTarget"/>
     <cache uses-template="ttl-3600-heap-5000" alias="userDomain"/>
@@ -34,6 +36,12 @@
             <class>eu.domibus.core.cache.DomibusCacheDynamicExpiryPolicy</class>
         </expiry>
         <heap>5000</heap>
+    </cache>
+    <cache alias="dss-cache">
+        <expiry>
+            <ttl>600</ttl>
+        </expiry>
+        <heap unit="entries">5000</heap>
     </cache>
     <cache alias="jmsDestinations">
         <expiry>
@@ -54,6 +62,7 @@
     <cache uses-template="no-expiry" alias="eu.domibus.api.model.NotificationStatusEntity"/>
     <cache uses-template="no-expiry" alias="eu.domibus.api.model.AgreementRefEntity"/>
     <cache uses-template="no-expiry" alias="eu.domibus.api.model.PartyId"/>
+    <cache uses-template="no-expiry" alias="domibusVaultManagedProperties"/>
 
     <!-- cache definitions ends here -->
 

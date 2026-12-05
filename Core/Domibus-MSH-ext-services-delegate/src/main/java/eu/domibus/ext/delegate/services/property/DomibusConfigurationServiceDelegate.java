@@ -6,6 +6,8 @@ import eu.domibus.ext.services.DomibusConfigurationExtService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.io.InputStream;
+
 /**
  * @author Tiago Miguel
  * @since 4.0
@@ -37,6 +39,11 @@ public class DomibusConfigurationServiceDelegate implements DomibusConfiguration
     @Override
     public String getConfigLocation() {
         return domibusConfigurationService.getConfigLocation();
+    }
+
+    @Override
+    public InputStream getResource(String location) throws Exception {
+        return domibusConfigurationService.getResource(location);
     }
 
     @Override

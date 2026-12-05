@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+  http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd"
+  logicalFilePath="harmony-ap/db.changelog-scheduler.xml">
+
+  <changeSet author="harmony" id="1.0.0-init" dbms="mysql,mariadb">
+    <preConditions onFail="MARK_RAN" onError="HALT">
+      <not><tableExists tableName="QRTZ_LOCKS"/></not>
+    </preConditions>
+    <sqlFile relativeToChangelogFile="true" path="migrations/scheduler-1.0.0-snapshot.sql"/>
+  </changeSet>
+
+  <changeSet author="harmony" id="1.0.0-from-legacy" dbms="mysql,mariadb">
+    <preConditions onFail="MARK_RAN" onError="HALT">
+      <and>
+        <tableExists tableName="QRTZ_LOCKS"/>
+        <sqlCheck expectedResult="1">
+          SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME   = 'QRTZ_CALENDARS'
+            AND COLUMN_NAME  = 'CALENDAR_BLOB'
+        </sqlCheck>
+      </and>
+    </preConditions>
+    <sqlFile relativeToChangelogFile="true" path="migrations/scheduler-1.0.0-legacy-realignment.sql"/>
+  </changeSet>
+
+</databaseChangeLog>

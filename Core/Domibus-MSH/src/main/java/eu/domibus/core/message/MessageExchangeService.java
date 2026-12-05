@@ -1,14 +1,14 @@
 package eu.domibus.core.message;
 
-import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MessageStatusEntity;
+import eu.domibus.api.model.ProcessingType;
+import eu.domibus.api.security.SecurityProfile;
+import eu.domibus.api.security.SecurityProfileConfiguration;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Party;
-import eu.domibus.api.model.RawEnvelopeDto;
-import eu.domibus.core.message.pull.MpcService;
 import eu.domibus.core.message.pull.PullContext;
-import eu.domibus.api.model.UserMessage;
-import eu.domibus.plugin.ProcessingType;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Thomas Dussart
@@ -19,51 +19,24 @@ import eu.domibus.plugin.ProcessingType;
 public interface MessageExchangeService {
 
     /**
-     * This method with analyse the messageExchange in order to find if the message should be pushed of pulled.
-     * The status will be set in messageExchangeContext.
+     * @return SEND_ENQUEUED for PUSH and READY_TO_PULL for PULL.
+     */
+    MessageStatusEntity getMessageStatusForProcessingType(ProcessingType processingType);
+
+    /**
+     * Load pmode and find pull process in order to initialize pull request(s). Return the number of pull requests initiated.
      *
-     * @param messageExchangeConfiguration the message configuration used to retrieve the associated process.
-     * @param processingType
-     * @return the status of the message.
+     * @param shouldStop if returns true stop initiating pull requests.
      */
-    MessageStatusEntity getMessageStatus(final MessageExchangeConfiguration messageExchangeConfiguration, ProcessingType processingType);
+    int initiatePullRequests(BooleanSupplier shouldStop);
 
     /**
-     * This method with analyse the messageExchange in order to find if the message should be pushed of pulled.
-     * The status will be set in messageExchangeContext.
-     *
-     * @param messageExchangeConfiguration the message configuration used to retrieve the associated process.
-     * @return the status of the message.
-     */
-    MessageStatusEntity getMessageStatus(MessageExchangeConfiguration messageExchangeConfiguration);
-
-    /**
-     * @return SEND_ENQUEUED.
-     */
-    MessageStatusEntity getMessageStatusForPush();
-
-    /**
-     * Failed messages have the same final status (SEND_FAILED) being for a pushed or a pulled message.
-     * So when we do restore and resend a message there is the need to know which kind of message it was
-     * originally, in order to restore it properly.
-     *
-     * @param messageId the message id.
-     * @param role
-     * @return the status the message should be put back to.
-     */
-    MessageStatusEntity retrieveMessageRestoreStatus(String messageId, MSHRole role);
-
-    /**
-     * Load pmode and find pull process in order to initialize pull request.
-     */
-    void initiatePullRequest();
-
-    /**
-     * Load pmode and find pull process in order to initialize pull request.
+     * Load pmode and find pull process in order to initialize pull request(s) for the given mpc. Return the number of pull requests initiated.
      *
      * @param mpc the mpc of the exchange
+     * @param shouldStop if returns true stop initiating pull requests.
      */
-    void initiatePullRequest(final String mpc);
+    int initiatePullRequests(final String mpc, BooleanSupplier shouldStop);
 
     /**
      * Check if a message exist for the association mpc/responder. If it does it returns the first one that arrived.
@@ -75,54 +48,18 @@ public interface MessageExchangeService {
     String retrieveReadyToPullUserMessageId(String mpc, Party initiator);
 
     /**
-     * When a pull request comes in, there is very little information.  From this information we retrieve
-     * the initiator, the responder and the pull process leg configuration from wich we can retrieve security information
+     * When a pull request comes in, there is very little information. From this information,
+     * and taking the pmode in consideration, we retrieve the initiator, the responder and the pull process;
+     * the leg configuration will be chosen based on the incoming security information.
      *
      * @param mpcQualifiedName the mpc attribute within the pull request.
+     * @param securityProfile the security profile of the incoming request.
      * @return a pullcontext with all the information needed to continue with the pull process.
      */
-    PullContext extractProcessOnMpc(String mpcQualifiedName);
+    PullContext extractPullContextByMpc(String mpcQualifiedName, SecurityProfile securityProfile);
 
-    /**
-     * In case of a pull message, the output soap envelope needs to be saved in order to be saved in order to check the
-     * non repudiation.
-     *  @param rawXml    the soap envelope
-     * @param messageId the user message
-     * @param mshRole
-     */
+    void verifyReceiverCertificate(SecurityProfileConfiguration securityProfileConfiguration, final LegConfiguration legConfiguration, String receiverName);
 
-    void saveRawXml(String rawXml, String messageId, MSHRole mshRole);
+    void verifySenderCertificate(SecurityProfileConfiguration securityProfileConfiguration, LegConfiguration legConfiguration, String senderName);
 
-    /**
-     * Retrieve the unique raw message of UserMessage.
-     * Unicity is enforced by the database design (the raw user message envelope table shares a primary key with the user message table).
-     *
-     * @param messageEntityId the entityId of the message.
-     * @return the raw soap envelope.
-     */
-    RawEnvelopeDto findPulledMessageRawXmlByMessageEntityId(final Long messageEntityId);
-
-    void verifyReceiverCertificate(final LegConfiguration legConfiguration, String receiverName);
-
-    void verifySenderCertificate(LegConfiguration legConfiguration, String receiverName);
-
-    /**
-     * See {@link MpcService#forcePullOnMpc(String)}
-     */
-    boolean forcePullOnMpc(String mpc);
-
-    /**
-     * See {@link MpcService#forcePullOnMpc(UserMessage)}
-     */
-    boolean forcePullOnMpc(UserMessage userMessage);
-
-    /**
-     * See {@link MpcService#extractInitiator(String)}
-     */
-    String extractInitiator(String mpc);
-
-    /**
-     * See {@link MpcService#extractBaseMpc(String)}
-     */
-    String extractBaseMpc(String mpc);
 }

@@ -2,10 +2,13 @@ package eu.domibus.jms.activemq;
 
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.jms.JMSDestinationHelper;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
-import eu.domibus.jms.spi.*;
+import eu.domibus.jms.spi.InternalJMSDestination;
+import eu.domibus.jms.spi.InternalJMSException;
+import eu.domibus.jms.spi.InternalJMSManager;
+import eu.domibus.jms.spi.InternalJmsMessage;
 import eu.domibus.jms.spi.helper.JMSSelectorUtil;
 import eu.domibus.jms.spi.helper.JmsMessageCreator;
 import eu.domibus.logging.DomibusLogger;
@@ -18,8 +21,8 @@ import org.springframework.jms.core.JmsOperations;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
-import javax.jms.*;
+import jakarta.jms.Queue;
+import jakarta.jms.*;
 import javax.management.ObjectName;
 import javax.management.openmbean.CompositeData;
 import javax.management.openmbean.CompositeDataSupport;
@@ -36,6 +39,7 @@ import static eu.domibus.jms.spi.InternalJMSConstants.*;
 public class InternalJMSManagerActiveMQ implements InternalJMSManager {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(InternalJMSManagerActiveMQ.class);
+    protected static final String JMS_CORRELATION_ID = "JMSCorrelationID";
 
     private final DomibusJMSActiveMQConnectionManager domibusJMSActiveMQConnectionManager;
 
@@ -47,7 +51,7 @@ public class InternalJMSManagerActiveMQ implements InternalJMSManager {
 
     private final AuthUtils authUtils;
 
-    private final DomibusConfigurationService domibusConfigurationService;
+    private final DomibusPropertyProvider domibusPropertyProvider;
 
     private final ServerInfoService serverInfoService;
 
@@ -56,14 +60,14 @@ public class InternalJMSManagerActiveMQ implements InternalJMSManager {
                                       @Qualifier("jmsSender") JmsOperations jmsSender,
                                       JMSSelectorUtil jmsSelectorUtil,
                                       AuthUtils authUtils,
-                                      DomibusConfigurationService domibusConfigurationService,
+                                      DomibusPropertyProvider domibusPropertyProvider,
                                       ServerInfoService serverInfoService) {
         this.domibusJMSActiveMQConnectionManager = domibusJMSActiveMQConnectionManager;
         this.jmsDestinationHelper = jmsDestinationHelper;
         this.jmsSender = jmsSender;
         this.jmsSelectorUtil = jmsSelectorUtil;
         this.authUtils = authUtils;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
         this.serverInfoService = serverInfoService;
     }
 
@@ -93,7 +97,7 @@ public class InternalJMSManagerActiveMQ implements InternalJMSManager {
     }
 
     protected long getMessagesTotalCount(QueueViewMBean queueMbean) {
-        if (domibusConfigurationService.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
+        if (domibusPropertyProvider.isMultiTenantAware() && !authUtils.isSuperAdmin()) {
             //in multi-tenancy mode we show the number of messages only to super admin
             return NB_MESSAGES_ADMIN;
         }
@@ -259,6 +263,10 @@ public class InternalJMSManagerActiveMQ implements InternalJMSManager {
         result.setTimestamp(jmsTimestamp);
         String jmsMessageId = getCompositeValue(data, "JMSMessageID");
         result.setId(jmsMessageId);
+        String jmsCorrelationID = getCompositeValue(data, JMS_CORRELATION_ID);
+        if (jmsCorrelationID != null) {
+            result.setJmsCorrelationId(jmsCorrelationID);
+        }
 
         Map<String, String> properties = new HashMap<>();
 

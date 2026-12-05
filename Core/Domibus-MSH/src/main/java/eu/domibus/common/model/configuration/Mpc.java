@@ -2,11 +2,11 @@ package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.model.AbstractBaseEntity;
 
-import javax.persistence.*;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlAttribute;
-import javax.xml.bind.annotation.XmlType;
+import jakarta.persistence.*;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * @author Christian Koch, Stefan Mueller
@@ -38,6 +38,14 @@ public class Mpc extends AbstractBaseEntity {
     @XmlAttribute(name = "retention_sent")
     @Column(name = "RETENTION_SENT")
     protected int retentionSent = -1;
+
+    @XmlAttribute(name = "retention_sent_success")
+    @Column(name = "RETENTION_SENT_SUCCESS")
+    protected int retentionSentSuccess = -1;
+
+    @XmlAttribute(name = "retention_sent_failure")
+    @Column(name = "RETENTION_SENT_FAILURE")
+    protected int retentionSentFailure = -1;
 
     @XmlAttribute(name = "retention_metadata_offset")
     @Column(name = "RETENTION_METADATA_OFFSET")
@@ -230,5 +238,21 @@ public class Mpc extends AbstractBaseEntity {
     public void setMaxBatchDelete(int maxBatchDelete) {
         this.maxBatchDelete = maxBatchDelete;
     }
+    public int getRetentionSentSuccess() {
+        return retentionSentSuccess;
+    }
+
+    public void setRetentionSentSuccess(int retentionSentSuccess) {
+        this.retentionSentSuccess = retentionSentSuccess;
+    }
+
+    public int getRetentionSentFailure() {
+        return retentionSentFailure;
+    }
+
+    public void setRetentionSentFailure(int retentionSentFailure) {
+        this.retentionSentFailure = retentionSentFailure;
+    }
+
 
 }

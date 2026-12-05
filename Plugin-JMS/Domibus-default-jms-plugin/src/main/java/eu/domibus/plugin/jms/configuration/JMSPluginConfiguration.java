@@ -24,9 +24,9 @@ import org.springframework.jms.core.JmsTemplate;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
 import org.springframework.scheduling.SchedulingTaskExecutor;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.Queue;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.Queue;
+import jakarta.jms.Session;
 import java.util.List;
 import java.util.Optional;
 
@@ -62,11 +62,12 @@ public class JMSPluginConfiguration {
                                               DomibusPropertyExtService domibusPropertyExtService,
                                               @Qualifier("jndiDestinationResolver") Optional<JndiDestinationResolver> jndiDestinationResolver,
                                               final JmsPluginPropertyManager jmsPluginPropertyManager,
+                                              TsidUtilExtService tsidUtilExtService,
                                               AuthenticationExtService authenticationExtService) {
         List<NotificationType> messageNotifications = domibusPropertyExtService.getConfiguredNotifications(JMSMessageConstants.MESSAGE_NOTIFICATIONS);
         LOG.debug("Using the following message notifications [{}]", messageNotifications);
         JMSPluginImpl jmsPlugin = new JMSPluginImpl(metricRegistry, jmsExtService, domainContextExtService, JMSPluginQueueService, mshToBackendTemplate,
-                jmsMessageTransformer, jndiDestinationResolver.orElse(null), jmsPluginPropertyManager, authenticationExtService);
+                jmsMessageTransformer, jndiDestinationResolver.orElse(null), jmsPluginPropertyManager, tsidUtilExtService, authenticationExtService);
         jmsPlugin.setRequiredNotifications(messageNotifications);
         return jmsPlugin;
     }

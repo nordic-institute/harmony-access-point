@@ -6,7 +6,6 @@ import eu.domibus.api.user.UserEntityBase;
 import eu.domibus.core.alerts.configuration.account.AccountDisabledModuleConfiguration;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.generic.RepetitiveAlertConfiguration;
-import eu.domibus.core.alerts.model.common.AlertType;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.EventProperties;
 import eu.domibus.core.user.UserDaoBase;
@@ -23,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Ion Perpegel
@@ -98,33 +98,33 @@ public abstract class UserAlertsServiceImpl implements UserAlertsService {
 
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void triggerPasswordExpirationEvents() {
+    public void triggerPasswordExpirationEvents(BooleanSupplier shouldStop) {
         try {
-            triggerExpiredEvents(true);
-            triggerExpiredEvents(false);
+            triggerExpiredEvents(true, shouldStop);
+            triggerExpiredEvents(false, shouldStop);
         } catch (Exception ex) {
             LOG.error("Send password expired alerts failed ", ex);
         }
         try {
-            triggerImminentExpirationEvents(true);
-            triggerImminentExpirationEvents(false);
+            triggerImminentExpirationEvents(true, shouldStop);
+            triggerImminentExpirationEvents(false, shouldStop );
         } catch (Exception ex) {
             LOG.error("Send imminent expiration alerts failed ", ex);
         }
     }
 
-    protected void triggerImminentExpirationEvents(boolean usersWithDefaultPassword) {
-        triggerExpirationEvents(usersWithDefaultPassword, true, getEventTypeForPasswordImminentExpiration());
+    protected void triggerImminentExpirationEvents(boolean usersWithDefaultPassword, BooleanSupplier shouldStop) {
+        triggerExpirationEvents(usersWithDefaultPassword, true, getEventTypeForPasswordImminentExpiration(), shouldStop);
     }
 
-    protected void triggerExpiredEvents(boolean usersWithDefaultPassword) {
-        triggerExpirationEvents(usersWithDefaultPassword, false, getEventTypeForPasswordExpired());
+    protected void triggerExpiredEvents(boolean usersWithDefaultPassword, BooleanSupplier shouldStop) {
+        triggerExpirationEvents(usersWithDefaultPassword, false, getEventTypeForPasswordExpired(), shouldStop);
     }
 
-    private void triggerExpirationEvents(boolean usersWithDefaultPassword, boolean imminent, EventType eventType) {
+    private void triggerExpirationEvents(boolean usersWithDefaultPassword, boolean imminent, EventType eventType, BooleanSupplier shouldStop) {
         RepetitiveAlertConfiguration alertConfiguration = (RepetitiveAlertConfiguration) alertConfigurationService.getConfiguration(eventType.geDefaultAlertType());
         if (!alertConfiguration.isActive()) {
-            LOG.debug("[{}] alert module is not ebabled.", eventType);
+            LOG.debug("[{}] alert module is not enabled.", eventType);
             return;
         }
 
@@ -146,7 +146,15 @@ public abstract class UserAlertsServiceImpl implements UserAlertsService {
         List<UserEntityBase> eligibleUsers = getUserDao().findWithPasswordChangedBetween(from, to, usersWithDefaultPassword);
         LOG.debug("[{}]: Found [{}] eligible {} users", eventType, eligibleUsers.size(), (usersWithDefaultPassword ? DEFAULT : StringUtils.EMPTY));
 
-        eligibleUsers.forEach(user -> eventService.enqueuePasswordExpirationEvent(eventType, user, maxPasswordAgeInDays));
+
+        for (UserEntityBase user : eligibleUsers) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Trigger expiration events needs to stop now.");
+                break;
+            }
+
+            eventService.enqueuePasswordExpirationEvent(eventType, user, maxPasswordAgeInDays);
+        }
     }
 
 }

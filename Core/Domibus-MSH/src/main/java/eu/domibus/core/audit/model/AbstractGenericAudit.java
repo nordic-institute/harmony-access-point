@@ -3,7 +3,7 @@ package eu.domibus.core.audit.model;
 import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.core.audit.envers.ModificationType;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.util.Date;
 
 /**

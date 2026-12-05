@@ -9,7 +9,7 @@ import eu.domibus.core.earchive.listener.EArchiveNotificationDlqListener;
 import eu.domibus.core.earchive.listener.EArchiveNotificationListener;
 import eu.domibus.core.ebms3.sender.MessageErrorHandler;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
-import eu.domibus.core.message.pull.PullMessageSender;
+import eu.domibus.core.message.pull.PullRequestSender;
 import eu.domibus.core.message.pull.PullReceiptListener;
 import eu.domibus.core.message.retention.RetentionListener;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinListener;
@@ -28,10 +28,10 @@ import org.springframework.jms.listener.DefaultMessageListenerContainer;
 import org.springframework.jms.support.destination.JndiDestinationResolver;
 import org.springframework.scheduling.SchedulingTaskExecutor;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.MessageListener;
-import javax.jms.Queue;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.MessageListener;
+import jakarta.jms.Queue;
+import jakarta.jms.Session;
 import java.util.Optional;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
@@ -119,7 +119,7 @@ public class MessageListenerContainerConfiguration {
     private RetentionListener retentionListener;
 
     @Autowired
-    PullMessageSender pullMessageListener;
+    PullRequestSender pullMessageListener;
 
     @Autowired
     @Qualifier(DomibusJMSConstants.DOMIBUS_JMS_CONNECTION_FACTORY)
@@ -240,7 +240,7 @@ public class MessageListenerContainerConfiguration {
         LOG.debug("Instantiating the pullMessageListener for domain [{}]", domain);
 
         return createDefaultMessageListenerContainer(domain, connectionFactory, pullMessageQueue,
-                pullMessageListener::processPullRequest, DOMIBUS_PULL_RECEIPT_QUEUE_CONCURRENCY, true, null);
+                pullMessageListener::processPullRequest, DOMIBUS_PULL_QUEUE_CONCURENCY, true, null);
     }
 
     /**
@@ -292,8 +292,6 @@ public class MessageListenerContainerConfiguration {
         messageListenerContainer.setSessionTransacted(true);
         messageListenerContainer.setSessionAcknowledgeMode(Session.SESSION_TRANSACTED);
         messageListenerContainer.setTaskExecutor(schedulingTaskExecutor);
-
-        messageListenerContainer.afterPropertiesSet();
 
         if (useInternalDestinationResolver && internalDestinationResolver.isPresent()) {
             messageListenerContainer.setDestinationResolver(internalDestinationResolver.get());

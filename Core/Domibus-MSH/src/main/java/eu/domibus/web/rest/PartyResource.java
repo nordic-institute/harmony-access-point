@@ -7,27 +7,34 @@ import eu.domibus.api.party.Party;
 import eu.domibus.api.party.PartyService;
 import eu.domibus.api.pki.CertificateService;
 import eu.domibus.api.pki.DomibusCertificateException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
 import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.party.*;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.web.rest.ro.HarmonyImmutableDeliveryRO;
+import eu.domibus.web.rest.ro.HarmonyPropertyLockedRO;
 import eu.domibus.web.rest.ro.PartyFilterRequestRO;
 import eu.domibus.web.rest.ro.TrustStoreRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.stream.Collectors;
+
+import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_TRUSTSTORE_NAME;
 
 /**
  * @author Thomas Dussart
@@ -35,24 +42,24 @@ import java.util.stream.Collectors;
  * @since 4.0
  */
 @RestController
-@RequestMapping(value = "/rest/party")
+@RequestMapping(value = "/rest/internal/admin/party")
 @Validated
 public class PartyResource extends BaseResource {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PartyResource.class);
     private static final String DELIMITER = ", ";
 
-    private PartyCoreMapper partyCoreMapper;
+    private final PartyCoreMapper partyCoreMapper;
 
-    private PartyService partyService;
+    private final PartyService partyService;
 
-    private CertificateService certificateService;
+    private final CertificateService certificateService;
 
-    private PModeValidationHelper pModeValidationHelper;
+    private final PModeValidationHelper pModeValidationHelper;
 
-    private MultiDomainCryptoService multiDomainCertificateProvider;
+    private final MultiDomainCryptoService multiDomainCertificateProvider;
 
-    private DomainContextProvider domainProvider;
+    private final DomainContextProvider domainProvider;
 
     public PartyResource(PartyCoreMapper partyCoreMapper,
                          PartyService partyService,
@@ -68,6 +75,25 @@ public class PartyResource extends BaseResource {
         this.domainProvider = domainProvider;
     }
 
+    @ExceptionHandler(HarmonyPropertyLockedException.class)
+    public ResponseEntity<HarmonyPropertyLockedRO> handlePropertyLockedException(HarmonyPropertyLockedException ex) {
+        LOG.info("Party certificate update refused: {}", ex.logDescription());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(HarmonyPropertyLockedRO.from(ex));
+    }
+
+    /**
+     * On this controller the refused file is always the AS4 truststore, because that is where a
+     * party's certificate lives, and the write layer never learns what file it was handed.
+     */
+    @ExceptionHandler(HarmonyImmutableDeliveryException.class)
+    public ResponseEntity<HarmonyImmutableDeliveryRO> handleImmutableDeliveryException(
+            HarmonyImmutableDeliveryException ex) {
+        LOG.info("Party certificate update refused: [{}] {}", DOMIBUS_TRUSTSTORE_NAME, ex.logDescription());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(HarmonyImmutableDeliveryRO.from(DOMIBUS_TRUSTSTORE_NAME, ex));
+    }
+
     @GetMapping(value = {"/list"})
     public List<PartyResponseRo> listParties(@Valid PartyFilterRequestRO request) {
         // basic user input sanitizing; pageSize = 0 means no pagination.
@@ -80,8 +106,8 @@ public class PartyResource extends BaseResource {
         LOG.debug("Searching party with parameters name [{}], endPoint [{}], partyId [{}], processName [{}], pageStart [{}], pageSize [{}]",
                 request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
 
-        List<PartyResponseRo> partyResponseRos = partyCoreMapper.partyListToPartyResponseRoList(
-                partyService.getParties(request.getName(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize()));
+        List<Party> parties = partyService.getParties(request.getName(), request.getDynamic(), request.getEndPoint(), request.getPartyId(), request.getProcess(), request.getPageStart(), request.getPageSize());
+        List<PartyResponseRo> partyResponseRos = partyCoreMapper.partyListToPartyResponseRoList(parties);
 
         flattenIdentifiers(partyResponseRos);
 

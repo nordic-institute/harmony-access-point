@@ -3,6 +3,7 @@ package eu.domibus.core.plugin.handler;
 import eu.domibus.api.message.UserMessageSecurityService;
 import eu.domibus.api.messaging.DuplicateMessageFoundException;
 import eu.domibus.api.model.MSHRole;
+import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.api.model.UserMessageLog;
 import eu.domibus.api.security.AuthUtils;
@@ -18,10 +19,10 @@ import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.ArrayList;
@@ -29,8 +30,8 @@ import java.util.List;
 import java.util.UUID;
 
 @SuppressWarnings({"ResultOfMethodCallIgnored", "ConstantConditions"})
-@RunWith(JMockit.class)
-public class MessageRetrieverImplTest {
+@ExtendWith(JMockitExtension.class)
+class MessageRetrieverImplTest {
     private static final String MESS_ID = UUID.randomUUID().toString();
 
     @Tested
@@ -58,7 +59,7 @@ public class MessageRetrieverImplTest {
     AuthUtils authUtils;
 
     @Test
-    public void testDownloadMessageOK(@Injectable UserMessage userMessage,
+    void testDownloadMessageOK(@Injectable UserMessage userMessage,
                                       @Injectable UserMessageLog userMessageLog) throws Exception {
 
         new Expectations() {{
@@ -66,6 +67,8 @@ public class MessageRetrieverImplTest {
             result = userMessage;
             userMessageLogService.findById(anyLong);
             result = userMessageLog;
+            userMessageLog.getMessageStatus();
+            result = MessageStatus.RECEIVED;
         }};
 
         messageRetriever.downloadMessage(MESS_ID);
@@ -77,7 +80,7 @@ public class MessageRetrieverImplTest {
     }
 
     @Test
-    public void testDownloadMessageOK_RetentionNonZero(@Injectable UserMessage userMessage,
+    void testDownloadMessageOK_RetentionNonZero(@Injectable UserMessage userMessage,
                                                        @Injectable final UserMessageLog messageLog) throws Exception {
         new Expectations(messageRetriever) {{
             userMessageService.getByMessageId(MESS_ID, MSHRole.RECEIVING);
@@ -85,6 +88,9 @@ public class MessageRetrieverImplTest {
 
             userMessageLogService.findById(anyLong);
             result = messageLog;
+
+            messageLog.getMessageStatus();
+            result = MessageStatus.RECEIVED;
 
         }};
 
@@ -96,7 +102,7 @@ public class MessageRetrieverImplTest {
     }
 
     @Test
-    public void testDownloadMessageNoMsgFound() {
+    void testDownloadMessageNoMsgFound() {
         new Expectations() {{
             userMessageService.getByMessageId(MESS_ID, MSHRole.RECEIVING);
             result = new eu.domibus.messaging.MessageNotFoundException(MESS_ID);
@@ -104,46 +110,48 @@ public class MessageRetrieverImplTest {
 
         try {
             messageRetriever.downloadMessage(MESS_ID);
-            Assert.fail("It should throw " + MessageNotFoundException.class.getCanonicalName());
+            Assertions.fail("It should throw " + MessageNotFoundException.class.getCanonicalName());
         } catch (eu.domibus.messaging.MessageNotFoundException mnfEx) {
             //OK
         }
 
         new Verifications() {{
-            userMessageLogService.findByMessageId(MESS_ID);
+            userMessageLogService.findById(anyLong);
             times = 0;
         }};
     }
 
     @Test
-    public void testGetErrorsForMessageOk(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) throws MessageNotFoundException, DuplicateMessageException {
+    void testGetErrorsForMessageOk(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessage userMessage) throws MessageNotFoundException, DuplicateMessageException {
         List<ErrorLogEntry> list = new ArrayList<>();
         list.add(errorLogEntry);
         new Expectations() {{
-            userMessageLogService.findByMessageId(MESS_ID);
-            result = userMessageLog;
             errorLogService.getErrorsForMessage(MESS_ID);
             result = list;
+
         }};
 
         final List<? extends ErrorResult> results = messageRetriever.getErrorsForMessage(MESS_ID);
 
         new Verifications() {{
+            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(MESS_ID);
+            times = 1;
+
             errorLogService.convert(errorLogEntry);
             times = 1;
+            Assertions.assertNotNull(results);
         }};
-        Assert.assertNotNull(results);
 
     }
 
     @Test
-    public void testGetErrorsForMessageOk_Exception(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) {
+    void testGetErrorsForMessageOk_Exception(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) {
         new Expectations() {{
-            userMessageLogService.findByMessageId(MESS_ID);
+            userMessageSecurityService.checkMessageAuthorizationWithUnsecureLoginAllowed(MESS_ID);
             result = new DuplicateMessageFoundException(MESS_ID);
         }};
 
-        Assert.assertThrows(DuplicateMessageException.class, () -> messageRetriever.getErrorsForMessage(MESS_ID));
+        Assertions.assertThrows(DuplicateMessageException.class, () -> messageRetriever.getErrorsForMessage(MESS_ID));
 
         new Verifications() {{
             errorLogService.convert(errorLogEntry);
@@ -153,7 +161,7 @@ public class MessageRetrieverImplTest {
     }
 
     @Test
-    public void testGetErrorsForMessageOk_NotFound(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) throws MessageNotFoundException, DuplicateMessageException {
+    void testGetErrorsForMessageOk_NotFound(@Injectable ErrorLogEntry errorLogEntry, @Injectable UserMessageLog userMessageLog) throws MessageNotFoundException, DuplicateMessageException {
         List<ErrorLogEntry> list = new ArrayList<>();
         list.add(errorLogEntry);
         new Expectations() {{
@@ -170,12 +178,12 @@ public class MessageRetrieverImplTest {
             errorLogService.convert(errorLogEntry);
             times = 1;
         }};
-        Assert.assertNotNull(results);
+        Assertions.assertNotNull(results);
 
     }
 
     @Test
-    public void browseMessage(@Injectable UserMessage userMessage) {
+    void browseMessage(@Injectable UserMessage userMessage) throws MessageNotFoundException {
         String messageId = "123";
 
         new Expectations(messageRetriever) {{
@@ -186,7 +194,6 @@ public class MessageRetrieverImplTest {
         messageRetriever.browseMessage(messageId);
 
         new Verifications() {{
-//            messageRetriever.checkMessageAuthorization(userMessage);
             messagingService.getSubmission(userMessage);
         }};
     }

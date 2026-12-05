@@ -1,0 +1,53 @@
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope">
+    <env:Header xmlns:env="http://www.w3.org/2003/05/soap-envelope">
+        <eb:Messaging xmlns:eb="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/"
+                      xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+                      env:mustUnderstand="true" wsu:Id="_c98813fb-57e4-474a-8146-945594cdf2ba">
+            <eb:UserMessage mpc="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC">
+                <eb:MessageInfo>
+                    <eb:Timestamp>2016-09-28T18:13:04.000Z</eb:Timestamp>
+                    <eb:MessageId>MESSAGE_ID</eb:MessageId>
+                </eb:MessageInfo>
+                <eb:PartyInfo>
+                    <eb:From>
+                        <eb:PartyId type="urn:oasis:names:tc:ebcore:partyid-type:unregistered">domibus-blue</eb:PartyId>
+                        <eb:Role>http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender</eb:Role>
+                    </eb:From>
+                    <eb:To>
+                        <eb:PartyId type="urn:oasis:names:tc:ebcore:partyid-type:unregistered">domibus-red</eb:PartyId>
+                        <eb:Role>http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver</eb:Role>
+                    </eb:To>
+                </eb:PartyInfo>
+                <eb:CollaborationInfo>
+                    <eb:Service type="tc1">bdx:noprocess</eb:Service>
+                    <eb:Action>TC1Leg1</eb:Action>
+                    <eb:ConversationId>6521261f-76b7-41d3-b1c2-25b05a4646a6</eb:ConversationId>
+                </eb:CollaborationInfo>
+                <eb:MessageProperties>
+                    <eb:Property name="finalRecipient">urn:oasis:names:tc:ebcore:partyid-type:unregistered:C4</eb:Property>
+                    <eb:Property name="originalSender">urn:oasis:names:tc:ebcore:partyid-type:unregistered:C1</eb:Property>
+                </eb:MessageProperties>
+                <eb:PayloadInfo>
+                    <eb:PartInfo href="cid:message">
+                        <eb:PartProperties>
+                            <eb:Property name="MimeType">text/xml</eb:Property>
+                            <eb:Property name="PayloadName">..%2F..%2FxmlName3.xml</eb:Property>
+                        </eb:PartProperties>
+                    </eb:PartInfo>
+                </eb:PayloadInfo>
+            </eb:UserMessage>
+        </eb:Messaging>
+        <wsse:Security xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
+                       xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+                       soap:mustUnderstand="true">
+            <wsse:BinarySecurityToken
+                    EncodingType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-soap-message-security-1.0#Base64Binary"
+                    ValueType="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0#X509v3"
+                    wsu:Id="X509-9973d6a2-7819-4de2-a3d2-1bbdb2506df8">
+                MIIDdzCCAl+gAwIBAgIEAd+F/zANBgkqhkiG9w0BAQsFADBsMRAwDgYDVQQGEwdVbmtub3duMRAwDgYDVQQIEwdVbmtub3duMRAwDgYDVQQHEwdVbmtub3duMRAwDgYDVQQKEwdVbmtub3duMRAwDgYDVQQLEwdVbmtub3duMRAwDgYDVQQDEwdVbmtub3duMB4XDTE2MDIwNDEwMDE1NloXDTE2MDUwNDEwMDE1NlowbDEQMA4GA1UEBhMHVW5rbm93bjEQMA4GA1UECBMHVW5rbm93bjEQMA4GA1UEBxMHVW5rbm93bjEQMA4GA1UEChMHVW5rbm93bjEQMA4GA1UECxMHVW5rbm93bjEQMA4GA1UEAxMHVW5rbm93bjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAJqNN0G98uMfIAzRYfcfPfH9mQFfP8k2vZXslJSpRXS/3U0QCvr6QSON+7YbNVanQLURop2RfI/EzMX0Eb4iUs5DkadaA/XViQiABbisLyKZOLHv8/MvhhAebXGfOfZjvvln6VyZNl4yzUMV5WcYLRMfA2iyFC/fSzRee9/mG+piPMBLKA938esvyieMV7uK0+2a89mPQ/p2YUv5VDFtdtPQ4Lx4SNM4brsgNPVE797wtIpIAxLNC6Ty9FEhtassDhiVbWoj6dOnt/gN0KU4OiMxHyF/PLXReI1Ep4lQkzOhuu8gVsyiXuQZMB5yy49opV9oJ4DSsZExMOZaRsLdysECAwEAAaMhMB8wHQYDVR0OBBYEFKEeAx71/KIKnGh1OurhlOv3tHAOMA0GCSqGSIb3DQEBCwUAA4IBAQBgzkP5yDbSZP1V3REaHnYuALCfDs+h8IO3rnJQOXjiG1KGNBaWoSUlDpMnAuJ29aJtWcqG/FtY7U+NII+1nwvk0kdbbUC42xWi7RtBdGpWD8PCJW/MtNR+YzFJlUhlAiDxcWWbAeO8flKQe/wa+SLnf6zSle98JYTmvxAlwauRw0WZqazZtI4GAwoKzS2IRsZ/M9w82OZdwGhXkiwhtKMlhr9tJUA6PsJoG0lkD3YeP8j0vF51UprVERJmGvBifMj6PfcDsA6eoW1mEpjgPcT9cdPH7t3f0wFpHrA43v0aTI7oDyORpcJzr6KFQ+M+5yOPXAA4xakGJf5Lr05cu6L1
+            </wsse:BinarySecurityToken>
+        </wsse:Security>
+    </env:Header>
+    <soap:Body xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
+               wsu:Id="_b24c9891-e5f1-4957-a4be-e7b8a7d43889"/>
+</soap:Envelope>

@@ -1,26 +1,26 @@
 package eu.domibus.web.filter;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.web.security.DomibusUserDetailsImpl;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import java.io.IOException;
 
 /**
  * @author Ion Perpegel
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class SetDomainFilterTest {
 
     @Tested
@@ -30,7 +30,7 @@ public class SetDomainFilterTest {
     protected DomainContextProvider domainContextProvider;
 
     @Injectable
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Injectable
     AuthUtils authUtils;
@@ -64,7 +64,7 @@ public class SetDomainFilterTest {
         String domainCode = "default";
 
         new Expectations(setDomainFilter) {{
-            domibusConfigurationService.isMultiTenantAware();
+            domibusPropertyProvider.isMultiTenantAware();
             result = true;
 
             domibusUserDetails.getDomain();
@@ -72,6 +72,6 @@ public class SetDomainFilterTest {
         }};
 
         String result = setDomainFilter.getDomain(domibusUserDetails);
-        Assert.assertEquals(domainCode, result);
+        Assertions.assertEquals(domainCode, result);
     }
 }

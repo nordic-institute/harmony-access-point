@@ -3,8 +3,8 @@ package eu.domibus.core.user;
 import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.api.user.UserEntityBase;
 
-import javax.persistence.*;
-import javax.validation.constraints.NotNull;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
 /**

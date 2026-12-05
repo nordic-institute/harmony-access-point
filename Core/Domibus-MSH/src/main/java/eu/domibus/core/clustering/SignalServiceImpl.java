@@ -3,23 +3,28 @@ package eu.domibus.core.clustering;
 import eu.domibus.api.cluster.Command;
 import eu.domibus.api.cluster.CommandProperty;
 import eu.domibus.api.cluster.SignalService;
+import eu.domibus.api.crypto.TlsMshCertificateListener;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JMSMessageBuilder;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.pki.DomibusCertificateListener;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
+import jakarta.jms.Topic;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import javax.jms.Topic;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_DEPLOYMENT_CLUSTERED;
 
 /**
  * Implementation for {@link SignalService}
@@ -38,14 +43,26 @@ public class SignalServiceImpl implements SignalService {
 
     protected final DomainContextProvider domainContextProvider;
 
-    protected final DomibusConfigurationService domibusConfigurationService;
+    protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    public SignalServiceImpl(JMSManager jmsManager, Topic clusterCommandTopic, DomainContextProvider domainContextProvider, DomibusConfigurationService domibusConfigurationService) {
+    protected List<TlsMshCertificateListener> tlsMshCertificateListeners;
+
+    protected List<DomibusCertificateListener> domibusCertificateListeners;
+
+    public SignalServiceImpl(JMSManager jmsManager,
+                             Topic clusterCommandTopic,
+                             DomainContextProvider domainContextProvider,
+                             DomibusPropertyProvider domibusPropertyProvider,
+                             @Lazy//to avoid circular dependencies triggered by the listeners
+                             List<TlsMshCertificateListener> tlsMshCertificateListeners,
+                             @Lazy//to avoid circular dependencies triggered by the listeners
+                             List<DomibusCertificateListener> domibusCertificateListeners) {
         this.jmsManager = jmsManager;
-
         this.clusterCommandTopic = clusterCommandTopic;
         this.domainContextProvider = domainContextProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
+        this.domibusPropertyProvider = domibusPropertyProvider;
+        this.tlsMshCertificateListeners = tlsMshCertificateListeners;
+        this.domibusCertificateListeners = domibusCertificateListeners;
     }
 
     @Override
@@ -57,6 +74,17 @@ public class SignalServiceImpl implements SignalService {
         commandProperties.put(MessageConstants.DOMAIN, domain.getCode());
 
         sendMessage(commandProperties);
+
+        // Notify local listeners
+        if (CollectionUtils.isNotEmpty(domibusCertificateListeners)) {
+            for (DomibusCertificateListener listener : domibusCertificateListeners) {
+                try {
+                    listener.onDomibusTrustStoreChanged(domain);
+                } catch (Exception e) {
+                    LOG.error("Error notifying DomibusCertificateListener [{}] for domain [{}]", listener.getClass().getName(), domain.getCode(), e);
+                }
+            }
+        }
     }
 
     @Override
@@ -149,7 +177,7 @@ public class SignalServiceImpl implements SignalService {
 
     @Override
     public void sendMessage(Map<String, String> commandProperties) {
-        if (!domibusConfigurationService.isClusterDeployment()) {
+        if (!domibusPropertyProvider.getBooleanProperty(DOMIBUS_DEPLOYMENT_CLUSTERED)) {
             LOG.debug("No cluster deployment: no need to signal command [{}]", commandProperties.get(Command.COMMAND));
             return;
         }
@@ -169,7 +197,7 @@ public class SignalServiceImpl implements SignalService {
 
     @Override
     public void signalSessionInvalidation(String userName) {
-        LOG.debug("Signaling user session invalidation for user", userName);
+        LOG.debug("Signaling user session invalidation for user [{}]", userName);
         Map<String, String> commandProperties = new HashMap<>();
         commandProperties.put(Command.COMMAND, Command.USER_SESSION_INVALIDATION);
         commandProperties.put(CommandProperty.USER_NAME, userName);
@@ -197,6 +225,23 @@ public class SignalServiceImpl implements SignalService {
     public void signalTLSTrustStoreUpdate(Domain domain) {
         String domainCode = domain == null ? null : domain.getCode();
         signalOperation(domainCode, Command.RELOAD_TLS_TRUSTSTORE);
+
+        // Notify local listeners
+        if (CollectionUtils.isNotEmpty(tlsMshCertificateListeners)) {
+            for (TlsMshCertificateListener listener : tlsMshCertificateListeners) {
+                try {
+                    listener.onTlsMshTrustStoreChanged(domain);
+                } catch (Exception e) {
+                    LOG.error("Error notifying TlsMshCertificateListener [{}] for domain [{}]", listener.getClass().getName(), domain.getCode(), e);
+                }
+            }
+        }
+    }
+
+    @Override
+    public void signalTLSGenericTrustStoreUpdate(Domain domain) {
+        String domainCode = domain == null ? null : domain.getCode();
+        signalOperation(domainCode, Command.RELOAD_TLS_GENERIC_TRUSTSTORE);
     }
 
     @Override
@@ -207,6 +252,23 @@ public class SignalServiceImpl implements SignalService {
     @Override
     public void signalDomainsRemoved(String domainCode) {
         signalDomainOperation(domainCode, Command.DOMAIN_REMOVED);
+    }
+
+    @Override
+    public void signalPModePartyAdded(String partyName) {
+        if (StringUtils.isEmpty(partyName)) {
+            LOG.debug("Skip signaling of Pmode party added: party name parameter is empty");
+            return;
+        }
+
+        LOG.debug("Signaling adding of party [{}] to Pmode for [{}] domain", partyName, domainContextProvider.getCurrentDomain().getCode());
+
+        Map<String, String> commandProperties = new HashMap<>();
+        commandProperties.put(Command.COMMAND, Command.ADD_PMODE_PARTY);
+        commandProperties.put(CommandProperty.PMODE_PARTY_NAME, partyName);
+        commandProperties.put(MessageConstants.DOMAIN, domainContextProvider.getCurrentDomain().getCode());
+
+        sendMessage(commandProperties);
     }
 
     private void signalOperation(String domainCode, String command) {

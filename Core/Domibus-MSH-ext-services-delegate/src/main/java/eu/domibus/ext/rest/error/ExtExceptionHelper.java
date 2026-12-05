@@ -1,14 +1,19 @@
 package eu.domibus.ext.rest.error;
 
+import eu.domibus.api.crypto.CryptoException;
 import eu.domibus.api.crypto.SameResourceCryptoException;
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.exceptions.RequestValidationException;
+import eu.domibus.api.multitenancy.lock.DomibusSynchronizationException;
 import eu.domibus.api.pki.DomibusCertificateException;
+import eu.domibus.api.exceptions.HarmonyImmutableDeliveryException;
 import eu.domibus.api.pmode.PModeValidationException;
 import eu.domibus.api.pmode.ValidationIssue;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.ext.domain.ErrorDTO;
+import eu.domibus.core.crypto.spi.CryptoSpiException;
 import eu.domibus.ext.exceptions.CryptoExtException;
 import eu.domibus.ext.exceptions.DomibusErrorCode;
 import eu.domibus.ext.exceptions.DomibusServiceExtException;
@@ -23,6 +28,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import jakarta.validation.ConstraintViolationException;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -46,7 +53,33 @@ public class ExtExceptionHelper {
      * @return ResponseEntity<ErrorDTO>
      */
     public ResponseEntity<ErrorDTO> handleExtException(DomibusServiceExtException extException) {
+        LOG.error("Handling ext exception:", extException);
+
         Throwable cause = extractCause(extException);
+
+        // A failure of the arbitration itself is the server's and is answered as the server's. It
+        // is decided first, before the searches below walk the chain: what such a failure leaves
+        // undecided is which of the operation's effects were confirmed, which may be unknown even
+        // when it is certain that the operation ran, so a refusal found underneath it is not the
+        // answer, and giving it would tell the caller its request was wrong when what failed was
+        // the machinery around the request. The generic body and the logged cause are what the
+        // one-argument form already gives, and neither promises that repeating is safe.
+        if (isArbitrationFailure(cause)) {
+            return createResponse(cause);
+        }
+
+        // A refusal is a refusal whatever wrapped it on the way out, so it is recognized by
+        // searching the chain rather than by the shape of the exception that arrived. This client
+        // has no renderer, so the fields travel in the message the refusal already states.
+        Optional<HarmonyPropertyLockedException> lockRefusal = findNestedCause(cause, HarmonyPropertyLockedException.class);
+        if (lockRefusal.isPresent()) {
+            return createResponse(lockRefusal.get(), HttpStatus.CONFLICT, true);
+        }
+
+        Optional<HarmonyImmutableDeliveryException> deliveryRefusal = findNestedCause(cause, HarmonyImmutableDeliveryException.class);
+        if (deliveryRefusal.isPresent()) {
+            return createResponse(deliveryRefusal.get(), HttpStatus.CONFLICT, true);
+        }
 
         //Domibus core exceptions
         if (cause instanceof PModeValidationException) {
@@ -85,12 +118,47 @@ public class ExtExceptionHelper {
             return createResponseFromCoreException(cause, HttpStatus.BAD_REQUEST);
         }
 
-        if (cause instanceof DomibusCertificateException) {
-            return createResponse(cause, HttpStatus.BAD_REQUEST, true);
+        Optional<DomibusCertificateException> domibusCertificateException = findNestedCause(cause, DomibusCertificateException.class);
+        if(domibusCertificateException.isPresent()) {
+            return createResponse(domibusCertificateException.get(), HttpStatus.BAD_REQUEST, true);
         }
 
         //other exceptions wrapped by interceptors
         return createResponse(cause);
+    }
+
+    /**
+     * Follows the translations this platform is known to put on top of an arbitration failure, and
+     * stops at the first link that is not one of them. The crypto route adds two, the provider's
+     * own and the domain layer's over it, and only the outermost is removed before this runs, so a
+     * test for the shape that arrived would miss the failure entirely on that route.
+     *
+     * <p>It walks named types and never the whole chain. Searching to the bottom would make every
+     * exception that happens to carry a synchronization failure somewhere underneath into a server
+     * error, which is a different rule and a much wider one.
+     */
+    private static boolean isArbitrationFailure(Throwable cause) {
+        Throwable link = cause;
+        while (link != null) {
+            if (link instanceof DomibusSynchronizationException) {
+                return true;
+            }
+            if (!(link instanceof CryptoException) && !(link instanceof CryptoSpiException)) {
+                return false;
+            }
+            link = link.getCause();
+        }
+        return false;
+    }
+
+    private <T extends Throwable> Optional<T> findNestedCause(Throwable ex, Class<T> expectedExceptionType) {
+        while(ex != null) {
+            if (expectedExceptionType.isInstance(ex)) {
+                return Optional.of(expectedExceptionType.cast(ex));
+            }
+            ex = ex.getCause();
+        }
+        return Optional.empty();
     }
 
     public ResponseEntity<ErrorDTO> handleExtException(AccessDeniedException accessDeniedException) {
@@ -104,6 +172,11 @@ public class ExtExceptionHelper {
     public ResponseEntity<ErrorDTO> handleExtException(AuthenticationException authenticationException) {
         LOG.error("Access denied due to incorrect role:", authenticationException);
         return createResponse(authenticationException.getMessage(), HttpStatus.UNAUTHORIZED);
+    }
+
+    public ResponseEntity<ErrorDTO> handleExtException(ConstraintViolationException constraintViolationException) {
+        LOG.error("Invalid path variable:", constraintViolationException);
+        return createResponse(constraintViolationException.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
     protected ResponseEntity<ErrorDTO> createResponseFromCoreException(Throwable ex, HttpStatus httpStatus) {

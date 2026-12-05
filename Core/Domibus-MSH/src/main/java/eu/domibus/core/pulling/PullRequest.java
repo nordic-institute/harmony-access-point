@@ -1,6 +1,6 @@
 package eu.domibus.core.pulling;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 /**
  * @author Thomas Dussart
  * @since 5.0

@@ -1,9 +1,11 @@
 package eu.domibus.core.party;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import eu.domibus.api.validators.CustomWhiteListed;
 import eu.domibus.api.validators.SkipWhiteListed;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 
@@ -20,6 +22,12 @@ public class PartyResponseRo {
     protected String name;
 
     protected String userName;
+
+    protected boolean dynamic;
+
+    protected Date modificationTime;
+
+    protected String securityProfile;
 
     /**
      * Custom annotation to add some additional characters to be permitted by black-list/white-list validation
@@ -129,5 +137,29 @@ public class PartyResponseRo {
 
     public void setCertificateContent(String certificateContent) {
         this.certificateContent = certificateContent;
+    }
+
+    public boolean isDynamic() {
+        return dynamic;
+    }
+
+    public void setDynamic(boolean dynamic) {
+        this.dynamic = dynamic;
+    }
+
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
     }
 }

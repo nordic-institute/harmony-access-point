@@ -6,7 +6,7 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 import java.sql.Timestamp;
 
 /**
@@ -17,8 +17,7 @@ import java.sql.Timestamp;
 @Table(name = "TB_MESSAGE_ACKNW")
 @NamedQueries({
         @NamedQuery(name = "MessageAcknowledgement.findMessageAcknowledgementByMessageIdAndRole",
-                query = "select messageAcknowledge from MessageAcknowledgementEntity messageAcknowledge where messageAcknowledge.userMessage.messageId = :MESSAGE_ID " +
-                        "and messageAcknowledge.userMessage.mshRole=:MSH_ROLE"),
+                query = "select messageAcknowledge from MessageAcknowledgementEntity messageAcknowledge where messageAcknowledge.userMessage.messageId = :MESSAGE_ID and messageAcknowledge.userMessage.mshRole.role=:MSH_ROLE"),
         @NamedQuery(name = "MessageAcknowledgement.deleteMessageAcknowledgementsByMessageIds",
                 query = "delete from MessageAcknowledgementEntity messageAcknowledge where messageAcknowledge.userMessage.entityId IN :IDS")
 

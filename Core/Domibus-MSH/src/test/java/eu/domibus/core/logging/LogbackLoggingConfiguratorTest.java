@@ -3,12 +3,11 @@ package eu.domibus.core.logging;
 import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.core.property.PropertyUtils;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -17,12 +16,9 @@ import java.util.Optional;
 /**
  * Created by Cosmin Baciu on 12-Oct-16.
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("unused")
+@ExtendWith(JMockitExtension.class)
 public class LogbackLoggingConfiguratorTest {
-
-    @Mocked
-    LoggerFactory LOG;
-
 
     @Injectable
     DomibusConfigurationService domibusConfigurationService;
@@ -33,15 +29,23 @@ public class LogbackLoggingConfiguratorTest {
     @Tested
     LogbackLoggingConfigurator logbackLoggingConfigurator;
 
+    @Injectable
+    boolean singleTenancy;
+
 
     @Test
-    public void testConfigureLoggingWithCustomFile(@Mocked System mock) throws Exception {
+    public void testConfigureLoggingWithCustomFile() {
+
+        new MockUp<System>() {
+            @Mock
+            String getProperty(String key) {
+                return "/user/mylogback.xml";
+            }
+        };
+
         new Expectations(logbackLoggingConfigurator) {{
             logbackLoggingConfigurator.getDefaultLogbackConfigurationFile();
             result = "/user/logback-test.xml";
-
-            System.getProperty(anyString);
-            result = "/user/mylogback.xml";
         }};
 
         logbackLoggingConfigurator.configureLogging();
@@ -51,18 +55,22 @@ public class LogbackLoggingConfiguratorTest {
             logbackLoggingConfigurator.configureLogging(fileLocation = withCapture());
             times = 1;
 
-            Assert.assertEquals("/user/mylogback.xml", fileLocation);
+            Assertions.assertEquals("/user/mylogback.xml", fileLocation);
         }};
     }
 
     @Test
-    public void testConfigureLoggingWithTheDefaultLogbackConfigurationFile(@Mocked System mock) throws Exception {
+    public void testConfigureLoggingWithTheDefaultLogbackConfigurationFile() {
+
+        new MockUp<System>() {
+            @Mock
+            String getProperty(String key) {
+                return null;
+            }
+        };
         new Expectations(logbackLoggingConfigurator) {{
             logbackLoggingConfigurator.getDefaultLogbackConfigurationFile();
             result = "/user/logback-test.xml";
-
-            System.getProperty(anyString);
-            result = null;
         }};
 
         logbackLoggingConfigurator.configureLogging();
@@ -72,12 +80,12 @@ public class LogbackLoggingConfiguratorTest {
             logbackLoggingConfigurator.configureLogging(fileLocation = withCapture());
             times = 1;
 
-            Assert.assertEquals("/user/logback-test.xml", fileLocation);
+            Assertions.assertEquals("/user/logback-test.xml", fileLocation);
         }};
     }
 
     @Test
-    public void testConfigureLoggingWithEmptyConfigLocation(final @Capturing Logger log) throws Exception {
+    public void testConfigureLoggingWithEmptyConfigLocation(final @Capturing Logger log) {
         logbackLoggingConfigurator.configureLogging(null);
 
         new Verifications() {{
@@ -87,7 +95,7 @@ public class LogbackLoggingConfiguratorTest {
     }
 
     @Test
-    public void testConfigureLoggingWithMissingLogFile(@Mocked File file) throws Exception {
+    public void testConfigureLoggingWithMissingLogFile(@Mocked File file) {
         new Expectations(logbackLoggingConfigurator) {{
             new File(anyString).exists();
             result = false;
@@ -104,8 +112,8 @@ public class LogbackLoggingConfiguratorTest {
     @Test
     public void testConfigureLoggingWithExistingLogFile(@Mocked File file, @Mocked PropertyUtils propertyUtils) {
         new Expectations(logbackLoggingConfigurator) {{
-            PropertyUtils.getPropertyValue(anyString, (Optional<Path>) any);
-            result = "";
+           /* PropertyUtils.getPropertyValue(anyString, (Optional<Path>) any);
+            result = "";*/
 
             new File(anyString).exists();
             result = true;
@@ -123,14 +131,14 @@ public class LogbackLoggingConfiguratorTest {
     }
 
     @Test
-    public void testGetDefaultLogbackConfigurationFileWithConfiguredDomibusLocation() throws Exception {
+    public void testGetDefaultLogbackConfigurationFileWithConfiguredDomibusLocation() {
         String defaultLogbackConfigurationFile = logbackLoggingConfigurator.getDefaultLogbackConfigurationFile();
 
-        Assert.assertEquals(File.separator + "user" + File.separator + "logback.xml", defaultLogbackConfigurationFile);
+        Assertions.assertEquals(File.separator + "user" + File.separator + "logback.xml", defaultLogbackConfigurationFile);
     }
 
     @Test
-    public void testGetDefaultLogbackFilePathWithMissingDomibusLocation(@Mocked System mock, final @Capturing Logger log) throws Exception {
+    public void testGetDefaultLogbackFilePathWithMissingDomibusLocation(final @Capturing Logger log) {
         logbackLoggingConfigurator.domibusConfigLocation = null;
         logbackLoggingConfigurator.getDefaultLogbackConfigurationFile();
 

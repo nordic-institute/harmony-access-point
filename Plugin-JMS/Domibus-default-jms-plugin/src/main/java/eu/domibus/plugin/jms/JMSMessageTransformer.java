@@ -1,38 +1,45 @@
 package eu.domibus.plugin.jms;
 
 
+import eu.domibus.common.DynamicDiscoveryValueSource;
+import eu.domibus.ext.exceptions.PModeExtException;
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomibusPropertyExtService;
 import eu.domibus.ext.services.FileUtilExtService;
+import eu.domibus.ext.services.PModeExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ProcessingType;
 import eu.domibus.plugin.Submission;
 import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
 import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
+import jakarta.activation.DataHandler;
+import jakarta.activation.URLDataSource;
+import jakarta.jms.JMSException;
+import jakarta.jms.MapMessage;
+import jakarta.mail.util.ByteArrayDataSource;
+import jakarta.ws.rs.core.MediaType;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.activation.DataHandler;
-import javax.activation.URLDataSource;
-import javax.jms.JMSException;
-import javax.jms.MapMessage;
-import javax.mail.util.ByteArrayDataSource;
-import javax.ws.rs.core.MediaType;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.text.MessageFormat;
 import java.util.*;
+import java.util.regex.Pattern;
 
+import static eu.domibus.ext.services.PModeExtService.MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES;
 import static eu.domibus.messaging.MessageConstants.PAYLOAD_PROPERTY_FILE_NAME;
 import static eu.domibus.plugin.jms.JMSMessageConstants.*;
+import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.*;
 
 /**
- * This class is responsible for transformations from {@link javax.jms.MapMessage} to {@link eu.domibus.plugin.Submission} and vice versa
+ * This class is responsible for transformations from {@link jakarta.jms.MapMessage} to {@link eu.domibus.plugin.Submission} and vice versa
  *
  * @author Padraig McGourty, Christian Koch, Stefan Mueller
  * @author Cosmin Baciu
@@ -53,11 +60,16 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
     @Autowired
     protected FileUtilExtService fileUtilExtService;
 
+    @Autowired
+    PModeExtService pModeExtService;
+
+    private final Map<String, Pattern> mpcPatternCache = new HashMap<>();
+
     /**
-     * Transforms {@link eu.domibus.plugin.Submission} to {@link javax.jms.MapMessage}
+     * Transforms {@link eu.domibus.plugin.Submission} to {@link jakarta.jms.MapMessage}
      *
      * @param submission the message to be transformed     *
-     * @return result of the transformation as {@link javax.jms.MapMessage}
+     * @return result of the transformation as {@link jakarta.jms.MapMessage}
      */
     @Override
     public MapMessage transformFromSubmission(final Submission submission, final MapMessage messageOut) {
@@ -260,11 +272,11 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         return findElement(PAYLOAD_FILENAME, props);
     }
 
-    public QueueContext getQueueContext(final String messageId, final MapMessage messageIn) throws JMSException {
+    public QueueContext getQueueContext(final String messageId, Long messageEntityId, final MapMessage messageIn) throws JMSException {
         String service = getService(messageIn);
         String action = getAction(messageIn);
         String jmsCorrelationId = messageIn.getJMSCorrelationID();
-        return new QueueContext(messageId, service, action, jmsCorrelationId);
+        return new QueueContext(messageId, messageEntityId, service, action, jmsCorrelationId);
     }
 
     protected String getService(final MapMessage messageIn) throws JMSException {
@@ -276,17 +288,47 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
     }
 
     /**
-     * Transforms {@link javax.jms.MapMessage} to {@link eu.domibus.plugin.Submission}
+     * Transforms {@link jakarta.jms.MapMessage} to {@link eu.domibus.plugin.Submission}
      *
-     * @param messageIn the message ({@link javax.jms.MapMessage}) to be tranformed
+     * @param messageIn the message ({@link jakarta.jms.MapMessage}) to be tranformed
      * @return the result of the transformation as {@link eu.domibus.plugin.Submission}
      */
     @Override
     public Submission transformToSubmission(final MapMessage messageIn) {
+        Submission submission = createSubmission(messageIn);
+        // check processing type exist in the message map itself
+        if (submission.getProcessingType() == null) {
+            try {
+                // firstly ask domibus to try to determine the processing type uniquely
+                ProcessingType processingType = pModeExtService.findProcessingType(submission);
+                submission.setProcessingType(processingType);
+            } catch (Exception e) {
+                // in case of more than one process selected and different processing types, try to get a default one
+                if (isProcessingTypeConflictIssue(e)) {
+                    ProcessingType defaultProcessingType = getDefaultProcessingType(messageIn);
+                    if (defaultProcessingType == null) {
+                        throw new DefaultJmsPluginException("Processing type could not be determined from PMode or default property", e);
+                    }
+                    submission.setProcessingType(defaultProcessingType);
+                } else {
+                    throw new DefaultJmsPluginException("Error while determining processing type from PMode", e);
+                }
+            }
+        }
+        return submission;
+    }
+
+    private boolean isProcessingTypeConflictIssue(Exception e) {
+        return e instanceof PModeExtException
+                && e.getCause().getMessage().contains(MULTIPLE_PROCESSES_WITH_DIFFERENT_PROCESSING_TYPES);
+    }
+
+    private Submission createSubmission(MapMessage messageIn) {
         final Submission target = new Submission();
         try {
             target.setMpc(messageIn.getStringProperty(MPC));
-            target.setProcessingType(getProcessingType(messageIn));
+            target.setProcessingType(getProcessingTypeFromMessage(messageIn));
+            target.setDynamicDiscoveryValueSource(getDynamicDiscoveryValueSource(messageIn));
             populateMessageInfo(target, messageIn);
             populatePartyInfo(target, messageIn);
             populateCollaborationInfo(target, messageIn);
@@ -300,22 +342,105 @@ public class JMSMessageTransformer implements MessageRetrievalTransformer<MapMes
         return target;
     }
 
-    private ProcessingType getProcessingType(MapMessage messageIn) {
-        String processingTypeProperty;
+    private ProcessingType getDefaultProcessingType(MapMessage messageIn) {
+        // get the default from properties
         try {
-            processingTypeProperty = messageIn.getStringProperty(PROCESSING_TYPE);
-        } catch (JMSException e) {
-            LOG.debug("Property:[{}] is empty, setting processing type to default PUSH", PROCESSING_TYPE);
-            return ProcessingType.PUSH;
-        }
-        if (StringUtils.isEmpty(processingTypeProperty)) {
-            return ProcessingType.PUSH;
-        }
-        try {
-            LOG.debug("Processing Type specified explicitly: [{}]", processingTypeProperty);
-            return ProcessingType.valueOf(processingTypeProperty);
+            String defaultProcessingType = getProperty(SUBMISSION_PROCESSING_TYPE_DEFAULT);
+            if (StringUtils.isNotBlank(defaultProcessingType)) {
+                return ProcessingType.valueOf(defaultProcessingType);
+            }
         } catch (IllegalArgumentException e) {
-            throw new DefaultJmsPluginException("Value for processingType property:[" + processingTypeProperty + "] is incorrect. Should be PUSH or PULL.", e);
+            throw new DefaultJmsPluginException("Default value for processingType property is incorrect. Should be PUSH, PULL or empty.", e);
+        }
+
+        // if still not set, we'll use rules
+        try {
+            String processingTypeFromRules = getProcessingTypeFromRules(messageIn);
+            if (StringUtils.isNotBlank(processingTypeFromRules)) {
+                return ProcessingType.valueOf(processingTypeFromRules);
+            }
+        } catch (IllegalArgumentException e) {
+            throw new DefaultJmsPluginException("Value for processingType property from rules is incorrect. Should be PUSH, PULL or empty.", e);
+        } catch (JMSException e) {
+            LOG.debug("Property:[{}] could not be retrieved, we'll fall back to the default processing type", PROCESSING_TYPE, e);
+        }
+
+        // if still not set, leave empty (and Domibus will try to compute it based on PMode content)
+        return null;
+    }
+
+    private ProcessingType getProcessingTypeFromMessage(MapMessage messageIn) {
+        try {
+            String processingTypeProperty = messageIn.getStringProperty(PROCESSING_TYPE);
+            if (StringUtils.isNotBlank(processingTypeProperty)) {
+                return ProcessingType.valueOf(processingTypeProperty);
+            }
+        } catch (IllegalArgumentException e) {
+            throw new DefaultJmsPluginException("Value for processingType property is incorrect. Should be PUSH, PULL or empty.", e);
+        } catch (JMSException e) {
+            LOG.debug("Property:[{}] could not be retrieved, we'll fall back to the default processing type", PROCESSING_TYPE, e);
+        }
+        return null;
+    }
+
+    private String getProcessingTypeFromRules(MapMessage messageIn) throws JMSException {
+        List<String> ruleNames = getProcessingTypeRuleNames();
+        if (CollectionUtils.isEmpty(ruleNames)) {
+            return null;
+        }
+
+        String messageMpc = StringUtils.defaultIfEmpty(messageIn.getStringProperty(MPC), StringUtils.EMPTY);
+        for (String ruleName : ruleNames) {
+            String mpcPattern = getProperty(SUBMISSION_PROCESSING_TYPE_RULES + "." + ruleName + ".mpcPattern");
+            if (StringUtils.isBlank(mpcPattern)) {
+                continue; // invalid rule, ignore
+            }
+            Pattern compiledPattern = mpcPatternCache.computeIfAbsent(mpcPattern, Pattern::compile);
+            if (compiledPattern.matcher(messageMpc).matches()) {
+                String processingType = getProperty(SUBMISSION_PROCESSING_TYPE_RULES + "." + ruleName + ".processingType");
+                LOG.debug("Processing type from rule [{}] with mpcPattern [{}] matched for message mpc [{}]: processingType is [{}]", ruleName, mpcPattern, messageMpc, processingType);
+                return processingType;
+            }
+        }
+
+        LOG.debug("There were [{}] rules configured: [{}] but none matched for message mpc [{}]", ruleNames.size(), String.join(", ", ruleNames), messageMpc);
+        return null;
+    }
+
+    protected List<String> getProcessingTypeRuleNames() {
+        // The properties are structured like this:
+        // jmsplugin.submission.processingType.rules.rule1Name.mpcPattern
+        // jmsplugin.submission.processingType.rules.rule1Name.processingType
+        // This method returns a list of all rule names (e.g. ["rule1Name", "rule2Name", ...])
+
+        String nestedPropertyPrefix = JMS_PLUGIN_PROPERTY_PREFIX + "." + SUBMISSION_PROCESSING_TYPE_RULES;
+        List<String> nestedProperties = domibusPropertyExtService.getNestedProperties(nestedPropertyPrefix);
+
+        return nestedProperties
+                .stream()
+                .map(s -> StringUtils.substringBefore(s, "."))
+                .distinct()
+                .sorted()
+                .collect(toList());
+    }
+
+    private DynamicDiscoveryValueSource getDynamicDiscoveryValueSource(MapMessage messageIn) {
+        String dynamicDiscoveryValueSourceProperty;
+        try {
+            dynamicDiscoveryValueSourceProperty = messageIn.getStringProperty(DYNAMIC_DISCOVERY_VALUE_SOURCE);
+        } catch (JMSException e) {
+            LOG.debug("Property:[{}] is empty", DYNAMIC_DISCOVERY_VALUE_SOURCE, e);
+            return null;
+        }
+        if (StringUtils.isEmpty(dynamicDiscoveryValueSourceProperty)) {
+            LOG.debug("Property:[{}] is empty", DYNAMIC_DISCOVERY_VALUE_SOURCE);
+            return null;
+        }
+        try {
+            LOG.debug("DynamicDiscoveryValueSource was specified explicitly: [{}]", dynamicDiscoveryValueSourceProperty);
+            return DynamicDiscoveryValueSource.valueOf(dynamicDiscoveryValueSourceProperty);
+        } catch (IllegalArgumentException e) {
+            throw new DefaultJmsPluginException("Value for processingType property:[" + dynamicDiscoveryValueSourceProperty + "] is incorrect. Should be FINAL_RECIPIENT or PARTY_TO.", e);
         }
     }
 

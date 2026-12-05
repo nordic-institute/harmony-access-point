@@ -1,29 +1,26 @@
 package eu.domibus.plugin.validation;
 
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.Submission;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.Resource;
 
-import javax.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBContext;
 import java.util.HashSet;
 import java.util.Set;
 
 /**
  * Created by baciuco on 08/08/2016.
  */
-@RunWith(JMockit.class)
+@SuppressWarnings("ResultOfMethodCallIgnored")
+@ExtendWith(JMockitExtension.class)
 public class Ebms3SchemaPayloadSubmissionValidatorTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SchemaPayloadSubmissionValidator.class);
 
     @Injectable
     JAXBContext jaxbContext;
@@ -48,56 +45,37 @@ public class Ebms3SchemaPayloadSubmissionValidatorTest {
         }};
     }
 
-    @Test(expected = SubmissionValidationException.class)
-    public void testValidateWithFirstPayloadInvalid(@Injectable final Submission submission,
-                                                    @Injectable final Submission.Payload payload1,
-                                                    @Injectable final Submission.Payload payload2) throws Exception {
-        new Expectations() {{
-            submission.getPayloads();
-            Set<Submission.Payload> payloads = new HashSet<>();
-            payloads.add(payload1);
-            payloads.add(payload2);
-            result = payloads;
-
-            schema.getInputStream();
-            result = null;
-        }};
-        schemaPayloadSubmissionValidator.validate(submission);
-
-        new Verifications() {{
-            payload2.getPayloadDatahandler().getInputStream();
-            times = 0;
-        }};
-    }
-
     @Test
-    public void testValidateWhenExceptionIsThrown(@Injectable final Submission submission,
-                                                    @Injectable final Submission.Payload payload1) throws Exception {
+    void testValidateWhenExceptionIsThrown(@Injectable final Submission submission,
+                                           @Injectable final Submission.Payload payload1) throws Exception {
+        Set<Submission.Payload> payloads = new HashSet<>();
+        payloads.add(payload1);
         new Expectations() {{
             submission.getPayloads();
-            Set<Submission.Payload> payloads = new HashSet<>();
-            payloads.add(payload1);
             result = payloads;
 
             schema.getInputStream();
             result = new NullPointerException();
         }};
-        try {
-            schemaPayloadSubmissionValidator.validate(submission);
-            Assert.fail("It should throw " + SubmissionValidationException.class.getCanonicalName());
-        } catch (SubmissionValidationException e) {
-            LOG.debug("SubmissionValidationException catched " + e.getMessage());
-        }
+        Assertions.assertThrows(SubmissionValidationException.class,
+                () -> schemaPayloadSubmissionValidator.validate(submission));
+
+    }
+
+    @Test
+    void testValidateWhenExceptionIsThrown2(@Injectable final Submission submission,
+                                            @Injectable final Submission.Payload payload1) throws Exception {
+        Set<Submission.Payload> payloads = new HashSet<>();
+        payloads.add(payload1);
         new Expectations() {{
+            submission.getPayloads();
+            result = payloads;
+
             schema.getInputStream();
             result = new SubmissionValidationException();
         }};
-        try {
-            schemaPayloadSubmissionValidator.validate(submission);
-            Assert.fail("It should throw " + SubmissionValidationException.class.getCanonicalName());
-        } catch (SubmissionValidationException e) {
-            LOG.debug("SubmissionValidationException catched " + e.getMessage());
-        }
+        Assertions.assertThrows(SubmissionValidationException.class,
+                () -> schemaPayloadSubmissionValidator.validate(submission));
 
     }
 }

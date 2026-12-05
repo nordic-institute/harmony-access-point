@@ -8,24 +8,29 @@
     <parent>
         <groupId>org.niis</groupId>
         <artifactId>core</artifactId>
-        <version>2.7.0-SNAPSHOT</version>
+        <version>3.0.0-SNAPSHOT</version>
     </parent>
+
     <artifactId>harmony-msh-soapui-tests</artifactId>
     <packaging>jar</packaging>
     <name>Harmony MSH SoapUI</name>
 
     <properties>
-        <!-- The SoapUI specific dependencies
-             Note. 5.5.0 is the last one that supports JDK 8 -->
-        <com.smartbear.soapui.version>5.5.0</com.smartbear.soapui.version>
-        <org.codehaus.groovy.version>2.4.4</org.codehaus.groovy.version>
-        <org.codehaus.groovy.backports.compat.version>2.4.21</org.codehaus.groovy.backports.compat.version>
-        <org.codehaus.groovy.eclipse-batch.version>2.4.21-01</org.codehaus.groovy.eclipse-batch.version>
+        <soapui.version>5.9.1</soapui.version>
+        <groovy-eclipse-compiler.version>3.9.1</groovy-eclipse-compiler.version>
+        <groovy-eclipse-batch.version>3.0.17-03</groovy-eclipse-batch.version>
+        <!-- SoapUI 5.9.1 targets Java 17. groovy-eclipse-batch 3.0.17-03 max support is Java 17 -->
+        <jdk.version>17</jdk.version>
 
         <soapui.root.folder>${project.basedir}/src/main/soapui</soapui.root.folder>
         <soapui.scripting.library>${soapui.root.folder}/scripting</soapui.scripting.library>
         <soapui.ext.libraries>${project.build.directory}/soapui/ext</soapui.ext.libraries>
         <soapui.testCase></soapui.testCase>
+        <soapui.testSuite>WS-Auto-for-Bamboo</soapui.testSuite>
+
+        <multitenancyModeC2>0</multitenancyModeC2>
+        <multitenancyModeC3>0</multitenancyModeC3>
+        <specialPModesPath>${soapui.root.folder}/resources/PModesandKeystoresSpecialTests</specialPModesPath>
 
         <sonar.jacoco.reportPath>../target/jacoco-ut.exec</sonar.jacoco.reportPath>
         <!-- jacoco agent remote addresses and ports -->
@@ -43,13 +48,15 @@
         <dependency>
             <groupId>com.smartbear.soapui</groupId>
             <artifactId>soapui</artifactId>
-            <version>${com.smartbear.soapui.version}</version>
+            <version>${soapui.version}</version>
             <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.codehaus.groovy</groupId>
-            <artifactId>groovy-backports-compat23</artifactId>
-            <version>${org.codehaus.groovy.backports.compat.version}</version>
+            <exclusions>
+                <!-- JavaFX is only needed for SoapUI GUI, not for headless test execution. -->
+                <exclusion>
+                    <groupId>org.openjfx</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.apache.activemq</groupId>
@@ -73,12 +80,12 @@
                     <dependency>
                         <groupId>org.codehaus.groovy</groupId>
                         <artifactId>groovy-eclipse-compiler</artifactId>
-                        <version>3.6.0-03</version>
+                        <version>${groovy-eclipse-compiler.version}</version>
                     </dependency>
                     <dependency>
                         <groupId>org.codehaus.groovy</groupId>
                         <artifactId>groovy-eclipse-batch</artifactId>
-                        <version>${org.codehaus.groovy.eclipse-batch.version}</version>
+                        <version>${groovy-eclipse-batch.version}</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -106,8 +113,15 @@
             <plugin>
                 <groupId>org.codehaus.groovy</groupId>
                 <artifactId>groovy-eclipse-compiler</artifactId>
-                <version>3.6.0-03</version>
+                <version>${groovy-eclipse-compiler.version}</version>
                 <extensions>true</extensions>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.codehaus.groovy</groupId>
+                        <artifactId>groovy-eclipse-batch</artifactId>
+                        <version>${groovy-eclipse-batch.version}</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
     </build>
@@ -119,13 +133,9 @@
             <build>
                 <plugins>
                     <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-compiler-plugin</artifactId>
-                    </plugin>
-                    <plugin>
                         <groupId>com.smartbear.soapui</groupId>
                         <artifactId>soapui-maven-plugin</artifactId>
-                        <version>${com.smartbear.soapui.version}</version>
+                        <version>${soapui.version}</version>
                         <executions>
                             <execution>
                                 <phase>integration-test</phase>
@@ -138,7 +148,7 @@
                             <outputFolder>${project.build.directory}/surefire-reports</outputFolder>
                             <junitReport>true</junitReport>
                             <printReport>true</printReport>
-                            <testSuite>WS-Auto-for-Bamboo</testSuite>
+                            <testSuite>${soapui.testSuite}</testSuite>
                             <testCase>${soapui.testCase}</testCase>
                             <projectFile>${soapui.root.folder}/AS4-domibus-WS-soapui-project.xml</projectFile>
                             <projectProperties>
@@ -148,17 +158,15 @@
                                 <value>allJMSDomainsProperties=${allJMSDomainsProperties}</value>
                                 <value>logsPathBlue=${logsPathBlue}</value>
                                 <value>logsPathRed=${logsPathRed}</value>
-                                <value>multitenancyModeC2=0</value>
-                                <value>multitenancyModeC3=0</value>
+                                <value>multitenancyModeC2=${multitenancyModeC2}</value>
+                                <value>multitenancyModeC3=${multitenancyModeC3}</value>
                                 <value>updateReport=false</value>
                                 <value>thirdGateway=false</value>
                                 <value>soapui.testCase=${soapui.testCase}</value>
                                 <value>pdfAttachment=${soapui.root.folder}/resources/fileSmall.pdf</value>
                                 <value>defaultPModesPath=${soapui.root.folder}/resources/PModesandKeystoresDefault
                                 </value>
-                                <value>
-                                    specialPModesPath=${soapui.root.folder}/resources/PModesandKeystoresSpecialTests
-                                </value>
+                                <value>specialPModesPath=${specialPModesPath}</value>
                             </projectProperties>
                             <soapuiProperties>
                                 <property>
@@ -187,27 +195,19 @@
                                 <version>${mysql.connector.java.version}</version>
                             </dependency>
                             <dependency>
-                                <groupId>org.reflections</groupId>
-                                <artifactId>reflections</artifactId>
-                                <version>0.9.8</version>
-                            </dependency>
-                            <!-- exclude the default commons-beanutils 1.7.0 because
-                              it clash wih the one included in wildfly-18 JMS library
-                              For new version (5.1.2+) of plugin check if this is still necessary!
-                              -->
-                            <dependency>
-                                <groupId>commons-beanutils</groupId>
-                                <artifactId>commons-beanutils</artifactId>
-                                <version>${commons-beanutils.version}</version>
+                                <groupId>org.mariadb.jdbc</groupId>
+                                <artifactId>mariadb-java-client</artifactId>
+                                <version>${mariadb.client.version}</version>
                             </dependency>
                             <dependency>
                                 <groupId>com.smartbear.soapui</groupId>
                                 <artifactId>soapui</artifactId>
-                                <version>${com.smartbear.soapui.version}</version>
+                                <version>${soapui.version}</version>
                                 <exclusions>
-                                    <exclusion>  <!-- declare the exclusion here -->
-                                        <groupId>commons-beanutils</groupId>
-                                        <artifactId>commons-beanutils</artifactId>
+                                    <!-- JavaFX is only needed for SoapUI GUI, not for headless test execution. -->
+                                    <exclusion>
+                                        <groupId>org.openjfx</groupId>
+                                        <artifactId>*</artifactId>
                                     </exclusion>
                                 </exclusions>
                             </dependency>

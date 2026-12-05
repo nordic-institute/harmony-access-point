@@ -1,9 +1,9 @@
 package eu.domibus.core.plugin.notification;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Timer;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.domibus.api.jms.JMSManager;
 import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.api.model.MSHRole;
@@ -31,13 +31,15 @@ import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
+import jakarta.jms.Queue;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Ignore;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.Queue;
 import javax.management.NotificationListener;
 import java.sql.Timestamp;
 import java.util.*;
@@ -45,21 +47,25 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PLUGIN_NOTIFICATION_ACTIVE;
+import static eu.domibus.common.MessageDeleteScope.*;
 import static eu.domibus.common.NotificationType.*;
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.*;
+import static eu.domibus.messaging.MessageConstants.MESSAGE_DELETE_SCOPE;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Cosmin Baciu
  * @author Ion Perpegel
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
+@TestMethodOrder(MethodOrderer.MethodName.class)
 public class BackendNotificationServiceTest {
 
     public static final String FINAL_RECIPIENT = "finalRecipient";
     public static final String ORIGINAL_SENDER = "originalSender";
     public static final String MESSAGE_ID = "MessageId";
+    protected static final String MESSAGE_ID_ONE = "abc";
+    protected static final String MESSAGE_ID_TWO = "def";
     long entityId = 1L;
     public static final Timestamp TIMESTAMP = new Timestamp(System.currentTimeMillis());
     public static final String ORIGINAL_FILENAME = "originalFilename";
@@ -165,7 +171,6 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void testNotifyWithNoConfiguredNotificationListener(@Mocked final BackendConnector<?, ?> backendConnector,
-                                                               @Mocked UserMessage userMessage,
                                                                @Mocked DeliverMessageEvent messageEvent) {
         List<NotificationType> requiredNotifications = new ArrayList<>();
         requiredNotifications.add(NotificationType.MESSAGE_RECEIVED);
@@ -195,15 +200,16 @@ public class BackendNotificationServiceTest {
 
 
     @Test
-    @Ignore
+    @Disabled
     public void notify(
             @Injectable final AsyncNotificationConfiguration notificationListener,
             @Mocked final BackendConnector<?, ?> backendConnector,
-            @Mocked UserMessage userMessage, @Mocked DeliverMessageEvent messageEvent) throws JsonProcessingException {
+            @Mocked DeliverMessageEvent messageEvent) {
 
         List<NotificationType> requiredNotifications = new ArrayList<>();
         requiredNotifications.add(NotificationType.MESSAGE_RECEIVED);
-        long entityId = 1L;
+//        long entityId = 1L;
+//        UserMessage userMessage = getUserMessage();
 
         new Expectations(backendNotificationService) {{
             backendConnectorProvider.getBackendConnector(BACKEND_NAME);
@@ -221,15 +227,6 @@ public class BackendNotificationServiceTest {
             backendNotificationService.shouldNotifyAsync(notificationListener, null);
             result = true;
 
-            userMessage.getMessageId();
-            result = MESSAGE_ID;
-
-            userMessage.getEntityId();
-            this.result = entityId;
-
-            userMessage.getMshRole().getRole();
-            result = MSHRole.RECEIVING;
-
             backendNotificationService.notifyAsync(messageEvent, notificationListener, MSHRole.RECEIVING, NotificationType.MESSAGE_RECEIVED, null);
         }};
 
@@ -243,9 +240,7 @@ public class BackendNotificationServiceTest {
     public void notifySync_propertiesNotNull(
             @Mocked final AsyncNotificationConfiguration notificationListener,
             @Mocked final BackendConnector<?, ?> backendConnector,
-            @Mocked UserMessage userMessage, @Mocked DeliverMessageEvent messageEvent) {
-        long entityId = 1L;
-
+            @Mocked DeliverMessageEvent messageEvent) {
         List<NotificationType> requiredNotifications = new ArrayList<>();
         requiredNotifications.add(NotificationType.MESSAGE_RECEIVED);
 
@@ -278,7 +273,7 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void notify_NoNotification(@Mocked final BackendConnector<?, ?> backendConnector,
-                                      @Mocked UserMessage userMessage, @Mocked DeliverMessageEvent messageEvent) {
+                                      @Mocked DeliverMessageEvent messageEvent) {
 
         new Expectations(backendNotificationService) {{
             backendConnectorProvider.getBackendConnector(BACKEND_NAME);
@@ -297,7 +292,7 @@ public class BackendNotificationServiceTest {
     }
 
     @Test
-    public void notify_NoBackendConnector(@Mocked UserMessage userMessage, @Mocked DeliverMessageEvent deliverMessageEvent) {
+    public void notify_NoBackendConnector(@Mocked DeliverMessageEvent deliverMessageEvent) {
 
         new Expectations(backendNotificationService) {{
             backendConnectorProvider.getBackendConnector(BACKEND_NAME);
@@ -312,7 +307,7 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void notify_NotificationNotMatchType(@Mocked BackendConnector<?, ?> backendConnector,
-                                                @Mocked UserMessage userMessage, @Mocked DeliverMessageEvent deliverMessageEvent) {
+                                                @Mocked DeliverMessageEvent deliverMessageEvent) {
 
         List<NotificationType> requiredNotifications = new ArrayList<>();
         requiredNotifications.add(MESSAGE_STATUS_CHANGE);
@@ -336,18 +331,18 @@ public class BackendNotificationServiceTest {
     }
 
     @Test
-    public void testNotifyOfMessageStatusChange(@Mocked final UserMessageLog messageLog,
-                                                @Mocked final UserMessage userMessage) {
+    public void testNotifyOfMessageStatusChange(@Mocked final UserMessageLog messageLog) {
         MessageStatus status = MessageStatus.ACKNOWLEDGED;
 
+        UserMessage userMessage = new UserMessage();
         new Expectations(backendNotificationService) {{
             userMessageDao.findByEntityId(messageLog.getEntityId());
             result = userMessage;
 
-            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+            backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(messageLog, status, TIMESTAMP, false);
 
         new FullVerifications() {
         };
@@ -355,14 +350,17 @@ public class BackendNotificationServiceTest {
 
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyOfMessageStatusChange_isPluginNotificationDisabled(
-            @Mocked final UserMessageLog messageLog, @Mocked final UserMessage userMessage) {
+            @Mocked final UserMessageLog messageLog) {
         final String messageId = "1";
         final MSHRole role = MSHRole.SENDING;
 
         MessageStatus status = MessageStatus.ACKNOWLEDGED;
         final MessageStatus previousStatus = MessageStatus.SEND_ENQUEUED;
+
+        UserMessage userMessage = getUserMessage(role);
+
         new Expectations(backendNotificationService) {{
             messageLog.getBackend();
             result = BACKEND_NAME;
@@ -380,27 +378,20 @@ public class BackendNotificationServiceTest {
 
             messageLog.getMessageStatus();
             result = previousStatus;
-
-            userMessage.getMessageId();
-            result = messageId;
-
-            userMessage.getMshRole().getRole();
-            result = role;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
-        new FullVerificationsInOrder() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+        new VerificationsInOrder() {{
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }
 
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyOfMessageStatusChange_notFragment(@Mocked final UserMessageLog messageLog,
-                                                        @Mocked final UserMessage userMessage,
                                                         @Mocked final MessageStatusChangeEvent messageStatusChangeEvent) {
         final String messageId = "1";
         final String backend = "JMS";
@@ -408,6 +399,9 @@ public class BackendNotificationServiceTest {
 
         MessageStatus status = MessageStatus.ACKNOWLEDGED;
         final MessageStatus previousStatus = MessageStatus.SEND_ENQUEUED;
+
+        UserMessage userMessage = getUserMessage();
+
         new Expectations(backendNotificationService) {{
             messagingConfigurationManager.getConfiguration();
             result = messageCommunicationConfiguration;
@@ -424,47 +418,39 @@ public class BackendNotificationServiceTest {
             messageLog.getMessageStatus();
             result = previousStatus;
 
-            userMessage.getMessageId();
-            result = messageId;
-
             messageLog.getMshRole().getRole();
             result = role;
 
             messageLog.getBackend();
             result = backend;
 
-            userMessage.isMessageFragment();
-            result = false;
-
-            backendNotificationService.getMessageProperties(messageLog, userMessage, status, TIMESTAMP);
+            backendNotificationService.getMessageStatusChangedProperties(messageLog, userMessage, status, TIMESTAMP);
             result = new HashMap<String, Object>();
-
-            userMessage.getMshRole().getRole();
-            result = MSHRole.SENDING;
 
             backendNotificationService.notify(messageStatusChangeEvent, anyString, NotificationType.MESSAGE_STATUS_CHANGE, null);
             times = 1;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
-        new FullVerificationsInOrder() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+        new VerificationsInOrder() {{
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyOfMessageStatusChange_fragment(@Mocked final UserMessageLog messageLog,
-                                                     @Mocked final UserMessage userMessage,
                                                      @Mocked final MessageStatusChangeEvent messageStatusChangeEvent) {
-        final String messageId = "1";
+        final String messageId = MESSAGE_ID;
         final String backend = "JMS";
         final MSHRole role = MSHRole.SENDING;
 
         MessageStatus status = MessageStatus.ACKNOWLEDGED;
         final MessageStatus previousStatus = MessageStatus.SEND_ENQUEUED;
+        UserMessage userMessage = getUserMessage();
+
         new Expectations(backendNotificationService) {{
             messagingConfigurationManager.getConfiguration();
             result = messageCommunicationConfiguration;
@@ -481,43 +467,34 @@ public class BackendNotificationServiceTest {
             messageLog.getMessageStatus();
             result = previousStatus;
 
-            userMessage.getMessageId();
-            result = messageId;
-
             messageLog.getMshRole().getRole();
             result = role;
 
             messageLog.getBackend();
             result = backend;
 
-            userMessage.isMessageFragment();
-            result = true;
-
-            backendNotificationService.getMessageProperties(messageLog, userMessage, status, TIMESTAMP);
+            backendNotificationService.getMessageStatusChangedProperties(messageLog, userMessage, status, TIMESTAMP);
             result = new HashMap<String, Object>();
-
-            userMessage.getMshRole().getRole();
-            result = MSHRole.SENDING;
 
             backendNotificationService.notify(messageStatusChangeEvent, anyString, NotificationType.MESSAGE_FRAGMENT_STATUS_CHANGE, null);
             times = 1;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
-        new FullVerificationsInOrder() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+        new VerificationsInOrder() {{
+            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role, ProcessingType.PUSH);
             times = 1;
         }};
     }
 
     @Test
-    public void notifyOfMessageStatusChange_SameState(@Mocked final UserMessageLog messageLog, @Mocked final UserMessage userMessage) {
-        final String messageId = "1";
-        final MSHRole role = MSHRole.SENDING;
-
+    public void notifyOfMessageStatusChange_SameState(@Mocked final UserMessageLog messageLog) {
         MessageStatus status = MessageStatus.ACKNOWLEDGED;
         final MessageStatus previousStatus = MessageStatus.ACKNOWLEDGED;
+
+        UserMessage userMessage = getUserMessage(MSHRole.SENDING);
+
         new Expectations(backendNotificationService) {{
             messageLog.getBackend();
             result = BACKEND_NAME;
@@ -528,39 +505,16 @@ public class BackendNotificationServiceTest {
             messageLog.getMessageStatus();
             result = previousStatus;
 
-            userMessage.getMessageId();
-            result = messageId;
-
-            userMessage.getMshRole().getRole();
-            result = role;
+            messageLog.getProcessingType();
+            result = ProcessingType.PUSH;
         }};
 
-        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP);
+        backendNotificationService.notifyOfMessageStatusChange(userMessage, messageLog, status, TIMESTAMP, false);
 
         new FullVerifications() {{
-            eventService.enqueueMessageStatusChangedEvent(messageId, previousStatus, status, role);
+            eventService.enqueueMessageStatusChangedEvent(MESSAGE_ID, previousStatus, status, MSHRole.SENDING, ProcessingType.PUSH);
             times = 1;
         }};
-    }
-
-
-    @Test
-    public void createMessageDeleteBatchEventTest() {
-
-        String backend = "ws";
-        List<MessageDeletedEvent> messageIds = Stream
-                .of("abc", "def")
-                .map(this::getMessageDeletedEvent)
-                .collect(Collectors.toList());
-
-        new Expectations(backendNotificationService) {{
-            backendConnectorHelper.getRequiredNotificationTypeList(backendConnectorProvider.getBackendConnector(backend));
-        }};
-
-        backendNotificationService.createMessageDeleteBatchEvent(backend, messageIds);
-
-        new FullVerifications() {
-        };
     }
 
     private MessageDeletedEvent getMessageDeletedEvent(String s) {
@@ -574,17 +528,19 @@ public class BackendNotificationServiceTest {
                                                @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
+        List<UserMessageDeletionDto> userMessageDeletionDtos = Arrays.asList(new UserMessageDeletionDto(uml1, METADATA_AND_PAYLOAD), new UserMessageDeletionDto(uml2, METADATA_AND_PAYLOAD));
         Map<String, String> props = new HashMap<>();
         props.put(FINAL_RECIPIENT, "f1");
         props.put(ORIGINAL_SENDER, "o1");
 
+        String messageIdOne = MESSAGE_ID_ONE;
+        String messageIdTwo = MESSAGE_ID_TWO;
         new Expectations(backendNotificationService) {{
             uml1.getMessageId();
-            result = "abc";
+            result = messageIdOne;
 
             uml2.getMessageId();
-            result = "def";
+            result = messageIdTwo;
 
             uml1.getBackend();
             result = backend;
@@ -603,14 +559,21 @@ public class BackendNotificationServiceTest {
 
             uml1.getMshRole();
             uml2.getMshRole();
+
+            uml1.getAction();
+            uml2.getAction();
+            uml1.getServiceType();
+            uml2.getServiceType();
+            uml1.getServiceValue();
+            uml2.getServiceValue();
         }};
 
         List<MessageDeletedEvent> result =
-                backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+                backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageDeletionDtos);
 
         assertEquals(2, result.size());
-        assertEquals("abc", result.get(0).getMessageId());
-        assertEquals("def", result.get(1).getMessageId());
+        assertEquals(messageIdOne, result.get(0).getMessageId());
+        assertEquals(messageIdTwo, result.get(1).getMessageId());
 
         new FullVerifications() {
         };
@@ -624,51 +587,57 @@ public class BackendNotificationServiceTest {
         props1.put(ORIGINAL_SENDER, "o1");
         new Expectations(backendNotificationService) {{
             uml1.getMessageId();
-            result = "abc";
+            result = MESSAGE_ID_ONE;
 
             uml1.getProperties();
             result = props1;
 
             uml1.getEntityId();
             uml1.getMshRole();
+
+            uml1.getAction();
+            uml1.getServiceType();
+            uml1.getServiceValue();
         }};
 
         MessageDeletedEvent result =
-                backendNotificationService.getMessageDeletedEvent(uml1);
+                backendNotificationService.createMessageDeletedEvent(new UserMessageDeletionDto(uml1, METADATA_AND_PAYLOAD));
 
-        assertEquals("abc", result.getMessageId());
+        assertEquals(MESSAGE_ID_ONE, result.getMessageId());
         assertEquals("f1", result.getProps().get(FINAL_RECIPIENT));
         assertEquals("o1", result.getProps().get(ORIGINAL_SENDER));
+        assertEquals(METADATA_AND_PAYLOAD.name(), result.getProps().get(MESSAGE_DELETE_SCOPE));
 
         new FullVerifications() {
         };
     }
 
     @Test
-    public void testNotifyMessageDeletedRemoveTestMessages(@Mocked UserMessageLogDto uml1, @Mocked UserMessageLogDto uml2) {
+    public void testNotifyMessageDeletedRemoveTestMessages(@Mocked UserMessageLogDto umlNormal, @Mocked UserMessageLogDto umlTest) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<UserMessageLogDto> userMessageLogDtosNoTest = Collections.singletonList(uml1);
+        UserMessageDeletionDto userMessageDeletionDto = new UserMessageDeletionDto(umlNormal, ONLY_PAYLOAD);
+        List<UserMessageDeletionDto> userMessageDeletionDtos = Arrays.asList(userMessageDeletionDto, new UserMessageDeletionDto(umlTest, ONLY_METADATA));
+        List<UserMessageDeletionDto> userMessageDeletionDtosNoTest = Collections.singletonList(userMessageDeletionDto);
 
         new Expectations(backendNotificationService) {{
-            uml1.getBackend();
-            result = backend;
-            uml2.getBackend();
-            times = 0;
-            uml1.isTestMessage();
+            umlNormal.isTestMessage();
             result = false;
-            uml2.isTestMessage();
+            umlTest.isTestMessage();
             result = true;
+            umlNormal.getBackend();
+            result = backend;
+            umlTest.getBackend();
+            times = 0;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageDeletionDtosNoTest);
             times = 1;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, (List<MessageDeletedEvent>) any);
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageDeletionDtos);
 
         new FullVerifications() {
         };
@@ -678,8 +647,8 @@ public class BackendNotificationServiceTest {
     public void testNotifyMessage_allTestMessages(@Mocked UserMessageLogDto uml1, @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
-        List<UserMessageLogDto> userMessageLogDtosNoTest = Collections.singletonList(uml1);
+        List<UserMessageDeletionDto> userMessageLogDtos = Arrays.asList(new UserMessageDeletionDto(uml1, ONLY_METADATA), new UserMessageDeletionDto(uml2, ONLY_PAYLOAD));
+        List<UserMessageDeletionDto> userMessageLogDtosNoTest = Collections.singletonList(new UserMessageDeletionDto(uml1, ONLY_METADATA));
 
         new Expectations(backendNotificationService) {{
             uml1.isTestMessage();
@@ -687,7 +656,7 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = true;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtosNoTest);
             times = 0;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, (List<MessageDeletedEvent>) any);
@@ -695,7 +664,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
@@ -705,7 +674,7 @@ public class BackendNotificationServiceTest {
     public void testNotifyMessageDeletedEmptyList(@Mocked UserMessageLogDto uml1, @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Collections.emptyList();
+        List<UserMessageDeletionDto> userMessageLogDtos = Collections.emptyList();
 
         new Expectations(backendNotificationService) {{
             uml1.getBackend();
@@ -713,11 +682,11 @@ public class BackendNotificationServiceTest {
             uml2.getBackend();
             times = 0;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             times = 0;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
@@ -729,9 +698,9 @@ public class BackendNotificationServiceTest {
             @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
+        List<UserMessageDeletionDto> userMessageLogDtos = Arrays.asList(new UserMessageDeletionDto(uml1, ONLY_PAYLOAD), new UserMessageDeletionDto(uml2, ONLY_METADATA));
         List<MessageDeletedEvent> messageIds = Stream
-                .of("abc", "def")
+                .of(MESSAGE_ID_ONE, MESSAGE_ID_TWO)
                 .map(this::getMessageDeletedEvent)
                 .collect(Collectors.toList());
 
@@ -747,13 +716,13 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = false;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             result = messageIds;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         assertEquals(1, calls.size());
         assertEquals(2, calls.get(0).size());
@@ -768,7 +737,7 @@ public class BackendNotificationServiceTest {
             @Mocked UserMessageLogDto uml2) {
 
         String backend = "ws";
-        List<UserMessageLogDto> userMessageLogDtos = Arrays.asList(uml1, uml2);
+        List<UserMessageDeletionDto> userMessageLogDtos = Arrays.asList(new UserMessageDeletionDto(uml1, ONLY_PAYLOAD), new UserMessageDeletionDto(uml2, ONLY_METADATA));
 
         List<List<MessageDeletedEvent>> calls = new ArrayList<>();
 
@@ -782,26 +751,25 @@ public class BackendNotificationServiceTest {
             uml2.isTestMessage();
             result = false;
 
-            backendNotificationService.getMessageDeletedEventsForBackend(backend, userMessageLogDtos);
+            backendNotificationService.createMessageDeletedEventsForBackend(backend, userMessageLogDtos);
             times = 0;
 
             backendNotificationService.createMessageDeleteBatchEvent(backend, withCapture(calls));
             times = 0;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessageLogDtos);
+        backendNotificationService.notifyMessageBatchDeleted(userMessageLogDtos);
 
         new FullVerifications() {
         };
     }
 
     @Test
-    @Ignore
-    public void testNotifyMessageReceivedFailure(@Mocked UserMessage userMessage,
-                                                 @Mocked ErrorResult errorResult,
-                                                 @Mocked List<PartInfo> partInfoList,
-                                                 @Mocked ServiceEntity serviceEntity,
-                                                 @Mocked MessageReceiveFailureEvent messageReceiveFailureEvent) {
+    @Disabled
+    public void testNotifyMessageReceivedFailure(
+            @Mocked ErrorResult errorResult,
+            @Mocked ServiceEntity serviceEntity,
+            @Mocked MessageReceiveFailureEvent messageReceiveFailureEvent) {
 
         String errorCodeName = "errorCode";
         String errorDetail = "errorDetail";
@@ -809,22 +777,13 @@ public class BackendNotificationServiceTest {
         String serviceType = "service type";
         String action = "my action";
 
-
+        UserMessage userMessage = getUserMessage(serviceEntity, action);
         new Expectations(backendNotificationService) {{
             errorResult.getErrorCode().getErrorCodeName();
             result = errorCodeName;
 
             errorResult.getErrorDetail();
             result = errorDetail;
-
-            userMessage.isMessageFragment();
-            result = true;
-
-            userMessage.getService();
-            result = serviceEntity;
-
-            userMessage.getActionValue();
-            result = action;
 
             serviceEntity.getValue();
             result = service;
@@ -839,7 +798,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult);
+        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult, false);
 
         Map<String, String> propertiesList = messageReceiveFailureEvent.getProps();
         assertEquals(1, messageReceiveFailureEvent.getProps().size());
@@ -854,11 +813,36 @@ public class BackendNotificationServiceTest {
         };
     }
 
-    @Test
-    public void testNotifyMessageReceivedFailure_PluginNotificationDisabled(@Mocked UserMessage userMessage,
-                                                                            @Mocked ErrorResult errorResult,
-                                                                            @Mocked BackendFilter matchingBackendFilter) {
+    private UserMessage getUserMessage(ServiceEntity serviceEntity, String action) {
+        UserMessage userMessage = getUserMessage();
+        userMessage.setService(serviceEntity);
+        ActionEntity action1 = new ActionEntity();
+        action1.setValue(action);
+        userMessage.setAction(action1);
+        return userMessage;
+    }
 
+    private UserMessage getUserMessage() {
+        return getUserMessage(MSHRole.RECEIVING);
+    }
+
+    private UserMessage getUserMessage(MSHRole mshRole1) {
+        UserMessage userMessage = new UserMessage();
+        userMessage.setMessageFragment(true);
+        userMessage.setMessageId(MESSAGE_ID);
+        userMessage.setEntityId(1L);
+        userMessage.setTestMessage(false);
+        MSHRoleEntity mshRole = new MSHRoleEntity();
+        mshRole.setRole(mshRole1);
+        userMessage.setMshRole(mshRole);
+        return userMessage;
+    }
+
+    @Test
+    public void testNotifyMessageReceivedFailure_PluginNotificationDisabled(
+            @Mocked ErrorResult errorResult,
+            @Mocked BackendFilter matchingBackendFilter) {
+        UserMessage userMessage = getUserMessage();
         new Expectations(backendNotificationService) {{
             routingService.getMatchingBackendFilter(userMessage);
             result = matchingBackendFilter;
@@ -870,7 +854,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult);
+        backendNotificationService.notifyMessageReceivedFailure(userMessage, errorResult, false);
 
         new FullVerifications() {
         };
@@ -898,14 +882,15 @@ public class BackendNotificationServiceTest {
             backendNotificationService.shouldNotify(userMessage, anyString);
             result = false;
         }};
-        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, false);
         new FullVerifications() {
         };
     }
 
     @Test
-    public void notifyOfSendSuccess_notFragment(@Mocked UserMessageLog userMessageLog, @Mocked UserMessage userMessage,
-                                                @Mocked MessageSendSuccessEvent messageSendSuccessEvent) {
+    public void notifyOfSendSuccess_notFragment(@Mocked UserMessageLog userMessageLog) {
+
+        UserMessage userMessage = getUserMessage();
         new Expectations(backendNotificationService) {{
             backendNotificationService.isPluginNotificationDisabled();
             result = false;
@@ -925,21 +910,18 @@ public class BackendNotificationServiceTest {
             userMessageLogDao.setAsNotified(userMessageLog);
             times = 1;
         }};
-        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, false);
         new Verifications() {
         };
     }
 
     @Test
-    public void notifyOfSendSuccess_fragment(@Mocked UserMessageLog userMessageLog, @Mocked UserMessage userMessage,
-                                             @Mocked MessageSendSuccessEvent messageSendSuccessEvent) {
+    public void notifyOfSendSuccess_fragment(@Mocked UserMessageLog userMessageLog) {
+
+        UserMessage userMessage = getUserMessage();
         new Expectations(backendNotificationService) {{
             backendNotificationService.isPluginNotificationDisabled();
             result = false;
-            times = 1;
-
-            userMessage.isMessageFragment();
-            result = true;
             times = 1;
 
             userMessageLog.getBackend();
@@ -956,7 +938,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendSuccess(userMessage, userMessageLog, false);
         new Verifications() {
         };
     }
@@ -975,7 +957,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, false);
 
         new FullVerifications() {
         };
@@ -994,7 +976,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, false);
 
         new Verifications() {
         };
@@ -1002,42 +984,34 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void notifyMessageReceived_NotFragment(
-            @Mocked final BackendFilter matchingBackendFilter,
-            @Mocked final UserMessage userMessage,
-            @Mocked final DeliverMessageEvent messageEvent) {
+            @Mocked final BackendFilter matchingBackendFilter) {
+        UserMessage userMessage = getUserMessage();
 
         new Expectations(backendNotificationService) {{
             backendNotificationService.shouldNotify(userMessage, anyString);
             result = true;
-
-            userMessage.isMessageFragment();
-            result = false;
-            times = 1;
         }};
 
-        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage);
+        backendNotificationService.notifyMessageReceived(matchingBackendFilter, userMessage, false);
 
         new Verifications() {
         };
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyPayloadSubmitted(
-            @Mocked UserMessage userMessage,
+
             @Mocked PartInfo partInfo,
             @Mocked BackendConnector<?, ?> backendConnector) {
         List<PayloadSubmittedEvent> valueHolderForMultipleInvocations = new ArrayList<>();
 
+        UserMessage userMessage = getUserMessage();
+
+
         new Expectations(backendNotificationService) {{
             testMessageValidator.checkTestMessage(userMessage);
             result = false;
-
-            userMessage.getEntityId();
-            result = 1L;
-
-            userMessage.getMessageId();
-            result = MESSAGE_ID;
 
             backendConnectorProvider.getBackendConnector(BACKEND_NAME);
             result = backendConnector;
@@ -1052,7 +1026,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new FullVerifications() {
         };
@@ -1066,37 +1040,26 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void notifyPayloadSubmitted_test(
-            @Mocked UserMessage userMessage,
             @Mocked PartInfo partInfo) {
 
-        new Expectations() {{
-//            userMessageHandlerService.checkTestMessage(userMessage);
-//            result = true;
-        }};
-
-        backendNotificationService.notifyPayloadSubmitted(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadSubmitted(getUserMessage(), ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new Verifications() {
         };
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyPayloadProcessed(
-            @Mocked UserMessage userMessage,
+
             @Mocked PartInfo partInfo,
             @Mocked BackendConnector<?, ?> backendConnector) {
         List<PayloadProcessedEvent> payloadList = new ArrayList<>();
+        UserMessage userMessage = getUserMessage();
 
         new Expectations(backendNotificationService) {{
             testMessageValidator.checkTestMessage(userMessage);
             result = false;
-
-            userMessage.getEntityId();
-            result = 1L;
-
-            userMessage.getMessageId();
-            result = MESSAGE_ID;
 
             backendConnectorProvider.getBackendConnector(BACKEND_NAME);
             result = backendConnector;
@@ -1107,8 +1070,6 @@ public class BackendNotificationServiceTest {
             partInfo.getMime();
             result = MIME;
             userMessageServiceHelper.getProperties(userMessage);
-            userMessage.getRefToMessageId();
-            userMessage.getConversationId();
             userMessageServiceHelper.getPartyFrom(userMessage);
 
 
@@ -1118,7 +1079,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new FullVerifications() {
         };
@@ -1132,8 +1093,9 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void notifyPayloadProcessed_test(
-            @Mocked UserMessage userMessage,
+
             @Mocked PartInfo partInfo) {
+        UserMessage userMessage = getUserMessage();
 
         new Expectations(backendNotificationService) {{
             backendConnectorService.isBackendConnectorEnabled(anyString);
@@ -1142,11 +1104,9 @@ public class BackendNotificationServiceTest {
             backendNotificationService.isPluginNotificationDisabled();
             result = false;
 
-            userMessage.isTestMessage();
-            result = false;
         }};
 
-        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME);
+        backendNotificationService.notifyPayloadProcessed(userMessage, ORIGINAL_FILENAME, partInfo, BACKEND_NAME, false);
 
         new Verifications() {
         };
@@ -1155,21 +1115,10 @@ public class BackendNotificationServiceTest {
 
     @Test
     public void notifyOfIncoming_matchingBackendFilterNull(
-            @Mocked UserMessage userMessage,
+
             @Mocked NotificationType notificationType,
             @Mocked final DeliverMessageEvent messageEvent) {
 
-        Map<String, String> properties = new HashMap<>();
-
-        new Expectations() {{
-//            routingService.getMatchingBackendFilter(userMessage);
-//            result = null;
-
-//            userMessage.getMessageId();
-//            result = MESSAGE_ID;
-
-//            routingService.getMatchingBackendFilter(userMessage);
-        }};
 
         backendNotificationService.notifyOfIncoming(messageEvent, null, notificationType, null);
 
@@ -1181,13 +1130,11 @@ public class BackendNotificationServiceTest {
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyOfIncoming(
             @Mocked BackendFilter matchingBackendFilter,
-            @Mocked UserMessage userMessage,
             @Mocked final DeliverMessageEvent messageEvent) {
 
-        Map<String, String> properties = new HashMap<>();
         new Expectations(backendNotificationService) {{
             matchingBackendFilter.getBackendName();
             result = BACKEND_NAME;
@@ -1205,11 +1152,12 @@ public class BackendNotificationServiceTest {
 
 
     @Test
-    @Ignore
-    public void notifyOfIncoming(@Mocked UserMessage userMessage,
-                                 @Mocked Map<String, String> properties,
-                                 @Mocked BackendFilter matchingBackendFilter,
-                                 @Mocked MessageEvent messageEvent) {
+    @Disabled
+    public void notifyOfIncoming(
+            @Mocked BackendFilter matchingBackendFilter,
+            @Mocked MessageEvent messageEvent) {
+
+        UserMessage userMessage = getUserMessage();
 
         new Expectations(backendNotificationService) {{
             routingService.getMatchingBackendFilter(userMessage);
@@ -1234,14 +1182,14 @@ public class BackendNotificationServiceTest {
             userMessageLog.getBackend();
             result = "FSPlugin";
         }};
-        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, false);
         new FullVerifications() {
         };
     }
 
     @Test
-    public void notifyOfSendFailure_fragment(@Mocked UserMessageLog userMessageLog, @Mocked UserMessage userMessage,
-                                             @Mocked MessageSendFailedEvent messageSendFailedEvent) {
+    public void notifyOfSendFailure_fragment(@Mocked UserMessageLog userMessageLog) {
+        UserMessage userMessage = getUserMessage();
 
         new Expectations(backendNotificationService) {{
             backendNotificationService.isPluginNotificationDisabled();
@@ -1253,11 +1201,9 @@ public class BackendNotificationServiceTest {
             backendConnectorService.isBackendConnectorEnabled(BACKEND_NAME);
             result = true;
 
-            userMessage.isMessageFragment();
-            result = true;
         }};
 
-        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, false);
 
         new Verifications() {{
             userMessageLogDao.setAsNotified(userMessageLog);
@@ -1284,7 +1230,7 @@ public class BackendNotificationServiceTest {
             times = 1;
         }};
 
-        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+        backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, false);
 
         new Verifications() {{
             userMessageLogDao.setAsNotified(userMessageLog);
@@ -1292,67 +1238,6 @@ public class BackendNotificationServiceTest {
         }};
     }
 
-    @Test
-    public void getMessageProperties(@Mocked UserMessageLog messageLog,
-                                     @Mocked UserMessage userMessage) {
-        MessageStatus newStatus = MessageStatus.ACKNOWLEDGED;
-        Map<String, String> props = new HashMap<>();
-        props.put(MessageConstants.FINAL_RECIPIENT, FINAL_RECIPIENT);
-        props.put(MessageConstants.ORIGINAL_SENDER, ORIGINAL_SENDER);
-        new Expectations() {{
-            messageLog.getMessageStatus();
-            result = MessageStatus.SEND_ENQUEUED;
-
-            userMessage.getService().getValue();
-            result = "CollabInfoValue";
-
-            userMessage.getService().getType();
-            result = "CollabInfoType";
-
-            userMessage.getActionValue();
-            result = "CollabInfoAction";
-
-            userMessageServiceHelper.getProperties(userMessage);
-            result = props;
-
-        }};
-
-        Map<String, String> messageProperties = backendNotificationService.getMessageProperties(messageLog, userMessage, newStatus, TIMESTAMP);
-
-        assertThat(messageProperties.size(), is(17));
-        assertThat(messageProperties.get(MessageConstants.STATUS_FROM), is(MessageStatus.SEND_ENQUEUED.toString()));
-        assertThat(messageProperties.get(MessageConstants.STATUS_TO), is(MessageStatus.ACKNOWLEDGED.toString()));
-        assertThat(messageProperties.get(MessageConstants.CHANGE_TIMESTAMP), is(String.valueOf(TIMESTAMP.getTime())));
-        assertThat(messageProperties.get(MessageConstants.SERVICE), is("CollabInfoValue"));
-        assertThat(messageProperties.get(MessageConstants.SERVICE_TYPE), is("CollabInfoType"));
-        assertThat(messageProperties.get(MessageConstants.ACTION), is("CollabInfoAction"));
-        assertThat(messageProperties.get(MessageConstants.FINAL_RECIPIENT), is(FINAL_RECIPIENT));
-        assertThat(messageProperties.get(MessageConstants.ORIGINAL_SENDER), is(ORIGINAL_SENDER));
-
-        new Verifications() {
-        };
-
-    }
-
-    @Test
-    public void getMessageProperties_noMessage_NoUserMessage(@Mocked UserMessageLog messageLog) {
-        MessageStatus newStatus = MessageStatus.ACKNOWLEDGED;
-
-        new Expectations() {{
-            messageLog.getMessageStatus();
-            result = null;
-
-        }};
-
-        Map<String, String> messageProperties = backendNotificationService.getMessageProperties(messageLog, null, newStatus, TIMESTAMP);
-
-        assertThat(messageProperties.size(), is(2));
-        assertThat(messageProperties.get(MessageConstants.STATUS_TO), is(MessageStatus.ACKNOWLEDGED.toString()));
-        assertThat(messageProperties.get(MessageConstants.CHANGE_TIMESTAMP), is(String.valueOf(TIMESTAMP.getTime())));
-
-        new FullVerifications() {
-        };
-    }
 
     @Test
     public void notifyMessageDeleted_test(@Mocked UserMessageLog userMessageLog, @Mocked UserMessage userMessage) {
@@ -1367,7 +1252,7 @@ public class BackendNotificationServiceTest {
             result = false;
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, null);
         new Verifications() {
         };
 
@@ -1391,14 +1276,14 @@ public class BackendNotificationServiceTest {
             userMessage.toString();
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, null);
 
         new Verifications() {
         };
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void notifyMessageDeleted(@Mocked UserMessageLog userMessageLog,
                                      @Mocked UserMessage userMessage) {
 
@@ -1430,7 +1315,7 @@ public class BackendNotificationServiceTest {
 
         }};
 
-        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog);
+        backendNotificationService.notifyMessageDeleted(userMessage, userMessageLog, false, null);
 
         new FullVerifications() {
         };
@@ -1544,22 +1429,22 @@ public class BackendNotificationServiceTest {
     }
 
     @Test
-    public void shouldNotifyAsync_withoutConfiguration_withoutLegConfigFlag () {
+    public void shouldNotifyAsync_withoutConfiguration_withoutLegConfigFlag() {
         assertFalse(backendNotificationService.shouldNotifyAsync(null, null));
     }
 
     @Test
-    public void shouldNotifyAsync_withoutConfiguration_legConfigFlagFalse () {
+    public void shouldNotifyAsync_withoutConfiguration_legConfigFlagFalse() {
         assertFalse(backendNotificationService.shouldNotifyAsync(null, false));
     }
 
     @Test
-    public void shouldNotifyAsync_withoutConfiguration_legConfigFlagTrue () {
+    public void shouldNotifyAsync_withoutConfiguration_legConfigFlagTrue() {
         assertThrows(DomibusPropertyException.class, () -> backendNotificationService.shouldNotifyAsync(null, true));
     }
 
     @Test
-    public void shouldNotifyAsync_withConfiguration_legConfigFlagFalse (@Mocked AsyncNotificationConfiguration asyncNotificationConfiguration, @Mocked Queue queue) {
+    public void shouldNotifyAsync_withConfiguration_legConfigFlagFalse(@Mocked AsyncNotificationConfiguration asyncNotificationConfiguration, @Mocked Queue queue) {
         new Expectations() {{
             asyncNotificationConfiguration.getBackendNotificationQueue();
             result = queue;

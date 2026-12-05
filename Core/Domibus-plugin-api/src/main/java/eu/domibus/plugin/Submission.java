@@ -1,12 +1,13 @@
 package eu.domibus.plugin;
 
+import eu.domibus.common.DynamicDiscoveryValueSource;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.collections4.CollectionUtils;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 import java.util.*;
 
 import static org.apache.commons.lang3.StringUtils.*;
@@ -45,6 +46,7 @@ public class Submission {
     private String toRole;
     private String mpc;
     private ProcessingType processingType;
+    private DynamicDiscoveryValueSource dynamicDiscoveryValueSource;
 
 
     public String format() {
@@ -548,6 +550,22 @@ public class Submission {
     }
 
     /**
+     * Returns the {@link DynamicDiscoveryValueSource} indicating the value which will be used to perform the dynamic discovery.
+     * @return a {@link DynamicDiscoveryValueSource}
+     */
+    public DynamicDiscoveryValueSource getDynamicDiscoveryValueSource() {
+        return dynamicDiscoveryValueSource;
+    }
+
+    /**
+     * Sets the {@link DynamicDiscoveryValueSource} indicating the value which will be used to perform the dynamic discovery.
+     * @param dynamicDiscoveryValueSource {@link DynamicDiscoveryValueSource}
+     */
+    public void setDynamicDiscoveryValueSource(DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        this.dynamicDiscoveryValueSource = dynamicDiscoveryValueSource;
+    }
+
+    /**
      * This method adds one payload to the {@link java.util.Set} of {@link eu.domibus.plugin.Submission.Payload} elements.
      * In this case the parameter contentId and the payload data itself were set. By default a payload added with this method
      * is considered to be NOT part of the soap body.
@@ -619,7 +637,7 @@ public class Submission {
      * </ol>
      *
      * @param contentId          a string that is the [RFC2392] Content-ID URI of the payload object referenced
-     * @param payloadDatahandler a DataHandler containing a DataSource for the paload.
+     * @param payloadDatahandler a DataHandler containing a DataSource for the payload.
      * @param payloadProperties  a {@link java.util.Properties} object representing the properties of this payload
      * @param inBody             if {@code true} the payload will be the content of the soap body.If {@code false} it will be handled as an attachment of the soap message according to SwA specification
      * @param description        a string representing a description property
@@ -722,6 +740,9 @@ public class Submission {
     public static class Payload {
         //TODO: Validation not supported yet
         private final String schemaLocation;
+
+        private Long payloadEntityId;
+
         private final String contentId;
         private final Description description;
         private final DataHandler payloadDatahandler;
@@ -785,7 +806,13 @@ public class Submission {
             this.filepath = filepath;
         }
 
+        public Long getPayloadEntityId() {
+            return payloadEntityId;
+        }
 
+        public void setPayloadEntityId(Long payloadEntityId) {
+            this.payloadEntityId = payloadEntityId;
+        }
 
         @Override
         public boolean equals(final Object o) {

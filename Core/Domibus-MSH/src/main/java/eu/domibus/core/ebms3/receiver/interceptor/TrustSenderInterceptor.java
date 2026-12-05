@@ -16,8 +16,11 @@ import eu.domibus.core.ebms3.receiver.token.BinarySecurityTokenReference;
 import eu.domibus.core.ebms3.receiver.token.TokenReference;
 import eu.domibus.core.ebms3.receiver.token.TokenReferenceExtractor;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.message.MessageExchangeConfiguration;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -49,8 +52,6 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import javax.xml.namespace.QName;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.URI;
@@ -85,6 +86,9 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     public static final String ID = "Id";
     public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_FOR_VALIDATION = "Could not extract the certificate for validation";
+    public static final String COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN = "Could not extract the certificate alias from certificate chain";
+    public static final String COULD_NOT_RETRIEVE_ALIAS_FROM_CRYPTO_PROVIDER = "Could not retrieve alias from crypto provider";
+    public static final String NOT_X509_CERTIFICATE = "Not an X509 certificate";
 
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
@@ -97,6 +101,7 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
 
     @Autowired
     private TokenReferenceExtractor tokenReferenceExtractor;
+
 
     public TrustSenderInterceptor() {
         super(false);
@@ -134,9 +139,6 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
             senderPartyName = getSenderPartyName(message);
             receiverPartyName = getReceiverPartyName(message);
         }
-
-        LOG.putMDC(DomibusLogger.MDC_FROM, senderPartyName);
-        LOG.putMDC(DomibusLogger.MDC_TO, receiverPartyName);
 
         LOG.debug("Message intercepted. inbound:[{}], messageTypeIn:[{}], messageId:[{}], senderPartyName:[{}], receiverPartyName:[{}]", inbound, messageTypeIn, messageId, senderPartyName, receiverPartyName);
 
@@ -186,17 +188,55 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
         message.put("sigSubjectCertConstraints", dynamicReceiverCertSubjectExpression);
     }
 
+    protected String getCertificateAlias(Certificate leafCertificate) throws CertificateException {
+        if (!(leafCertificate instanceof X509Certificate x509Cert)) {
+            throw new CertificateException(NOT_X509_CERTIFICATE);
+        }
+        // Try to get alias from the crypto provider
+        try {
+            String alias = crypto.getX509Identifier(x509Cert);
+            LOG.debug("Retrieved alias from crypto provider: [{}]", alias);
+            return alias;
+        } catch (Exception e) {
+            // getSubjectDN is now replaced with getSubjectX500Principal since jdk 16
+            LOG.debug("Could not retrieve alias with Subject DN: [{}] from crypto provider: ",x509Cert.getSubjectX500Principal().getName(),e);
+            throw new CertificateException(COULD_NOT_RETRIEVE_ALIAS_FROM_CRYPTO_PROVIDER);
+        }
+    }
+
+    protected String getAliasBasedOnCertificateChain(List<? extends Certificate> certificateChain) throws CertificateException {
+        try {
+            // Extract the leaf certificate from the chain
+            Certificate leafCertificate = certificateService.extractLeafCertificateFromChain(certificateChain);
+            return getCertificateAlias(leafCertificate);
+        } catch (Exception e) {
+            throw new CertificateException(COULD_NOT_EXTRACT_THE_CERTIFICATE_ALIAS_FROM_CERTIFICATE_CHAIN);
+        }
+    }
+
     protected Boolean checkCertificateValidity(List<? extends Certificate> certificateChain, String sender, boolean isPullMessage) {
         if (domibusPropertyProvider.getBooleanProperty(DOMIBUS_SENDER_CERTIFICATE_VALIDATION_ONRECEIVING)) {
             LOG.debug("Validating sender certificate chain on receiving [{}]", certificateChain);
+            String alias = null;
             try {
+                alias = getAliasBasedOnCertificateChain(certificateChain);
+            } catch (CertificateException e) {
+                LOG.error("Error obtaining certificate alias for sender {}", sender, e);
+            }
+            try {
+                if(StringUtils.isNotBlank(sender)) {
+                    LOG.debug("Validating sender certificate chain on receiving.  [sender:{}], [certificateAlias:{}], [certificateChain:{}]", sender, alias, certificateChain);
+                } else {
+                    LOG.debug("Validating sender certificate chain on receiving.  [certificateAlias:{}], [certificateChain:{}]", alias, certificateChain);
+                }
+
                 if (!certificateService.isCertificateChainValid(certificateChain)) {
-                    LOG.error("Cannot receive message: sender certificate is not valid or it has been revoked [" + sender + "]");
+                    LOG.error("Cannot receive message: sender [{}] certificate [{}] is not valid or it has been revoked", sender, alias);
                     return false;
                 }
-                LOG.debug("[Pull:{}] - Sender certificate exists and is valid [{}]", isPullMessage, sender);
+                LOG.debug("[Pull:{}] - Sender [{}] certificate [{}] exists and is valid", isPullMessage, sender, alias);
             } catch (DomibusCertificateException dce) {
-                LOG.error("Could not verify if the certificate chain is valid for alias " + sender, dce);
+                LOG.error("Could not verify if the certificate chain is valid for alias [{}]", alias, dce);
                 return false;
             }
         }
@@ -223,28 +263,18 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
     private String getSenderPartyName(SoapMessage message) {
-        List<String> contents = getPmodeKeyValues(message);
-        if (CollectionUtils.isNotEmpty(contents)) {
-            return contents.get(0);
-        }
-        return null;
+        MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(message);
+        return exchangeConfig == null ? null : exchangeConfig.getSenderParty();
     }
 
     private String getReceiverPartyName(SoapMessage message) {
-        List<String> contents = getPmodeKeyValues(message);
-        if (CollectionUtils.isNotEmpty(contents) && contents.size() > 1) {
-            return contents.get(1);
-        }
-        return null;
+        MessageExchangeConfiguration exchangeConfig = getMessageExchangeConfiguration(message);
+        return exchangeConfig == null ? null : exchangeConfig.getReceiverParty();
     }
 
-    protected List<String> getPmodeKeyValues(SoapMessage message) {
+    private MessageExchangeConfiguration getMessageExchangeConfiguration(SoapMessage message) {
         String pmodeKey = (String) message.get(PModeConstants.PMODE_KEY_CONTEXT_PROPERTY);
-        if (StringUtils.isEmpty(pmodeKey)) {
-            return null;
-        }
-
-        return Arrays.asList(StringUtils.splitByWholeSeparator(pmodeKey, PModeConstants.PMODEKEY_SEPARATOR));
+        return StringUtils.isBlank(pmodeKey) ? null : MessageExchangeConfiguration.fromPmodeKey(pmodeKey);
     }
 
     protected List<? extends Certificate> getSenderCertificateChain(SoapMessage msg) {
@@ -421,5 +451,3 @@ public class TrustSenderInterceptor extends WSS4JInInterceptor {
     }
 
 }
-
-

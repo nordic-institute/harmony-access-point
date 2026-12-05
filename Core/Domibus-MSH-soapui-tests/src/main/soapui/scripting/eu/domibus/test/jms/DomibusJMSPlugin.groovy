@@ -6,7 +6,7 @@ import eu.domibus.test.utils.SoapUIPropertyUtils
 import org.apache.activemq.ActiveMQConnectionFactory
 import org.apache.activemq.broker.jmx.QueueViewMBean
 
-import javax.jms.*
+import jakarta.jms.*
 import javax.management.MBeanServerConnection
 import javax.management.MBeanServerInvocationHandler
 import javax.management.ObjectName

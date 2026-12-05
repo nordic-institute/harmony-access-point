@@ -1,6 +1,6 @@
 package eu.domibus.api.ebms3.model;
 
-import javax.xml.bind.annotation.*;
+import jakarta.xml.bind.annotation.*;
 import javax.xml.namespace.QName;
 import java.util.HashMap;
 import java.util.List;

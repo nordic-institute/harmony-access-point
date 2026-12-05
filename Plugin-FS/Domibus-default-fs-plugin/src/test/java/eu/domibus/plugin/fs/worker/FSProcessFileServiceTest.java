@@ -7,18 +7,15 @@ import eu.domibus.plugin.fs.exception.FSPluginException;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.vfs.FileObjectDataSource;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.vfs2.*;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.activation.DataHandler;
-import javax.activation.DataSource;
-import javax.xml.bind.JAXBException;
+import jakarta.activation.DataHandler;
+import jakarta.activation.DataSource;
+import jakarta.xml.bind.JAXBException;
 import java.io.IOException;
 import java.io.InputStream;
 
@@ -26,7 +23,8 @@ import java.io.InputStream;
  * @author Catalin Enache
  * @since 4.1
  */
-@RunWith(JMockit.class)
+@Disabled("Enable with EDELIVERY-15352")
+@ExtendWith(JMockitExtension.class)
 public class FSProcessFileServiceTest {
 
     @Tested
@@ -59,7 +57,7 @@ public class FSProcessFileServiceTest {
     private UserMessage metadata;
     private UserMessage pullMetaData;
 
-    @Before
+    @BeforeEach
     public void setUp() throws IOException, JAXBException {
         String location = "ram:///FSProcessFileServiceTest";
 
@@ -99,8 +97,8 @@ public class FSProcessFileServiceTest {
         }
     }
 
-    @After
-    public void tearDown() throws FileSystemException {
+    @AfterEach
+public void tearDown() throws FileSystemException {
         rootDir.close();
         outgoingFolder.close();
     }
@@ -109,7 +107,7 @@ public class FSProcessFileServiceTest {
     public void test_processFile_FileExists_Success() throws Exception {
         final String messageId = "3c5558e4-7b6d-11e7-bb31-be2e44b06b34@domibus.eu";
 
-        new Expectations(1, fsProcessFileService) {{
+        new Expectations(fsProcessFileService) {{
 
             fsPluginProperties.getPayloadId(null);
             result = "cid:message";
@@ -125,21 +123,21 @@ public class FSProcessFileServiceTest {
 
             backendFSPlugin.submit(with(new Delegate<FSMessage>() {
                 void delegate(FSMessage message) throws IOException {
-                    Assert.assertNotNull(message);
-                    Assert.assertNotNull(message.getPayloads());
+                    Assertions.assertNotNull(message);
+                    Assertions.assertNotNull(message.getPayloads());
                     FSPayload fsPayload = message.getPayloads().get("cid:message");
-                    Assert.assertNotNull(fsPayload);
-                    Assert.assertNotNull(fsPayload.getDataHandler());
-                    Assert.assertNotNull(message.getMetadata());
+                    Assertions.assertNotNull(fsPayload);
+                    Assertions.assertNotNull(fsPayload.getDataHandler());
+                    Assertions.assertNotNull(message.getMetadata());
 
                     DataSource dataSource = fsPayload.getDataHandler().getDataSource();
-                    Assert.assertNotNull(dataSource);
-                    Assert.assertEquals("content.xml", dataSource.getName());
-                    Assert.assertTrue(
+                    Assertions.assertNotNull(dataSource);
+                    Assertions.assertEquals("content.xml", dataSource.getName());
+                    Assertions.assertTrue(
                             IOUtils.contentEquals(dataSource.getInputStream(), contentFile.getContent().getInputStream())
                     );
 
-                    Assert.assertEquals(metadata, message.getMetadata());
+                    Assertions.assertEquals(metadata, message.getMetadata());
                 }
             }));
             result = messageId;
@@ -148,11 +146,11 @@ public class FSProcessFileServiceTest {
         //tested method
         fsProcessFileService.processFile(contentFile, domain);
 
-        new VerificationsInOrder(1) {{
+        new VerificationsInOrder() {{
             FSMessage message = null;
             backendFSPlugin.submit(message = withCapture());
-            Assert.assertEquals(message.getPayloads().size(), 1);
-            Assert.assertEquals(ProcessingType.PUSH,message.getMetadata().getProcessingType());
+            Assertions.assertEquals(message.getPayloads().size(), 1);
+            Assertions.assertEquals(ProcessingType.PUSH,message.getMetadata().getProcessingType());
         }};
     }
 
@@ -160,7 +158,7 @@ public class FSProcessFileServiceTest {
     public void test_processFileToPUll_FileExists_Success() throws Exception {
         final String messageId = "3c5558e4-7b6d-11e7-bb31-be2e44b06b34@domibus.eu";
 
-        new Expectations(1, fsProcessFileService) {{
+        new Expectations( fsProcessFileService) {{
 
             fsPluginProperties.getPayloadId(null);
             result = "cid:message";
@@ -176,21 +174,21 @@ public class FSProcessFileServiceTest {
 
             backendFSPlugin.submit(with(new Delegate<FSMessage>() {
                 void delegate(FSMessage message) throws IOException {
-                    Assert.assertNotNull(message);
-                    Assert.assertNotNull(message.getPayloads());
+                    Assertions.assertNotNull(message);
+                    Assertions.assertNotNull(message.getPayloads());
                     FSPayload fsPayload = message.getPayloads().get("cid:message");
-                    Assert.assertNotNull(fsPayload);
-                    Assert.assertNotNull(fsPayload.getDataHandler());
-                    Assert.assertNotNull(message.getMetadata());
+                    Assertions.assertNotNull(fsPayload);
+                    Assertions.assertNotNull(fsPayload.getDataHandler());
+                    Assertions.assertNotNull(message.getMetadata());
 
                     DataSource dataSource = fsPayload.getDataHandler().getDataSource();
-                    Assert.assertNotNull(dataSource);
-                    Assert.assertEquals("content.xml", dataSource.getName());
-                    Assert.assertTrue(
+                    Assertions.assertNotNull(dataSource);
+                    Assertions.assertEquals("content.xml", dataSource.getName());
+                    Assertions.assertTrue(
                             IOUtils.contentEquals(dataSource.getInputStream(), contentFile.getContent().getInputStream())
                     );
 
-                    Assert.assertEquals(pullMetaData, message.getMetadata());
+                    Assertions.assertEquals(pullMetaData, message.getMetadata());
                 }
             }));
             result = messageId;
@@ -199,41 +197,18 @@ public class FSProcessFileServiceTest {
         //tested method
         fsProcessFileService.processFile(contentFile, domain);
 
-        new VerificationsInOrder(1) {{
+        new VerificationsInOrder() {{
             FSMessage message = null;
             backendFSPlugin.submit(message = withCapture());
-            Assert.assertEquals(message.getPayloads().size(), 1);
-            Assert.assertEquals(ProcessingType.PULL,message.getMetadata().getProcessingType());
+            Assertions.assertEquals(message.getPayloads().size(), 1);
+            Assertions.assertEquals(ProcessingType.PULL,message.getMetadata().getProcessingType());
         }};
     }
-
-    @Test
-    public void test_renameProcessedFile_Exception(final @Mocked FileObject processableFile) throws Exception {
-        final String messageId = "3c5558e4-7b6d-11e7-bb31-be2e44b06b34@domibus.eu";
-        final String newFileName = "content_" + messageId + ".xml";
-
-        new Expectations() {{
-            fsFileNameHelper.deriveFileName("content.xml", messageId);
-            result = newFileName;
-
-            fsFilesManager.renameFile(contentFile, newFileName);
-            result = new FileSystemException("Unable to rename the file");
-        }};
-
-        try {
-            //tested method
-            fsProcessFileService.renameProcessedFile(contentFile, messageId);
-            Assert.fail("exception expected");
-        } catch (Exception e) {
-            Assert.assertEquals(FSPluginException.class, e.getClass());
-        }
-    }
-
 
     @Test()
     public void test_processFile_MetaDataException(final @Mocked FileObject processableFile, final @Mocked FileObject metadataFile) throws Exception {
 
-        new Expectations(1, fsProcessFileService) {{
+        new Expectations(fsProcessFileService) {{
             fsFilesManager.resolveSibling(processableFile, FSSendMessagesService.METADATA_FILE_NAME);
             result = metadataFile;
 

@@ -14,9 +14,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
 import org.springframework.jms.listener.DefaultMessageListenerContainer;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.Queue;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.Queue;
+import jakarta.jms.Session;
 
 import static eu.domibus.plugin.ws.backend.reliability.queue.WSSendMessageListener.WS_SEND_MESSAGE_LISTENER;
 import static eu.domibus.plugin.ws.property.WSPluginPropertyManager.DISPATCHER_SEND_QUEUE_CONCURRENCY;
@@ -67,8 +67,6 @@ public class WSMessageListenerContainerConfiguration {
         messageListenerContainer.setConcurrency(queueConcurrency);
         messageListenerContainer.setSessionTransacted(true);
         messageListenerContainer.setSessionAcknowledgeMode(Session.SESSION_TRANSACTED);
-
-        messageListenerContainer.afterPropertiesSet();
 
         return messageListenerContainer;
     }

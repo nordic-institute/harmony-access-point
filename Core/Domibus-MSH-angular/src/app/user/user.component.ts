@@ -26,6 +26,7 @@ import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 
 @Component({
+  // moduleId: module.id,
   templateUrl: 'user.component.html',
   styleUrls: ['./user.component.css'],
   providers: []
@@ -35,7 +36,7 @@ export class UserComponent extends mix(BaseListComponent)
   .with(FilterableListMixin, ModifiableListMixin, ClientPageableListMixin)
   implements OnInit, AfterViewInit, AfterViewChecked {
 
-  static readonly USER_URL: string = 'rest/user';
+  static readonly USER_URL: string = 'rest/internal/admin/user';
   static readonly USER_USERS_URL: string = UserComponent.USER_URL + '/users';
   static readonly USER_CSV_URL: string = UserComponent.USER_URL + '/csv';
 

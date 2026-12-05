@@ -5,7 +5,7 @@ import eu.domibus.ext.services.XMLUtilExtService;
 import org.springframework.stereotype.Service;
 
 import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.soap.MessageFactory;
+import jakarta.xml.soap.MessageFactory;
 import javax.xml.transform.TransformerFactory;
 
 /**

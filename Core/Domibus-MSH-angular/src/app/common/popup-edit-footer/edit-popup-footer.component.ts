@@ -1,4 +1,4 @@
-﻿import {Component, Input, SimpleChanges} from '@angular/core';
+﻿import {Component, Input} from '@angular/core';
 import {EditPopupBaseComponent} from '../edit-popup-base.component';
 
 @Component({
@@ -15,4 +15,6 @@ export class EditPopupFooterComponent {
   @Input()
   parent: EditPopupBaseComponent;
 
+  @Input()
+  disabled: boolean
 }

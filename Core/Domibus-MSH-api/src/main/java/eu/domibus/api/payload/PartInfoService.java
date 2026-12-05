@@ -2,6 +2,7 @@ package eu.domibus.api.payload;
 
 import eu.domibus.api.model.DatabasePartition;
 import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.PartInfoDto;
 import eu.domibus.api.model.UserMessage;
 
 import java.time.ZonedDateTime;
@@ -25,12 +26,22 @@ public interface PartInfoService {
 
     void clearPayloadData(long entityId);
 
-    void clearFileSystemPayloads(List<PartInfo> partInfos);
+    void clearFileSystemPayloadsPartInfo(List<PartInfo> partInfos);
 
-    void deletePayloadFiles(List<String> filenames);
+    void clearFileSystemPayloads(List<PartInfoDto> partInfos);
 
-    List<String> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds);
+    void deletePayloadFiles(List<PartInfoDto> filenames);
 
+    List<PartInfoDto> findFileSystemPayloadFilenames(List<Long> userMessageEntityIds);
+
+    /**
+     * The length of the payloads is ONLY accessible here with the fsPlugin
+     * The other plugin will return {@code false}
+     * see EDELIVERY-14202
+     *
+     * @param partInfos of the userMessage
+     * @return {@code true} if the sum of the payload length > {@link eu.domibus.api.property.DomibusPropertyMetadataManagerSPI#DOMIBUS_DISPATCHER_SPLIT_AND_JOIN_PAYLOADS_SCHEDULE_THRESHOLD}
+     */
     boolean scheduleSourceMessagePayloads(List<PartInfo> partInfos);
 
     void loadBinaryData(PartInfo partInfo);

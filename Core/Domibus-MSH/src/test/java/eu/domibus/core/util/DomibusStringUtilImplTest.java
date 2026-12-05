@@ -1,20 +1,27 @@
 package eu.domibus.core.util;
 
+import eu.domibus.api.property.DomibusPropertyProvider;
+import mockit.Expectations;
+import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import static org.junit.Assert.assertEquals;
+import static eu.domibus.api.util.DomibusStringUtil.VALID_STRING_REGEX;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author Soumya Chandran
  * @since 5.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class DomibusStringUtilImplTest {
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
 
     @Tested
     private DomibusStringUtilImpl domibusStringUtil;
@@ -31,28 +38,28 @@ public class DomibusStringUtilImplTest {
     public void isTrimmedStringLengthLongerThanDefaultMaxLength() {
         String messageId = StringUtils.repeat("X", 256);
 
-        Assert.assertTrue(domibusStringUtil.isTrimmedStringLengthLongerThanDefaultMaxLength(messageId));
+        Assertions.assertTrue(domibusStringUtil.isTrimmedStringLengthLongerThanDefaultMaxLength(messageId));
     }
 
     @Test
     public void isTrimmedStringLengthLongerThanDefaultMaxLength_255() {
         String messageId = StringUtils.repeat("X", 255);
 
-        Assert.assertFalse(domibusStringUtil.isTrimmedStringLengthLongerThanDefaultMaxLength(messageId));
+        Assertions.assertFalse(domibusStringUtil.isTrimmedStringLengthLongerThanDefaultMaxLength(messageId));
     }
 
     @Test
     public void isStringLengthLongerThan1024Chars_Valid() {
         String messageId = StringUtils.repeat("X", 1024);
 
-        Assert.assertFalse(domibusStringUtil.isStringLengthLongerThan1024Chars(messageId));
+        Assertions.assertFalse(domibusStringUtil.isStringLengthLongerThan1024Chars(messageId));
     }
 
     @Test
     public void isStringLengthLongerThan1024Chars() {
         String messageId = StringUtils.repeat("X", 1025);
 
-        Assert.assertTrue(domibusStringUtil.isStringLengthLongerThan1024Chars(messageId));
+        Assertions.assertTrue(domibusStringUtil.isStringLengthLongerThan1024Chars(messageId));
     }
 
     @Test
@@ -60,7 +67,39 @@ public class DomibusStringUtilImplTest {
         String camelCaseString = "messageId";
 
         String unCamelCaseString = domibusStringUtil.unCamelCase(camelCaseString);
-        Assert.assertNotEquals(unCamelCaseString, camelCaseString);
-        Assert.assertEquals(unCamelCaseString, "Message Id");
+        Assertions.assertNotEquals(unCamelCaseString, camelCaseString);
+        Assertions.assertEquals(unCamelCaseString, "Message Id");
+    }
+
+    @Test
+    public void isValidString_nok() {
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(VALID_STRING_REGEX);
+            result = "^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$";
+        }};
+
+        String inValidString = "blue+gw";
+        boolean result = domibusStringUtil.isValidString(inValidString);
+        Assertions.assertFalse(result);
+    }
+
+    @Test
+    public void isValidString_ok() {
+        String validString = "blue_gw";
+        new Expectations() {{
+            domibusPropertyProvider.getProperty(VALID_STRING_REGEX);
+            result = "^[A-Za-z][A-Za-z0-9-_@.]*[A-Za-z0-9]$";
+        }};
+
+        boolean result = domibusStringUtil.isValidString(validString);
+        Assertions.assertTrue(result);
+    }
+
+    @Test
+    public void isValidMessageId() {
+        String inValidMessageId = "%26%40%b418de6b-007b-11ee-a142-dc8b286a4853@domibus.eu";
+        boolean result = domibusStringUtil.isValidMessageId(inValidMessageId);
+        Assertions.assertFalse(result);
     }
 }
+

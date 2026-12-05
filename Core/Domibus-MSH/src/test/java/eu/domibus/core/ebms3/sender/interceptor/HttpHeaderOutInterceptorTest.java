@@ -1,11 +1,13 @@
 package eu.domibus.core.ebms3.sender.interceptor;
 
-import mockit.Expectations;
-import mockit.Mocked;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.domibus.api.property.DomibusPropertyProvider;
+import mockit.Injectable;
 import mockit.Tested;
 import org.apache.cxf.message.Message;
-import org.junit.Assert;
-import org.junit.Test;
+import org.apache.cxf.message.MessageImpl;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -18,45 +20,47 @@ import java.util.Map;
  */
 public class HttpHeaderOutInterceptorTest {
 
+    @Injectable
+    private DomibusPropertyProvider domibusPropertyProvider;
+    @Injectable
+    private ObjectMapper domibusJsonMapper;
+
     @Tested
     HttpHeaderInInterceptor httpHeaderInInterceptor;
 
     @Test
-    public void test_handleMessage_UserAgentPresentApache(final @Mocked Message message) {
+    public void test_handleMessage_UserAgentPresentApache() {
+
         Map<String, List<String>> headers = new HashMap<>();
         headers.put("user-agent", Collections.singletonList("Apache-CXF/3.2"));
         headers.put("cache-control", Collections.singletonList("no-cache"));
         headers.put("connection", Collections.singletonList("keep-alive"));
         headers.put("content-type", Collections.singletonList("multipart/related; type=\"application/soap+xml\"; boundary=\"uuid:4f015876-24a6-48fe-88c7-23dc84886eca\"; start=\"<root.message@cxf.apache.org>\"; start-info=\"application/soap+xml\""));
 
-        new Expectations() {{
-            message.get(Message.PROTOCOL_HEADERS);
-            result = headers;
-        }};
+        Message message = new MessageImpl();
+        message.put(Message.PROTOCOL_HEADERS, headers);
 
         //tested method
         httpHeaderInInterceptor.handleMessage(message);
 
-        Assert.assertNull(headers.get("user-agent"));
-        Assert.assertNotNull(headers.get("cache-control"));
+        Assertions.assertNull(headers.get("user-agent"));
+        Assertions.assertNotNull(headers.get("cache-control"));
     }
 
     @Test
-    public void test_handleMessage_UserAgentNotPresent(final @Mocked Message message) {
+    public void test_handleMessage_UserAgentNotPresent() {
         Map<String, List<String>> headers = new HashMap<>();
         headers.put("accept", Collections.singletonList("*/*"));
         headers.put("connection", Collections.singletonList("keep-alive"));
 
-        new Expectations() {{
-            message.get(Message.PROTOCOL_HEADERS);
-            result = headers;
-        }};
+        Message message = new MessageImpl();
+        message.put(Message.PROTOCOL_HEADERS, headers);
 
         //tested method
         httpHeaderInInterceptor.handleMessage(message);
 
-        Assert.assertTrue(headers != null && headers.size() == 2);
-        Assert.assertNotNull(headers.get("connection"));
+        Assertions.assertTrue(headers != null && headers.size() == 2);
+        Assertions.assertNotNull(headers.get("connection"));
 
     }
 }

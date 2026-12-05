@@ -1,29 +1,40 @@
 package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.pki.CertificateService;
-import eu.europa.ec.dynamicdiscovery.core.extension.IExtension;
-import eu.europa.ec.dynamicdiscovery.core.fetcher.IMetadataFetcher;
+import eu.domibus.logging.DomibusLogger;
+import eu.domibus.logging.DomibusLoggerFactory;
 import eu.europa.ec.dynamicdiscovery.core.fetcher.impl.DefaultURLFetcher;
+import eu.europa.ec.dynamicdiscovery.core.locator.dns.impl.DefaultDNSLookup;
 import eu.europa.ec.dynamicdiscovery.core.locator.impl.DefaultBDXRLocator;
-import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultProvider;
-import eu.europa.ec.dynamicdiscovery.core.reader.IMetadataReader;
+import eu.europa.ec.dynamicdiscovery.core.locator.impl.StaticMapMetadataLocator;
+import eu.europa.ec.dynamicdiscovery.core.provider.impl.DefaultDocumentRequestProvider;
 import eu.europa.ec.dynamicdiscovery.core.reader.impl.DefaultBDXRReader;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultProxy;
 import eu.europa.ec.dynamicdiscovery.core.security.impl.DefaultSignatureValidator;
+import eu.europa.ec.dynamicdiscovery.core.security.impl.JwtTokenCredentialProvider;
 import eu.europa.ec.dynamicdiscovery.enums.DNSLookupType;
 import eu.europa.ec.dynamicdiscovery.exception.ConnectionException;
 import eu.europa.ec.dynamicdiscovery.model.SMPTransportProfile;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPDocumentIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPParticipantIdentifier;
 import eu.europa.ec.dynamicdiscovery.model.identifiers.SMPProcessIdentifier;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Scope;
 
+import javax.net.ssl.SSLContext;
+import java.net.URISyntaxException;
 import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.UnrecoverableKeyException;
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A configuration containing definitions for dynamic discovery services.
@@ -34,6 +45,8 @@ import java.util.List;
 @Configuration
 public class DynamicDiscoveryConfig {
 
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DynamicDiscoveryConfig.class);
+
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
     public DomibusCertificateValidator domibusCertificateValidator(CertificateService certificateService, KeyStore trustStore, String certRegex, List<String> allowedCertificatePolicyOIDs) {
@@ -42,34 +55,73 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultBDXRLocator bdxrLocator(String smlInfo, List<DNSLookupType> dnsLookupTypes) {
-        return new DefaultBDXRLocator.Builder()
+    public DefaultBDXRLocator bdxrLocator(List<String> smlInfoList,
+                                          List<DNSLookupType> dnsLookupTypes,
+                                          String dnsServer,
+                                          Integer dnsServerPort) {
+        final DefaultBDXRLocator.Builder builder = new DefaultBDXRLocator.Builder()
                 .addDnsLookupTypes(dnsLookupTypes)
-                .addTopDnsDomain(smlInfo)
-                .build();
+                .addTopDnsDomains(smlInfoList);
+        if (StringUtils.isNotBlank(dnsServer)) {
+            LOG.debug("Using DNS Server [{}] and DNS Server port [{}]", dnsServer, dnsServerPort);
+            builder.dnsLookup(
+                    new DefaultDNSLookup.Builder()
+                            .nameserverPort(dnsServerPort)
+                            .nameserver(dnsServer).build()
+            );
+
+        }
+        return builder.build();
     }
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultProvider defaultProvider(IMetadataFetcher metadataFetcher, IMetadataReader metadataReader, List<String> wildcardSchemes) {
-        return new DefaultProvider.Builder()
-                .metadataFetcher(metadataFetcher)
-                .metadataReader(metadataReader)
-                .wildcardSchemes(wildcardSchemes)
-                .build();
+    public StaticMapMetadataLocator staticBdxrLocator(String smpUrl) throws URISyntaxException {
+        return new StaticMapMetadataLocator(smpUrl);
     }
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultURLFetcher urlFetcher(DomibusHttpRoutePlanner domibusHttpRoutePlanner, DefaultProxy proxy) {
-        return new DefaultURLFetcher(domibusHttpRoutePlanner, proxy);
+    public DefaultDocumentRequestProvider defaultProvider() {
+        return new DefaultDocumentRequestProvider.Builder().build();
     }
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DefaultBDXRReader bdxrReader(DefaultSignatureValidator defaultSignatureValidator, List<IExtension> extensions) {
+    public DefaultURLFetcher urlFetcher(DomibusHttpRoutePlanner domibusHttpRoutePlanner,
+                                        DefaultProxy proxy,
+                                        SSLContext sslContext,
+                                        String[] supportedSSLProtocols,
+                                        KeyStore mTlsKeystore,
+                                        String mTlsPrivateCertificateAlias,
+                                        char[] mTlsPrivateCertificatePasswordBytes,
+                                        KeyStore mTlsTruststore,
+                                        JwtTokenCredentialProvider jwtCredentialProvider) {
+        LOG.debug("Creating default URLFetcher" );
+        try {
+            DefaultURLFetcher.Builder builder = new DefaultURLFetcher.Builder(sslContext)
+                    .routePlanner(domibusHttpRoutePlanner)
+                    .tlsVersions(supportedSSLProtocols)
+                    .credentialProvider(jwtCredentialProvider)
+                    .proxyConfiguration(proxy);
+
+            if (mTlsKeystore != null) {
+                LOG.debug("Configuring mTLS for the URL fetcher" );
+
+                builder.tlsKeystore(mTlsKeystore, mTlsPrivateCertificateAlias, mTlsPrivateCertificatePasswordBytes)
+                        .tlsTruststore(mTlsTruststore);
+            }
+            return builder.build();
+        } catch (NoSuchAlgorithmException | KeyStoreException | UnrecoverableKeyException e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not read the keytstore for mTLS authentication", e);
+        }
+
+    }
+
+    @Bean
+    @Scope(BeanDefinition.SCOPE_PROTOTYPE)
+    public DefaultBDXRReader bdxrReader(DefaultSignatureValidator defaultSignatureValidator) {
         return new DefaultBDXRReader.Builder()
-                .addExtensions(extensions)
                 .signatureValidator(defaultSignatureValidator)
                 .build();
     }
@@ -112,8 +164,8 @@ public class DynamicDiscoveryConfig {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public EndpointInfo endpointInfo(String address, X509Certificate certificate) {
-        return new EndpointInfo(address, certificate);
+    public EndpointInfo endpointInfo(String transportProfile, String address, Map<String, X509Certificate> certificates) {
+        return new EndpointInfo(transportProfile, address, certificates);
     }
 
 

@@ -5,9 +5,9 @@ import org.springframework.dao.support.DataAccessUtils;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.NoResultException;
-import javax.persistence.Query;
-import javax.persistence.TypedQuery;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
 
 /**
  * @author Ion Perpegel
@@ -18,12 +18,6 @@ public class TruststoreDao extends BasicDao<TruststoreEntity> {
 
     public TruststoreDao() {
         super(TruststoreEntity.class);
-    }
-
-    public TruststoreEntity findByName(String name) {
-        TypedQuery<TruststoreEntity> q = em.createNamedQuery("Truststore.findByName", TruststoreEntity.class);
-        q.setParameter("NAME", name);
-        return q.getSingleResult();
     }
 
     public TruststoreEntity findByNameSafely(String name) {

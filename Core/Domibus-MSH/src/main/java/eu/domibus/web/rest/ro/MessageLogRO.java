@@ -1,9 +1,6 @@
 package eu.domibus.web.rest.ro;
 
-import eu.domibus.api.model.MSHRole;
-import eu.domibus.api.model.MessageStatus;
-import eu.domibus.api.model.MessageType;
-import eu.domibus.api.model.NotificationStatus;
+import eu.domibus.api.model.*;
 
 import java.io.Serializable;
 import java.util.Date;
@@ -30,9 +27,13 @@ public class MessageLogRO implements Serializable {
 
     private MessageType messageType;
 
+    private ProcessingType processingType;
+
     private Date deleted;
 
     private Date received;
+
+    private Date downloaded;
 
     private int sendAttempts;
 
@@ -78,9 +79,11 @@ public class MessageLogRO implements Serializable {
 
     private Date exported;
 
-    private Date downloaded;
-
     private Date acknowledged;
+
+    private String securityProfile;
+    
+    private Date modificationTime;
 
     public String getMessageId() {
         return messageId;
@@ -144,6 +147,14 @@ public class MessageLogRO implements Serializable {
 
     public void setMessageType(MessageType messageType) {
         this.messageType = messageType;
+    }
+
+    public ProcessingType getProcessingType() {
+        return processingType;
+    }
+
+    public void setProcessingType(ProcessingType processingType) {
+        this.processingType = processingType;
     }
 
     public Date getDeleted() {
@@ -356,5 +367,21 @@ public class MessageLogRO implements Serializable {
 
     public void setAcknowledged(Date acknowledged) {
         this.acknowledged = acknowledged;
+    }
+
+    public String getSecurityProfile() {
+        return securityProfile;
+    }
+
+    public void setSecurityProfile(String securityProfile) {
+        this.securityProfile = securityProfile;
+    }
+
+    public Date getModificationTime() {
+        return modificationTime;
+    }
+
+    public void setModificationTime(Date modificationTime) {
+        this.modificationTime = modificationTime;
     }
 }
