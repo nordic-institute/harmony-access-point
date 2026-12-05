@@ -35,6 +35,15 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(CertificateDaoImplIT.class);
 
+    /**
+     * The moment every case below offsets from, by at most a year backwards and a fortnight
+     * either way. It is explicit rather than taken from the clock, and it sits inside the range
+     * every engine Harmony deploys on can hold: the notification columns of TB_CERTIFICATE
+     * are timestamps, which start in 1970, so an anchor before that is rejected by the engine and
+     * accepted only by the embedded store the tests build for themselves.
+     */
+    private static final LocalDateTime FIXTURE_ANCHOR = LocalDateTime.of(2000, 1, 1, 0, 0);
+
     @Autowired
     private CertificateDaoImpl certificateDao;
 
@@ -48,7 +57,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     public void setup() {
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
 
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.minusDays(15);
         final LocalDateTime notification = localDateTime.minusDays(7);
         List<Certificate> certs2 = certificateDao.findExpiredToNotifyAsAlert(getDate(notification), getDate(offset));
@@ -236,7 +245,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void findImminentExpirationToNotifyWithNullNotificationDate() {
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.plusDays(15);
         final LocalDateTime notification = localDateTime.plusDays(7);
         Certificate certificate = new Certificate();
@@ -258,7 +267,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
         certificateDao.deleteAll(certificateDao.findAll());
         assertEquals(0, certificateDao.findAll().size());
 
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.plusDays(15);
         final LocalDateTime notification = localDateTime.plusDays(7);
 
@@ -307,7 +316,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void findImminentExpirationToNotifyButToSoonToNotify() {
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.plusDays(15);
         final LocalDateTime notification = localDateTime.plusDays(7);
         Certificate certificate = new Certificate();
@@ -326,7 +335,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void findImminentExpirationToNotifyWithPassedNotificationDate() {
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.plusDays(15);
         final LocalDateTime notification = localDateTime.plusDays(7);
         Certificate certificate = new Certificate();
@@ -345,7 +354,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void imminentExpirationNotTriggeredForExpiredCertificates() {
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.plusDays(15);
         final LocalDateTime notification = localDateTime.plusDays(7);
         Certificate certificate = new Certificate();
@@ -365,7 +374,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void findExpiredToNotify() {
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.minusDays(15);
         final LocalDateTime notification = localDateTime.minusDays(7);
         Certificate certificate = new Certificate();
@@ -385,7 +394,7 @@ public class CertificateDaoImplIT extends AbstractTomcatTestIT {
     @Test
     @Transactional
     public void findExpiredButNotYet() {
-        final LocalDateTime localDateTime = LocalDateTime.of(0, 1, 1, 0, 0);
+        final LocalDateTime localDateTime = FIXTURE_ANCHOR;
         final LocalDateTime offset = localDateTime.minusDays(15);
         final LocalDateTime notification = localDateTime.minusDays(7);
         Certificate certificate = new Certificate();

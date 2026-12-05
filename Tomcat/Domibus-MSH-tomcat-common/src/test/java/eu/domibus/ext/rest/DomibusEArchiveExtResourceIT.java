@@ -45,8 +45,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -133,7 +135,12 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
                 .build();
         // Do not use @Transactional on Class because it adds "false" transactions also to services.
         // Note here you can not use @Transactional annotation with the following code force commit on data preparation level!!
-        Date currentDate = Calendar.getInstance().getTime();
+        // Every batch date below derives from this moment, and the two cases that assert the
+        // rendered enqueuedTimestamp build their expectation from the fixture object rather than
+        // from a re-read. The moment therefore has to survive a round trip unchanged, and the
+        // engines Harmony deploys on hold the column to the second, so the fraction goes
+        // here and not into an expectation that would have to know about it.
+        Date currentDate = Date.from(Instant.now().truncatedTo(ChronoUnit.SECONDS));
 
         uml1 = messageDaoTestUtil.createUserMessageAndUserMessageLog("DomibusEArchiveExtResourceIT-" + UUID.randomUUID(), currentDate);
         uml2 = messageDaoTestUtil.createUserMessageAndUserMessageLog("DomibusEArchiveExtResourceIT-" + UUID.randomUUID(), currentDate);
@@ -423,7 +430,12 @@ public class DomibusEArchiveExtResourceIT extends AbstractTomcatTestIT {
         for (String message : response.getMessages()) {
             LOG.info("Message not archived: [{}]", message);
         }
-        assertEquals(9L, response.getMessages().size());
+        // count only this suite's own seeded messages: the shared context may hold messages other
+        // suites created, and their presence is not this endpoint's contract
+        long ownMessages = response.getMessages().stream()
+                .filter(message -> message.startsWith("DomibusEArchiveExtResourceIT-"))
+                .count();
+        assertEquals(9L, ownMessages);
     }
 
     @Test

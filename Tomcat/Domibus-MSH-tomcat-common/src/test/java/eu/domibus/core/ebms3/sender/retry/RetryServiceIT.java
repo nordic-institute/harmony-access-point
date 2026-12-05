@@ -11,6 +11,7 @@ import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
 import eu.domibus.core.message.pull.MessagingLockDao;
+import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import jakarta.persistence.EntityManager;
@@ -45,6 +46,9 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
     protected MessagingLockDao messagingLockDao;
 
     @Autowired
+    protected PullMessageService pullMessageService;
+
+    @Autowired
     protected UserMessageLogDao userMessageLogDao;
 
     @Autowired
@@ -76,6 +80,9 @@ public class RetryServiceIT extends AbstractTomcatTestIT {
 
     @AfterEach
     public void teardown() {
+        // The lock outlives the message it names, since the message deletion below does not touch
+        // it, so this fixture clears the one it owns whether or not its case reached the end.
+        pullMessageService.deletePullMessageLock(messageOneId);
         errorLogService.deleteErrorLogsByMessageIdInError(List.of(entityId));
         itTestsService.deleteAllMessages(messageOneId);
     }

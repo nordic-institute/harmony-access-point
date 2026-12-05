@@ -207,6 +207,51 @@ class MessageResourceIT extends BaseResourceIT {
         }
     }
 
+    /**
+     * What a configured zero means when the stored moment is ahead of the present. An engine that
+     * rounds a fractional timestamp to the second keeps a modification time later than the instant
+     * that wrote it, so a zero delay has to mean no waiting at all and not a wait until a moment
+     * that has not arrived. A positive delay keeps blocking before its own expiry, which is the
+     * half that says the guard was disabled and not broken. The moment is written by a bulk update
+     * because the audit callback overwrites it on any entity update.
+     */
+    @Test
+    void aZeroDelayResendsEvenWhenTheStoredModificationTimeIsAhead() throws Exception {
+        UserMessageLog messageLog = messageDaoTestUtil.createUserMessageAndUserMessageLog(UUID.randomUUID().toString(), new Date(), eu.domibus.api.model.MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, true, MessageDaoTestUtil.DEFAULT_MPC, null);
+        String resendId = messageLog.getUserMessage().getMessageId();
+        long resendEntityId = messageLog.getEntityId();
+        Date ahead = new Date(System.currentTimeMillis() + 30000);
+        executeInTransaction(() -> em.createQuery("update UserMessageLog uml set uml.modificationTime = :moment where uml.entityId = :id")
+                .setParameter("moment", ahead)
+                .setParameter("id", resendEntityId)
+                .executeUpdate());
+
+        String previousDelayValue = domibusPropertyProvider.getProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES);
+        try {
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, "1");
+            MvcResult blocked = mockMvc.perform(put(TEST_ENDPOINT_RESTORE_MESSAGE)
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrfCookie())
+                            .param("messageId", resendId)
+                    )
+                    .andExpect(status().is5xxServerError())
+                    .andReturn();
+            assertTrue(blocked.getResponse().getContentAsString().matches(".*You have to wait.*minutes before resending the message.*"));
+
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, "0");
+            mockMvc.perform(put(TEST_ENDPOINT_RESTORE_MESSAGE)
+                            .with(httpBasic(TEST_ADMIN_USERNAME, TEST_ADMIN_PASSWORD))
+                            .with(csrfCookie())
+                            .param("messageId", resendId)
+                    )
+                    .andExpect(status().is2xxSuccessful())
+                    .andReturn();
+        } finally {
+            domibusPropertyProvider.setProperty(DOMIBUS_RESEND_BUTTON_ENABLED_DELAY_MINUTES, previousDelayValue);
+            itTestsService.deleteAllMessages(resendId);
+        }
+    }
+
     @Test
     void resend_waiting_for_retry_message_error() throws Exception {
         Date currentDate = new Date();

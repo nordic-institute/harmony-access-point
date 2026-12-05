@@ -15,6 +15,7 @@ import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.pull.MessagingLock;
 import eu.domibus.core.message.pull.MessagingLockDao;
+import eu.domibus.core.message.pull.PullMessageService;
 import eu.domibus.core.message.pull.PullReceiptMatcher;
 import eu.domibus.core.message.reliability.ReliabilityChecker;
 import eu.domibus.core.util.SoapUtil;
@@ -44,6 +45,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class PullRequestReceiverIT extends AbstractTomcatTestIT {
     private final static DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageLogDaoIT.class);
     public static final String PULL_MPC = "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/pull";
+
+    private static final int MINUTES_IN_A_YEAR = 525600;
+
+    /**
+     * Every message this fixture owns is named from here, which is also how its locks are found,
+     * so the prefix belongs to this class alone. Other classes build identifiers of their own and
+     * a shared prefix would make the count below read theirs as residue of this one.
+     */
+    private static final String FIXTURE_MESSAGE_PREFIX = "PullRequestReceiverIT-";
     private String messageOneId;
 
     @Autowired
@@ -62,6 +72,9 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
     protected MessagingLockDao messagingLockDao;
 
     @Autowired
+    protected PullMessageService pullMessageService;
+
+    @Autowired
     protected DateUtil dateUtil;
 
     @Spy
@@ -75,21 +88,48 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
 
         uploadPMode();
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString())).thenReturn(backendConnectorMock);
-        messageOneId = "msg1-" + randomUUID();
+        messageOneId = FIXTURE_MESSAGE_PREFIX + randomUUID();
 
         LOG.putMDC(DomibusLogger.MDC_USER, "test_user");
+
+        // A lock surviving here belongs to a case that ran before this one, and it would be served
+        // to whichever case pulls next in place of its own message. The teardown clears them, so
+        // this reads zero unless that clearing stopped happening.
+        assertEquals(0L, pullLocksOwnedByThisFixture(), "a previous case left its pull lock behind");
 
         //prepare message to be pulled
         userMessageLog = itTestsService.submitMessage(messageOneId, PULL_MPC, true);
         assertEquals(MessageStatus.READY_TO_PULL, userMessageLog.getMessageStatus());
+
+        // The pull selection takes the lock only while its next attempt lies strictly before the
+        // moment the request arrives, and the submit above stamps that moment as now. An engine
+        // that rounds a fractional timestamp to the second then stores it after the request that
+        // follows milliseconds later, and the message is never served. The premise of every case
+        // here is a message already available, so the moment is put in the past explicitly rather
+        // than left to which side of half a second the clock happened to land on.
+        executeInTransaction(() -> {
+            MessagingLock lock = messagingLockDao.getLock(messageOneId);
+            lock.setNextAttempt(dateUtil.getDateMinutesAgo(1));
+            messagingLockDao.save(lock);
+        });
 
         entityId = userMessageLog.getEntityId();
     }
 
     @AfterEach
     public void tearDown() {
+        // The lock goes first and by identifier, because it outlives the message it names: the
+        // message deletion below does not touch it, and a case that failed before consuming it
+        // would otherwise leave it for the next one.
+        pullMessageService.deletePullMessageLock(messageOneId);
         errorLogService.deleteErrorLogsByMessageIdInError(List.of(entityId));
         itTestsService.deleteAllMessages(messageOneId);
+    }
+
+    private long pullLocksOwnedByThisFixture() {
+        return em.createQuery("select count(lock) from MessagingLock lock where lock.messageId like :prefix", Long.class)
+                .setParameter("prefix", FIXTURE_MESSAGE_PREFIX + "%")
+                .getSingleResult();
     }
 
     @Test
@@ -121,7 +161,10 @@ public class PullRequestReceiverIT extends AbstractTomcatTestIT {
             //We mock the PhaseInterceptorChain GetMessage because we are not passing the message into the interceptors
             mockedStatic.when(PhaseInterceptorChain::getCurrentMessage).thenReturn(soapUtil.getSimpleSoapMessage());
 
-            userMessageLog.setReceived(dateUtil.getDateMinutesAgo(99999999));
+            // A year is past every expiry this message can carry, and it keeps the moment inside
+            // the range the RECEIVED timestamp holds on the deployed engines, which starts in
+            // 1970.
+            userMessageLog.setReceived(dateUtil.getDateMinutesAgo(MINUTES_IN_A_YEAR));
             userMessageLogDao.update(userMessageLog);
 
             itTestsService.receiveMessage("soapEnvelope-PullRequest-defaultTemplate.xml", null, false, null);

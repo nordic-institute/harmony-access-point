@@ -8,7 +8,17 @@ import eu.domibus.api.pki.MultiDomainCryptoService;
 import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.SecurityProfileConfiguration;
+import eu.domibus.common.JPAConstants;
 import eu.domibus.common.MessageEvent;
+import eu.domibus.core.jms.JMSManagerImpl;
+import eu.domibus.core.message.dictionary.ActionDao;
+import eu.domibus.core.message.dictionary.MessagePropertyDao;
+import eu.domibus.core.message.dictionary.MpcDao;
+import eu.domibus.core.message.dictionary.NotificationStatusDao;
+import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.message.dictionary.PartyRoleDao;
+import eu.domibus.core.message.dictionary.ServiceDao;
+import eu.domibus.api.jms.JmsMessage;
 import eu.domibus.common.MessageSendSuccessEvent;
 import eu.domibus.common.NotificationType;
 import eu.domibus.common.PayloadSubmittedEvent;
@@ -18,8 +28,16 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.sender.MessageSenderListener;
 import eu.domibus.core.ebms3.sender.ResponseResult;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.api.model.splitandjoin.MessageFragmentEntity;
+import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
+import eu.domibus.api.model.splitandjoin.MessageHeaderEntity;
 import eu.domibus.core.error.ErrorLogDao;
+import eu.domibus.core.message.MessageFragmentDao;
 import eu.domibus.core.message.MessageStatusDao;
+import eu.domibus.core.message.dictionary.MshRoleDao;
+import eu.domibus.core.message.splitandjoin.MessageGroupDao;
+import eu.domibus.core.message.splitandjoin.SplitAndJoinFragmentMetadata;
+import eu.domibus.core.message.splitandjoin.SplitAndJoinHelper;
 import eu.domibus.core.message.MessagesLogServiceImpl;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDao;
@@ -43,18 +61,29 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
+import jakarta.jms.Queue;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.xml.soap.SOAPException;
 import jakarta.xml.soap.SOAPMessage;
 import java.io.IOException;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStoreException;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.stream.Stream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.crypto.MultiDomainCryptoServiceImpl.DOMIBUS_KEYSTORE_NAME;
@@ -116,6 +145,49 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
 
     @Autowired
     protected MessageStatusDao messageStatusDao;
+
+    /** The payload area of the fragment regression case. JUnit creates it and JUnit removes it. */
+    @TempDir
+    Path payloadArea;
+
+    @Autowired
+    SplitAndJoinHelper splitAndJoinHelper;
+
+    @Autowired
+    MshRoleDao mshRoleDao;
+
+    @Autowired
+    MessageGroupDao messageGroupDao;
+
+    @Autowired
+    MessageFragmentDao messageFragmentDao;
+
+    @Autowired
+    MpcDao mpcDao;
+
+    @Autowired
+    ServiceDao serviceDao;
+
+    @Autowired
+    ActionDao actionDao;
+
+    @Autowired
+    PartyIdDao partyIdDao;
+
+    @Autowired
+    PartyRoleDao partyRoleDao;
+
+    @Autowired
+    MessagePropertyDao messagePropertyDao;
+
+    @Autowired
+    NotificationStatusDao notificationStatusDao;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
+
+    @PersistenceContext(unitName = JPAConstants.PERSISTENCE_UNIT_NAME)
+    EntityManager entityManager;
 
     BackendConnector backendConnector = Mockito.mock(BackendConnector.class);
 
@@ -363,6 +435,259 @@ class MessageSubmitterTestIT extends AbstractTomcatTestIT {
         assertEquals(expectedMessageId, messageEvent.getMessageId());
         assertEquals(expectedPartyFrom, messageEvent.getProps().get(MessageConstants.FROM_PARTY_ID));
         assertEquals(expectedPartyTo, messageEvent.getProps().get(MessageConstants.TO_PARTY_ID));
+    }
+
+    /**
+     * The regression this case reproduces: a fragment submitted for a receiver the discovery has to
+     * look up reaches the truststore mutation while the transaction of the fragment route is open,
+     * and the store-mutation boundary must admit that caller.
+     *
+     * <p>The route is the real one and it is entered through the real proxy:
+     * {@code SplitAndJoinHelper.createMessageFragments} is {@code REQUIRES_NEW}, so the transaction
+     * under which the discovery runs is the Access Point's own and nothing here opens it.
+     *
+     * <p>The discovery is made necessary rather than assumed: the truststore this case installs
+     * carries no certificate for the receiver, which is checked before the observed call and is one
+     * of the three states {@code checkIfDynamicDiscoveryShouldBePerformed} answers by looking the
+     * receiver up again. What the case asserts is that the lookup completes, that the certificate is
+     * adopted, and that the fragment is persisted.
+     *
+     * <p>Two couplings with this class are closed deliberately. The source message is prepared, not
+     * submitted: an ordinary submission here would travel this class's shared dispatch mocks. And
+     * the case installs a JMS collaborator of its own for the duration, because
+     * {@code submitMessageFragment} ends in {@code prepareForPushOrPull}, which calls
+     * {@code scheduleSending}, and the replacement those mocks install turns that enqueue into a
+     * synchronous listener call that would take the fragment out to the transport. The double
+     * receives the enqueue and does nothing with it. Nothing else is substituted: not
+     * {@code scheduleSending}, not the submitter, not the discovery, not the coordinator and not
+     * the persistence. What the case asserts is the fragment's creation and the certificate's
+     * adoption, not an AS4 send and its receipt.
+     */
+    @Test
+    void aFragmentForAnUndiscoveredReceiverAdoptsItsCertificateInsideItsOwnTransaction()
+            throws IOException, KeyStoreException {
+        final Domain currentDomain = domainContextProvider.getCurrentDomain();
+        final String discoveredParty = "party1";
+        final String finalRecipient = "0208:1111";
+
+        // Every property this case changes is read first and put back as it was found. A factory
+        // value assumed here would leave whatever an earlier case had set silently overwritten.
+        final String previousDiscovery =
+                domibusPropertyProvider.getProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY);
+        final String previousRolesValidation =
+                domibusPropertyProvider.getProperty(DOMAIN, DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED);
+        final String previousSpecification = domibusPropertyProvider.getProperty(
+                DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION);
+        final String previousTransportProfile = domibusPropertyProvider.getProperty(
+                DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4);
+
+        uploadPMode(null, "dataset/pmode/PModeDynamicDiscovery.xml", null);
+        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, "true");
+        domibusPropertyProvider.setProperty(DOMAIN, DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED, "false");
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION,
+                DynamicDiscoveryClientSpecification.PEPPOL.getName());
+        domibusPropertyProvider.setProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4,
+                "peppol-transport-as4-v2_0");
+        createStore(DOMIBUS_TRUSTSTORE_NAME, "keystores/gateway_truststore.jks");
+        createStore(DOMIBUS_KEYSTORE_NAME, "keystores/gateway_keystore.jks");
+
+        // split and join reads its fragments from the file system, so this domain resolves the file
+        // system payload SPI and the fragment is there to be read. The area is JUnit's own, so its
+        // removal is JUnit's too and no cleanup of this case can swallow a failure to tidy up.
+        final String fragmentFile = "harmony-d-regression-fragment-1";
+        Files.write(payloadArea.resolve(fragmentFile), "harmony-d-regression".getBytes(StandardCharsets.UTF_8));
+        final String previousStorage = domibusPropertyProvider.getProperty(currentDomain,
+                DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_STORAGE_LOCATION);
+        domibusPropertyProvider.setProperty(currentDomain, DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_STORAGE_LOCATION,
+                payloadArea.toAbsolutePath().toString());
+
+        final String sourceMessageId = "harmony-d-regression-" + UUID.randomUUID() + "@domibus.eu";
+        Object installedJmsManager = null;
+        try {
+            // The collaborator this case owns for its duration, captured before it is replaced and
+            // put back in the finally whatever happens. It receives the enqueue and stops there.
+            installedJmsManager = itTestsService.getOriginalJmsManager();
+            itTestsService.setJmsManager(new JMSManagerImpl() {
+                @Override
+                public void sendMessageToQueue(JmsMessage message, Queue destination) {
+                    // deliberately nothing: the fragment's enqueue must not become a send
+                }
+            });
+
+            // The condition the route needs, checked and not assumed: the truststore this case
+            // installed carries no certificate for the receiver, so the fragment's own exchange
+            // lookup has to discover it.
+            Assertions.assertNull(multiDomainCryptoService.getCertificateFromTruststore(currentDomain, discoveredParty),
+                    "the receiver certificate must be absent for the fragment route to need a lookup");
+
+            final long sourceEntityId = prepareSourceMessage(sourceMessageId, finalRecipient);
+            final UserMessage source = initialisedSourceMessage(sourceEntityId);
+            final MessageGroupEntity group = new MessageGroupEntity();
+            group.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+            group.setGroupId(source.getMessageId());
+            group.setMessageSize(BigInteger.valueOf(16));
+            group.setFragmentCount(1L);
+            group.setSoapAction("");
+            group.setSourceMessage(source);
+            MessageHeaderEntity header = new MessageHeaderEntity();
+            header.setBoundary("regressionBoundary");
+            header.setStart("regressionStart");
+            group.setMessageHeaderEntity(header);
+
+            // The one call under observation. Nothing here opens a transaction: the only one is the
+            // REQUIRES_NEW the helper's own proxy opens.
+            splitAndJoinHelper.createMessageFragments(source, group,
+                    List.of(new SplitAndJoinFragmentMetadata(fragmentFile, 16L)));
+
+            Assertions.assertNotNull(multiDomainCryptoService.getCertificateFromTruststore(currentDomain, discoveredParty),
+                    "the fragment route must have adopted the certificate the SMP returned");
+            Assertions.assertNotNull(userMessageDao.findByMessageId(source.getMessageId() + "_1"),
+                    "the fragment must be persisted, so the route ran past the mutation to its end");
+        } finally {
+            // The fragmentation rows this case created go first and in the order the schema's
+            // RESTRICT constraints allow, because none of them cascades: the fragment references
+            // both its group and its own user message, the group references the source message and
+            // the header, so deleting the messages before those rows cannot succeed at all.
+            // Everything it needs is derived from the source message id, which is recorded before
+            // the operation that could fail, so a partial run cleans up exactly as a complete one.
+            try {
+                cleanUpTheFragmentation(sourceMessageId);
+                itTestsService.deleteAllMessages(sourceMessageId, sourceMessageId + "_1");
+                multiDomainCryptoService.removeCertificate(currentDomain, discoveredParty);
+
+                restoreProperty(currentDomain, DomibusPropertyMetadataManagerSPI.DOMIBUS_ATTACHMENT_STORAGE_LOCATION, previousStorage);
+                restoreProperty(DOMAIN, DOMIBUS_DYNAMICDISCOVERY_USE_DYNAMIC_DISCOVERY, previousDiscovery);
+                restoreProperty(DOMAIN, DOMIBUS_PARTYINFO_ROLES_VALIDATION_ENABLED, previousRolesValidation);
+                restoreProperty(null, DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_CLIENT_SPECIFICATION, previousSpecification);
+                restoreProperty(null, DomibusPropertyMetadataManagerSPI.DOMIBUS_DYNAMICDISCOVERY_TRANSPORTPROFILEAS_4, previousTransportProfile);
+            } finally {
+                // The collaborator goes back even if the cleanup above failed: leaving this class's
+                // own JMS manager replaced would break every case that runs after this one.
+                if (installedJmsManager != null) {
+                    itTestsService.resetBackJmsManager(installedJmsManager);
+                }
+            }
+        }
+    }
+
+    /**
+     * The source message and its log, committed before the observed call so the route reads a stored
+     * message and the only transaction open during it is the Access Point's own. Its identifiers
+     * are this case's own, so nothing it writes can collide with a neighbour's fixture.
+     */
+    private long prepareSourceMessage(String messageId, String finalRecipient) {
+        return new TransactionTemplate(transactionManager).execute(status -> {
+            UserMessage userMessage = new UserMessage();
+            userMessage.setMessageId(messageId);
+            userMessage.setConversationId("conversation-" + messageId);
+            userMessage.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+            userMessage.setMpc(mpcDao.findOrCreateMpc(
+                    "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/defaultMPC"));
+            userMessage.setService(serviceDao.findOrCreateService("bdx:noprocess", "tc1"));
+            userMessage.setAction(actionDao.findOrCreateAction("TC1Leg1"));
+            userMessage.setSourceMessage(true);
+            userMessage.setTestMessage(false);
+            userMessage.setMessageFragment(false);
+
+            Set<MessageProperty> properties = new HashSet<>();
+            properties.add(messagePropertyDao.findOrCreateProperty("originalSender", "originalSender1", ""));
+            properties.add(messagePropertyDao.findOrCreateProperty("finalRecipient", finalRecipient, ""));
+            userMessage.setMessageProperties(properties);
+
+            PartyInfo partyInfo = new PartyInfo();
+            From from = new From();
+            from.setFromRole(partyRoleDao.findOrCreateRole(
+                    "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/sender"));
+            from.setFromPartyId(partyIdDao.findOrCreateParty("blue_gw", "urn:fdc:peppol.eu:2017:identifiers:ap"));
+            partyInfo.setFrom(from);
+            To to = new To();
+            to.setToRole(partyRoleDao.findOrCreateRole(
+                    "http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/receiver"));
+            to.setToPartyId(partyIdDao.findOrCreateParty("domibus-red", "urn:fdc:peppol.eu:2017:identifiers:ap"));
+            partyInfo.setTo(to);
+            userMessage.setPartyInfo(partyInfo);
+
+            userMessageDao.create(userMessage);
+
+            UserMessageLog userMessageLog = new UserMessageLog();
+            userMessageLog.setMshRole(mshRoleDao.findOrCreate(MSHRole.SENDING));
+            userMessageLog.setMessageStatus(messageStatusDao.findOrCreate(MessageStatus.SEND_ENQUEUED));
+            userMessageLog.setNotificationStatus(notificationStatusDao.findOrCreate(NotificationStatus.NOTIFIED));
+            userMessageLog.setBackend(BackendConnectorMock.BACKEND_CONNECTOR_NAME);
+            userMessageLog.setProcessingType(eu.domibus.api.model.ProcessingType.PUSH);
+            itTestsService.setUserMessageLogDates(userMessageLog, new Date(), null);
+            userMessageLog.setUserMessage(userMessage);
+            userMessageLogDao.create(userMessageLog);
+
+            return userMessage.getEntityId();
+        });
+    }
+
+    private void restoreProperty(Domain domain, String name, String previousValue) {
+        String value = previousValue == null ? "" : previousValue;
+        if (domain == null) {
+            domibusPropertyProvider.setProperty(name, value);
+        } else {
+            domibusPropertyProvider.setProperty(domain, name, value);
+        }
+    }
+
+    /**
+     * Removes the fragment row, then the group, then the group's header, in one transaction and in
+     * that order, which is the only one the schema's RESTRICT constraints accept. The group is
+     * flushed before the header is removed because the header is the group's parent and the
+     * persistence context is free to order two removals of different types as it pleases otherwise.
+     *
+     * <p>It tolerates every partial state: a run that failed before the group was created finds
+     * nothing and does nothing, and one that failed between the group and the fragment finds only
+     * the group.
+     */
+    private void cleanUpTheFragmentation(String sourceMessageId) {
+        if (sourceMessageId == null) {
+            return;
+        }
+        new TransactionTemplate(transactionManager).execute(status -> {
+            MessageGroupEntity group = messageGroupDao.findByGroupIdWithMessageHeader(sourceMessageId);
+            if (group == null) {
+                return null;
+            }
+            UserMessage fragmentMessage = userMessageDao.findByMessageId(sourceMessageId + "_1");
+            if (fragmentMessage != null) {
+                MessageFragmentEntity fragment = messageFragmentDao.read(fragmentMessage.getEntityId());
+                if (fragment != null) {
+                    messageFragmentDao.delete(fragment);
+                }
+            }
+            MessageHeaderEntity header = group.getMessageHeaderEntity();
+            messageGroupDao.delete(group);
+            entityManager.flush();
+            if (header != null) {
+                entityManager.remove(entityManager.contains(header) ? header : entityManager.merge(header));
+            }
+            return null;
+        });
+    }
+
+    /**
+     * The stored source message is detached once its transaction ends, so the associations the
+     * fragment factory copies are loaded before it leaves its session. A fixture concern of a case
+     * that starts from a message already committed, not a property of the route.
+     */
+    private UserMessage initialisedSourceMessage(long entityId) {
+        return new TransactionTemplate(transactionManager).execute(status -> {
+            UserMessage source = userMessageDao.read(entityId);
+            source.getMpcValue();
+            source.getActionValue();
+            source.getService().getValue();
+            source.getService().getType();
+            source.getAgreementRef();
+            source.getPartyInfo().getFrom().getFromPartyId().getValue();
+            source.getPartyInfo().getFrom().getFromRole().getValue();
+            source.getPartyInfo().getTo().getToPartyId().getValue();
+            source.getPartyInfo().getTo().getToRole().getValue();
+            source.getMessageProperties().forEach(MessageProperty::getValue);
+            return source;
+        });
     }
 
     @Test

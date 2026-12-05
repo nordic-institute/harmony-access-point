@@ -261,10 +261,14 @@ public abstract class AbstractIT {
                 domibusApplicationContextListener.initializeForTests();
 
                 createSuperUser();
-            } catch (Exception ex) {
-                LOG.warn("Domibus Application Context initialization failed", ex);
-            } finally {
+
+                // Only a completed initialization sets the flag, and a failed one stops the test
+                // instead of leaving a half built context behind. A warning here reads as a green
+                // suite whose every later failure points somewhere else.
                 springContextInitialized = true;
+            } catch (Exception ex) {
+                throw new IllegalStateException("Domibus Application Context initialization failed", ex);
+            } finally {
                 domibusPropertyProvider.setProperty("domibus.deployment.clustered", "false");
             }
         }

@@ -33,7 +33,7 @@ class ApplicationResourceIT extends BaseResourceIT {
 
         String content = result.getResponse().getContentAsString();
         DomibusInfoRO info = objectMapper.readValue(content, DomibusInfoRO.class);
-        assertThat(info.getVersion(),  CoreMatchers.containsString("domibus-MSH Version"));
+        assertThat(info.getVersion(),  CoreMatchers.containsString("harmony-MSH Version"));
         Assertions.assertFalse(StringUtils.isBlank(info.getVersionNumber()));
     }
 
@@ -87,7 +87,7 @@ class ApplicationResourceIT extends BaseResourceIT {
 
         String content = result.getResponse().getContentAsString();
         SupportTeamInfoRO info = objectMapper.readValue(content, SupportTeamInfoRO.class);
-        assertThat(info.getName(),  CoreMatchers.containsString("Team"));
+        assertThat(info.getName(),  CoreMatchers.containsString("NIIS"));
     }
 
     @Test

@@ -62,6 +62,7 @@
         <h2.version>2.4.240</h2.version>
         <liquibase.version>5.0.2</liquibase.version>
         <mysql.connector.java.version>9.6.0</mysql.connector.java.version>
+        <mariadb.client.version>3.5.8</mariadb.client.version>
         <wiremock.version>3.13.2</wiremock.version>
         <handlebars.version>4.5.0</handlebars.version>
         <dropwizard.metrics.version>4.2.37</dropwizard.metrics.version>
@@ -1554,6 +1555,7 @@
                                 </argLine>
                                 <excludes>
                                     <exclude>**/IT*.java</exclude>
+                                    <exclude>**/*IT.java</exclude>
                                 </excludes>
                             </configuration>
                         </execution>
@@ -1576,11 +1578,28 @@
                             <include>**/*IT.java</include>
                         </includes>
                         <skipITs>${skipITs}</skipITs>
+                        <environmentVariables>
+                            <HARMONY_RESOLVE_DONE>1</HARMONY_RESOLVE_DONE>
+                            <HARMONY_TLS_KEYSTORE_PATH>${maven.multiModuleProjectDirectory}/Tomcat/Domibus-MSH-tomcat-common/src/test/resources/keystores/gateway_keystore.jks</HARMONY_TLS_KEYSTORE_PATH>
+                            <HARMONY_TLS_KEYSTORE_TYPE>jks</HARMONY_TLS_KEYSTORE_TYPE>
+                            <HARMONY_TLS_KEY_ALIAS>blue_gw</HARMONY_TLS_KEY_ALIAS>
+                            <HARMONY_TLS_TRUSTSTORE_PATH>${maven.multiModuleProjectDirectory}/Tomcat/Domibus-MSH-tomcat-common/src/test/resources/keystores/gateway_truststore.jks</HARMONY_TLS_TRUSTSTORE_PATH>
+                            <HARMONY_TLS_TRUSTSTORE_TYPE>jks</HARMONY_TLS_TRUSTSTORE_TYPE>
+                            <HARMONY_CLASS_OPERATOR>HARMONY_TEST_SUPPORT_TEAM_EMAIL:domibus.ui.support.team.email HARMONY_TEST_FETCH_SIZE:domibus.entityManagerFactory.jpaProperty.hibernate.jdbc.fetch_size</HARMONY_CLASS_OPERATOR>
+                            <HARMONY_CLASS_DEFAULT>HARMONY_TEST_LOOKUP_CACHE_TTL:domibus.dynamicdiscovery.lookup.cache.ttl</HARMONY_CLASS_DEFAULT>
+                            <HARMONY_TEST_SUPPORT_TEAM_EMAIL>harmony.operator.tier@example.org</HARMONY_TEST_SUPPORT_TEAM_EMAIL>
+                            <DOMIBUS_UI_SUPPORT_TEAM_EMAIL>harmony.operator.tier@example.org</DOMIBUS_UI_SUPPORT_TEAM_EMAIL>
+                            <HARMONY_TEST_FETCH_SIZE>77</HARMONY_TEST_FETCH_SIZE>
+                            <DOMIBUS_ENTITYMANAGERFACTORY_JPAPROPERTY_HIBERNATE_JDBC_FETCH_SIZE>77</DOMIBUS_ENTITYMANAGERFACTORY_JPAPROPERTY_HIBERNATE_JDBC_FETCH_SIZE>
+                            <HARMONY_TEST_LOOKUP_CACHE_TTL>1234</HARMONY_TEST_LOOKUP_CACHE_TTL>
+                            <DOMIBUS_DYNAMICDISCOVERY_LOOKUP_CACHE_TTL>1234</DOMIBUS_DYNAMICDISCOVERY_LOOKUP_CACHE_TTL>
+                        </environmentVariables>
                     </configuration>
                     <executions>
                         <execution>
                             <goals>
                                 <goal>integration-test</goal>
+                                <goal>verify</goal>
                             </goals>
                         </execution>
                     </executions>

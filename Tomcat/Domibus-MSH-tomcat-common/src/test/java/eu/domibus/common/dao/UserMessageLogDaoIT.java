@@ -749,17 +749,25 @@ public class UserMessageLogDaoIT extends AbstractTomcatTestIT {
         String finalRecipient = "pluginUser2";
         String originalSender2 = finalRecipient;
 
-        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found1", dateUtil.getDateMinutesAgo(5), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found2", dateUtil.getDateMinutesAgo(5), MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, finalRecipient, originalSender);
+        // The query keeps what was received at or before its bound, so the two groups and the
+        // bound take explicit moments that cannot swap places. Two separate clock reads would sit
+        // milliseconds apart, and an engine that rounds a fractional timestamp to the second could
+        // store the rows after the bound.
+        Date olderThanTheBound = dateUtil.getDateMinutesAgo(10);
+        Date theBound = dateUtil.getDateMinutesAgo(8);
+        Date newerThanTheBound = dateUtil.getDateMinutesAgo(5);
+
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found1", newerThanTheBound, MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found2", newerThanTheBound, MSHRole.SENDING, MessageStatus.WAITING_FOR_RETRY, finalRecipient, originalSender);
 
 
-        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, WAITING_FOR_RETRY, finalRecipient, originalSender);
-        UserMessageLog notFound3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found3", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, WAITING_FOR_RETRY, finalRecipient, originalSender);
-        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found4", dateUtil.getDateMinutesAgo(10), MSHRole.SENDING, SEND_ENQUEUED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg1", olderThanTheBound, MSHRole.SENDING, MessageStatus.SEND_ENQUEUED, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("msg2", olderThanTheBound, MSHRole.SENDING, WAITING_FOR_RETRY, finalRecipient, originalSender);
+        UserMessageLog notFound3 = messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found3", olderThanTheBound, MSHRole.SENDING, WAITING_FOR_RETRY, finalRecipient, originalSender);
+        messageDaoTestUtil.createUserMessageAndUserMessageLog("not_found4", olderThanTheBound, MSHRole.SENDING, SEND_ENQUEUED, finalRecipient, originalSender);
 
 
-        List<UserMessageLogDto> unsentMessageDtos = userMessageLogDao.findUnsentMessageIds(dateUtil.getDateMinutesAgo(10), notFound3.getEntityId(), 1000);
+        List<UserMessageLogDto> unsentMessageDtos = userMessageLogDao.findUnsentMessageIds(theBound, notFound3.getEntityId(), 1000);
         List<String> unsentMessageIds = unsentMessageDtos.stream().map(UserMessageLogDto::getMessageId).collect(Collectors.toList());
 
         Assertions.assertEquals(2, unsentMessageIds.size());

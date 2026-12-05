@@ -41,7 +41,7 @@ public class AbortChainInterceptorIT extends AbstractTomcatTestIT {
         try {
             String reply = ((MockHttpServletResponse) sm.get(AbstractHTTPDestination.HTTP_RESPONSE)).getContentAsString();
 
-            Assertions.assertTrue(reply.contains("domibus-MSH"));
+            Assertions.assertTrue(reply.contains("harmony-MSH"));
 
         } catch (UnsupportedEncodingException e) {
             Assertions.fail();

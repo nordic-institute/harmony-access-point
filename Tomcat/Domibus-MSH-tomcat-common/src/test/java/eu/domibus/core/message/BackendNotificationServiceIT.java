@@ -84,24 +84,22 @@ public class BackendNotificationServiceIT extends DeleteMessageAbstractIT {
     @BeforeEach
     public void before() throws XmlProcessingException, IOException {
         filename = "SOAPMessage2.xml";
-        messageId = UUID.randomUUID() + "@domibus.eu";
+        messageId = newOwnMessageId();
         uploadPMode();
 
         Mockito.when(backendConnectorProvider.getBackendConnector(ArgumentMatchers.anyString()))
                 .thenReturn(backendConnectorMock);
     }
 
+    /**
+     * Restores the mock and asynchronous configuration and removes this fixture's own messages
+     * and dependent rows. Resolving each message by its id also reaches one whose log is gone.
+     */
     @AfterEach
     public void after() {
         backendConnectorMock.clear();
         Mockito.reset(pluginAsyncNotificationConfiguration);
-        List<MessageLogInfo> list = userMessageLogDao.findAllInfoPaged(0, 100, "ID_PK", true, new HashMap<>(), Collections.emptyList());
-        if (!list.isEmpty()) {
-            list.forEach(el -> {
-                UserMessageLog res = userMessageLogDao.findByMessageId(el.getMessageId(), el.getMshRole());
-                userMessageLogDao.deleteMessageLogs(List.of(res.getEntityId()));
-            });
-        }
+        deleteOwnMessages();
     }
 
     @Test

@@ -73,23 +73,25 @@ public class PModeTestService {
         pModeProvider.refresh();
     }
 
+    /**
+     * Removes the configuration in force and the archive version that carries it, and nothing
+     * else: the earlier versions are the history and are not this method's to delete.
+     *
+     * <p>An absence is not a failure. There is nothing to delete before the first upload, and each
+     * of the two states is asked whether it exists before it is read, so the ordinary empty case
+     * costs no exception. Anything else escapes, because a caller that goes on to upload over a
+     * deletion that did not happen is preparing a state it did not choose, and a preparation that
+     * says so only in a log line is how that goes unnoticed.
+     */
     @Transactional
     public void deleteCurrentPMode() {
-        ConfigurationRaw currentRawConfiguration = null;
-        Configuration currentConfiguration = null;
+        if (configurationDAO.configurationExists()) {
+            configurationDAO.delete(configurationDAO.read());
+        }
 
-        try {
-            currentConfiguration = configurationDAO.read();
-            if (configurationDAO.configurationExists()) {
-                configurationDAO.delete(currentConfiguration);
-            }
-
-            currentRawConfiguration = configurationRawDAO.getCurrentRawConfiguration();
-            if (currentRawConfiguration != null) {
-                configurationRawDAO.deleteById(currentRawConfiguration.getEntityId());
-            }
-        } catch (Exception ex) {
-            LOG.info("Could not delete current pmode");
+        ConfigurationRaw currentRawConfiguration = configurationRawDAO.getCurrentRawConfiguration();
+        if (currentRawConfiguration != null) {
+            configurationRawDAO.deleteById(currentRawConfiguration.getEntityId());
         }
     }
 

@@ -27,6 +27,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
@@ -44,6 +47,8 @@ public class DomibusMTTestDatasourceConfiguration {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusMTTestDatasourceConfiguration.class);
     public static final String SCHEMA_DEFAULT = "test_domain1";
     public static final String SCHEMA_RED = "test_domain2";
+
+    private static final String INIT_CLAUSE = ";INIT= ";
 
 
 
@@ -72,13 +77,16 @@ public class DomibusMTTestDatasourceConfiguration {
     }
 
     private HikariDataSource createDataSource() {
-        JdbcDataSource h2DataSource = createH2Datasource();
-
         HikariDataSource dataSource = new HikariDataSource();
-        dataSource.setDriverClassName("org.h2.Driver");
-        dataSource.setJdbcUrl(h2DataSource.getUrl());
-        dataSource.setUsername(h2DataSource.getUser());
-        dataSource.setPassword(h2DataSource.getPassword());
+        if (HarmonyWitnessDatasource.isSelected()) {
+            pointAtWitnessEngine(dataSource);
+        } else {
+            JdbcDataSource h2DataSource = createH2Datasource();
+            dataSource.setDriverClassName("org.h2.Driver");
+            dataSource.setJdbcUrl(h2DataSource.getUrl());
+            dataSource.setUsername(h2DataSource.getUser());
+            dataSource.setPassword(h2DataSource.getPassword());
+        }
         dataSource.setAutoCommit(false);
 
         dataSource.setConnectionTestQuery("SELECT 1");
@@ -87,6 +95,24 @@ public class DomibusMTTestDatasourceConfiguration {
         dataSource.setIdleTimeout(5 * 1000L);
         dataSource.setMaximumPoolSize(100);
         return dataSource;
+    }
+
+    /**
+     * The witness path. The general schema and the two domain schemas already exist, provisioned by
+     * the deployed changelog before the integration suite started, so none of the embedded store's schema
+     * building runs here. The pool connects to the general schema, which is where the H2 path also
+     * points once its own building is done.
+     */
+    private void pointAtWitnessEngine(HikariDataSource dataSource) {
+        System.setProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA, HarmonyWitnessDatasource.GENERAL_DATABASE);
+        HarmonyWitnessDatasource.pointAtWitnessEngine(dataSource, HarmonyWitnessDatasource.GENERAL_DATABASE);
+
+        HarmonyWitnessSeed.applyToGeneralSchema(HarmonyWitnessDatasource.GENERAL_DATABASE);
+        HarmonyWitnessSeed.applyToDomainSchema(SCHEMA_DEFAULT);
+        HarmonyWitnessSeed.applyToDomainSchema(SCHEMA_RED);
+
+        LOG.info(highlightInfo("Witnessing the deployed schema on general database ["
+                + HarmonyWitnessDatasource.GENERAL_DATABASE + "]"));
     }
 
     private JdbcDataSource createH2Datasource() {
@@ -100,7 +126,7 @@ public class DomibusMTTestDatasourceConfiguration {
 
         //Enable logs for H2 with ';TRACE_LEVEL_FILE=4' at the end of databaseUrlTemplate
         final String databaseUrlTemplate = "jdbc:h2:mem:%s;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false;CASE_INSENSITIVE_IDENTIFIERS=TRUE;" +
-                "NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000;INIT= "
+                "NON_KEYWORDS=DAY,VALUE;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DEFAULT_LOCK_TIMEOUT=3000" + INIT_CLAUSE
 
                 + createGeneralSchemaSqlScripts(generalSchemaName)
                 + createDomainSQLScripts(SCHEMA_DEFAULT)
@@ -111,12 +137,28 @@ public class DomibusMTTestDatasourceConfiguration {
         System.setProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA, generalSchemaName);
         final String generalSchema = domibusPropertyProvider.getProperty(DOMIBUS_DATABASE_GENERAL_SCHEMA);
         String databaseUrl = String.format(databaseUrlTemplate, generalSchema);
-        LOG.info("Using database URL [{}]", databaseUrl);
+        String poolUrl = databaseUrl.substring(0, databaseUrl.indexOf(INIT_CLAUSE));
+        LOG.info("Using database URL [{}]", poolUrl);
 
-        result.setUrl(databaseUrl);
+        // H2 runs INIT on every physical connection, so the pool would rebuild the schema a hundred
+        // times and the domain validity checks could read it mid rebuild. The schema is built once
+        // here and the pool receives a URL without INIT, with DB_CLOSE_DELAY=-1 keeping the database
+        // alive in between.
+        buildSchemaOnce(databaseUrl);
+
+        result.setUrl(poolUrl);
         result.setUser("sa");
         result.setPassword("");
         return result;
+    }
+
+    private static void buildSchemaOnce(String databaseUrlWithInit) {
+        try (Connection bootstrap = DriverManager.getConnection(databaseUrlWithInit, "sa", "")) {
+            LOG.info("Built the test schema once on connection [{}]", bootstrap.getMetaData().getURL());
+        } catch (SQLException e) {
+            LOG.error(e.getMessage(), e);
+            fail("Could not build the test database schema from [" + databaseUrlWithInit + "]");
+        }
     }
 
     private String createGeneralSchemaSqlScripts(String name) {

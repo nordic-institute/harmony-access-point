@@ -1,15 +1,19 @@
 package eu.domibus.plugin.ws.backend;
 
+import eu.domibus.ext.services.DateExtService;
 import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import org.hamcrest.CoreMatchers;
 import org.hamcrest.core.Is;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.Date;
 import java.util.List;
 
 import static java.time.LocalDateTime.of;
@@ -21,6 +25,16 @@ import static org.hamcrest.MatcherAssert.assertThat;
  */
 @Transactional
 public class WSBackendMessageLogDaoIT extends AbstractWSPluginTestIT {
+
+    /**
+     * How far past the repush window the eligibility clock is placed. One second covers the whole
+     * of what dropping the column's fractional part can add, and the second beyond it is what makes
+     * the position unambiguous rather than borderline.
+     */
+    private static final long ELIGIBILITY_MARGIN_MS = 2_000L;
+
+    /** What the column can cost a stored instant, in either direction, and nothing more. */
+    private static final long COLUMN_PRECISION_MS = 1_000L;
 
     @Autowired
     private WSBackendMessageLogDao wsBackendMessageLogDao;
@@ -118,9 +132,32 @@ public class WSBackendMessageLogDaoIT extends AbstractWSPluginTestIT {
         assertThat(allFailedWithFilter, CoreMatchers.hasItems(entityFailed2021));
     }
 
+    /**
+     * The eligibility queries run through a DAO instance this case builds for itself, of the same
+     * class and running its own real method and real query, differing only in the clock it reads.
+     * Nothing in the shared context is substituted, so no global collaborator is left to restore
+     * and no other test's context changes. The repush itself stays on the injected bean and the
+     * transaction stays the one this test already runs in.
+     *
+     * <p>The clock is explicit because {@code updateForRetry} schedules the next attempt at the
+     * instant it runs, and {@code NEXT_ATTEMPT} is a {@code datetime} with no fractional seconds,
+     * so the stored value can be rounded up to a second past that instant. The query then asks for
+     * rows strictly before the current time, and against a clock read milliseconds later the
+     * rounded value is still in the future: the rows are excluded, correctly, and the case reads it
+     * as a repush that did not happen. That is a difference of precision, not of transactional
+     * visibility, and a run that passes only because the two moments landed either side of a second
+     * boundary is passing by luck.
+     */
     @Test
     public void findRetriableAfterRepushed() {
-        List<WSBackendMessageLogEntity> beforeRepush = wsBackendMessageLogDao.findRetryMessages();
+        DateExtService caseClock = Mockito.mock(DateExtService.class);
+        WSBackendMessageLogDao eligibility = new WSBackendMessageLogDao(caseClock);
+        ReflectionTestUtils.setField(eligibility, "em", em);
+
+        Date beforeRepushMoment = new Date();
+        Mockito.when(caseClock.getUtcDate()).thenReturn(beforeRepushMoment);
+
+        List<WSBackendMessageLogEntity> beforeRepush = eligibility.findRetryMessages();
         Assertions.assertEquals(2, beforeRepush.size()); // only 2 are ready for retry and none of them is in send_failure status
         wsBackendMessageLogDao.updateForRetry(
                 Arrays.asList(entityFailed2021.getMessageId(),
@@ -128,7 +165,21 @@ public class WSBackendMessageLogDaoIT extends AbstractWSPluginTestIT {
         em.refresh(entityFailed2021);
         em.refresh(entityFailed2022);
 
-        List<WSBackendMessageLogEntity> afterRepush = wsBackendMessageLogDao.findRetryMessages();
+        // What the repush actually scheduled, checked before the clock moves. Moving the clock far
+        // enough would make any schedule eligible, including one written arbitrarily far into the
+        // future, and the case would then hide exactly the defect it should report. The only
+        // tolerance admitted is the column's own: a whole second either way, which is what dropping
+        // the fractional part can cost.
+        Date repushWindowEnd = new Date();
+        assertScheduledWithinTheRepush(entityFailed2021.getNextAttempt(), beforeRepushMoment, repushWindowEnd);
+        assertScheduledWithinTheRepush(entityFailed2022.getNextAttempt(), beforeRepushMoment, repushWindowEnd);
+
+        // Placed unambiguously after that window, so the rows are eligible by the clock and not by
+        // where a second boundary happened to fall.
+        Mockito.when(caseClock.getUtcDate())
+                .thenReturn(new Date(repushWindowEnd.getTime() + ELIGIBILITY_MARGIN_MS));
+
+        List<WSBackendMessageLogEntity> afterRepush = eligibility.findRetryMessages();
         // the 2 failed messages have been repushed so now they are added to the list waiting for retry
         Assertions.assertEquals(4, afterRepush.size());
 
@@ -138,5 +189,20 @@ public class WSBackendMessageLogDaoIT extends AbstractWSPluginTestIT {
 
         Assertions.assertFalse(beforeRepush.contains(entityFailed2021));
         Assertions.assertFalse(beforeRepush.contains(entityFailed2022));
+    }
+
+    /**
+     * The repush scheduled the next attempt for the moment it ran, so the stored value belongs
+     * between the two moments this case took around it, widened by exactly what the column's
+     * missing fractional part can cost and by nothing else. A schedule outside that window is a
+     * defect of the repush, and it must fail here rather than be absorbed by a clock placed far
+     * enough ahead to reach it.
+     */
+    private void assertScheduledWithinTheRepush(Date scheduled, Date windowStart, Date windowEnd) {
+        Assertions.assertNotNull(scheduled, "the repush must schedule a next attempt");
+        Assertions.assertTrue(scheduled.getTime() >= windowStart.getTime() - COLUMN_PRECISION_MS
+                        && scheduled.getTime() <= windowEnd.getTime() + COLUMN_PRECISION_MS,
+                "the repush scheduled [" + scheduled + "] outside the window it ran in, ["
+                        + windowStart + "] to [" + windowEnd + "], widened by the column's precision");
     }
 }
