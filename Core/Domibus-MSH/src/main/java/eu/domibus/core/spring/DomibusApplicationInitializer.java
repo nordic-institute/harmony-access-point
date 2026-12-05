@@ -1,6 +1,5 @@
 package eu.domibus.core.spring;
 
-import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.core.metrics.DomibusAdminServlet;
 import eu.domibus.core.metrics.HealthCheckServletContextListener;
 import eu.domibus.core.metrics.MetricsServletContextListener;
@@ -37,15 +36,17 @@ public class DomibusApplicationInitializer implements WebApplicationInitializer 
     public void onStartup(ServletContext servletContext) throws ServletException {
         DomibusApplicationInitializerHelper domibusApplicationInitializerHelper = new DomibusApplicationInitializerHelper();
 
-        AnnotationConfigWebApplicationContext rootContext = null;
+        AnnotationConfigWebApplicationContext rootContext;
         try {
             rootContext = domibusApplicationInitializerHelper.onStartup();
-        } catch (DomibusCoreException e) {
-            throw new ServletException(e.getMessage(), e);
+        } catch (RuntimeException | Error failure) {
+            ShutdownUtils.exitOnBootFailure("The application could not be prepared before its context. The Access Point stops so the platform can report the failure.", failure);
+            // the exit does not return, the statement keeps the assignment definite
+            return;
         }
         final PluginClassLoader pluginClassLoader = (PluginClassLoader) rootContext.getClassLoader();
 
-        servletContext.addListener(new DomibusContextLoaderListener(rootContext, pluginClassLoader));
+        servletContext.addListener(new HarmonyContextLoaderListener(rootContext, pluginClassLoader));
         servletContext.addListener(new RequestContextListener());
 
         AnnotationConfigWebApplicationContext dispatcherContext = new AnnotationConfigWebApplicationContext();

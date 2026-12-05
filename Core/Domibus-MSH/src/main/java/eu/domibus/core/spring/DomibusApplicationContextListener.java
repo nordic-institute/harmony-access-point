@@ -3,6 +3,8 @@ package eu.domibus.core.spring;
 import eu.domibus.api.cluster.ClusterNodeIdentifierService;
 import eu.domibus.api.crypto.TLSMshCertificateManager;
 import eu.domibus.api.encryption.EncryptionService;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
+import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.DomainTaskException;
 import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.multitenancy.ExecutorExceptionHandler;
@@ -23,10 +25,12 @@ import eu.domibus.core.plugin.routing.BackendFilterInitializerService;
 import eu.domibus.core.plugin.routing.RoutingService;
 import eu.domibus.core.property.DomibusPropertyValidatorService;
 import eu.domibus.core.property.GatewayConfigurationValidator;
+import eu.domibus.core.property.HarmonyConfigBootReport;
+import eu.domibus.core.pmode.HarmonyPModeRecoveryException;
+import eu.domibus.core.property.encryption.HarmonyEncryptionKeyException;
+import eu.domibus.core.property.encryption.HarmonyEncryptionKeyFile;
 import eu.domibus.core.scheduler.DomibusQuartzStarter;
-import eu.domibus.core.user.UserService;
-import eu.domibus.core.user.multitenancy.SuperUserManagementServiceImpl;
-import eu.domibus.core.user.ui.UserManagementServiceImpl;
+import eu.domibus.core.user.ui.HarmonyInitialAdminAccount;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.initialize.PluginInitializer;
@@ -41,6 +45,7 @@ import jakarta.xml.ws.Endpoint;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * @author Cosmin Baciu
@@ -72,10 +77,6 @@ public class DomibusApplicationContextListener {
 
     protected final TLSMshCertificateManager tlsMshCertificateManager;
 
-    protected final UserManagementServiceImpl userManagementService;
-
-    final SuperUserManagementServiceImpl superUserManagementService;
-
     protected final DomibusPropertyValidatorService domibusPropertyValidatorService;
 
     protected final BackendConnectorService backendConnectorService;
@@ -100,6 +101,12 @@ public class DomibusApplicationContextListener {
 
     protected PModeInitializer pModeInitializer;
 
+    private final HarmonyConfigBootReport harmonyConfigBootReport;
+
+    private final HarmonyInitialAdminAccount harmonyInitialAdminAccount;
+
+    private final HarmonyEncryptionKeyFile harmonyEncryptionKeyFile;
+
     public DomibusApplicationContextListener(EncryptionService encryptionService,
                                              BackendFilterInitializerService backendFilterInitializerService,
                                              StaticDictionaryService messageDictionaryService,
@@ -108,8 +115,6 @@ public class DomibusApplicationContextListener {
                                              GatewayConfigurationValidator gatewayConfigurationValidator,
                                              MultiDomainCryptoService multiDomainCryptoService,
                                              TLSMshCertificateManager tlsMshCertificateManager,
-                                             UserManagementServiceImpl userManagementService,
-                                             SuperUserManagementServiceImpl superUserManagementService,
                                              DomibusPropertyValidatorService domibusPropertyValidatorService,
                                              BackendConnectorService backendConnectorService,
                                              MessageListenerContainerInitializer messageListenerContainerInitializer,
@@ -121,7 +126,10 @@ public class DomibusApplicationContextListener {
                                              PluginInitializerProvider pluginInitializerProvider,
                                              @Qualifier(MSHWebserviceConfiguration.MSH_BEAN_NAME) Endpoint mshEndpoint,
                                              ClusterNodeIdentifierService clusterNodeIdentifierService,
-                                             PModeInitializer pModeInitializer) {
+                                             PModeInitializer pModeInitializer,
+                                             HarmonyConfigBootReport harmonyConfigBootReport,
+                                             HarmonyInitialAdminAccount harmonyInitialAdminAccount,
+                                             HarmonyEncryptionKeyFile harmonyEncryptionKeyFile) {
         this.encryptionService = encryptionService;
         this.backendFilterInitializerService = backendFilterInitializerService;
         this.messageDictionaryService = messageDictionaryService;
@@ -130,8 +138,6 @@ public class DomibusApplicationContextListener {
         this.gatewayConfigurationValidator = gatewayConfigurationValidator;
         this.multiDomainCryptoService = multiDomainCryptoService;
         this.tlsMshCertificateManager = tlsMshCertificateManager;
-        this.userManagementService = userManagementService;
-        this.superUserManagementService = superUserManagementService;
         this.domibusPropertyValidatorService = domibusPropertyValidatorService;
         this.backendConnectorService = backendConnectorService;
         this.messageListenerContainerInitializer = messageListenerContainerInitializer;
@@ -144,6 +150,9 @@ public class DomibusApplicationContextListener {
         this.clusterNodeIdentifierService = clusterNodeIdentifierService;
         this.mshEndpoint = mshEndpoint;
         this.pModeInitializer = pModeInitializer;
+        this.harmonyConfigBootReport = harmonyConfigBootReport;
+        this.harmonyInitialAdminAccount = harmonyInitialAdminAccount;
+        this.harmonyEncryptionKeyFile = harmonyEncryptionKeyFile;
     }
 
     @EventListener
@@ -169,14 +178,34 @@ public class DomibusApplicationContextListener {
         try {
             executeWithLock(() -> executeSynchronized(true));
         } catch (DomainTaskException | DomibusSynchronizationException ex) {
+            // a custody failure of the property-encryption key, or a PMode configuration the start
+            // could not re-establish, is not one of the initialization errors this node may carry
+            // on from: each reaches the context boundary and stops it
+            if (HarmonyEncryptionKeyException.isPresentIn(ex)) {
+                throw new HarmonyEncryptionKeyException(
+                        "The property-encryption key could not be settled during initialization", ex);
+            }
+            if (HarmonyPModeRecoveryException.isPresentIn(ex)) {
+                throw new HarmonyPModeRecoveryException(
+                        "The PMode configuration could not be re-established during initialization", ex);
+            }
             Throwable cause = ExceptionUtils.getRootCause(ex);
             LOG.error("Error executing application initialization code:", cause);
         }
+        // between the phases on purpose: it needs the synchronized initialization done (encryption
+        // bootstrap) and reports the installed configuration before the non-synchronized phase. Its
+        // failures propagate to the caller and shut the node down.
+        harmonyConfigBootReport.report();
         executeNonSynchronized(true);
     }
 
     public void initializeForTests() {
+        // the root context's refresh settles the property-encryption key before anything here
+        // runs, and a test context never refreshes through it: the key is settled here instead,
+        // in the general context the caller established, and a custody failure propagates
+        harmonyEncryptionKeyFile.provisionAtConfiguredLocation();
         executeSynchronized(false);
+        harmonyConfigBootReport.report();
         executeNonSynchronized(false);
     }
 
@@ -197,7 +226,7 @@ public class DomibusApplicationContextListener {
         backendFilterInitializerService.updateMessageFilters();
 
         if (completeInitialization) {
-            getUserService().createDefaultUserIfApplicable();
+            harmonyInitialAdminAccount.provision();
             pModeInitializer.initializePModeIfNotPresent();
         }
 
@@ -216,6 +245,11 @@ public class DomibusApplicationContextListener {
                 pluginInitializer.initializeWithLockIfNeeded();
                 LOG.info("Finished initializing plugin [{}] in synchronized mode", pluginInitializer.getName());
             } catch (Exception e) {
+                if (HarmonyEncryptionKeyException.isPresentIn(e)) {
+                    throw new HarmonyEncryptionKeyException(String.format(
+                            "The property-encryption key could not be settled while initializing plugin [%s]",
+                            pluginInitializer.getName()), e);
+                }
                 LOG.error("Error executing plugin initializer [{}] with lock", pluginInitializer.getName(), e);
             }
         }
@@ -292,6 +326,24 @@ public class DomibusApplicationContextListener {
         LOG.info("Executing task [{}] with lock", task);
 
         ExecutorExceptionHandler errorHandler = (exception) -> {
+            // three outcomes this handler may not warn away. A custody failure of the
+            // property-encryption key leaves the node unable to serve, a PMode configuration the
+            // start could not re-establish leaves it serving one nobody can account for, and a wait
+            // that timed out or was interrupted leaves the initialization's outcome unknown while
+            // its worker may still be running, which is not the same as knowing it succeeded
+            if (HarmonyEncryptionKeyException.isPresentIn(exception)) {
+                throw new HarmonyEncryptionKeyException(
+                        "The property-encryption key could not be settled during initialization", exception);
+            }
+            if (HarmonyPModeRecoveryException.isPresentIn(exception)) {
+                throw new HarmonyPModeRecoveryException(
+                        "The PMode configuration could not be re-established during initialization", exception);
+            }
+            if (outcomeUnknown(exception)) {
+                throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001,
+                        "Domibus initialization did not report an outcome within its wait and its worker may still"
+                                + " be running, so this node cannot go on to serve", exception);
+            }
             LOG.warn("An error has occurred while initializing Domibus (executing task [{}]). " +
                     "This does not necessarily mean that Domibus did not start correctly. Please check the Domibus logs for more info.", task, exception);
         };
@@ -313,13 +365,13 @@ public class DomibusApplicationContextListener {
         LOG.info("Finished executing task [{}] with lock", task);
     }
 
-
-    UserService getUserService() {
-        if (domibusConfigurationService.isMultiTenantAware()) {
-            return superUserManagementService;
-        } else {
-            return userManagementService;
-        }
+    /**
+     * A wait that expired or was interrupted says nothing about the work it was waiting for. The
+     * interrupt status, where there was one, is restored by the executor before this is reached.
+     */
+    private static boolean outcomeUnknown(Throwable exception) {
+        return ExceptionUtils.indexOfType(exception, TimeoutException.class) != -1
+                || ExceptionUtils.indexOfType(exception, InterruptedException.class) != -1;
     }
 
 }
