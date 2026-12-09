@@ -2,20 +2,23 @@ package eu.domibus.core.ebms3.receiver.handler;
 
 import eu.domibus.api.ebms3.model.Ebms3Error;
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.ebms3.model.Ebms3SignalMessage;
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.splitandjoin.SplitAndJoinService;
 import eu.domibus.core.util.MessageUtil;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import org.apache.commons.collections.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.soap.SOAPMessage;
 
 /**
  * Handles the incoming AS4 Signal containing an error
@@ -41,7 +44,8 @@ public class IncomingSignalErrorHandler implements IncomingMessageHandler {
     protected SoapUtil soapUtil;
 
     @Override
-    public SOAPMessage processMessage(SOAPMessage request, Ebms3Messaging messaging) {
+    public SOAPMessage processMessage(SOAPMessage request, Ebms3MessagingWithSecurityProfileMetadata ebms3MessagingWithSecurityProfileMetadata) {
+        Ebms3Messaging messaging = ebms3MessagingWithSecurityProfileMetadata.getEbms3Messaging();
         final Ebms3SignalMessage signalMessage = messaging.getSignalMessage();
         if (CollectionUtils.isEmpty(signalMessage.getError())) {
             LOG.warn("Could not process the Signal: no errors found");
@@ -61,6 +65,8 @@ public class IncomingSignalErrorHandler implements IncomingMessageHandler {
             LOG.warn("Could not process the Signal: no message [{}] found", refToMessageId);
             return null;
         }
+
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         if (userMessage.isSourceMessage()) {
             processSourceMessageSignalError(userMessage);

@@ -3,7 +3,7 @@ package eu.domibus.core.metrics;
 import com.codahale.metrics.*;
 import eu.domibus.api.jms.JMSDestination;
 import eu.domibus.api.jms.JMSManager;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.server.ServerInfoService;
@@ -33,7 +33,7 @@ public class JMSQueuesCountSet implements MetricSet {
 
     private AuthUtils authUtils;
 
-    private DomainTaskExecutor domainTaskExecutor;
+    private DomibusTaskExecutor domainTaskExecutor;
 
     /**
      * seconds
@@ -56,7 +56,7 @@ public class JMSQueuesCountSet implements MetricSet {
      * @param serverInfoService
      * @param cluster
      */
-    public JMSQueuesCountSet(JMSManager jmsManager, AuthUtils authUtils, DomainTaskExecutor domainTaskExecutor, long refreshPeriod, boolean showDLQOnly, ServerInfoService serverInfoService, boolean cluster) {
+    public JMSQueuesCountSet(JMSManager jmsManager, AuthUtils authUtils, DomibusTaskExecutor domainTaskExecutor, long refreshPeriod, boolean showDLQOnly, ServerInfoService serverInfoService, boolean cluster) {
         this.jmsManager = jmsManager;
         this.authUtils = authUtils;
         this.domainTaskExecutor = domainTaskExecutor;
@@ -84,9 +84,17 @@ public class JMSQueuesCountSet implements MetricSet {
         if (BooleanUtils.isFalse(cluster)) {
             return true;
         }
+        String destinationName = jmsDestination.getName();
+        // WebLogic Uniform Distributed Queues expose each member as
+        // "serverName@queueName": filter so the same queue is not counted
+        // once per node. Other brokers (ActiveMQ) use plain physical names
+        // shared across nodes so the queue belongs to every node.
+        if (!StringUtils.contains(destinationName, "@")) {
+            return true;
+        }
         String serverName = serverInfoService.getServerName();
-        LOG.debug("Checking if queue:[{}] belongs to node:[{}]", jmsDestination.getName(), serverName);
-        return jmsDestination.getName().contains(serverName);
+        LOG.debug("Checking if queue:[{}] belongs to node:[{}]", destinationName, serverName);
+        return StringUtils.startsWith(destinationName, serverName + "@");
     }
 
     @Override

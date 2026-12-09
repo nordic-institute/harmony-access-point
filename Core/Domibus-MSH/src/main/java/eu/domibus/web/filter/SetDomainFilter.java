@@ -2,7 +2,7 @@ package eu.domibus.web.filter;
 
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.security.DomibusUserDetails;
 import eu.domibus.core.multitenancy.DomibusDomainException;
@@ -11,10 +11,10 @@ import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.filter.GenericFilterBean;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
 import java.io.IOException;
 
 /**
@@ -29,7 +29,7 @@ public class SetDomainFilter extends GenericFilterBean {
     protected DomainContextProvider domainContextProvider;
 
     @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Autowired
     AuthUtils authUtils;
@@ -52,7 +52,7 @@ public class SetDomainFilter extends GenericFilterBean {
     }
 
     protected String getDomain(DomibusUserDetails user) {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             return user.getDomain();
         }
         return DomainService.DEFAULT_DOMAIN.getCode();

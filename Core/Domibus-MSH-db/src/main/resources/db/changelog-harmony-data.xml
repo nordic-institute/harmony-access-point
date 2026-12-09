@@ -1,0 +1,24 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet author="harmony" id="HARMONY-3.0.0-config-store-lock">
+        <comment>The configuration store's lock row. Its id is outside upstream's seeded sequence.</comment>
+
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000001001" type="BIGINT"/>
+            <column name="LOCK_KEY" value="harmony-config-store.lock"/>
+        </insert>
+    </changeSet>
+
+    <changeSet author="harmony" id="HARMONY-3.0.0-encryption-key-creation-lock">
+        <comment>The property-encryption key creation lock row. Its id is outside upstream's seeded sequence.</comment>
+
+        <insert tableName="TB_LOCK">
+            <column name="ID_PK" value="${default_id_pk}0000001002" type="BIGINT"/>
+            <column name="LOCK_KEY" value="harmony-encryption-key-creation.lock"/>
+        </insert>
+    </changeSet>
+
+</databaseChangeLog>

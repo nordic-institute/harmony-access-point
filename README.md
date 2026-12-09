@@ -6,7 +6,10 @@
 
 # Harmony eDelivery Access - Access Point
 
-![Harmony eDelivery Access logo](harmony-logo.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/harmony-ap-logo-dark.png">
+  <img alt="Harmony eDelivery Access - Access Point logo" src=".github/assets/harmony-ap-logo.png">
+</picture>
 
 ## About the Repository
 

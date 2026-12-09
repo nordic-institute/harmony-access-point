@@ -19,10 +19,10 @@
 				<partyIdType name="partyTypeUrn" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered"/>
 				<partyIdType name="partyTypeEmpty" value=""/>
 			</partyIdTypes>
-			<party name="domibus_c3dom2_gw" endpoint="http://localhost:8180/domibus/services/msh?domain=domibus_c3dom2" allowChunking="false">
+			<party name="domibus_c3dom2_gw" endpoint="http://localhost:8180/services/msh?domain=domibus_c3dom2" allowChunking="false">
 				<identifier partyId="domibus-red-dom2" partyIdType="partyTypeUrn"/>
 			</party>
-			<party name="domibus_c2dom1_gw" endpoint="http://localhost:8080/domibus/services/msh?domain=domibus_c2dom1" allowChunking="false">
+			<party name="domibus_c2dom1_gw" endpoint="http://localhost:8080/services/msh?domain=domibus_c2dom1" allowChunking="false">
 				<identifier partyId="domibus-blue-dom1" partyIdType="partyTypeUrn"/>
 			</party>
 		</parties>
@@ -115,7 +115,7 @@
 				<leg name="pushDomain1Domain2fs"/>
 			</legs>
 		</process>	
-		<process name="tc15Process" agreement="domain1-domain2-pull" mep="oneway" binding="pull" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+		<process name="tc15Process" agreement="domain1-domain2-pull" mep="oneway" binding="pull" initiatorRole="defaultResponderRole" responderRole="defaultInitiatorRole">
 			<initiatorParties>
 				<initiatorParty name="domibus_c3dom2_gw"/>
 			</initiatorParties>
@@ -126,7 +126,7 @@
 				<leg name="pullDomain1Domain2"/>
 			</legs>
 		</process>	
-		<process name="tc18Process" agreement="domain1-domain2-pull" mep="oneway" binding="pull" initiatorRole="defaultInitiatorRole" responderRole="defaultResponderRole">
+		<process name="tc18Process" agreement="domain1-domain2-pull" mep="oneway" binding="pull" initiatorRole="defaultResponderRole" responderRole="defaultInitiatorRole">
 			<initiatorParties>
 				<initiatorParty name="domibus_c3dom2_gw"/>
 			</initiatorParties>

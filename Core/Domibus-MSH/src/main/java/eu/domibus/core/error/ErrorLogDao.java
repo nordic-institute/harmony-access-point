@@ -2,27 +2,28 @@ package eu.domibus.core.error;
 
 import eu.domibus.api.model.MSHRole;
 import eu.domibus.api.model.MSHRoleEntity;
+import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.dao.ListDao;
-import eu.domibus.core.message.dictionary.MshRoleDao;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.persistence.Query;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.Query;
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.Join;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusGeneralConstants.JPA_ESCAPE_CHAR;
 
 
 /**
@@ -32,11 +33,10 @@ import java.util.Map;
 @Transactional
 public class ErrorLogDao extends ListDao<ErrorLogEntry> {
     private static final String STR_MESSAGE_ID = "MESSAGE_ID";
+    private static final String STR_MESSAGE_ENTITY_ID = "MESSAGE_ENTITY_ID";
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ErrorLogDao.class);
-
-    @Autowired
-    private MshRoleDao mshRoleDao;
+    public static final String MSH_ROLE = "MSH_ROLE";
 
     public ErrorLogDao() {
         super(ErrorLogEntry.class);
@@ -45,7 +45,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
     public List<ErrorLogEntry> getErrorsForMessage(String messageId, MSHRole mshRole) {
         final TypedQuery<ErrorLogEntry> query = this.em.createNamedQuery("ErrorLogEntry.findErrorsByMessageIdAndRole", ErrorLogEntry.class);
         query.setParameter(STR_MESSAGE_ID, messageId);
-        query.setParameter("MSH_ROLE", mshRoleDao.findByRole(mshRole));
+        query.setParameter(MSH_ROLE, mshRole);
 
         return initializeChildren(query.getResultList());
     }
@@ -53,6 +53,13 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
     public List<ErrorLogEntry> getErrorsForMessage(String messageId) {
         final TypedQuery<ErrorLogEntry> query = this.em.createNamedQuery("ErrorLogEntry.findErrorsByMessageId", ErrorLogEntry.class);
         query.setParameter(STR_MESSAGE_ID, messageId);
+
+        return initializeChildren(query.getResultList());
+    }
+
+    public List<ErrorLogEntry> getErrorsForMessage(Long messageEntityId) {
+        final TypedQuery<ErrorLogEntry> query = this.em.createNamedQuery("ErrorLogEntry.findErrorsByMessageEntityId", ErrorLogEntry.class);
+        query.setParameter(STR_MESSAGE_ENTITY_ID, messageEntityId);
 
         return initializeChildren(query.getResultList());
     }
@@ -71,7 +78,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
                             case "":
                                 break;
                             default:
-                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue()));
+                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
                                 break;
                         }
                     }
@@ -93,7 +100,7 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
                                 predicates.add(cb.lessThanOrEqualTo(ele.<Date>get("notified"), (Timestamp) filter.getValue()));
                                 break;
                             default:
-                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue()));
+                                predicates.add(cb.like(ele.get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
                                 break;
                         }
                     }
@@ -113,18 +120,19 @@ public class ErrorLogDao extends ListDao<ErrorLogEntry> {
         return result;
     }
 
-    public int deleteErrorLogsWithoutMessageIdOlderThan(int days, int batchSize) {
+    public int deleteErrorLogsWithoutUserMessageOlderThan(int days, int batchSize) {
         int result = 0;
         LOG.debug("Going to delete ErrorLogs without messageIds older than [{}] in a batch size of [{}]", days, batchSize);
         Date deletionTime = DateUtils.addDays(new Date(), -days);
 
         //search the entries
-        final Query selectQuery = em.createNamedQuery("ErrorLogEntry.findErrorsWithoutMessageIds");
+        final Query selectQuery = em.createNamedQuery("ErrorLogEntry.findErrorsWithoutUserMessage");
         selectQuery.setFirstResult(0);
         if (batchSize > 0) {
             selectQuery.setMaxResults(batchSize);
         }
         selectQuery.setParameter("DELETION_DATE", deletionTime);
+        selectQuery.setParameter("DEFAULT_USER_MESSAGE_ENTITY_ID", UserMessage.DEFAULT_USER_MESSAGE_ID_PK);
         List<Long> errorLogEntriesEntityIds = selectQuery.getResultList();
         LOG.debug("[{}] ErrorLogs found", errorLogEntriesEntityIds.size());
 

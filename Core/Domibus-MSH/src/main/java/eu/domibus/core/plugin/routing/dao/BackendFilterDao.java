@@ -7,8 +7,8 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.NoResultException;
-import javax.persistence.TypedQuery;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.TypedQuery;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,6 +37,7 @@ public class BackendFilterDao extends BasicDao<BackendFilterEntity> {
         super.deleteAll(filters);
     }
 
+    @Transactional
     public List<BackendFilterEntity> findAll() {
         final TypedQuery<BackendFilterEntity> query = em.createNamedQuery("BackendFilter.findEntriesOrderedByPriority", BackendFilterEntity.class);
         try {

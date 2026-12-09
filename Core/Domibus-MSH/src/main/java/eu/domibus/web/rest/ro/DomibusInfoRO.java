@@ -31,10 +31,10 @@ public class DomibusInfoRO implements Serializable {
     }
 
     public String getUpstreamVersionNumber() {
-      return upstreamVersionNumber;
+        return upstreamVersionNumber;
     }
 
     public void setUpstreamVersionNumber(String upstreamVersionNumber) {
-      this.upstreamVersionNumber = upstreamVersionNumber;
+        this.upstreamVersionNumber = upstreamVersionNumber;
     }
 }

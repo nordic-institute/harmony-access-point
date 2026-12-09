@@ -15,7 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -23,7 +23,7 @@ import java.util.SortedMap;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping(value = "/rest/jms")
+@RequestMapping(value = "/rest/internal/admin/jms")
 @Validated
 public class JmsResource extends BaseResource {
 

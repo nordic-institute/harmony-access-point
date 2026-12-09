@@ -15,7 +15,7 @@ import {DialogsService} from '../common/dialogs/dialogs.service';
   templateUrl: './base-truststore.component.html',
   providers: [TrustStoreService]
 })
-@ComponentName('TLS TrustStore')
+@ComponentName('TLS MSH TrustStore')
 export class TLSTruststoreComponent extends BaseTruststoreComponent implements OnInit {
 
   constructor(applicationService: ApplicationContextService, http: HttpClient, trustStoreService: TrustStoreService,
@@ -23,7 +23,7 @@ export class TLSTruststoreComponent extends BaseTruststoreComponent implements O
               fileUploadValidatorService: FileUploadValidatorService, dialogsService: DialogsService) {
     super(applicationService, http, trustStoreService, alertService, changeDetector, fileUploadValidatorService, trustStoreService, dialogsService);
 
-    this.BASE_URL = 'rest/tlstruststore';
+    this.BASE_URL = 'rest/internal/admin/tlstruststore';
     this.CSV_URL = this.BASE_URL + '/entries/csv';
     this.DOWNLOAD_URL = this.BASE_URL;
     this.UPLOAD_URL = this.BASE_URL;
@@ -38,12 +38,17 @@ export class TLSTruststoreComponent extends BaseTruststoreComponent implements O
     super.ngOnInit();
   }
 
-  canUpload() {
-    return this.storeExists && !this.isBusy();
+  protected onLoadDataError(error) {
+    if (error.error && error.error.message && error.error.message.includes('TLS truststore is not available since client authentication is not enabled')) {
+      this.alertService.info(`Error loading data for '${this.name}' component:`, error);
+    } else {
+      this.alertService.exception(`Error loading data for '${this.name}' component:`, error);
+      error.handled = true;
+    }
   }
 
   protected getUploadDialogParams() {
-    return {title: 'Upload TLS truststore', description: ''};
+    return {legacy: true, legacyVisible: false, title: 'Upload TLS MSH truststore', description: ''};
   }
 
 }

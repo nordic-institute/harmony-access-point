@@ -3,6 +3,7 @@ package eu.domibus.api.property;
 import eu.domibus.api.multitenancy.Domain;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -39,6 +40,7 @@ public interface DomibusPropertyProvider {
      * @return A set of property names
      * @deprecated use {@link #filterPropertyNames(Predicate)} instead
      */
+    @Deprecated
     Set<String> filterPropertiesName(Predicate<String> predicate);
 
     /**
@@ -85,7 +87,7 @@ public interface DomibusPropertyProvider {
      */
     Long getLongProperty(String propertyName);
 
-    double getDecimalProperty(String propertyName);
+    Double getDecimalProperty(String propertyName);
 
     /**
      * <p>Reads a property value and parses it safely as a {@code Boolean} before returning it.</p><br />
@@ -145,7 +147,7 @@ public interface DomibusPropertyProvider {
      * @param domain        the domain of the property
      * @param propertyName  the name of the property
      * @param propertyValue the new value of the property
-     * @throws DomibusPropertyException in case the value cannot be set because the property change listener fails
+     * @throws DomibusPropertyException in case the value cannot be set because the property change listener fails or if the domain is null
      */
     void setProperty(Domain domain, String propertyName, String propertyValue) throws DomibusPropertyException;
 
@@ -160,6 +162,26 @@ public interface DomibusPropertyProvider {
      * @throws DomibusPropertyException in case the value cannot be set because the property change listener fails or if the domain is null
      */
     void setProperty(Domain domain, String propertyName, String propertyValue, boolean broadcast) throws DomibusPropertyException;
+
+    /**
+     * Resets the property in the current domain: deletes its UI-owned store row so the property
+     * falls to the next configuration source (a catalog or factory default) and broadcasts the
+     * change to the other cluster nodes.
+     *
+     * @param propertyName the name of the property to reset
+     * @throws DomibusPropertyException in case the reset cannot be applied because a property change listener fails
+     */
+    void resetProperty(String propertyName) throws DomibusPropertyException;
+
+    /**
+     * Resets the property in the given domain, so it falls to the next configuration source.
+     *
+     * @param domain       the domain of the property
+     * @param propertyName the name of the property to reset
+     * @param broadcast    whether the reset is broadcast to all nodes in the cluster
+     * @throws DomibusPropertyException in case the reset cannot be applied because a property change listener fails or if the domain is null
+     */
+    void resetProperty(Domain domain, String propertyName, boolean broadcast) throws DomibusPropertyException;
 
     /**
      * Retrieves the type of the property
@@ -184,4 +206,30 @@ public interface DomibusPropertyProvider {
      * @return a list of the individual values being part of the comma-separated value
      */
     List<String> getCommaSeparatedPropertyValues(String propertyName);
+
+    /**
+     * Looks up a semicolon-separated property value and returns a map of its individual values by splitting it using the
+     * semicolon (i.e. {@code ;}) delimiter. Each individual value is made of a {@code String} key-value pair separated by
+     * an equal (i.e. {@code =}) delimiter.
+     *
+     * @param propertyName - the name of the property
+     * @return a map of the individual key-value pairs being part of the semicolon-separated value
+     */
+    Map<String, String> getSemicolonSeparatedPropertyValuesMap(String propertyName);
+
+    /**
+     * Looks up a comma-separated regex list property value and
+     * validates the list of its individual regex obtained by splitting it
+     *
+     * @see eu.domibus.api.property.validators.CommaSeparatedRegexListPropertyValidator
+     *
+     * @param propertyName - the name of the CSV property
+     * @return if the property value is valid and each individual regex is valid then it returns the list of trimmed regex expressions;
+     * if the property value or any of the regex is invalid then it returns an empty list
+     */
+    List<String> getRegexCommaSeparatedProperty(String propertyName);
+
+    boolean isMultiTenantAware();
+
+    boolean isSingleTenantAware();
 }

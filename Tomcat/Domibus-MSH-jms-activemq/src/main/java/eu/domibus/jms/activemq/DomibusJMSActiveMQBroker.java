@@ -6,7 +6,7 @@ import org.apache.activemq.broker.jmx.BrokerViewMBean;
 import org.apache.activemq.broker.jmx.QueueViewMBean;
 import org.springframework.beans.factory.ObjectProvider;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import javax.management.MBeanServerConnection;
 import javax.management.MBeanServerInvocationHandler;
 import javax.management.ObjectName;
@@ -26,6 +26,8 @@ public class DomibusJMSActiveMQBroker {
     private final String brokerName;
 
     private final String serviceUrl;
+    private final String username;
+    private final String password;
 
     private final ObjectProvider<MBeanServerConnection> mBeanServerConnections;
 
@@ -42,9 +44,11 @@ public class DomibusJMSActiveMQBroker {
 
     private final Map<String, ObjectName> queueMap = new HashMap<>();
 
-    public DomibusJMSActiveMQBroker(String brokerName, String serviceUrl, ObjectProvider<MBeanServerConnection> mBeanServerConnections, ObjectProvider<BrokerViewMBean> brokerViewMBeans) {
+    public DomibusJMSActiveMQBroker(String brokerName, String serviceUrl, String username, String password, ObjectProvider<MBeanServerConnection> mBeanServerConnections, ObjectProvider<BrokerViewMBean> brokerViewMBeans) {
         this.brokerName = brokerName;
         this.serviceUrl = serviceUrl;
+        this.username = username;
+        this.password = password;
         this.mBeanServerConnections = mBeanServerConnections;
         this.brokerViewMBeans = brokerViewMBeans;
     }
@@ -88,8 +92,8 @@ public class DomibusJMSActiveMQBroker {
 
     public void refresh() {
         LOG.debug("Refreshing broker [{}]", getBrokerDetails());
-        mBeanServerConnection = mBeanServerConnections.getObject(serviceUrl);
-        brokerViewMBean = brokerViewMBeans.getObject(brokerName, serviceUrl);
+        mBeanServerConnection = mBeanServerConnections.getObject(serviceUrl, username, password);
+        brokerViewMBean = brokerViewMBeans.getObject(brokerName, serviceUrl, username, password);
         queueMap.clear();
         online = true;
     }

@@ -2,22 +2,25 @@ package eu.domibus.core.property;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.multitenancy.DomainTaskExecutor;
-import eu.domibus.api.property.DomibusConfigurationService;
+import eu.domibus.api.multitenancy.DomibusTaskExecutor;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
+import eu.domibus.core.ebms3.sender.retry.SmartRetryService;
 import eu.domibus.core.util.WarningUtil;
+import eu.domibus.ext.domain.ErrorDTO;
 import eu.domibus.logging.DomibusLoggerFactory;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
@@ -31,36 +34,60 @@ public class DomibusPropertyValidatorService {
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyValidatorService.class);
 
     private final DomibusPropertyProvider domibusPropertyProvider;
-    private final DomibusConfigurationService domibusConfigurationService;
     private final DomainService domainService;
-    private final DomainTaskExecutor domainTaskExecutor;
+    private final DomibusTaskExecutor domibusTaskExecutor;
     private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
+    private final SmartRetryService smartRetryService;
 
-    public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider, DomibusConfigurationService domibusConfigurationService,
-                                           DomainService domainService, DomainTaskExecutor domainTaskExecutor,
-                                           GlobalPropertyMetadataManager globalPropertyMetadataManager) {
+    public DomibusPropertyValidatorService(DomibusPropertyProvider domibusPropertyProvider,
+                                           DomainService domainService, DomibusTaskExecutor domibusTaskExecutor,
+                                           GlobalPropertyMetadataManager globalPropertyMetadataManager,
+                                           SmartRetryService smartRetryService) {
         this.domibusPropertyProvider = domibusPropertyProvider;
-        this.domibusConfigurationService = domibusConfigurationService;
         this.domainService = domainService;
-        this.domainTaskExecutor = domainTaskExecutor;
+        this.domibusTaskExecutor = domibusTaskExecutor;
         this.globalPropertyMetadataManager = globalPropertyMetadataManager;
+        this.smartRetryService = smartRetryService;
     }
 
     public void enforceValidation() {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        LOG.info("Start validating Domibus configuration");
+
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             validationEArchiveAndRetentionForAllDomains();
+            validationSmartRetryForAllDomains();
 
             validateUnsecureLoginAllowed();
         } else {
             validationEArchiveAndRetention();
+            validateSmartRetry();
         }
         validatePropertiesPasswordPolicy();
+        LOG.info("Finished validating Domibus configuration");
+    }
+
+    private void validateSmartRetry() {
+        LOG.debug("Validating smart retry properties with Monitoring.");
+        List<ErrorDTO> errorDTOS = smartRetryService.validateSmartRetryProperties();
+        if(CollectionUtils.isNotEmpty(errorDTOS)) {
+            LOG.warn("Invalid configuration for [{}]: smart retry [{}] requires connection monitoring [{}] to be enabled.",
+                    StringUtils.join(errorDTOS.stream().map(ErrorDTO::getMessage)),
+                            DOMIBUS_SMART_RETRY_ENABLED,
+                            DOMIBUS_MONITORING_CONNECTION_PARTY_ENABLED);
+        }
     }
 
     private void validationEArchiveAndRetentionForAllDomains() {
         final List<Domain> domains = domainService.getDomains();
         for (Domain domain : domains) {
-            domainTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
+            domibusTaskExecutor.submit(this::validationEArchiveAndRetention, domain);
+        }
+    }
+
+    private void validationSmartRetryForAllDomains() {
+        final List<Domain> domains = domainService.getDomains();
+        for (Domain domain : domains) {
+            domibusTaskExecutor.submit(this::validateSmartRetry, domain);
         }
     }
 
@@ -70,13 +97,22 @@ public class DomibusPropertyValidatorService {
             LOG.warn(WarningUtil.warnOutput(DOMIBUS_AUTH_UNSECURE_LOGIN_ALLOWED + " property is true but it has no effect in multi-tenancy environment!"));
         }
     }
+
     private void validationEArchiveAndRetention() {
         Boolean eArchive = domibusPropertyProvider.getBooleanProperty(DOMIBUS_EARCHIVE_ACTIVE);
         Boolean deleteOnSuccess = domibusPropertyProvider.getBooleanProperty(DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD);
 
         if (BooleanUtils.isTrue(eArchive) && BooleanUtils.isTrue(deleteOnSuccess)) {
             LOG.warn(WarningUtil.warnOutput("Delete payload on success is active AND Earchive is active -> force disable Delete payload on success "));
-            domibusPropertyProvider.setProperty(DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD, "false");
+            try {
+                domibusPropertyProvider.setProperty(DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD, "false");
+            } catch (HarmonyPropertyLockedException lockRefusal) {
+                LOG.warn("Cannot force-disable [{}]: the property is managed by the deployment environment"
+                        + " (variable [{}]). Payload deletion on send success stays active beside the archive:"
+                        + " successfully sent payloads are deleted before archiving and will be missing from the"
+                        + " archive until the variable is set to false or removed. Startup continues.",
+                        DOMIBUS_SEND_MESSAGE_SUCCESS_DELETE_PAYLOAD, lockRefusal.getLockedByVariable());
+            }
         }
     }
 
@@ -87,8 +123,8 @@ public class DomibusPropertyValidatorService {
 
         final Map<String, DomibusPropertyMetadata> allProperties = globalPropertyMetadataManager.getAllProperties();
         final List<DomibusPropertyMetadata> allPasswordProperties = allProperties.values().stream()
-                .filter(prop -> StringUtils.equals(prop.getType(), DomibusPropertyMetadata.Type.PASSWORD.name()))
-                .collect(Collectors.toList());
+                .filter(prop -> Strings.CS.equals(prop.getType(), DomibusPropertyMetadata.Type.PASSWORD.name()))
+                .toList();
 
         boolean problemsFound = false;
         for (DomibusPropertyMetadata property : allPasswordProperties) {
@@ -108,6 +144,8 @@ public class DomibusPropertyValidatorService {
         if (property.isGlobal() && !globalPropertyMatchesPasswordPolicy(property, passwordPolicyPattern)) {
             result = false;
         }
+        // call domainPropertyMatchesPasswordPolicy even if result is false already
+        // to display warnings for all the passwords that do not match the password policy
         if (property.isDomain() && !domainPropertyMatchesPasswordPolicy(property, passwordPolicyPattern)) {
             result = false;
         }

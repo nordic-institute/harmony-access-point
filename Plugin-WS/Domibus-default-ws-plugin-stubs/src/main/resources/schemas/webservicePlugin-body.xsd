@@ -27,7 +27,8 @@
     <xsd:element name="markMessageAsDownloadedRequest">
         <xsd:complexType>
             <xsd:sequence>
-                <xsd:element name="messageID" type="tns:max255-non-empty-string" nillable="true"/>
+                <xsd:element name="messageID" type="tns:max255-non-empty-string" nillable="true" minOccurs="0"/>
+                <xsd:element name="messageEntityID" type="xsd:long" nillable="true" minOccurs="0"/>
             </xsd:sequence>
         </xsd:complexType>
     </xsd:element>
@@ -35,6 +36,7 @@
         <xsd:complexType>
             <xsd:sequence>
                 <xsd:element name="messageID" type="tns:max255-non-empty-string" nillable="true"/>
+                <xsd:element name="messageEntityID" type="xsd:long" nillable="true"/>
             </xsd:sequence>
         </xsd:complexType>
     </xsd:element>
@@ -42,7 +44,8 @@
     <xsd:element name="retrieveMessageRequest">
         <xsd:complexType>
             <xsd:sequence>
-                <xsd:element name="messageID" type="tns:max255-non-empty-string" nillable="true"/>
+                <xsd:element name="messageID" type="tns:max255-non-empty-string" nillable="true" minOccurs="0"/>
+                <xsd:element name="messageEntityID" type="xsd:long" nillable="true" minOccurs="0"/>
             </xsd:sequence>
             <xsd:attribute name="markAsDownloaded" type="xsd:string" default="true"/>
         </xsd:complexType>
@@ -60,6 +63,7 @@
         <xsd:complexType>
             <xsd:sequence>
                 <xsd:element name="messageId" type="tns:max255-non-empty-string" minOccurs="0"/>
+                <xsd:element name="messageEntityID" type="xsd:long" minOccurs="0"/>
                 <xsd:element name="conversationId" type="tns:max255-non-empty-string" minOccurs="0"/>
                 <xsd:element name="refToMessageId" type="tns:max255-non-empty-string" minOccurs="0"/>
                 <xsd:element name="fromPartyId" type="tns:max255-non-empty-string" minOccurs="0"/>
@@ -138,6 +142,7 @@
         <xsd:complexType>
             <xsd:sequence>
                 <xsd:element maxOccurs="unbounded" minOccurs="0" name="messageID" nillable="true" type="xsd:string"/>
+                <xsd:element maxOccurs="unbounded" minOccurs="0" name="messageEntityID" nillable="true" type="xsd:long"/>
             </xsd:sequence>
         </xsd:complexType>
     </xsd:element>
@@ -279,7 +284,8 @@
     <xsd:element name="statusRequest">
         <xsd:complexType>
             <xsd:sequence>
-                <xsd:element name="messageID" type="tns:max255-non-empty-string"/>
+                <xsd:element name="messageID" type="tns:max255-non-empty-string" minOccurs="0"/>
+                <xsd:element name="messageEntityID" type="xsd:long" minOccurs="0"/>
             </xsd:sequence>
         </xsd:complexType>
     </xsd:element>
@@ -295,7 +301,8 @@
     <xsd:element name="getErrorsRequest" nillable="true">
         <xsd:complexType>
             <xsd:sequence>
-                <xsd:element name="messageID" type="tns:max255-non-empty-string"/>
+                <xsd:element name="messageID" type="tns:max255-non-empty-string" minOccurs="0"/>
+                <xsd:element name="messageEntityID" type="xsd:long" minOccurs="0"/>
             </xsd:sequence>
         </xsd:complexType>
     </xsd:element>

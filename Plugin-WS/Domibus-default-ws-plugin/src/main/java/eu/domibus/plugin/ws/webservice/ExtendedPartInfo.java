@@ -7,8 +7,8 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
 
-import javax.activation.DataHandler;
-import javax.xml.bind.annotation.XmlTransient;
+import jakarta.activation.DataHandler;
+import jakarta.xml.bind.annotation.XmlTransient;
 
 
 /**

@@ -12,6 +12,9 @@
             <ref bean="setPolicyOutInterceptor"/>
             <ref bean="httpHeaderOutInterceptor"/>
             <ref bean="messageOutgoingInterceptor"/>
+            <ref bean="attachmentOutInterceptor"/>
+            <ref bean="soapEnvelopeBodyValidatorOutInterceptor"/>
+            <ref bean="wss4JOutInterceptor"/>
         </jaxws:outInterceptors>
         <jaxws:inInterceptors>
             <ref bean="setSignatureAlgorithmInInterceptor"/>

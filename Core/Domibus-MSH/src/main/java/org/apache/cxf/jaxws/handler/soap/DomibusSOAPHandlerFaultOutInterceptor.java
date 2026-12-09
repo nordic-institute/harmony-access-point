@@ -5,12 +5,12 @@ import java.net.URI;
 import java.util.HashSet;
 import java.util.Set;
 
-import javax.xml.soap.*;
-import javax.xml.ws.Binding;
-import javax.xml.ws.handler.Handler;
-import javax.xml.ws.handler.MessageContext;
-import javax.xml.ws.handler.soap.SOAPHandler;
-import javax.xml.ws.soap.SOAPFaultException;
+import jakarta.xml.soap.*;
+import jakarta.xml.ws.Binding;
+import jakarta.xml.ws.handler.Handler;
+import jakarta.xml.ws.handler.MessageContext;
+import jakarta.xml.ws.handler.soap.SOAPHandler;
+import jakarta.xml.ws.soap.SOAPFaultException;
 
 import org.w3c.dom.Node;
 

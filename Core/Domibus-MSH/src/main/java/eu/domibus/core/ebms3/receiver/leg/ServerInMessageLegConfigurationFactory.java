@@ -2,17 +2,15 @@ package eu.domibus.core.ebms3.receiver.leg;
 
 import eu.domibus.api.ebms3.model.Ebms3Messaging;
 import eu.domibus.core.message.pull.PullRequestLegConfigurationFactory;
-import eu.domibus.api.model.Messaging;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.cxf.binding.soap.SoapMessage;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 
 /**
  * @author Thomas Dussart
@@ -25,26 +23,31 @@ import javax.annotation.PostConstruct;
 public class ServerInMessageLegConfigurationFactory implements MessageLegConfigurationFactory {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(ServerInMessageLegConfigurationFactory.class);
 
-    @Autowired
-    private UserMessageLegConfigurationFactory userMessageLegConfigurationFactory;
+    private final UserMessageLegConfigurationFactory userMessageLegConfigurationFactory;
 
-    @Autowired
-    private PullRequestLegConfigurationFactory pullRequestLegConfigurationFactory;
+    private final PullRequestLegConfigurationFactory pullRequestLegConfigurationFactory;
 
-    @Autowired
-    private ServerInReceiptLegConfigurationFactory serverInReceiptLegConfigurationFactory;
+    private final ServerInReceiptLegConfigurationFactory serverInReceiptLegConfigurationFactory;
 
-    @PostConstruct
+    public ServerInMessageLegConfigurationFactory(UserMessageLegConfigurationFactory userMessageLegConfigurationFactory,
+                                                  PullRequestLegConfigurationFactory pullRequestLegConfigurationFactory,
+                                                  ServerInReceiptLegConfigurationFactory serverInReceiptLegConfigurationFactory) {
+        this.userMessageLegConfigurationFactory = userMessageLegConfigurationFactory;
+        this.pullRequestLegConfigurationFactory = pullRequestLegConfigurationFactory;
+        this.serverInReceiptLegConfigurationFactory = serverInReceiptLegConfigurationFactory;
+
+        init();
+    }
+
     void init() {
         userMessageLegConfigurationFactory.
                 chain(pullRequestLegConfigurationFactory).
                 chain(serverInReceiptLegConfigurationFactory);
-
     }
 
     @Override
-    public LegConfigurationExtractor extractMessageConfiguration(SoapMessage soapMessage, Ebms3Messaging messaging) {
-        LegConfigurationExtractor legConfigurationExtractor = userMessageLegConfigurationFactory.extractMessageConfiguration(soapMessage, messaging);
+    public LegConfigurationExtractor getConfigurationExtractor(SoapMessage soapMessage, Ebms3Messaging messaging) {
+        LegConfigurationExtractor legConfigurationExtractor = userMessageLegConfigurationFactory.getConfigurationExtractor(soapMessage, messaging);
         if (legConfigurationExtractor == null) {
             LOG.error("Leg configuration not found for incoming message with id " + messaging.getId());
         }

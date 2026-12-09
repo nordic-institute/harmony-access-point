@@ -23,6 +23,21 @@ import {ClientPageableListMixin} from '../common/mixins/pageable-list.mixin';
 import {ApplicationContextService} from '../common/application-context.service';
 import {ComponentName} from '../common/component-name-decorator';
 import {Server} from '../security/Server';
+import {
+  configurationLockMessage,
+  configurationLockRefusal,
+  immutableDeliveryMessage,
+  immutableDeliveryRefusal
+} from '../common/configuration-lock';
+
+const SAVED_WITHOUT_CERTIFICATE_UPDATE =
+  'The party list was saved. The update of certificates in the truststore was not completed.';
+
+const CERTIFICATE_REMOVAL_NOT_GUARANTEED =
+  'Removing a party does not guarantee that its certificate is removed from the truststore.'
+  + ' Check the truststore on the Truststore page and manage its certificates where the deployment delivers it.';
+
+const SCREEN_NOT_UPDATED = 'The screen could not be updated. Reload the page before continuing.';
 
 /**
  * @author Thomas Dussart, Ion Perpegel
@@ -41,6 +56,9 @@ export class PartyComponent extends mix(BaseListComponent)
   implements OnInit, DirtyOperations, AfterViewInit, AfterViewChecked {
 
   @ViewChild('rowActions') rowActions: TemplateRef<any>;
+  @ViewChild('rowWithDateFormatTpl') public rowWithDateFormatTpl: TemplateRef<any>;
+  @ViewChild('partyTypeTpl') public partyTypeTpl: TemplateRef<any>;
+  @ViewChild('securityProfileTpl') public securityProfileTpl: TemplateRef<any>;
 
   allRows: PartyResponseRo[];
 
@@ -51,6 +69,8 @@ export class PartyComponent extends mix(BaseListComponent)
   allProcesses: string[];
 
   pModeExists: boolean;
+
+  types = [{title: 'ALL', value: 'ALL'}, {title: 'STATIC', value: 'STATIC'}, {title: 'DYNAMIC', value: 'DYNAMIC'}];
 
   constructor(private applicationService: ApplicationContextService, private dialogsService: DialogsService,
               public partyService: PartyService, public alertService: AlertService, private http: HttpClient,
@@ -66,6 +86,8 @@ export class PartyComponent extends mix(BaseListComponent)
     this.newParties = [];
     this.updatedParties = [];
     this.deletedParties = [];
+
+    super.filter = {type: 'ALL'};
 
     const res = await this.http.get<any>(CurrentPModeComponent.PMODE_URL + '/current').toPromise();
     if (res) {
@@ -95,6 +117,7 @@ export class PartyComponent extends mix(BaseListComponent)
   }
 
   async getDataAndSetResults(): Promise<any> {
+    // console.log('this.activeFilter=', this.activeFilter)
     return this.partyService.getData(this.activeFilter).then(data => {
       const partiesRes: PartyFilteredResult = data[0];
       const processes: ProcessRo[] = data[1];
@@ -118,6 +141,13 @@ export class PartyComponent extends mix(BaseListComponent)
         minWidth: 190,
       },
       {
+        name: 'Type',
+        prop: 'dynamic',
+        cellTemplate: this.partyTypeTpl,
+        width: 100,
+        minWidth: 100,
+      },
+      {
         name: 'End Point',
         prop: 'endpoint',
         width: 450,
@@ -136,6 +166,20 @@ export class PartyComponent extends mix(BaseListComponent)
         minWidth: 340,
       },
       {
+        name: 'Modified',
+        prop: 'modificationTime',
+        cellTemplate: this.rowWithDateFormatTpl,
+        width: 200,
+        minWidth: 190
+      },
+      {
+        name: 'Security Profile',
+        prop: 'securityProfile',
+        cellTemplate: this.securityProfileTpl,
+        width: 120,
+        minWidth: 120,
+      },
+      {
         cellTemplate: this.rowActions,
         name: 'Actions',
         prop: 'actions',
@@ -146,7 +190,7 @@ export class PartyComponent extends mix(BaseListComponent)
       }
     ];
     this.columnPicker.selectedColumns = this.columnPicker.allColumns.filter(col => {
-      return ['name', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'actions']
+      return ['name', 'dynamic', 'endpoint', 'joinedIdentifiers', 'joinedProcesses', 'securityProfile', 'actions']
         .indexOf(col.prop) !== -1
     })
   }
@@ -164,6 +208,14 @@ export class PartyComponent extends mix(BaseListComponent)
     return !!this.pModeExists && super.canEdit();
   }
 
+  canEditRow(row: any) {
+    return true;
+  }
+
+  canDelete(): boolean {
+    return super.canEdit();
+  }
+
   async doSave(): Promise<any> {
     try {
       await this.partyService.validateParties(this.allRows)
@@ -176,7 +228,33 @@ export class PartyComponent extends mix(BaseListComponent)
       .then((res) => {
         this.resetDirty();
         return res;
+      })
+      .catch((err) => {
+        const lock = configurationLockRefusal(err);
+        if (lock) {
+          return this.reloadAndReportPartialSave(configurationLockMessage(lock, 'storeUpload'));
+        }
+        const delivery = immutableDeliveryRefusal(err);
+        if (delivery) {
+          return this.reloadAndReportPartialSave(immutableDeliveryMessage(delivery));
+        }
+        throw err;
       });
+  }
+
+  /**
+   * Awaits the page's own fetch rather than loadServerData(), which reports its own failure and would
+   * raise a second alert. A selection that outlives the rows it points into makes Delete remove the
+   * last row, so it is emptied with them. False tells the shared save the outcome is already reported.
+   */
+  private async reloadAndReportPartialSave(causeAndWayOut: string): Promise<boolean> {
+    const reloaded = await this.getDataAndSetResults().then(() => true, () => false);
+    if (reloaded) {
+      this.selected.length = 0;
+    }
+    const report = [SAVED_WITHOUT_CERTIFICATE_UPDATE, causeAndWayOut, CERTIFICATE_REMOVAL_NOT_GUARANTEED].join(' ');
+    this.alertService.warning(reloaded ? report : `${report} ${SCREEN_NOT_UPDATED}`, null);
+    return false;
   }
 
   async add() {
@@ -243,7 +321,8 @@ export class PartyComponent extends mix(BaseListComponent)
     const dialogRef = this.dialogsService.open(PartyDetailsComponent, {
       data: {
         edit: edited,
-        allProcesses: allProcessesCopy
+        allProcesses: allProcessesCopy,
+        readOnly: row.dynamic
       }
     });
 
@@ -253,6 +332,11 @@ export class PartyComponent extends mix(BaseListComponent)
       // just for the sake of comparison
       rowCopy.processesWithPartyAsInitiator.forEach(el => el.entityId = 0);
       rowCopy.processesWithPartyAsResponder.forEach(el => el.entityId = 0);
+
+      // normalize securityProfile for comparison: treat '' and null as equivalent
+      const normalizeSecurityProfile = (sp: any) => (sp === '' || sp === undefined) ? null : sp;
+      rowCopy.securityProfile = normalizeSecurityProfile(rowCopy.securityProfile);
+      edited.securityProfile = normalizeSecurityProfile(edited.securityProfile);
 
       if (JSON.stringify(rowCopy) === JSON.stringify(edited)) {
         // nothing changed
@@ -298,4 +382,10 @@ export class PartyComponent extends mix(BaseListComponent)
     super.resetFilters();
   }
 
+  getEditText() {
+    if (!this.selected || this.selected.length == 0) {
+      return 'Edit';
+    }
+    return this.selected[0].dynamic ? 'View' : 'Edit';
+  }
 }

@@ -8,13 +8,30 @@
     <parent>
         <groupId>org.niis</groupId>
         <artifactId>plugin-fs</artifactId>
-        <version>2.7.0-SNAPSHOT</version>
+        <version>3.0.0-SNAPSHOT</version>
     </parent>
     <artifactId>harmony-default-fs-plugin</artifactId>
     <packaging>jar</packaging>
     <name>Harmony MSH Default FS Plugin</name>
 
+    <properties>
+        <test.config.location>${project.build.directory}/test-classes</test.config.location>
+        <test.resources.location>${project.basedir}/../../Core/Domibus-MSH-test/src/main/resources
+        </test.resources.location>
+    </properties>
+
     <dependencies>
+        <dependency>
+            <groupId>jakarta.persistence</groupId>
+            <artifactId>jakarta.persistence-api</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+<!--        <dependency>-->
+<!--            <groupId>jakarta.xml.ws</groupId>-->
+<!--            <artifactId>jakarta.xml.ws-api</artifactId>-->
+<!--            <scope>provided</scope>-->
+<!--        </dependency>-->
         <dependency>
             <groupId>org.niis</groupId>
             <artifactId>harmony-logging</artifactId>
@@ -42,10 +59,6 @@
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-lang3</artifactId>
             <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>commons-lang</groupId>
-            <artifactId>commons-lang</artifactId>
         </dependency>
         <dependency>
             <groupId>jakarta.activation</groupId>
@@ -85,11 +98,6 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-core</artifactId>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>jakarta.platform</groupId>
-            <artifactId>jakarta.jakartaee-api</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
@@ -140,8 +148,8 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>junit</groupId>
-            <artifactId>junit</artifactId>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -165,6 +173,22 @@
             <version>${project.version}</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.niis</groupId>
+            <artifactId>harmony-MSH-tomcat-common</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.el</groupId>
+            <artifactId>jakarta.el-api</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.expressly</groupId>
+            <artifactId>expressly</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
     <build>
         <resources>
@@ -178,9 +202,17 @@
         </resources>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
+            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>jaxb2-maven-plugin</artifactId>
-                <version>2.5.0</version>
+                <version>3.3.0</version>
                 <executions>
                     <execution>
                         <id>xjc</id>
@@ -190,6 +222,7 @@
                     </execution>
                 </executions>
                 <configuration>
+                    <specVersion>4.0</specVersion>
                     <extension>true</extension>
                     <packageName>eu.domibus.plugin.fs.ebms3</packageName>
                     <arguments>
@@ -207,7 +240,7 @@
                     <dependency>
                         <groupId>org.jvnet.jaxb2_commons</groupId>
                         <artifactId>jaxb2-commons-lang</artifactId>
-                        <version>2.3</version>
+                        <version>2.4</version>
                     </dependency>
                 </dependencies>
             </plugin>
@@ -276,10 +309,32 @@
                                         <include>org.niis:harmony-msh-test-common</include>
                                         <include>org.niis:harmony-msh-test</include>
                                         <include>org.niis:harmony-MSH-tomcat:${project.version}:jar:test</include>
+                                        <include>org.niis:harmony-MSH-tomcat-common:${project.version}:jar:test</include>
                                     </includes>
                                 </bannedDependencies>
                             </rules>
                             <fail>true</fail>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-resource-domain_artifacts</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${test.config.location}/domains</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${test.resources.location}/domains</directory>
+                                </resource>
+                            </resources>
                         </configuration>
                     </execution>
                 </executions>
@@ -324,7 +379,7 @@
                                 </goals>
                                 <configuration>
                                     <rules>
-                                        <duplicateDependenciesRule>
+                                        <distribution.DuplicateDependenciesRule>
                                             <equivalentDuplicateDependencies>
                                                 <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
                                                 <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
@@ -334,119 +389,7 @@
                                             <checkAgainstServerDependencies>
                                                 <item>tomcat</item>
                                             </checkAgainstServerDependencies>
-                                        </duplicateDependenciesRule>
-                                    </rules>
-                                    <fail>true</fail>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-        <profile>
-            <id>weblogic</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-enforcer-plugin</artifactId>
-                        <dependencies>
-                            <dependency>
-                                <groupId>org.niis</groupId>
-                                <artifactId>harmony-msh-test-common</artifactId>
-                                <version>${project.version}</version>
-                            </dependency>
-                            <dependency>
-                                <groupId>org.niis</groupId>
-                                <artifactId>harmony-logging</artifactId>
-                                <version>${project.version}</version>
-                            </dependency>
-
-                            <!-- needed to get the server dependencies from the classes directory -->
-                            <dependency>
-                                <groupId>org.niis</groupId>
-                                <artifactId>harmony-MSH-weblogic</artifactId>
-                                <version>${project.version}</version>
-                                <classifier>classes</classifier>
-                            </dependency>
-                        </dependencies>
-                        <executions>
-                            <execution>
-                                <id>enforce-no-duplicate-dependencies-weblogic</id>
-                                <phase>test</phase>
-                                <goals>
-                                    <goal>enforce</goal>
-                                </goals>
-                                <configuration>
-                                    <rules>
-                                        <duplicateDependenciesRule>
-                                            <equivalentDuplicateDependencies>
-                                                <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
-                                                <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
-                                                <item>bcprov-jdk15on,bcprov-jdk18on,bcprov-jdk15to18</item>
-                                            </equivalentDuplicateDependencies>
-
-                                            <checkAgainstServerDependencies>
-                                                <item>weblogic</item>
-                                            </checkAgainstServerDependencies>
-                                        </duplicateDependenciesRule>
-                                    </rules>
-                                    <fail>true</fail>
-                                </configuration>
-                            </execution>
-                        </executions>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-        <profile>
-            <id>wildfly</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-enforcer-plugin</artifactId>
-                        <dependencies>
-                            <dependency>
-                                <groupId>org.niis</groupId>
-                                <artifactId>harmony-msh-test-common</artifactId>
-                                <version>${project.version}</version>
-                            </dependency>
-                            <dependency>
-                                <groupId>org.niis</groupId>
-                                <artifactId>harmony-logging</artifactId>
-                                <version>${project.version}</version>
-                            </dependency>
-
-                            <!-- needed to get the server dependencies from the classes directory -->
-                            <dependency>
-                                <groupId>org.niis</groupId>
-                                <artifactId>harmony-MSH-wildfly</artifactId>
-                                <version>${project.version}</version>
-                                <classifier>classes</classifier>
-                            </dependency>
-                        </dependencies>
-                        <executions>
-                            <execution>
-                                <id>enforce-no-duplicate-dependencies-wildfly</id>
-                                <phase>test</phase>
-                                <goals>
-                                    <goal>enforce</goal>
-                                </goals>
-                                <configuration>
-                                    <rules>
-                                        <duplicateDependenciesRule>
-                                            <equivalentDuplicateDependencies>
-                                                <item>bcpkix-jdk15on,bcpkix-jdk18on,bcpkix-jdk15to18</item>
-                                                <item>bcutil-jdk15on,bcutil-jdk18on,bcutil-jdk15to18</item>
-                                                <item>bcprov-jdk15on,bcprov-jdk18on,bcprov-jdk15to18</item>
-                                            </equivalentDuplicateDependencies>
-
-                                            <checkAgainstServerDependencies>
-                                                <item>wildfly</item>
-                                            </checkAgainstServerDependencies>
-                                        </duplicateDependenciesRule>
+                                        </distribution.DuplicateDependenciesRule>
                                     </rules>
                                     <fail>true</fail>
                                 </configuration>
@@ -471,4 +414,5 @@
             </build>
         </profile>
     </profiles>
+
 </project>

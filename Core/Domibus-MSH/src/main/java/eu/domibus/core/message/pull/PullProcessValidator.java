@@ -13,13 +13,9 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.BackendConnector;
 import org.springframework.stereotype.Component;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_DYNAMIC_INITIATOR;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PULL_MULTIPLE_LEGS;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static eu.domibus.core.message.pull.PullProcessStatus.*;
 
 /**
@@ -33,28 +29,44 @@ public class PullProcessValidator {
 
     protected final DomibusPropertyProvider domibusPropertyProvider;
 
-    public PullProcessValidator(DomibusPropertyProvider domibusPropertyProvider){
+    public PullProcessValidator(DomibusPropertyProvider domibusPropertyProvider) {
         this.domibusPropertyProvider = domibusPropertyProvider;
+    }
+
+    public List<Process> getValidProcesses(List<Process> pullProcesses) {
+        final List<Process> validPullProcesses = new ArrayList<>();
+        for (Process pullProcess : pullProcesses) {
+            try {
+                validatePullProcess(pullProcess);
+                validPullProcesses.add(pullProcess);
+            } catch (PModeException e) {
+                LOG.warn("Invalid pull process configuration found during pull try", e);
+            }
+        }
+        return validPullProcesses;
     }
 
     /**
      * In the case of pull process some restrictions are applied to the configuration.
      * This method validate that the configuration is in sync with the restrictions.
      *
-     * @param pullProcesses the list of potential pull processes.
+     * @param pullProcess the list of potential pull processes.
      * @throws PModeException in case of process misconfiguration
      */
-
-    public void validatePullProcess(List<Process> pullProcesses) {
-        Set<Process> processes = new HashSet<>(pullProcesses);
-        Set<PullProcessStatus> pullProcessStatuses = verifyPullProcessStatus(processes);
-        if (!uniqueCorrectlyConfiguredPullProcess(pullProcessStatuses)) {
-            LOG.error("There is a misconfiguration with pull processes:");
-            for (Process process : processes) {
-                LOG.error("Process name:" + process.getName());
-            }
-            throw new PModeException(DomibusCoreErrorCode.DOM_003, createWarningMessage(pullProcessStatuses));
+    public void validatePullProcess(Process pullProcess) {
+        String issues = validatePullProcessAndReturnIssues(pullProcess);
+        if (issues != null) {
+            throw new PModeException(DomibusCoreErrorCode.DOM_003, issues);
         }
+    }
+
+    public String validatePullProcessAndReturnIssues(Process pullProcess) {
+        Set<PullProcessStatus> pullProcessStatuses = verifyPullProcessStatus(pullProcess);
+        if (correctlyConfiguredPullProcess(pullProcessStatuses)) {
+            return null;
+        }
+        pullProcessStatuses.remove(ONE_MATCHING_PROCESS);
+        return createWarningMessage(pullProcess, pullProcessStatuses);
     }
 
     public boolean allowMultipleLegsInPullProcess() {
@@ -65,18 +77,16 @@ public class PullProcessValidator {
         return domibusPropertyProvider.getBooleanProperty(DOMIBUS_PULL_DYNAMIC_INITIATOR);
     }
 
-    Set<PullProcessStatus> verifyPullProcessStatus(Set<Process> pullProcesses) {
+    Set<PullProcessStatus> verifyPullProcessStatus(Process process) {
         Set<PullProcessStatus> pullProcessStatuses = new HashSet<>();
-        pullProcessStatuses.add(checkOnlyOnePullProcess(pullProcesses));
-        if (pullProcesses.size() == 1) {
-            Process process = pullProcesses.iterator().next();
-            pullProcessStatuses.add(checkMpcConfiguration(process));
-            pullProcessStatuses.add(checkLegConfiguration(process));
-            pullProcessStatuses.add(checkResponderConfiguration(process));
-            pullProcessStatuses.add(checkMepConfiguration(process));
-            if (pullProcessStatuses.size() > 1) {
-                pullProcessStatuses.remove(ONE_MATCHING_PROCESS);
-            }
+
+        pullProcessStatuses.add(checkMpcConfiguration(process));
+        pullProcessStatuses.add(checkLegConfiguration(process));
+        pullProcessStatuses.add(checkInitiatorConfiguration(process));
+        pullProcessStatuses.add(checkMepConfiguration(process));
+
+        if (pullProcessStatuses.size() > 1) {
+            pullProcessStatuses.remove(ONE_MATCHING_PROCESS);
         }
         return pullProcessStatuses;
     }
@@ -95,12 +105,12 @@ public class PullProcessValidator {
         return status;
     }
 
-    private boolean uniqueCorrectlyConfiguredPullProcess(Set<PullProcessStatus> pullProcessStatuses) {
+    protected boolean correctlyConfiguredPullProcess(Set<PullProcessStatus> pullProcessStatuses) {
         return pullProcessStatuses.size() == 1 && pullProcessStatuses.contains(ONE_MATCHING_PROCESS);
     }
 
 
-    private PullProcessStatus checkOnlyOnePullProcess(final Set<Process> pullProcesses) {
+    private PullProcessStatus checkAtLeastOnePullProcess(final Set<Process> pullProcesses) {
         PullProcessStatus status = ONE_MATCHING_PROCESS;
         if (pullProcesses.size() == 0) {
             status = NO_PROCESSES;
@@ -110,41 +120,50 @@ public class PullProcessValidator {
 
     protected PullProcessStatus checkMpcConfiguration(final Process process) {
         if (allowMultipleLegsInPullProcess()) {
+            if (isSecurityProfilesActive()) {
+                LOG.debug("Multiple legs with the same mpc and different security profiles are allowed in a pull process when security profiles are enabled.");
+                // TODO ONE_MATCHING_PROCESS is actually a placeholder for successful validation but does not reflect the reality anymore
+                // TODO We need to refactor the whole validation process because it is difficult to understand and maintain
+                // EDELIVERY-15582 Refactor the PullProcessValidator class
+                return ONE_MATCHING_PROCESS;
+            }
+            // If Security Profiles are not defined in the project, this check is done
             return checkMpcConfigurationSameSecurityPolicy(process);
         } else {
             return checkMpcConfigurationOneLegPerMpc(process);
         }
     }
 
+    private Boolean isSecurityProfilesActive() {
+        return domibusPropertyProvider.getBooleanProperty(DOMIBUS_SECURITY_PROFILES_ACTIVE);
+    }
+
     /**
      * Verifies the mpc configured in the process's legs
-     * Multiple legs configured with the same mpc are allowed as long as they have the same security policy.
+     * Multiple legs configured with the same mpc are allowed as long as they have the same security policy in the case of legacy alias, when there are no Security Profiles defined.
+     * If Security Profiles are defined in the project this check is not done
      *
      * @param process the process to be checked.
      * @return the resulted status
      */
     protected PullProcessStatus checkMpcConfigurationSameSecurityPolicy(final Process process) {
-        PullProcessStatus status = ONE_MATCHING_PROCESS;
-        // when there are multiple legs with the same mpc in a pull process, all legs must have the same security policy
         HashMap<String, String> mpcsSecurityMapping = new HashMap<>();
         for (LegConfiguration legConfiguration : process.getLegs()) {
-            if(mpcExistsWithDifferentSecurityPolicy(legConfiguration, mpcsSecurityMapping)) {
+            if (mpcExistsWithDifferentSecurityPolicy(legConfiguration, mpcsSecurityMapping)) {
                 LOG.warn("Different security policies configured in legs authorized with the same mpc in a oneway pull process [{}].", process.getName());
-                status = MULTIPLE_LEGS_DIFFERENT_SECURITY;
-                break;
+                return MULTIPLE_LEGS_DIFFERENT_SECURITY;
             }
-            mpcsSecurityMapping.put(legConfiguration.getDefaultMpc().getQualifiedName(), legConfiguration.getSecurity().getName());
         }
-        return status;
+        return ONE_MATCHING_PROCESS;
     }
 
     protected boolean mpcExistsWithDifferentSecurityPolicy(LegConfiguration legConfiguration, HashMap<String, String> mpcsSecurityMapping) {
         String mpc = legConfiguration.getDefaultMpc().getQualifiedName();
         String securityPolicyName = legConfiguration.getSecurity().getName();
-        if (mpcsSecurityMapping.containsKey(mpc) &&
-                !mpcsSecurityMapping.get(mpc).equals(securityPolicyName)) {
+        if (mpcsSecurityMapping.containsKey(mpc) && !mpcsSecurityMapping.get(mpc).equals(securityPolicyName)) {
             return true;
         }
+        mpcsSecurityMapping.put(mpc, securityPolicyName);
         return false;
     }
 
@@ -181,54 +200,33 @@ public class PullProcessValidator {
         return status;
     }
 
-    private PullProcessStatus checkResponderConfiguration(final Process process) {
+    private PullProcessStatus checkInitiatorConfiguration(final Process process) {
         PullProcessStatus status = ONE_MATCHING_PROCESS;
 
         if (allowDynamicInitiatorInPullProcess()) {
-            LOG.debug("There is no need for a verification of the number of " +
-                    "initiators because the property that allows dynamic initiator in pull process is enabled");
+            LOG.debug("There is no need for a verification of the number of initiators because the property that allows dynamic initiator in pull process is enabled");
             return status;
         }
 
         if (process.getInitiatorParties().size() > 1) {
-            LOG.warn("Pull process should only have one responder configured for mpc");
-            status = TOO_MANY_RESPONDER;
+            LOG.warn("Pull process [{}] should only have one initiator party configured. Actual : [{}]", process.getName(), process.getInitiatorParties());
+            status = TOO_MANY_INITIATORS;
         }
+
         if (process.getInitiatorParties().size() == 0) {
-            LOG.warn("No responder configured.");
+            LOG.warn("No initiator party configured for process [{}].", process.getName());
             status = NO_RESPONDER;
         }
+
         return status;
     }
 
-    private String createWarningMessage(final Set<PullProcessStatus> statuses) {
-        statuses.remove(ONE_MATCHING_PROCESS);
-        StringBuilder stringBuilder = new StringBuilder();
+    private String createWarningMessage(Process process, final Set<PullProcessStatus> statuses) {
+        StringBuilder stringBuilder = new StringBuilder("There is a misconfiguration with pull process " + process.getName() + " : ");
         for (PullProcessStatus status : statuses) {
-            stringBuilder.append(errorMessageFactory(status));
+            stringBuilder.append(status);
         }
         return stringBuilder.toString();
     }
-
-    private String errorMessageFactory(PullProcessStatus pullProcessStatus) {
-        switch (pullProcessStatus) {
-            case NO_PROCESSES:
-                return "No process was found for the configuration";
-            case INVALID_SOAP_MESSAGE:
-                return "Invalid soap message";
-            case NO_PROCESS_LEG:
-                return "No leg configuration found";
-            case MORE_THAN_ONE_LEG_FOR_THE_SAME_MPC:
-                return "More than one leg for the same mpc";
-            case TOO_MANY_RESPONDER:
-                return "Pull process should only have one responder configured for mpc";
-            case NO_RESPONDER:
-                return "No responder configured";
-            case INVALID_MEP:
-                return "Invalid mep. Only one way supported";
-        }
-        return "";
-    }
-
 
 }

@@ -13,6 +13,7 @@ public class ExportedBatchFilterDTO {
     protected Long messageEndDate;
     protected List<ExportedBatchStatusType> statuses;
     Boolean includeReExportedBatches;
+    Boolean includeDeletedBatches;
 
     public ExportedBatchFilterDTO() {
     }
@@ -20,6 +21,9 @@ public class ExportedBatchFilterDTO {
     public ExportedBatchFilterDTO(Long messageStartDate, Long messageEndDate, List<ExportedBatchStatusType> statuses, Boolean includeReExportedBatches) {
         this.messageStartDate = messageStartDate;
         this.messageEndDate = messageEndDate;
+        if (statuses != null) {
+            includeDeletedBatches = statuses.remove(ExportedBatchStatusType.DELETED);
+        }
         this.statuses = statuses;
         this.includeReExportedBatches = includeReExportedBatches;
     }
@@ -30,6 +34,15 @@ public class ExportedBatchFilterDTO {
 
     public void setIncludeReExportedBatches(Boolean includeReExportedBatches) {
         this.includeReExportedBatches = includeReExportedBatches;
+    }
+
+    public Boolean getIncludeDeletedBatches() {
+        return includeDeletedBatches;
+    }
+
+    public ExportedBatchFilterDTO setIncludeDeletedBatches(Boolean includeDeletedBatches) {
+        this.includeDeletedBatches = includeDeletedBatches;
+        return this;
     }
 
     public Long getMessageStartDate() {
@@ -56,7 +69,6 @@ public class ExportedBatchFilterDTO {
     }
 
 
-
     @Override
     public String toString() {
         return "ExportedBatchFilterDTO{" +
@@ -64,6 +76,7 @@ public class ExportedBatchFilterDTO {
                 ", messageEndDate=" + messageEndDate +
                 ", statuses=" + statuses +
                 ", includeReExportedBatches=" + includeReExportedBatches +
+                ", includeDeletedBatches=" + includeDeletedBatches +
                 '}';
     }
 }

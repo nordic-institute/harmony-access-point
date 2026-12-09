@@ -3,7 +3,7 @@ package eu.domibus.api.model;
 import eu.domibus.api.cache.CacheConstants;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 
-import javax.persistence.*;
+import jakarta.persistence.*;
 
 /**
  * @author Cosmin Baciu

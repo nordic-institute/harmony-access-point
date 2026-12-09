@@ -1,21 +1,19 @@
 package eu.domibus.core.message;
 
 import eu.domibus.api.model.DomibusBaseEntity;
-import eu.domibus.common.MSHRole;
-import eu.domibus.common.MessageStatus;
 import eu.domibus.core.dao.ListDao;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
-import eu.domibus.logging.DomibusMessageCode;
-import eu.domibus.logging.MDCKey;
-import org.apache.commons.lang3.StringUtils;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
-import javax.persistence.TypedQuery;
-import javax.persistence.criteria.CriteriaBuilder;
-import javax.persistence.criteria.Predicate;
-import javax.persistence.criteria.Root;
 import java.sql.Timestamp;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Map;
+
+import static eu.domibus.api.property.DomibusGeneralConstants.JPA_ESCAPE_CHAR;
 
 /**
  * @param <F> MessageLog type: either UserMessageLog or SignalMessageLog
@@ -39,7 +37,7 @@ public abstract class MessageLogDao<F extends DomibusBaseEntity> extends ListDao
                             case "":
                                 break;
                             default:
-                                predicates.add(cb.like(mle.get(filter.getKey()), (String) filter.getValue()));
+                                predicates.add(cb.like(mle.get(filter.getKey()), (String) filter.getValue(), JPA_ESCAPE_CHAR));
                                 break;
                         }
                     }
@@ -99,4 +97,13 @@ public abstract class MessageLogDao<F extends DomibusBaseEntity> extends ListDao
         return result;
     }
 
+    public List<Long> findMessageEntityIdsPaged(Map<String, Object> filters, int max) {
+        MessageLogInfoFilter filterService = getMessageLogInfoFilter();
+        String queryString = filterService.getMessageLogIdQuery(filters);
+        TypedQuery<Long> query = em.createQuery(queryString, Long.class);
+        query = filterService.applyParameters(query, filters);
+        query.setMaxResults(max);
+        List<Long> ids = query.getResultList();
+        return ids;
+    }
 }

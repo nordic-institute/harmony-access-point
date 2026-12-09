@@ -29,7 +29,6 @@ import java.util.Arrays;
  */
 @Configuration
 public class SecurityBaseConfiguration {
-
     @Bean
     public CsrfTokenRepository tokenRepository() {
         CookieCsrfTokenRepository csrfTokenRepository = new CookieCsrfTokenRepository();
@@ -38,9 +37,9 @@ public class SecurityBaseConfiguration {
     }
 
     @Bean
-    public RequestMatcher csrfURLMatcher() {
+    public URLCsrfMatcher csrfURLMatcher() {
         URLCsrfMatcher requestMatcher = new URLCsrfMatcher();
-        requestMatcher.setIgnoreUrl("/rest/security/authentication");
+        requestMatcher.setIgnoreUrl("/rest/public/security/authentication");
         return requestMatcher;
     }
 

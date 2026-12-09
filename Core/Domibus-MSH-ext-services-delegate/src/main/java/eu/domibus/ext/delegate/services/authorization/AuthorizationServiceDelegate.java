@@ -1,6 +1,6 @@
 package eu.domibus.ext.delegate.services.authorization;
 
-import com.mchange.v2.lang.StringUtils;
+import org.apache.commons.lang3.StringUtils;
 import eu.domibus.api.pmode.PModeService;
 import eu.domibus.api.security.SecurityProfile;
 import eu.domibus.api.usermessage.domain.PartyId;
@@ -23,7 +23,7 @@ import java.util.Set;
  * @since 4.2
  */
 @org.springframework.stereotype.Service
-public class AuthorizationServiceDelegate implements eu.domibus.api.authorization.AuthorizationService{
+public class AuthorizationServiceDelegate implements eu.domibus.api.authorization.AuthorizationService {
 
     protected DomibusExtMapper domibusExtMapper;
 
@@ -49,7 +49,7 @@ public class AuthorizationServiceDelegate implements eu.domibus.api.authorizatio
         Set<PartyId> partyIds = userMessage.getPartyInfo().getFrom().getPartyId();
         for (PartyId partyId : partyIds) {
             partyName = pModeService.findPartyName(partyId.getValue(), partyId.getType());
-            if (StringUtils.nonEmptyString(partyName)) {
+            if (StringUtils.isNotEmpty(partyName)) {
                 break;
             }
         }
@@ -61,16 +61,19 @@ public class AuthorizationServiceDelegate implements eu.domibus.api.authorizatio
     }
 
     @Override
-    public void authorize(List<X509Certificate> signingCertificateTrustChain, X509Certificate signingCertificate, String mpc) {
+    public void authorize(List<X509Certificate> signingCertificateTrustChain,
+                          X509Certificate signingCertificate,
+                          String mpcValue,
+                          SecurityProfile securityProfile) {
         final String mpcName;
         try {
-            mpcName = pModeService.findMpcName(mpc);
+            mpcName = pModeService.findMpcName(mpcValue); // this splits the MPC value if necessary
         } catch (Exception e) {
             throw new AuthorizationException(e);
         }
-        final PullRequestPmodeData pullRequestPmodeData=new PullRequestPmodeData(mpcName);
-        final PullRequestDTO pullRequestDTO = new PullRequestDTO();
-        pullRequestDTO.setMpc(mpc);
-        authorizationSpiProviderImpl.getAuthorizationService().authorize(signingCertificateTrustChain, signingCertificate,pullRequestDTO,pullRequestPmodeData);
+        final PullRequestPmodeData pullRequestPmodeData = new PullRequestPmodeData(mpcName);
+        final PullRequestDTO pullRequestDTO = new PullRequestDTO(mpcValue);
+        final SecurityProfileDTO securityProfileDTO = domibusExtMapper.securityProfileApiToDTO(securityProfile);
+        authorizationSpiProviderImpl.getAuthorizationService().authorize(signingCertificateTrustChain, signingCertificate, pullRequestDTO, securityProfileDTO, pullRequestPmodeData);
     }
 }

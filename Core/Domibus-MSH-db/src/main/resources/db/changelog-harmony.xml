@@ -1,0 +1,67 @@
+<?xml version="1.1" encoding="UTF-8" standalone="no"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet author="harmony" id="HARMONY-3.0.0-tables" dbms="mysql,h2">
+        <comment>Harmony config store with its Envers audit table, and the identity establishment record</comment>
+
+        <createTable tableName="HARMONY_AP_CONFIG">
+            <column name="ID_PK" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" primaryKeyName="PK_HARMONY_AP_CONFIG"/>
+            </column>
+            <column name="DOMAIN_CODE" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PROPERTY_NAME" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="PROPERTY_VALUE" type="VARCHAR(4000)">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValueComputed="${now}" name="CREATION_TIME" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column defaultValueComputed="${current_db_user}" name="CREATED_BY" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="MODIFICATION_TIME" type="TIMESTAMP"/>
+            <column name="MODIFIED_BY" type="VARCHAR(255)"/>
+        </createTable>
+        <addUniqueConstraint columnNames="DOMAIN_CODE, PROPERTY_NAME" constraintName="UK_HARMONY_AP_CONFIG_KEY"
+                             tableName="HARMONY_AP_CONFIG"/>
+
+        <createTable tableName="HARMONY_AP_CONFIG_AUD">
+            <column name="ID_PK" type="BIGINT">
+                <constraints primaryKey="true" primaryKeyName="PK_HARMONY_AP_CONFIG_AUD"/>
+            </column>
+            <column name="REV" type="BIGINT">
+                <constraints primaryKey="true" primaryKeyName="PK_HARMONY_AP_CONFIG_AUD"/>
+            </column>
+            <column name="REVTYPE" type="TINYINT"/>
+            <column name="DOMAIN_CODE" type="VARCHAR(64)"/>
+            <column name="PROPERTY_NAME" type="VARCHAR(512)"/>
+            <column name="PROPERTY_VALUE" type="VARCHAR(4000)"/>
+        </createTable>
+        <addForeignKeyConstraint baseColumnNames="REV" baseTableName="HARMONY_AP_CONFIG_AUD"
+                                 constraintName="FK_HARMONY_AP_CONFIG_AUD_REV" deferrable="false"
+                                 initiallyDeferred="false" onDelete="RESTRICT" onUpdate="RESTRICT"
+                                 referencedColumnNames="ID" referencedTableName="TB_REV_INFO"/>
+        <createIndex indexName="IDX_FK_HARMONY_AP_CONFIG_AUD_REV" tableName="HARMONY_AP_CONFIG_AUD">
+            <column name="REV"/>
+        </createIndex>
+
+        <createTable tableName="HARMONY_AP_PROVISIONED">
+            <column name="NAME" type="VARCHAR(100)">
+                <constraints primaryKey="true" primaryKeyName="PK_HARMONY_AP_PROVISIONED"/>
+            </column>
+            <column name="CREATED_AT" type="datetime(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="CREATED_BY" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>

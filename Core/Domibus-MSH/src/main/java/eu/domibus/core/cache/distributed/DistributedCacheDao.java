@@ -88,6 +88,7 @@ public class DistributedCacheDao {
             LOGGER.info("Setting near cache config nearCacheSize [{}], nearCacheTimeToLiveSeconds [{}], nearCacheMaxIdle [{}]", nearCacheSize, nearCacheTimeToLiveSeconds, nearCacheMaxIdle);
             nearCacheConfig = distributedCacheConfigurationHelper.createMapNearCacheConfig(nearCacheSize, nearCacheTimeToLiveSeconds, nearCacheMaxIdle);
         }
+
         final MapConfig newMapConfig = distributedCacheConfigurationHelper.createMapConfig(cacheName, cacheSize, timeToLiveSeconds, maxIdleSeconds, nearCacheConfig);
         addMapConfig(cacheName, newMapConfig);
     }

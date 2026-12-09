@@ -21,11 +21,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.w3c.dom.Node;
 
-import javax.activation.DataHandler;
-import javax.mail.util.ByteArrayDataSource;
-import javax.xml.soap.AttachmentPart;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.activation.DataHandler;
+import jakarta.mail.util.ByteArrayDataSource;
+import jakarta.xml.soap.AttachmentPart;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import javax.xml.transform.Result;
 import javax.xml.transform.Source;
 import javax.xml.transform.Transformer;
@@ -44,14 +44,17 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
 
     private static final String HASH_SIGN = "#";
 
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessageHandlerServiceImpl.class);
+    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(UserMessagePayloadServiceImpl.class);
 
     protected SoapUtil soapUtil;
     protected XMLUtil xmlUtil;
     protected PartPropertyDictionaryService partPropertyDictionaryService;
     protected PartInfoDao partInfoDao;
 
-    public UserMessagePayloadServiceImpl(SoapUtil soapUtil, XMLUtil xmlUtil, PartPropertyDictionaryService partPropertyDictionaryService, PartInfoDao partInfoDao) {
+    public UserMessagePayloadServiceImpl(SoapUtil soapUtil,
+                                         XMLUtil xmlUtil,
+                                         PartPropertyDictionaryService partPropertyDictionaryService,
+                                         PartInfoDao partInfoDao) {
         this.soapUtil = soapUtil;
         this.xmlUtil = xmlUtil;
         this.partPropertyDictionaryService = partPropertyDictionaryService;
@@ -95,19 +98,8 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
                 partInfo.setPayloadDatahandler(getDataHandler(bodyContent));
                 partInfo.setInBody(true);
             }
-            @SuppressWarnings("unchecked") final Iterator<AttachmentPart> attachmentIterator = request.getAttachments();
-            AttachmentPart attachmentPart;
-            while (attachmentIterator.hasNext() && !payloadFound) {
-
-                attachmentPart = attachmentIterator.next();
-                //remove square brackets from cid for further processing
-                attachmentPart.setContentId(AttachmentUtil.cleanContentId(attachmentPart.getContentId()));
-                LOG.debug("comparing with: " + attachmentPart.getContentId());
-                if (attachmentPart.getContentId().equals(AttachmentUtil.cleanContentId(cid))) {
-                    partInfo.setPayloadDatahandler(attachmentPart.getDataHandler());
-                    partInfo.setInBody(false);
-                    payloadFound = true;
-                }
+            if (!payloadFound) {
+                payloadFound = findPayloadInAttachment(partInfo, request.getAttachments(), cid);
             }
             if (!payloadFound) {
                 LOG.businessError(DomibusMessageCode.BUS_MESSAGE_ATTACHMENT_NOT_FOUND, cid);
@@ -119,9 +111,27 @@ public class UserMessagePayloadServiceImpl implements UserMessagePayloadService 
                         .build();
             }
         }
+
         LOG.debug("Finished handling payloads");
 
         return partInfoList;
+    }
+
+    private boolean findPayloadInAttachment(PartInfo partInfo, Iterator<AttachmentPart> attachmentIterator, String cid) throws SOAPException {
+        AttachmentPart attachmentPart;
+        while (attachmentIterator.hasNext()) {
+
+            attachmentPart = attachmentIterator.next();
+            //remove square brackets from cid for further processing
+            attachmentPart.setContentId(AttachmentUtil.cleanContentId(attachmentPart.getContentId()));
+            LOG.debug("comparing with: [{}]", attachmentPart.getContentId());
+            if (attachmentPart.getContentId().equals(AttachmentUtil.cleanContentId(cid))) {
+                partInfo.setPayloadDatahandler(attachmentPart.getDataHandler());
+                partInfo.setInBody(false);
+                return true;
+            }
+        }
+        return false;
     }
 
     protected List<PartInfo> getPartInfoList(Ebms3Messaging ebms3Messaging) {

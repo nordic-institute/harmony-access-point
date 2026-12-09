@@ -4,6 +4,7 @@
             xmlns:xsd="http://www.w3.org/2001/XMLSchema"
             xmlns:tns="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/"
             xmlns:xml="http://www.w3.org/XML/1998/namespace"
+            xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" jaxb:version="3.0"
             targetNamespace="http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/"
             elementFormDefault="qualified" attributeFormDefault="unqualified">
 
@@ -34,6 +35,14 @@
         </xsd:restriction>
     </xsd:simpleType>
 
+    <xsd:simpleType name="DynamicDiscoveryValueSource">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="FINAL_RECIPIENT"/>
+            <xsd:enumeration value="PARTY_TO"/>
+            <xsd:minLength value="0"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
     <xsd:complexType name="UserMessage">
         <xsd:all>
             <xsd:element name="MessageInfo" type="MessageInfo" minOccurs="0"/>
@@ -42,13 +51,25 @@
             <xsd:element name="MessageProperties" type="tns:MessageProperties" minOccurs="0"/>
             <xsd:element name="PayloadInfo" type="tns:PayloadInfo" minOccurs="0"/>
             <xsd:element name="ProcessingType" type="ProcessingType" minOccurs="0" default="PUSH"/>
+            <xsd:element name="DynamicDiscoveryValueSource" type="DynamicDiscoveryValueSource" minOccurs="0" default="FINAL_RECIPIENT"/>
         </xsd:all>
         <xsd:attribute name="mpc" type="xsd:anyURI" use="optional"/>
     </xsd:complexType>
 
     <xsd:complexType name="MessageInfo">
         <xsd:all>
-            <xsd:element name="Timestamp" type="xsd:dateTime" minOccurs="0"/>
+            <xsd:element name="Timestamp" type="xsd:dateTime" minOccurs="0">
+                <xsd:annotation>
+                    <xsd:documentation>
+                        This field will be removed in future versions. The plugin layer should no longer generate, override, or enforce any value for eb:Timestamp. If transmitted by C1, the timestamp should be ignored, and left entirely to the Domibus Core (MSH) to populate.
+                    </xsd:documentation>
+                    <xsd:appinfo>
+                        <jaxb:property>
+                            <jaxb:javadoc><![CDATA[@deprecated This field will be removed in future versions. The plugin layer should no longer generate, override, or enforce any value for eb:Timestamp. If transmitted by C1, the timestamp should be ignored, and left entirely to the Domibus Core (MSH) to populate.]]></jaxb:javadoc>
+                        </jaxb:property>
+                    </xsd:appinfo>
+                </xsd:annotation>
+            </xsd:element>
             <xsd:element name="MessageId" type="tns:max255-non-empty-string" minOccurs="0"/>
             <xsd:element name="RefToMessageId" type="tns:max255-non-empty-string" minOccurs="0"/>
         </xsd:all>

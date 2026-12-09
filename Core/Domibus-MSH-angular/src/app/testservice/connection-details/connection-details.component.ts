@@ -14,6 +14,7 @@ import {PartyResponseRo} from '../../party/support/party';
  */
 
 @Component({
+  // moduleId: module.id,
   templateUrl: 'connection-details.component.html',
   styleUrls: ['connection-details.component.css'],
   providers: [ConnectionsMonitorService]
@@ -21,8 +22,9 @@ import {PartyResponseRo} from '../../party/support/party';
 
 export class ConnectionDetailsComponent implements OnInit {
 
-  static readonly MESSAGE_LOG_LAST_TEST_SENT_URL: string = 'rest/messagelog/test/outgoing/latest';
-  static readonly MESSAGE_LOG_LAST_TEST_RECEIVED_URL: string = 'rest/messagelog/test/incoming/latest';
+  private static testUrl = 'rest/internal/admin/messagelog/test';
+  static readonly MESSAGE_LOG_LAST_TEST_SENT_URL: string = ConnectionDetailsComponent.testUrl + '/outgoing/latest';
+  static readonly MESSAGE_LOG_LAST_TEST_RECEIVED_URL: string = ConnectionDetailsComponent.testUrl + '/incoming/latest';
 
   @Input() partyId: string;
   sender: PartyResponseRo;
@@ -89,8 +91,8 @@ export class ConnectionDetailsComponent implements OnInit {
   }
 
   private clearInfo() {
-    this.messageInfoSent = new MessageLogEntry('', '', '', '', '', '', '', '', '', '', '', null, null, false, null, '', 0);
-    this.messageInfoReceived = new MessageLogEntry('', '', '', '', '', '', '', '', '', '', '', null, null, false, null, '', 0);
+    this.messageInfoSent = new MessageLogEntry('', '', '', '', '', '', '', '', '', '', '', '', null, null, false, null, '', 0);
+    this.messageInfoReceived = new MessageLogEntry('', '', '', '', '','', '', '', '', '', '', '', null, null, false, null, '', 0);
   }
 
   async getSenderParty() {
@@ -143,7 +145,7 @@ export class ConnectionDetailsComponent implements OnInit {
         this.messageInfoReceived.messageId = result.messageId;
       }
     } catch (err) {
-      this.alertService.exception(`Error retrieving Last Received Test Message for ${partyId}`, err);
+      this.alertService.exception(`Error retrieving the response signal for ${partyId}. `, err);
     } finally {
       this.isBusy = false;
     }

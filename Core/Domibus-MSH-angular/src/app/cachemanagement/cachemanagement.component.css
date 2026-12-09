@@ -1,0 +1,23 @@
+#cache_grid_id {
+    width: 100%;
+    height: 100%;
+}
+
+#cache_filter_input_id {
+  width: 90%;
+  padding: 10px 20px;
+  border-bottom: grey solid 0.5px;
+}
+
+#cache_filter_field_id {
+  width: 100%;
+  max-width: 400px;
+}
+
+.cache-entry-key {
+  word-wrap: break-word;
+}
+
+.filter-cache-option {
+  width: fit-content;
+}

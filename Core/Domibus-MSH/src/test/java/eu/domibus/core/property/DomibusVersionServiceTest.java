@@ -3,21 +3,21 @@ package eu.domibus.core.property;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.Expectations;
-import mockit.Mocked;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Locale;
 import java.util.Properties;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Federico Martini
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class DomibusVersionServiceTest {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(DomibusVersionServiceTest.class);
@@ -26,7 +26,7 @@ public class DomibusVersionServiceTest {
     DomibusVersionService service;
 
     @Test
-    public void testDisplayVersion() throws Exception {
+    public void testDisplayVersion() {
 
         DomibusVersionService service = new DomibusVersionService();
 
@@ -38,7 +38,10 @@ public class DomibusVersionServiceTest {
     }
 
     @Test
-    public void testVersionNumber(@Mocked Properties versionProps) throws Exception {
+    public void testVersionNumber() {
+        Properties versionProps = new Properties();
+        versionProps.put("Artifact-Version", "4.1-RC1");
+        ReflectionTestUtils.setField(service, "versionProps", versionProps);
 
         new Expectations() {{
             versionProps.getProperty("Artifact-Version");
@@ -47,6 +50,8 @@ public class DomibusVersionServiceTest {
 
         String version = service.getVersionNumber();
         assertEquals("4.1", version);
+
+        versionProps.put("Artifact-Version", "4.0.2");
 
         String version2 = service.getVersionNumber();
         assertEquals("4.0.2", version2);
@@ -69,13 +74,12 @@ public class DomibusVersionServiceTest {
     }
 
     @Test
-    public void getBuiltTime(@Mocked Properties versionProps) {
-        Locale.setDefault(Locale.ENGLISH);
-        new Expectations() {{
-            versionProps.getProperty("Build-Time");
-            result = "2021-02-18 09:47";
-        }};
+    public void getBuiltTime() {
+        Properties versionProps = new Properties();
+        versionProps.put("Build-Time", "2021-02-18 09:47");
+        ReflectionTestUtils.setField(service, "versionProps", versionProps);
 
+        Locale.setDefault(Locale.ENGLISH);
         String time = service.getBuiltTime();
 
         assertEquals("2021-02-18 09:47|Coordinated Universal Time", time);

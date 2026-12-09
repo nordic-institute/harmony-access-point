@@ -1,5 +1,7 @@
 package eu.domibus.ext.services;
 
+import java.io.InputStream;
+
 /**
  * Service used for operations related with Domibus Configuration.
  *
@@ -20,6 +22,8 @@ public interface DomibusConfigurationExtService {
     boolean isSecuredLoginRequired();
 
     String getConfigLocation();
+
+    InputStream getResource(String location) throws Exception;
 
     boolean isClusterDeployment();
 }

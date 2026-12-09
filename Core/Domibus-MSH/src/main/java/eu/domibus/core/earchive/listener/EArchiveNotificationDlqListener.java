@@ -11,12 +11,13 @@ import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.util.JmsUtil;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
-import javax.jms.Message;
-import javax.jms.MessageListener;
+import jakarta.jms.Message;
+import jakarta.jms.MessageListener;
 
 /**
  * @author François Gautier
@@ -33,19 +34,17 @@ public class EArchiveNotificationDlqListener implements MessageListener {
 
     private final EventService eventService;
 
-    private final AlertConfigurationService alertConfigurationService;
-
     public EArchiveNotificationDlqListener(
             DatabaseUtil databaseUtil,
             JmsUtil jmsUtil,
-            EventService eventService, AlertConfigurationService alertConfigurationService) {
+            EventService eventService) {
         this.databaseUtil = databaseUtil;
         this.jmsUtil = jmsUtil;
         this.eventService = eventService;
-        this.alertConfigurationService = alertConfigurationService;
     }
 
     @Override
+    @MDCKey(cleanOnStart = true, cleanAllCustom = true)
     public void onMessage(Message message) {
         LOG.putMDC(DomibusLogger.MDC_USER, databaseUtil.getDatabaseUserName());
 
@@ -60,11 +59,6 @@ public class EArchiveNotificationDlqListener implements MessageListener {
 
         LOG.info("Notification failed for batchId [{}] and entityId [{}]", batchId, entityId);
 
-        AlertModuleConfiguration alertConfiguration = alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
-        if (!alertConfiguration.isActive()) {
-            LOG.debug("E-Archiving notification failed alerts module is not enabled, no alert will be created");
-            return;
-        }
         EArchiveBatchStatus notificationType = EArchiveBatchStatus.valueOf(jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE));
 
         LOG.debug("Creating Alert for batch [{}] [{}]", notificationType, batchId);

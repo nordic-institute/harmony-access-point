@@ -1,15 +1,16 @@
 package eu.domibus.ext.rest.error;
 
-import eu.domibus.api.exceptions.RequestValidationException;
 import eu.domibus.api.security.AuthenticationException;
 import eu.domibus.ext.domain.ErrorDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
 import eu.domibus.ext.exceptions.DomibusServiceExtException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.annotation.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindingResult;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -59,21 +61,22 @@ public class ExtExceptionHandlerAdvice extends ResponseEntityExceptionHandler {
         return extExceptionHelper.handleExtException(e);
     }
 
-    @ExceptionHandler(RequestValidationException.class)
-    public ResponseEntity<ErrorDTO> handleAccessDeniedException(RequestValidationException e) {
-        return extExceptionHelper.handleExtException(e);
-    }
-
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorDTO> handleAuthenticationException(AuthenticationException e) {
         return extExceptionHelper.handleExtException(e);
     }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    protected ResponseEntity<ErrorDTO> handlePathVariableError(final ConstraintViolationException exception) {
+        return extExceptionHelper.handleExtException(exception);
+    }
+
     /**
      * Handles the exception behavior for @Valid annotated input methods
      *
-     * @param ex MethodArgumentNotValidException
+     * @param ex      MethodArgumentNotValidException
      * @param headers HttpHeaders
-     * @param status HttpStatus
+     * @param status  HttpStatus
      * @param request WebRequest
      * @return errors list
      */
@@ -81,7 +84,7 @@ public class ExtExceptionHandlerAdvice extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex,
             HttpHeaders headers,
-            HttpStatus status,
+            HttpStatusCode status,
             WebRequest request) {
 
         LOG.error(ex.getMessage(), ex);

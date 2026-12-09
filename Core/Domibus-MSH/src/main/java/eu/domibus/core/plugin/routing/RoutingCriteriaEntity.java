@@ -5,10 +5,10 @@ import eu.domibus.api.model.AbstractBaseEntity;
 import eu.domibus.api.model.UserMessage;
 import org.hibernate.envers.Audited;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.persistence.Transient;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.util.HashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;

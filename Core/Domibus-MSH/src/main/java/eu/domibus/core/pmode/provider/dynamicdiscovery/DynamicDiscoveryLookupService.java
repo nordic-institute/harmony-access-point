@@ -2,8 +2,7 @@ package eu.domibus.core.pmode.provider.dynamicdiscovery;
 
 import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.dynamicdyscovery.DynamicDiscoveryLookupEntity;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
-import eu.domibus.api.exceptions.DomibusCoreException;
+import eu.domibus.api.model.DynamicDiscoveryValueSource;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.pki.CertificateService;
@@ -15,15 +14,14 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.security.cert.X509Certificate;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 /**
@@ -47,7 +45,10 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     protected PModeProvider pModeProvider;
     protected SignalService signalService;
 
-    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService, MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider, DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider, SignalService signalService) {
+    public DynamicDiscoveryLookupService(DynamicDiscoveryLookupDao dynamicDiscoveryLookupDao, CertificateService certificateService,
+                                         MultiDomainCryptoService multiDomainCryptoService, DomainContextProvider domainProvider,
+                                         DynamicDiscoveryLookupHelper dynamicDiscoveryLookupHelper, PModeProvider pModeProvider,
+                                         SignalService signalService) {
         this.dynamicDiscoveryLookupDao = dynamicDiscoveryLookupDao;
         this.certificateService = certificateService;
         this.multiDomainCryptoService = multiDomainCryptoService;
@@ -71,13 +72,23 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
     }
 
     /**
-     * Save the final recipient URL in the database and in the memory cache
-     * Save the time when the DDC lookup was performed last time
-     * We use the discovered time as retention parameter to clean up using a job the dynamically discovered certificates and parties
+     * Save the final recipient URL in the database and in the memory cache.
+     * Save the time when the DDC lookup was performed last time.
+     * We use the discovered time as retention parameter to clean up using a job the dynamically discovered certificates and parties.
      */
     @Override
-    public void afterDynamicDiscoveryLookup(String finalRecipientValue, String finalRecipientUrl, String partyName, String partyType, List<String> partyProcessNames, String certificateCn, X509Certificate x509Certificate) {
-        saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate);
+    public void afterDynamicDiscoveryLookup(String finalRecipientValue,
+                                            String finalRecipientUrl,
+                                            String partyName,
+                                            String partyType,
+                                            List<String> partyProcessNames,
+                                            String certificateCn,
+                                            X509Certificate x509Certificate,
+                                            DynamicDiscoveryValueSource dynamicDiscoveryValueSource) {
+        dynamicDiscoveryLookupHelper.saveDynamicDiscoveryLookupTime(finalRecipientValue, finalRecipientUrl, partyName, partyType, partyProcessNames, certificateCn, x509Certificate, dynamicDiscoveryValueSource);
+        //update the final recipient URL cache
+        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
+
     }
 
     public String getEndpointURL(String finalRecipient) {
@@ -111,74 +122,33 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         return finalRecipientAccessPointUrls;
     }
 
-    /**
-     * Saves the time when the DDC lookup was performed last time from SMP
-     */
-    @Transactional
-    public void saveDynamicDiscoveryLookupTime(String finalRecipientValue,
-                                               String finalRecipientUrl,
-                                               String partyName,
-                                               String partyType,
-                                               List<String> partyProcessNames,
-                                               String certificateCn,
-                                               final X509Certificate certificate) {
-        LOG.debug("Saving the certificate discovery date for certificate with alias [{}]", finalRecipientValue);
-
-        DynamicDiscoveryLookupEntity lookupEntity = dynamicDiscoveryLookupDao.findByFinalRecipient(finalRecipientValue);
-        if (lookupEntity == null) {
-            LOG.info("Creating DDC lookup entity for final recipient [{}]", finalRecipientValue);
-            lookupEntity = new DynamicDiscoveryLookupEntity();
-            lookupEntity.setFinalRecipientValue(finalRecipientValue);
-        }
-
-        lookupEntity.setFinalRecipientUrl(finalRecipientUrl);
-        lookupEntity.setPartyName(partyName);
-        lookupEntity.setPartyType(partyType);
-        lookupEntity.setPartyProcesses(partyProcessNames);
-        lookupEntity.setCn(certificateCn);
-
-        if (certificate == null) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_004, "Could not save the dynamic discovery lookup entity: provided X509 certificate is null");
-        }
-
-        lookupEntity.setSubject(certificate.getSubjectDN().getName());
-        lookupEntity.setSerial(certificate.getSerialNumber() + "");
-        lookupEntity.setIssuerSubject(certificate.getIssuerDN().getName());
-        final String fingerprint = certificateService.extractFingerprints(certificate);
-        lookupEntity.setFingerprint(fingerprint);
-
-        final Date dynamicDiscoveryUpdateTime = new Date();
-        lookupEntity.setDynamicDiscoveryTime(dynamicDiscoveryUpdateTime);
-
-        //update the final recipient URL cache
-        finalRecipientAccessPointUrls.put(finalRecipientValue, finalRecipientUrl);
-
-        LOG.debug("Saving/updating DDC lookup details [{}]", lookupEntity);
-        try {
-            dynamicDiscoveryLookupDao.createOrUpdate(lookupEntity);
-        } catch (DataIntegrityViolationException e) {
-            //in a cluster environment, a DDC lookup entity can be created/updated in parallel and a unique constraint is raised
-            //in case a constraint violation occurs we don't do anything because the other node added the latest data in parallel
-            LOG.warn("Could not create or update DDC lookup entity with entity id [{}]. It could be that another node updated the same entity in parallel", lookupEntity.getEntityId(), e);
-        }
-    }
 
     /**
      * Cleans the dynamically discovered entries which were not discovered more recently than the specified number of hours
      * It deletes the DCC entries from the truststore/PMode/database
      */
-    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(int retentionInHours) {
+    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(int retentionInHours, BooleanSupplier shouldStop) {
         Date dateLimit = DateUtils.addHours(new Date(), retentionInHours * -1);
 
-        deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit);
+        deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(dateLimit, shouldStop);
     }
 
-    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(Date dateLimit) {
+    public void deleteDDCLookupEntriesNotDiscoveredInTheLastPeriod(Date dateLimit, BooleanSupplier shouldStop) {
         //clean expired DDC certificates from the truststore
         deleteFromTruststoreExpiredDdcCertificates(dateLimit);
 
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("Delete DDC lookup entries not discovered in the last period needs to stop now.");
+            return;
+        }
+
         //clean expired DDC parties from the PMode
         deleteFromPmodeExpiredDdcParties(dateLimit);
+
+        if (shouldStop != null && shouldStop.getAsBoolean()) {
+            LOG.info("Delete DDC lookup entries not discovered in the last period needs to stop now.");
+            return;
+        }
 
         //clean expired DDC final recipients from the database and from the cache
         deleteExpiredDdcFinalRecipients(dateLimit);
@@ -209,10 +179,7 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         }
 
         LOG.info("Deleting [{}] from PMode the DDC parties not discovered more recently than [{}] with the following party names: [{}]", partyNamesToDelete.size(), dateLimit, partyNamesToDelete);
-        deletePartiesFromPMode(partyNamesToDelete);
-
-        //signal to delete pmode parties also from the other members from the cluster
-        signalService.signalDeletePmodeParties(partyNamesToDelete);
+        pModeProvider.removePartiesAndPersist(partyNamesToDelete);
     }
 
     public void deleteExpiredDdcFinalRecipients(Date dateLimit) {
@@ -240,19 +207,4 @@ public class DynamicDiscoveryLookupService implements PModeEventListener {
         multiDomainCryptoService.removeCertificate(currentDomain, certificateCNs);
     }
 
-    /**
-     * Delete the provided parties from the PMode party list businessProcesses->parties and from each process responder parties process->responderParties
-     */
-    public void deletePartiesFromPMode(List<String> partyNames) {
-        for (String partyName : partyNames) {
-            final Domain currentDomain = domainProvider.getCurrentDomain();
-            LOG.info("Deleting from the PMode the DCC party with alias [{}] for domain [{}]", partyName, currentDomain);
-
-            //Removes party from the list of available parties businessProcesses->parties
-            pModeProvider.removeParty(partyName);
-
-            //Removes party from the list of responderParties from all processes->responderParties
-            pModeProvider.removeReceiverParty(partyName);
-        }
-    }
 }

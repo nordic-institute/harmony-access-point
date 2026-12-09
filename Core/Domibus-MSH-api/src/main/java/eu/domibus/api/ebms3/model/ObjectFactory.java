@@ -1,9 +1,9 @@
 package eu.domibus.api.ebms3.model;
 
 
-import javax.xml.bind.JAXBElement;
-import javax.xml.bind.annotation.XmlElementDecl;
-import javax.xml.bind.annotation.XmlRegistry;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.bind.annotation.XmlElementDecl;
+import jakarta.xml.bind.annotation.XmlRegistry;
 import javax.xml.namespace.QName;
 
 /**
@@ -32,6 +32,9 @@ public class ObjectFactory {
 
     public static final QName _UserMessage_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/",
             "UserMessage");
+
+    public static final QName _SignalMessage_QNAME = new QName("http://docs.oasis-open.org/ebxml-msg/ebms/v3.0/ns/core/200704/",
+            "SignalMessage");
 
     /**
      * Create a new ObjectFactory that can be used to create new instances of

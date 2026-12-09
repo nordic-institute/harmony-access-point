@@ -7,6 +7,7 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.property.PluginPropertyChangeListener;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -63,9 +64,14 @@ public class PropertyChangeNotifierImpl implements DomibusPropertyChangeNotifier
         //signal for other nodes in the cluster
         LOG.debug("Broadcasting property [{}] changed event", propertyName);
         try {
-            signalService.signalDomibusPropertyChange(domainCode, propertyName, propertyValue);
+            // the receive path re-reads the shared store and ignores the payload, so the signal
+            // never carries the value: encrypted properties travel here in cleartext otherwise
+            signalService.signalDomibusPropertyChange(domainCode, propertyName, StringUtils.EMPTY);
         } catch (Exception ex) {
-            throw new DomibusPropertyException("Exception signaling property change for property " + propertyName, ex);
+            // the change is stored and applied on this node, so a failed notice must not reach the
+            // caller as a rejection, which would undo it
+            LOG.warn("Property [{}] changed on domain [{}] and was applied on this node, but notifying the other nodes failed",
+                    propertyName, domainCode, ex);
         }
     }
 

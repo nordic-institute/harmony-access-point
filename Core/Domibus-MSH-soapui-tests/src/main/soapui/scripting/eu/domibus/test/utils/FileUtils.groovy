@@ -1,12 +1,12 @@
 package eu.domibus.test.utils
 
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 import java.nio.file.Files
 import java.util.stream.Stream
 
 class FileUtils {
-    def static LOG = Logger.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
 
     /**
      * Method waits for number of lines in file or until max number of retries are reached

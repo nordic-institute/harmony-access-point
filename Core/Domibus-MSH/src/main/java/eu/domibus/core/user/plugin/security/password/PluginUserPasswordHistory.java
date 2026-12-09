@@ -3,10 +3,10 @@ package eu.domibus.core.user.plugin.security.password;
 import eu.domibus.api.user.plugin.AuthenticationEntity;
 import eu.domibus.core.user.UserPasswordHistory;
 
-import javax.persistence.Entity;
-import javax.persistence.NamedQueries;
-import javax.persistence.NamedQuery;
-import javax.persistence.Table;
+import jakarta.persistence.Entity;
+import jakarta.persistence.NamedQueries;
+import jakarta.persistence.NamedQuery;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
@@ -17,8 +17,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "TB_PLUGIN_USER_PASSWD_HISTORY")
 @NamedQueries({
+        // Total order, date then identifier: see ConsoleUserPasswordHistory.
         @NamedQuery(name = "PluginUserPasswordHistory.findPasswords",
-                query = "from PluginUserPasswordHistory where user=:USER order by passwordChangeDate DESC"),
+                query = "from PluginUserPasswordHistory where user=:USER order by passwordChangeDate DESC, entityId DESC"),
 })
 public class PluginUserPasswordHistory extends UserPasswordHistory<AuthenticationEntity> {
 

@@ -3,28 +3,30 @@ package eu.domibus.core.alerts.service;
 import eu.domibus.api.alerts.AlertEvent;
 import eu.domibus.api.alerts.AlertLevel;
 import eu.domibus.api.jms.JMSManager;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.model.service.Event;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
 import mockit.Verifications;
-import mockit.integration.junit4.JMockit;
 import org.apache.commons.lang3.StringUtils;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-
-import javax.jms.Queue;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import mockit.integration.junit5.JMockitExtension;
+import jakarta.jms.Queue;
 import java.util.HashMap;
 import java.util.Map;
+
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ALERT_ACTIVE;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PluginEventServiceImplTest {
 
 
@@ -42,9 +44,17 @@ public class PluginEventServiceImplTest {
     @Injectable
     private Queue alertMessageQueue;
 
+    @Injectable
+    private DomibusPropertyProvider domibusPropertyProvider;
+
     @Test
-    public void enqueueMessageEvent_empty() {
-        AlertEvent alertEvent = new AlertEvent();
+    public void enqueueMessageEvent_empty(@Injectable AlertEvent alertEvent) {
+        new Expectations() {{
+            alertEvent.getAlertLevel();
+            result = null;
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_ALERT_ACTIVE);
+            result = true;
+        }};
 
         eventService.enqueueMessageEvent(alertEvent);
 
@@ -52,20 +62,32 @@ public class PluginEventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.PLUGIN.getQueueSelector());
             times = 1;
-            Assert.assertEquals(EventType.PLUGIN, event.getType());
+            Assertions.assertEquals(EventType.PLUGIN, event.getType());
         }};
     }
 
     @Test
-    public void enqueueMessageEvent_full() {
+    public void enqueueMessageEvent_full(@Injectable AlertEvent alertEvent) {
         Map<String, String> props = new HashMap<>();
         props.put("Test", "Test");
-        AlertEvent alertEvent = new AlertEvent();
-        alertEvent.setProperties(props);
-        alertEvent.setAlertLevel(AlertLevel.MEDIUM);
-        alertEvent.setEmailBody(EMAIL_BODY_300_LONG);
-        alertEvent.setName("AlertName");
-        alertEvent.setEmailSubject("EmailSubject");
+        new Expectations() {{
+            alertEvent.getProperties();
+            result = props;
+
+            alertEvent.getAlertLevel();
+            result = AlertLevel.MEDIUM;
+
+            alertEvent.getEmailBody();
+            result = EMAIL_BODY_300_LONG;
+
+            alertEvent.getName();
+            result = "AlertName";
+
+            alertEvent.getEmailSubject();
+            result = "EmailSubject";
+            domibusPropertyProvider.getBooleanProperty(DOMIBUS_ALERT_ACTIVE);
+            result = true;
+        }};
 
         eventService.enqueueMessageEvent(alertEvent);
 
@@ -73,13 +95,13 @@ public class PluginEventServiceImplTest {
             Event event;
             jmsManager.convertAndSendToQueue(event = withCapture(), alertMessageQueue, EventType.PLUGIN.getQueueSelector());
             times = 1;
-            Assert.assertEquals(EventType.PLUGIN, event.getType());
-            Assert.assertEquals(AlertLevel.MEDIUM.name(), event.getProperties().get(AlertServiceImpl.ALERT_LEVEL).toString());
-            Assert.assertEquals(ALERT_NAME, event.getProperties().get(AlertServiceImpl.ALERT_NAME).toString());
-            Assert.assertEquals(Boolean.TRUE.toString(), event.getProperties().get(AlertServiceImpl.ALERT_ACTIVE).toString());
-            Assert.assertEquals(EMAIL_SUBJECT, event.getProperties().get(AlertServiceImpl.ALERT_SUBJECT).toString());
-            Assert.assertEquals(StringUtils.substring(EMAIL_BODY_300_LONG, 0, 255), event.getProperties().get(AlertServiceImpl.ALERT_DESCRIPTION).toString());
-            Assert.assertEquals(StringUtils.substring(EMAIL_BODY_300_LONG, 255), event.getProperties().get(AlertServiceImpl.ALERT_DESCRIPTION + "_1").toString());
+            Assertions.assertEquals(EventType.PLUGIN, event.getType());
+            Assertions.assertEquals(AlertLevel.MEDIUM.name(), event.getProperties().get(AlertServiceImpl.ALERT_LEVEL).toString());
+            Assertions.assertEquals(ALERT_NAME, event.getProperties().get(AlertServiceImpl.ALERT_NAME).toString());
+            Assertions.assertEquals(Boolean.TRUE.toString(), event.getProperties().get(AlertServiceImpl.ALERT_ACTIVE).toString());
+            Assertions.assertEquals(EMAIL_SUBJECT, event.getProperties().get(AlertServiceImpl.ALERT_SUBJECT).toString());
+            Assertions.assertEquals(StringUtils.substring(EMAIL_BODY_300_LONG, 0, 255), event.getProperties().get(AlertServiceImpl.ALERT_DESCRIPTION).toString());
+            Assertions.assertEquals(StringUtils.substring(EMAIL_BODY_300_LONG, 255), event.getProperties().get(AlertServiceImpl.ALERT_DESCRIPTION + "_1").toString());
         }};
     }
 }

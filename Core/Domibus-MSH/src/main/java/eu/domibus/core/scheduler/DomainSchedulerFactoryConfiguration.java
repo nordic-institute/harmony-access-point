@@ -30,7 +30,7 @@ import eu.domibus.core.monitoring.ConnectionMonitoringJob;
 import eu.domibus.core.monitoring.ConnectionMonitoringSelfJob;
 import eu.domibus.core.monitoring.DeleteReceivedTestMessageHistoryJob;
 import eu.domibus.core.payload.temp.TemporaryPayloadCleanerJob;
-import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryLookupsJob;
+import eu.domibus.core.pmode.provider.dynamicdiscovery.DynamicDiscoveryPartiesCleanupJob;
 import eu.domibus.core.user.multitenancy.ActivateSuspendedSuperUsersJob;
 import eu.domibus.core.user.plugin.job.ActivateSuspendedPluginUsersJob;
 import eu.domibus.core.user.ui.job.ActivateSuspendedUsersJob;
@@ -134,7 +134,7 @@ public class DomainSchedulerFactoryConfiguration {
         // The solution is to make the argument optional and in case it is not present, the bean will not be created.
         if (!optionalDomain.isPresent()) {
             // General schema
-            if (domibusConfigurationService.isMultiTenantAware()) {
+            if (domibusPropertyProvider.isMultiTenantAware()) {
                 return schedulerFactoryGeneral();
             }
             return null;
@@ -659,21 +659,21 @@ public class DomainSchedulerFactoryConfiguration {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public CronTriggerFactoryBean dynamicDiscoveryCertificatesCleanupJobTrigger() {
-        if (domainContextProvider.getCurrentDomainSafely() == null) {
+    public CronTriggerFactoryBean dynamicDiscoveryPartiesCleanupJobTrigger() {
+        if (domainContextProvider.getCurrentDomainSafely() == null ) {
             return null;
         }
         CronTriggerFactoryBean obj = new CronTriggerFactoryBean();
-        obj.setJobDetail(dynamicDiscoveryCertificatesCleanupJob().getObject());
+        obj.setJobDetail(dynamicDiscoveryPartiesCleanupJob().getObject());
         obj.setCronExpression(domibusPropertyProvider.getProperty(DOMIBUS_DYNAMICDISCOVERY_CLEAN_RETENTION_CRON));
         obj.setStartDelay(JOB_START_DELAY_IN_MS);
         return obj;
     }
 
     @Bean
-    public JobDetailFactoryBean dynamicDiscoveryCertificatesCleanupJob() {
+    public JobDetailFactoryBean dynamicDiscoveryPartiesCleanupJob() {
         JobDetailFactoryBean obj = new JobDetailFactoryBean();
-        obj.setJobClass(DynamicDiscoveryLookupsJob.class);
+        obj.setJobClass(DynamicDiscoveryPartiesCleanupJob.class);
         obj.setDurability(true);
         return obj;
     }
@@ -818,7 +818,7 @@ public class DomainSchedulerFactoryConfiguration {
      * @return General schema prefix
      */
     protected String getGeneralSchemaPrefix() {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             throw new UnsupportedOperationException("There is no scheduling tables prefix for a general schema in single tenancy");
         }
         final String generalSchema = dbSchemaUtil.getGeneralSchema();
@@ -835,7 +835,7 @@ public class DomainSchedulerFactoryConfiguration {
      * @return Domain' schema prefix
      */
     protected String getTablePrefix(Domain domain) {
-        if (domibusConfigurationService.isSingleTenantAware()) {
+        if (domibusPropertyProvider.isSingleTenantAware()) {
             LOG.debug("There is no scheduling tables prefix for a domain schema in single tenancy");
             return null;
         }

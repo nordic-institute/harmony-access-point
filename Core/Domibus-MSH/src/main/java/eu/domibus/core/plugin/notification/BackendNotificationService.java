@@ -11,9 +11,9 @@ import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.routing.BackendFilter;
 import eu.domibus.common.*;
-import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.message.UserMessageDao;
+import eu.domibus.core.message.UserMessageDefaultService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageServiceHelper;
 import eu.domibus.core.metrics.Counter;
@@ -21,7 +21,6 @@ import eu.domibus.core.metrics.Timer;
 import eu.domibus.core.plugin.BackendConnectorHelper;
 import eu.domibus.core.plugin.BackendConnectorProvider;
 import eu.domibus.core.plugin.routing.RoutingService;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
@@ -29,6 +28,7 @@ import eu.domibus.logging.MDCKey;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.notification.AsyncNotificationConfiguration;
+import jakarta.jms.Queue;
 import org.apache.commons.collections.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.BooleanUtils;
@@ -40,7 +40,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.jms.Queue;
 import java.sql.Timestamp;
 import java.util.HashMap;
 import java.util.List;
@@ -51,6 +50,7 @@ import static eu.domibus.api.property.DomibusGeneralConstants.JSON_MAPPER_BEAN;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGE_TEST_DELIVERY;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PLUGIN_NOTIFICATION_ACTIVE;
 import static eu.domibus.jms.spi.InternalJMSConstants.UNKNOWN_RECEIVER_QUEUE;
+import static eu.domibus.logging.DomibusLogger.*;
 import static eu.domibus.messaging.MessageConstants.*;
 import static java.util.stream.Collectors.toList;
 
@@ -92,15 +92,12 @@ public class BackendNotificationService {
 
     protected final ObjectMapper objectMapper;
 
-    private final PModeProvider pModeProvider;
-
     public BackendNotificationService(JMSManager jmsManager, RoutingService routingService, AsyncNotificationConfigurationService asyncNotificationConfigurationService,
-                                      UserMessageLogDao userMessageLogDao, Queue unknownReceiverQueue, UserMessageDao userMessageDao,
+                                      UserMessageLogDao userMessageLogDao, @Qualifier(UNKNOWN_RECEIVER_QUEUE) Queue unknownReceiverQueue, UserMessageDao userMessageDao,
                                       DomibusPropertyProvider domibusPropertyProvider, EventService eventService,
                                       UserMessageServiceHelper userMessageServiceHelper, PluginEventNotifierProvider pluginEventNotifierProvider,
                                       BackendConnectorProvider backendConnectorProvider, BackendConnectorHelper backendConnectorHelper,
-                                      BackendConnectorService backendConnectorService, @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper,
-                                      PModeProvider pModeProvider) {
+                                      BackendConnectorService backendConnectorService, @Qualifier(JSON_MAPPER_BEAN) ObjectMapper objectMapper) {
         this.jmsManager = jmsManager;
         this.routingService = routingService;
         this.asyncNotificationConfigurationService = asyncNotificationConfigurationService;
@@ -115,7 +112,6 @@ public class BackendNotificationService {
         this.backendConnectorHelper = backendConnectorHelper;
         this.backendConnectorService = backendConnectorService;
         this.objectMapper = objectMapper;
-        this.pModeProvider = pModeProvider;
     }
 
     @Autowired
@@ -124,7 +120,7 @@ public class BackendNotificationService {
     @Timer(clazz = BackendNotificationService.class, value = "notifyMessageReceivedFailure")
     @Counter(clazz = BackendNotificationService.class, value = "notifyMessageReceivedFailure")
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void notifyMessageReceivedFailure(final UserMessage userMessage, ErrorResult errorResult) {
+    public void notifyMessageReceivedFailure(final UserMessage userMessage, ErrorResult errorResult, Boolean asyncNotificationForLeg) {
         LOG.debug("Notify message receive failure");
         BackendFilter matchingBackendFilter = routingService.getMatchingBackendFilter(userMessage);
 
@@ -159,13 +155,13 @@ public class BackendNotificationService {
         event.setErrorResult(errorResult);
         event.setEndpoint(errorProperties.get(MessageConstants.ENDPOINT));
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.RECEIVING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notifyOfIncoming(event, matchingBackendFilter, notificationType, asyncNotification);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyMessageReceived")
     @Counter(clazz = BackendNotificationService.class, value = "notifyMessageReceived")
-    public void notifyMessageReceived(final BackendFilter matchingBackendFilter, final UserMessage userMessage) {
+    public void notifyMessageReceived(final BackendFilter matchingBackendFilter, final UserMessage userMessage, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, matchingBackendFilter)) {
             return;
         }
@@ -181,13 +177,13 @@ public class BackendNotificationService {
         addMessagePropertiesToEvent(deliverMessageEvent, userMessage, null);
 
         LOG.debug("Notify for incoming deliverMessageEvent.");
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.RECEIVING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notifyOfIncoming(deliverMessageEvent, matchingBackendFilter, notificationType, asyncNotification);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyMessageResponseSent")
     @Counter(clazz = BackendNotificationService.class, value = "notifyMessageResponseSent")
-    public void notifyMessageResponseSent(BackendFilter matchingBackendFilter, UserMessage userMessage) {
+    public void notifyMessageResponseSent(BackendFilter matchingBackendFilter, UserMessage userMessage, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, matchingBackendFilter)) {
             return;
         }
@@ -201,27 +197,28 @@ public class BackendNotificationService {
         MessageResponseSentEvent messageResponseSentEvent = new MessageResponseSentEvent(userMessage.getMessageId());
         messageResponseSentEvent.setMessageEntityId(userMessage.getEntityId());
         addMessagePropertiesToEvent(messageResponseSentEvent, userMessage, null);
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notifyOfIncoming(messageResponseSentEvent, matchingBackendFilter, notificationType, asyncNotification);
     }
 
-    public void notifyMessageDeleted(List<UserMessageLogDto> userMessageLogs) {
-        if (CollectionUtils.isEmpty(userMessageLogs)) {
-            LOG.warn("Empty notification list of userMessageLogs");
+    public void notifyMessageBatchDeleted(List<UserMessageDeletionDto> userMessageDeletionDTOs) {
+        if (CollectionUtils.isEmpty(userMessageDeletionDTOs)) {
+            LOG.warn("Empty notification list of user message logs");
             return;
         }
 
-        final List<UserMessageLogDto> userMessageLogsToNotify = userMessageLogs
+        final List<UserMessageDeletionDto> userMessageDeletionsToNotify = userMessageDeletionDTOs
                 .stream()
-                .filter(userMessageLog -> !userMessageLog.isTestMessage())
+                .filter(userMessageDeletionDto -> !userMessageDeletionDto.getUserMessageLogDto().isTestMessage())
                 .collect(toList());
 
-        if (CollectionUtils.isEmpty(userMessageLogsToNotify)) {
+        if (CollectionUtils.isEmpty(userMessageDeletionsToNotify)) {
             LOG.info("No more delete message notifications.");
             return;
         }
-        List<String> backends = userMessageLogsToNotify
+        List<String> backends = userMessageDeletionsToNotify
                 .stream()
+                .map(UserMessageDeletionDto::getUserMessageLogDto)
                 .map(UserMessageLogDto::getBackend)
                 .filter(StringUtils::isNotEmpty)
                 .distinct()
@@ -237,12 +234,12 @@ public class BackendNotificationService {
         backends.forEach(backend ->
         {
             List<MessageDeletedEvent> individualMessageDeletedEvents =
-                    getMessageDeletedEventsForBackend(backend, userMessageLogsToNotify);
+                    createMessageDeletedEventsForBackend(backend, userMessageDeletionsToNotify);
             createMessageDeleteBatchEvent(backend, individualMessageDeletedEvents);
         });
     }
 
-    public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog) {
+    public void notifyMessageDeleted(UserMessage userMessage, UserMessageLog userMessageLog, Boolean asyncNotificationForLeg, MessageDeleteScope messageDeleteScope) {
         String backend = userMessageLog.getBackend();
 
         if (!shouldNotify(userMessage, backend)) {
@@ -254,17 +251,16 @@ public class BackendNotificationService {
             return;
         }
 
-        Map<String, String> properties = userMessageServiceHelper.getProperties(userMessage);
-        fillEventProperties(userMessage, properties);
+        Map<String, String> properties = getMessageProperties(userMessage);
         UserMessageLogDto userMessageLogDto = new UserMessageLogDto(userMessageLog.getEntityId(), userMessageLog.getUserMessage().getMessageId(), userMessageLog.getBackend());
         userMessageLogDto.setProperties(properties);
-        MessageDeletedEvent messageDeletedEvent = getMessageDeletedEvent(userMessageLogDto);
+        MessageDeletedEvent messageDeletedEvent = createMessageDeletedEvent(new UserMessageDeletionDto(userMessageLogDto, messageDeleteScope));
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageDeletedEvent, backend, NotificationType.MESSAGE_DELETED, asyncNotification);
     }
 
-    public void notifyPayloadSubmitted(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName) {
+    public void notifyPayloadSubmitted(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, backendName)) {
             return;
         }
@@ -277,11 +273,11 @@ public class BackendNotificationService {
         payloadSubmittedEvent.setMime(partInfo.getMime());
         addMessagePropertiesToEvent(payloadSubmittedEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(payloadSubmittedEvent, backendName, NotificationType.PAYLOAD_SUBMITTED, asyncNotification);
     }
 
-    public void notifyPayloadProcessed(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName) {
+    public void notifyPayloadProcessed(final UserMessage userMessage, String originalFilename, PartInfo partInfo, String backendName, Boolean asyncNotificationForLeg) {
         if (!shouldNotify(userMessage, backendName)) {
             return;
         }
@@ -294,22 +290,18 @@ public class BackendNotificationService {
         payloadProcessedEvent.setMime(partInfo.getMime());
         addMessagePropertiesToEvent(payloadProcessedEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(payloadProcessedEvent, backendName, NotificationType.PAYLOAD_PROCESSED, asyncNotification);
     }
 
-    private Boolean isAsyncNotification(UserMessage userMessage, MSHRole role) {
-        Boolean asyncNotification = null;
-        LegConfiguration legConfiguration = pModeProvider.getLegConfiguration(userMessage, role);
-        if (legConfiguration != null) {
-            asyncNotification = legConfiguration.isAsyncNotification();
-            LOG.debug("Found the leg configuration for the user message that has asyncNotification [{}]", asyncNotification == null ? "not set to any value" : asyncNotification);
-        }
-        return asyncNotification;
+    private Boolean isAsyncNotification(Boolean legConfigurationAsyncNotification) {
+        final boolean result = BooleanUtils.toBoolean(legConfigurationAsyncNotification);
+        LOG.debug("The asyncNotification configuration from the leg has  [{}]", legConfigurationAsyncNotification == null ? "not set to any value" : legConfigurationAsyncNotification);
+        return result;
     }
 
     @Transactional
-    public void notifyOfSendFailure(final UserMessage userMessage, UserMessageLog userMessageLog) {
+    public void notifyOfSendFailure(final UserMessage userMessage, UserMessageLog userMessageLog, Boolean asyncNotificationForLeg) {
         final String backendName = userMessageLog.getBackend();
         if (!shouldNotify(userMessage, backendName)) {
             return;
@@ -320,13 +312,10 @@ public class BackendNotificationService {
             notificationType = NotificationType.MESSAGE_FRAGMENT_SEND_FAILURE;
         }
 
-        Map<String, String> properties = new HashMap<>();
-        fillEventProperties(userMessage, properties);
-
         MessageSendFailedEvent messageSendFailedEvent = new MessageSendFailedEvent(userMessage.getEntityId(), userMessage.getMessageId());
         addMessagePropertiesToEvent(messageSendFailedEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageSendFailedEvent, backendName, notificationType, asyncNotification);
         userMessageLogDao.setAsNotified(userMessageLog);
     }
@@ -334,7 +323,7 @@ public class BackendNotificationService {
     @Timer(clazz = BackendNotificationService.class, value = "notifyOfSendSuccess")
     @Counter(clazz = BackendNotificationService.class, value = "notifyOfSendSuccess")
     @Transactional
-    public void notifyOfSendSuccess(final UserMessage userMessage, final UserMessageLog userMessageLog) {
+    public void notifyOfSendSuccess(final UserMessage userMessage, final UserMessageLog userMessageLog, Boolean asyncNotificationForLeg) {
         String backend = userMessageLog.getBackend();
         if (!shouldNotify(userMessage, backend)) {
             return;
@@ -350,32 +339,32 @@ public class BackendNotificationService {
         messageSendSuccessEvent.setMessageId(userMessage.getMessageId());
         addMessagePropertiesToEvent(messageSendSuccessEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, MSHRole.SENDING);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageSendSuccessEvent, backend, notificationType, asyncNotification);
         userMessageLogDao.setAsNotified(userMessageLog);
     }
 
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
     @Transactional
-    public void notifyOfMessageStatusChange(UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp) {
+    public void notifyOfMessageStatusChange(UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         UserMessage userMessage = userMessageDao.findByEntityId(messageLog.getEntityId());
-        notifyOfMessageStatusChange(userMessage, messageLog, newStatus, changeTimestamp);
+        notifyOfMessageStatusChange(userMessage, messageLog, newStatus, changeTimestamp, asyncNotificationForLeg);
     }
 
     @Timer(clazz = BackendNotificationService.class, value = "notifyOfMessageStatusChange")
     @Counter(clazz = BackendNotificationService.class, value = "notifyOfMessageStatusChange")
     @Transactional
-    @MDCKey({DomibusLogger.MDC_MESSAGE_ID, DomibusLogger.MDC_MESSAGE_ROLE, DomibusLogger.MDC_MESSAGE_ENTITY_ID})
-    public void notifyOfMessageStatusChange(UserMessage userMessage, UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp) {
+    @MDCKey({MDC_MESSAGE_ID, MDC_MESSAGE_ROLE, MDC_MESSAGE_ENTITY_ID, MDC_FROM, MDC_TO, MDC_SERVICE, MDC_ACTION, MDC_CONVERSATION_ID})
+    public void notifyOfMessageStatusChange(UserMessage userMessage, UserMessageLog messageLog, MessageStatus newStatus, Timestamp changeTimestamp, Boolean asyncNotificationForLeg) {
         String backend = messageLog.getBackend();
         if (!shouldNotify(userMessage, backend)) {
             return;
         }
 
         MSHRole role = userMessage.getMshRole().getRole();
-        eventService.enqueueMessageStatusChangedEvent(userMessage.getMessageId(), messageLog.getMessageStatus(), newStatus, role);
+        eventService.enqueueMessageStatusChangedEvent(userMessage.getMessageId(), messageLog.getMessageStatus(), newStatus, role, messageLog.getProcessingType());
 
-        handleLoggingContext(userMessage);
+        UserMessageDefaultService.setMDCContext(userMessage);
 
         if (messageLog.getMessageStatus() == newStatus) {
             LOG.debug("Notification not sent: message status change from [{}] to [{}]", newStatus, newStatus);
@@ -384,7 +373,7 @@ public class BackendNotificationService {
 
         LOG.businessInfo(DomibusMessageCode.BUS_MESSAGE_STATUS_CHANGED, messageLog.getMessageStatus(), newStatus);
 
-        final Map<String, String> messageProperties = getMessageProperties(messageLog, userMessage, newStatus, changeTimestamp);
+        final Map<String, String> messageProperties = getMessageStatusChangedProperties(messageLog, userMessage, newStatus, changeTimestamp);
         NotificationType notificationType = NotificationType.MESSAGE_STATUS_CHANGE;
         if (BooleanUtils.isTrue(userMessage.isMessageFragment())) {
             notificationType = NotificationType.MESSAGE_FRAGMENT_STATUS_CHANGE;
@@ -402,7 +391,7 @@ public class BackendNotificationService {
         messageStatusChangeEvent.setChangeTimestamp(new Timestamp(NumberUtils.toLong(messageProperties.get(MessageConstants.CHANGE_TIMESTAMP))));
         addMessagePropertiesToEvent(messageStatusChangeEvent, userMessage, null);
 
-        Boolean asyncNotification = isAsyncNotification(userMessage, role);
+        Boolean asyncNotification = isAsyncNotification(asyncNotificationForLeg);
         notify(messageStatusChangeEvent, backend, notificationType, asyncNotification);
     }
 
@@ -441,25 +430,37 @@ public class BackendNotificationService {
         notify(messageDeletedBatchEvent, backend, NotificationType.MESSAGE_DELETE_BATCH, null);
     }
 
-    protected List<MessageDeletedEvent> getMessageDeletedEventsForBackend(String backend, final List<UserMessageLogDto> userMessageLogs) {
-        List<MessageDeletedEvent> individualMessageDeletedEvents = userMessageLogs
+    protected List<MessageDeletedEvent> createMessageDeletedEventsForBackend(String backend, List<UserMessageDeletionDto> userMessageDeletionDtos) {
+        List<MessageDeletedEvent> individualMessageDeletedEvents = userMessageDeletionDtos
                 .stream()
-                .filter(userMessageLog -> StringUtils.equals(userMessageLog.getBackend(), backend))
-                .map(this::getMessageDeletedEvent)
+                .filter(dto -> StringUtils.equalsIgnoreCase(dto.getUserMessageLogDto().getBackend(), backend))
+                .map(this::createMessageDeletedEvent)
                 .collect(toList());
         LOG.debug("There are [{}] delete messages to notify for backend [{}]", individualMessageDeletedEvents.size(), backend);
         return individualMessageDeletedEvents;
     }
 
-    protected MessageDeletedEvent getMessageDeletedEvent(UserMessageLogDto userMessageLogDto) {
+    protected MessageDeletedEvent createMessageDeletedEvent(UserMessageDeletionDto userMessageDeletionDto) {
         MessageDeletedEvent messageDeletedEvent = new MessageDeletedEvent();
+        UserMessageLogDto userMessageLogDto = userMessageDeletionDto.getUserMessageLogDto();
         messageDeletedEvent.setMessageId(userMessageLogDto.getMessageId());
         messageDeletedEvent.setMessageEntityId(userMessageLogDto.getEntityId());
-        messageDeletedEvent.addProperty(FINAL_RECIPIENT, userMessageLogDto.getProperties().get(FINAL_RECIPIENT));
-        messageDeletedEvent.addProperty(ORIGINAL_SENDER, userMessageLogDto.getProperties().get(ORIGINAL_SENDER));
-        if(userMessageLogDto.getMshRole() != null) {
+        Map<String, String> dtoProperties = userMessageLogDto.getProperties();
+        messageDeletedEvent.addProperty(FINAL_RECIPIENT, dtoProperties.get(FINAL_RECIPIENT));
+        messageDeletedEvent.addProperty(ORIGINAL_SENDER, dtoProperties.get(ORIGINAL_SENDER));
+        String action = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getAction())
+                ? userMessageDeletionDto.getUserMessageLogDto().getAction() : dtoProperties.get(ACTION);
+        messageDeletedEvent.addProperty(ACTION, action);
+        String serviceType = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getServiceType())
+                ? userMessageDeletionDto.getUserMessageLogDto().getServiceType() : dtoProperties.get(SERVICE_TYPE);
+        messageDeletedEvent.addProperty(SERVICE_TYPE, serviceType);
+        String serviceValue = StringUtils.isNotBlank(userMessageDeletionDto.getUserMessageLogDto().getServiceValue())
+                ? userMessageDeletionDto.getUserMessageLogDto().getServiceValue() : dtoProperties.get(SERVICE);
+        messageDeletedEvent.addProperty(SERVICE, serviceValue);
+        if (userMessageLogDto.getMshRole() != null) {
             messageDeletedEvent.addProperty(MSH_ROLE, userMessageLogDto.getMshRole().name());
         }
+        messageDeletedEvent.addProperty(MESSAGE_DELETE_SCOPE, userMessageDeletionDto.getMessageDeleteScope().name());
         return messageDeletedEvent;
     }
 
@@ -491,49 +492,8 @@ public class BackendNotificationService {
         return role;
     }
 
-    public void fillEventProperties(final UserMessage userMessage, Map<String, String> target) {
-        if (userMessage == null) {
-            return;
-        }
-
-        Map<String, String> props = userMessageServiceHelper.getProperties(userMessage);
-        target.putAll(props);
-
-        final long messageEntityId = userMessage.getEntityId();
-        if (messageEntityId > 0) {
-            target.put(MESSAGE_ENTITY_ID, String.valueOf(messageEntityId));
-        }
-        target.put(ORIGINAL_SENDER, props.get(ORIGINAL_SENDER));
-        target.put(FINAL_RECIPIENT, props.get(FINAL_RECIPIENT));
-        target.put(REF_TO_MESSAGE_ID, userMessage.getRefToMessageId());
-        target.put(CONVERSATION_ID, userMessage.getConversationId());
-
-        final PartyId partyFrom = userMessageServiceHelper.getPartyFrom(userMessage);
-        if (partyFrom != null) {
-            target.put(FROM_PARTY_ID, partyFrom.getValue());
-            target.put(FROM_PARTY_TYPE, partyFrom.getType());
-        }
-        target.put(FROM_PARTY_ROLE, userMessageServiceHelper.getPartyFromRole(userMessage));
-
-        final PartyId partyTo = userMessageServiceHelper.getPartyTo(userMessage);
-        if (partyTo != null) {
-            target.put(TO_PARTY_ID, partyTo.getValue());
-            target.put(TO_PARTY_TYPE, partyTo.getType());
-        }
-        target.put(TO_PARTY_ROLE, userMessageServiceHelper.getPartyToRole(userMessage));
-
-        ServiceEntity service = userMessage.getService();
-        if (service != null) {
-            target.put(MessageConstants.SERVICE_TYPE, service.getType());
-            target.put(MessageConstants.SERVICE, service.getValue());
-        }
-        String actionValue = userMessage.getActionValue();
-        target.put(MessageConstants.ACTION, actionValue);
-
-        MSHRoleEntity mshRole = userMessage.getMshRole();
-        if (mshRole != null) {
-            target.put(MSH_ROLE, mshRole.getRole().name());
-        }
+    private Map<String, String> getMessageProperties(final UserMessage userMessage) {
+        return userMessageServiceHelper.getAllMessageAttributesAsMap(userMessage);
     }
 
     protected void notify(MessageEvent messageEvent, String backendName, NotificationType notificationType, Boolean asyncNotification) {
@@ -574,9 +534,8 @@ public class BackendNotificationService {
     }
 
     /**
-     *
      * @param asyncNotificationConfiguration AsyncNotificationConfiguration associated to the backend from the message
-     * @param asyncNotificationForLeg asyncNotification optional attribute from a LegConfiguration
+     * @param asyncNotificationForLeg        asyncNotification optional attribute from a LegConfiguration
      * @return asyncNotificationForLeg if not null; else true if there is a backend notification queue defined for asyncNotificationConfiguration
      */
     protected boolean shouldNotifyAsync(AsyncNotificationConfiguration asyncNotificationConfiguration, Boolean asyncNotificationForLeg) {
@@ -614,27 +573,15 @@ public class BackendNotificationService {
         pluginEventNotifier.notifyPlugin(messageEvent, backendConnector);
     }
 
-    private void handleLoggingContext(UserMessage userMessage) {
-        final String messageId = userMessage.getMessageId();
-        if (StringUtils.isNotBlank(messageId)) {
-            LOG.putMDC(DomibusLogger.MDC_MESSAGE_ID, messageId);
-            if (userMessage.getMshRole() != null && userMessage.getMshRole().getRole() != null) {
-                LOG.putMDC(DomibusLogger.MDC_MESSAGE_ROLE, userMessage.getMshRole().getRole().name());
-            } else {
-                LOG.warn("No MshRole for message [{}]", userMessage);
-            }
-        }
-    }
+    protected Map<String, String> getMessageStatusChangedProperties(UserMessageLog messageLog, UserMessage userMessage, MessageStatus newStatus, Timestamp changeTimestamp) {
+        Map<String, String> properties = getMessageProperties(userMessage);
 
-    protected Map<String, String> getMessageProperties(UserMessageLog messageLog, UserMessage userMessage, MessageStatus newStatus, Timestamp changeTimestamp) {
-        Map<String, String> properties = new HashMap<>();
         if (messageLog.getMessageStatus() != null) {
             properties.put(MessageConstants.STATUS_FROM, messageLog.getMessageStatus().toString());
         }
         properties.put(MessageConstants.STATUS_TO, newStatus.toString());
         properties.put(MessageConstants.CHANGE_TIMESTAMP, String.valueOf(changeTimestamp.getTime()));
 
-        fillEventProperties(userMessage, properties);
         return properties;
     }
 
@@ -643,16 +590,14 @@ public class BackendNotificationService {
     }
 
     private void addMessagePropertiesToEvent(MessageEvent event, UserMessage userMessage, Map<String, String> otherProperties) {
-        Map<String, String> existingProperties = userMessageServiceHelper.getProperties(userMessage);
-        final Map<String, String> allProps = new HashMap<>();
-        if (MapUtils.isNotEmpty(otherProperties)) {
-            allProps.putAll(otherProperties);
-        }
-        fillEventProperties(userMessage, allProps);
-        allProps.putAll(existingProperties);
+        final Map<String, String> messageProperties = getMessageProperties(userMessage);
 
-        if (MapUtils.isNotEmpty(allProps)) {
-            allProps.forEach((key, value) -> event.addProperty(key, value));
+        if (MapUtils.isNotEmpty(otherProperties)) {
+            messageProperties.putAll(otherProperties);
+        }
+
+        if (MapUtils.isNotEmpty(messageProperties)) {
+            messageProperties.forEach(event::addProperty);
         }
     }
 }

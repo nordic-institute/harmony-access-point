@@ -8,7 +8,7 @@
     <parent>
         <groupId>org.niis</groupId>
         <artifactId>core</artifactId>
-        <version>2.7.0-SNAPSHOT</version>
+        <version>3.0.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>harmony-archive-webhook-swagger</artifactId>
@@ -24,19 +24,25 @@
 
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
-            <artifactId>swagger-annotations</artifactId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
         </dependency>
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
-            <artifactId>swagger-jaxrs2</artifactId>
+            <artifactId>swagger-jaxrs2-jakarta</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.fasterxml.jackson.core</groupId>
+                    <artifactId>jackson-core</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
-            <groupId>javax.ws.rs</groupId>
-            <artifactId>javax.ws.rs-api</artifactId>
+            <groupId>jakarta.ws.rs</groupId>
+            <artifactId>jakarta.ws.rs-api</artifactId>
         </dependency>
         <dependency>
-            <groupId>javax.servlet</groupId>
-            <artifactId>javax.servlet-api</artifactId>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
         </dependency>
     </dependencies>
 
@@ -50,7 +56,8 @@
             <!-- Generate openApi document -->
             <plugin>
                 <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-maven-plugin</artifactId>
+                <artifactId>swagger-maven-plugin-jakarta</artifactId>
+                <version>${swagger-maven-plugin-jakarta.version}</version>
                 <configuration>
                     <outputFileName>${openapi.output.document}</outputFileName>
                     <outputPath>${generator.resourcesDirectory}</outputPath>
@@ -182,7 +189,8 @@
                                             <arg value="-Dproject.reporting.outputEncoding=UTF-8" />
                                             <arg value="org.codehaus.classworlds.Launcher" />
                                             <arg value="org.apache.maven.plugins:maven-failsafe-plugin:${maven-failsafe-plugin.version}:integration-test" />
-                                            <arg value="-Dit.test=OpenApiGenerator" />
+                                            <arg value="-Dit.test=OpenApiGeneratorTest" />
+                                            <arg value="-Dfailsafe.failIfNoSpecifiedTests=false" />
                                         </exec>
                                     </target>
                                 </configuration>

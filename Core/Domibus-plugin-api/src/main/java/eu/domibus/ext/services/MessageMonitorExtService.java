@@ -2,6 +2,7 @@ package eu.domibus.ext.services;
 
 import eu.domibus.common.MSHRole;
 import eu.domibus.ext.domain.MessageAttemptDTO;
+import eu.domibus.ext.domain.RestoreFailedMessagesResponseDTO;
 import eu.domibus.ext.exceptions.AuthenticationExtException;
 import eu.domibus.ext.exceptions.MessageMonitorExtException;
 
@@ -93,24 +94,39 @@ public interface MessageMonitorExtService {
     void sendEnqueuedMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException;
 
     /**
-     * Operation to unblock and retry to send all messages which had the SEND_FAILURE status
-     * during the period occurred between the "begin" and "end" times.
-     * <p>This operation will set each message to SEND_ENQUEUED status, so that a new send is attempted.
-     * Afterwards, in case of failure, the retry mechanism, as configured in the PMode, will apply.</p>
+     * Operation to send a message which has a WAITING_FOR_RETRY status in the access point.
      *
-     * The method takes into account the user permissions:
-     * <ul>
-     * <li>It restores all failed messages matching the criteria if unsecured authorization is allowed or the user has ROLE_ADMIN</li>
-     * <li>It restores the messages matching the finalRecipient value in case the user has ROLE_USER</li>
-     * </ul>
      *
-     * @param begin ID_PK date-hour starting period
-     * @param end   ID_PK date-hour ending period
-     * @return List the messages ids's list of successfully restored messages.
-     * @throws MessageMonitorExtException Raised in case a blocking event occurs. It is not raised when the operation is successful for at least one message
-     * @throws AuthenticationExtException Raised in case the security is enabled and the user is not authenticated
+     * @param messageId Unique id of the message
+     * @throws MessageMonitorExtException Raised in case an exception occurs while trying to send the message
+     * @throws AuthenticationExtException Raised in case the security is enabled and the user is not authenticated or the user does not have the permission to access the message
      */
-    List<String> restoreFailedMessagesDuringPeriod(Long begin, Long end) throws AuthenticationExtException, MessageMonitorExtException;
+    void sendWaitingMessage(String messageId) throws AuthenticationExtException, MessageMonitorExtException;
+
+    /**
+     //     * Operation to unblock and retry to send all messages which have the SEND_FAILURE status
+     //     * for all the messages created between "failedStartDate" and "failedEndDate".
+     //     * This operation will add the messages to the TB_MESSAGES_TO_RESEND table, and MessageResendJob will schedule sending them.
+     //     * The method takes into account the user permissions:
+     //     * <ul>
+     //     * <li>It restores all failed messages matching the criteria if the user has ROLE_ADMIN</li>
+     //     * <li>It restores the messages matching the finalRecipient value in case the user has ROLE_USER</li>
+     //     * </ul>
+     *
+     * @param failedStartDate date and time from which to restore failed messages
+     * @param failedEndDate   date and time until which to restore failed messages
+     * @param fromPartyId     optional From Party ID filter
+     * @param toPartyId       optional To Party ID filter
+     * @param processingType  optional Processing Type filter (PUSH or PULL)
+     * @return status of the operation
+     */
+    RestoreFailedMessagesResponseDTO restoreFailedMessagesDuringPeriod(String failedStartDate,
+                                                                       String failedEndDate,
+                                                                       String fromPartyId,
+                                                                       String toPartyId,
+                                                                       String processingType);
+
+    void sendPullRequest(String receiverParty, String legName) throws MessageMonitorExtException;
 
     /**
      * Operation to delete a message which is in SEND_FAILURE status in the access point.

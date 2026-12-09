@@ -78,6 +78,9 @@
                             <tr>
                               <td valign="top" align="left" style=" font-size: 13px; font-family: Arial, Helvetica, sans-serif; color: #000;"><br/>
                                 <br/>
+                                  <#if IS_MULTITENANCY?? && IS_MULTITENANCY == "true">
+                                      <p><strong>Domain:</strong> ${DOMAIN}</p>
+                                  </#if>
                                 <p><strong>Message id:</strong> ${MESSAGE_ID}</p>
                                 <p><strong>From party:</strong> ${FROM_PARTY!""}</p>
                                 <p><strong>To party:</strong> ${TO_PARTY!""}</p>

@@ -2,23 +2,19 @@ package eu.domibus.core.pmode.validation.validators;
 
 import eu.domibus.api.model.Messaging;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Property;
 import eu.domibus.common.model.configuration.PropertySet;
 import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.message.UserMessageDefaultServiceHelper;
-import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.messaging.MessageConstants;
 import mockit.Expectations;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -30,22 +26,11 @@ import java.util.Set;
  * @since 4.0
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PropertyProfileValidatorTest {
-
-    public static final String valid4CornerMessagePath = "target/test-classes/eu/domibus/common/validators/valid4CornerMessage.xml";
 
     @Tested
     PropertyProfileValidator propertyProfileValidator;
-
-    @Injectable
-    private PModeProvider pModeProvider;
-
-    @Injectable
-    DomibusConfigurationService domibusConfigurationService;
-
-    @Injectable
-    UserMessageServiceHelper userMessageDefaultServiceHelper = new UserMessageDefaultServiceHelper();
 
     @Test
     public void validateTest(@Injectable UserMessage userMessage,
@@ -77,15 +62,15 @@ public class PropertyProfileValidatorTest {
             result = messageProperties;
         }};
 
-        propertyProfileValidator.validate(userMessage, "anyKey");
+        propertyProfileValidator.validate(userMessage, legConfiguration);
     }
 
     @Test
     public void validateWithMissingUserMessageProperties(@Injectable UserMessage userMessage,
-                             @Injectable eu.domibus.api.model.MessageProperty property1,
-                             @Injectable eu.domibus.api.model.MessageProperty property2,
-                             @Injectable LegConfiguration legConfiguration,
-                             @Injectable PropertySet propertySet) throws EbMS3Exception {
+                                                         @Injectable eu.domibus.api.model.MessageProperty property1,
+                                                         @Injectable eu.domibus.api.model.MessageProperty property2,
+                                                         @Injectable LegConfiguration legConfiguration,
+                                                         @Injectable PropertySet propertySet) throws EbMS3Exception {
 
         Set<eu.domibus.common.model.configuration.Property> properties = new HashSet<>();
         properties.add(createProperty(MessageConstants.ORIGINAL_SENDER));
@@ -101,7 +86,7 @@ public class PropertyProfileValidatorTest {
             result = null;
         }};
 
-        propertyProfileValidator.validate(userMessage, "anyKey");
+        propertyProfileValidator.validate(userMessage, legConfiguration);
     }
 
 
@@ -109,17 +94,12 @@ public class PropertyProfileValidatorTest {
     public void validateMissingPropertyTest(@Injectable UserMessage userMessage,
                                             @Injectable LegConfiguration legConfiguration,
                                             @Injectable PropertySet propertySet) throws EbMS3Exception {
-        String pmodeKey = "anyKey";
-
         new Expectations() {{
-            pModeProvider.getLegConfiguration(pmodeKey);
-            result = legConfiguration;
-
             legConfiguration.getPropertySet();
             result = propertySet;
         }};
 
-        propertyProfileValidator.validate(userMessage, pmodeKey);
+        propertyProfileValidator.validate(userMessage, legConfiguration);
     }
 
 
@@ -146,10 +126,10 @@ public class PropertyProfileValidatorTest {
 
         try {
             propertyProfileValidator.checkDuplicateMessageProperties(modifiablePropertyList, messagePropertiesSet);
-            Assert.fail();
+            Assertions.fail();
         } catch (EbMS3Exception e) {
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0052, e.getErrorCode());
-            Assert.assertEquals("Duplicate Message property found for property name [originalSender]", e.getMessage());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0052, e.getEbMS3ErrorCode());
+            Assertions.assertEquals("Duplicate Message property found for property name [originalSender]", e.getMessage());
         }
 
     }
@@ -162,4 +142,4 @@ public class PropertyProfileValidatorTest {
         property.setDatatype("String");
         return property;
     }
-    }
+}

@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 
 import java.util.Date;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Tiago Miguel
@@ -36,6 +37,7 @@ public class ActivateSuspendedSuperUsersJob extends GeneralQuartzJobBean {
     protected void executeJob(JobExecutionContext context) {
         LOG.debug("Executing job to unlock suspended SUPER USER accounts at {}", new Date());
 
-        authUtils.runWithDomibusSecurityContext(() -> userService.reactivateSuspendedUsers(), AuthRole.ROLE_AP_ADMIN, true);
+        BooleanSupplier shouldStop = () -> !isSchedulerRunning(context);
+        authUtils.runWithDomibusSecurityContext(() -> userService.reactivateSuspendedUsers(shouldStop), AuthRole.ROLE_AP_ADMIN, true);
     }
 }

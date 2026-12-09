@@ -9,15 +9,15 @@ import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.error.GlobalExceptionHandlerAdvice;
 import org.hibernate.HibernateException;
 import org.hibernate.exception.SQLGrammarException;
-import org.junit.*;
-import org.junit.rules.ExpectedException;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 import org.mockito.Spy;
-import org.mockito.internal.matchers.Contains;
-import org.mockito.junit.MockitoJUnitRunner;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -32,14 +32,15 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.persistence.RollbackException;
-import javax.validation.ConstraintViolation;
-import javax.validation.ConstraintViolationException;
-import javax.validation.Path;
+import jakarta.persistence.RollbackException;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Path;
 import java.sql.SQLException;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.Iterator;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,7 +48,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@RunWith(MockitoJUnitRunner.class)
+@ExtendWith(MockitoExtension.class)
 public class GlobalExceptionHandlerAdviceTest {
     private final String exceptionMessage = "Lorem ipsum dolor sit amet";
     private MockMvc mockMvc;
@@ -65,15 +66,12 @@ public class GlobalExceptionHandlerAdviceTest {
     @Mock
     DomibusPropertyProvider domibusPropertyProvider;
 
-    @Rule
-    public ExpectedException exception = ExpectedException.none();
-
     @Spy
     private ErrorHandlerService errorHandlerService = new ErrorHandlerService(domibusPropertyProvider);
 
-    @Before
+    @BeforeEach
     public void setup() {
-        MockitoAnnotations.initMocks(this);
+        
 
         this.mockMvc = MockMvcBuilders.standaloneSetup(pluginUserResource)
                 .setControllerAdvice(unitUnderTest)
@@ -89,20 +87,20 @@ public class GlobalExceptionHandlerAdviceTest {
         Throwable thrown = new DomainTaskException(exceptionMessage);
         doThrow(thrown).when(pluginUserResource).updateUsers(anyList());
         String message = mockMvcResultContent(status().is5xxServerError());
-        Assert.assertThat(message, containsString("\"message\""));
-        Assert.assertThat(message, containsString(exceptionMessage));
+        assertThat("",message, containsString("\"message\""));
+        assertThat(message, containsString(exceptionMessage));
 
         thrown = new RollbackException(exceptionMessage);
         doThrow(thrown).when(pluginUserResource).updateUsers(anyList());
         message = mockMvcResultContent(status().is5xxServerError());
-        Assert.assertThat(message, containsString("\"message\""));
-        Assert.assertThat(message, containsString(exceptionMessage));
+        assertThat(message, containsString("\"message\""));
+        assertThat(message, containsString(exceptionMessage));
 
         thrown = new HibernateException(exceptionMessage);
         doThrow(thrown).when(pluginUserResource).updateUsers(anyList());
         message = mockMvcResultContent(status().is5xxServerError());
-        Assert.assertThat(message, containsString("\"message\""));
-        Assert.assertThat(message, containsString("Persistence exception occurred")); //HibernateException messages are now hidden from response and only logged (see EDELIVERY-9027)
+        assertThat(message, containsString("\"message\""));
+        assertThat(message, containsString("Persistence exception occurred")); //HibernateException messages are now hidden from response and only logged (see EDELIVERY-9027)
     }
 
     @Test
@@ -113,9 +111,9 @@ public class GlobalExceptionHandlerAdviceTest {
         Throwable hibExc = new HibernateException("Hibernate exception message", rootCause);
         doThrow(hibExc).when(pluginUserResource).updateUsers(anyList());
         String message = mockMvcResultContent(status().is5xxServerError());
-        Assert.assertFalse(message.contains(hibExc.getMessage()));
-        Assert.assertFalse(message.contains(rootCause.getMessage()));
-        Assert.assertThat(message, containsString("Persistence exception occurred")); //HibernateException messages are now hidden from response and only logged (see EDELIVERY-9027)
+        Assertions.assertFalse(message.contains(hibExc.getMessage()));
+        Assertions.assertFalse(message.contains(rootCause.getMessage()));
+        assertThat(message, containsString("Persistence exception occurred")); //HibernateException messages are now hidden from response and only logged (see EDELIVERY-9027)
     }
 
     @Test
@@ -123,26 +121,26 @@ public class GlobalExceptionHandlerAdviceTest {
         Throwable thrown = new IllegalArgumentException(exceptionMessage);
         doThrow(thrown).when(pluginUserResource).updateUsers(anyList());
         String message = mockMvcResultContent(status().is4xxClientError());
-        Assert.assertThat(message, containsString("\"message\""));
-        Assert.assertThat(message, containsString(exceptionMessage));
+        assertThat(message, containsString("\"message\""));
+        assertThat(message, containsString(exceptionMessage));
     }
 
+    @SuppressWarnings("DataFlowIssue")
     @Test
     public void shouldHandleMethodArgumentNotValidException() throws Exception {
         // given
         BindingResult bindingResult = mock(BindingResult.class);
-        when(bindingResult.getAllErrors()).thenReturn(Arrays.asList(new FieldError("station", "name", exceptionMessage)));
+        when(bindingResult.getAllErrors()).thenReturn(Collections.singletonList(new FieldError("station", "name", exceptionMessage)));
         MethodParameter methodParameter = mock(MethodParameter.class);
-//        when(methodParameter.getParameterIndex()).thenReturn(1);
-//        when(methodParameter.getMethod()).thenReturn(this.getClass().getDeclaredMethods()[0]);
         MethodArgumentNotValidException thrown = new MethodArgumentNotValidException(methodParameter, bindingResult);
         // when
         ResponseEntity<Object> restErrorResponse = unitUnderTest.handleMethodArgumentNotValid(thrown, null, null, null);
         String message = new ObjectMapper().writeValueAsString(restErrorResponse);
         // then
-        Assert.assertThat(message, containsString(exceptionMessage));
+        assertThat(message, containsString(exceptionMessage));
     }
 
+    @SuppressWarnings("unchecked")
     @Test
     public void testConstraintValidationException() throws Exception {
         String fieldName1 = "User name is required";
@@ -165,32 +163,29 @@ public class GlobalExceptionHandlerAdviceTest {
 
         doThrow(thrown).when(pluginUserResource).updateUsers(anyList());
         String message = mockMvcResultContent(status().is4xxClientError());
-        Assert.assertThat(message, containsString(generalMessage));
-        Assert.assertThat(message, containsString(fieldName1));
-        Assert.assertThat(message, containsString(exceptionMessage1));
+        assertThat(message, containsString(generalMessage));
+        assertThat(message, containsString(fieldName1));
+        assertThat(message, containsString(exceptionMessage1));
     }
 
     @Test
-    @Ignore
+    @Disabled
     public void testUploadPmodesEndpoint_throwing_HibernateException_sqlsHidden() throws Exception {
         // testing that even if not caught by the service layer and thrown by the endpoint rest method ...
         // ... a hibernate error message doesn't show explicit sql statements
-        MultipartFile file = new MockMultipartFile("filename", new byte[]{1, 0, 1});
         PModeException hibernateException = new PModeException(new HibernateException("Exception message containing SQL statements"));
 
         doThrow(hibernateException).when(pModeResource).uploadPMode(any(), any());
         MockHttpServletResponse response = mockMvcPmodeCall();
-        Assert.assertFalse(response.getContentAsString().contains(hibernateException.getMessage()));
+        Assertions.assertFalse(response.getContentAsString().contains(hibernateException.getMessage()));
         // instead, the hibernate exception message should contain only a generic message
-        Assert.assertTrue(response.getContentAsString().contains("Hibernate exception occured"));
+        Assertions.assertTrue(response.getContentAsString().contains("Hibernate exception occured"));
 
     }
 
-
-
     private String mockMvcResultContent(ResultMatcher expectedStatus) throws Exception {
         String dummyPayload = "[]";
-        MvcResult result = mockMvc.perform(put("/rest/plugin/users")
+        MvcResult result = mockMvc.perform(put("/rest/internal/admin/plugin/users")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(dummyPayload)
         )
@@ -203,7 +198,7 @@ public class GlobalExceptionHandlerAdviceTest {
 
     private MockHttpServletResponse mockMvcPmodeCall() throws Exception {
         MultipartFile file = new MockMultipartFile("filename", new byte[]{1, 0, 1});
-        MvcResult result = mockMvcPmode.perform(post("/rest/pmode")
+        MvcResult result = mockMvcPmode.perform(post("/rest/internal/admin/pmode")
                 .content(file.getBytes()))
                 .andReturn();
         return result.getResponse();

@@ -18,16 +18,15 @@ import eu.domibus.plugin.EnableAware;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.annotation.PostConstruct;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
-import static eu.domibus.core.plugin.notification.BackendPlugin.Name.*;
+import static eu.domibus.core.plugin.notification.BackendPlugin.Name.WS;
+import static eu.domibus.core.plugin.notification.BackendPlugin.Name.WS_OLD;
 import static java.util.Arrays.stream;
 import static java.util.Comparator.comparing;
 
@@ -62,10 +61,14 @@ public class RoutingService {
     protected volatile Map<Domain, List<BackendFilter>> backendFiltersCache = new HashMap<>();
 
     public void initialize() {
+        LOG.info("Initializing routing criteria");
+
         criteriaMap = new HashMap<>();
         for (final CriteriaFactory routingCriteriaFactory : routingCriteriaFactories) {
             criteriaMap.put(routingCriteriaFactory.getName(), routingCriteriaFactory.getInstance());
         }
+
+        LOG.info("Finished initializing routing criteria");
     }
 
     public void invalidateBackendFiltersCache() {
@@ -206,6 +209,9 @@ public class RoutingService {
 
     private void setActivationStatus(BackendFilter backendFilter) {
         BackendConnector<?, ?> backendConnector = backendConnectorProvider.getBackendConnector(backendFilter.getBackendName());
+        if (backendConnector == null) {
+            throw new ConfigurationException("Could not find the backend connector with the name: " + backendFilter.getBackendName());
+        }
         backendFilter.setActive(isEnabled(backendConnector));
         backendFilter.setEnabledPropertyName(getEnabledPropertyName(backendConnector));
     }
@@ -231,13 +237,15 @@ public class RoutingService {
         return getMatchingBackendFilter(backendFilters, criteriaMap, userMessage);
     }
 
-    @PreAuthorize("hasAnyRole('ROLE_ADMIN','ROLE_AP_ADMIN')")
     public void updateBackendFilters(final List<BackendFilter> filters) {
         validateFilters(filters);
 
-        List<BackendFilterEntity> allBackendFilterEntities = backendFilterDao.findAll();
-        LOG.debug("Delete BackendFilterEntities [{}]", allBackendFilterEntities);
-        backendFilterDao.delete(allBackendFilterEntities);
+        List<BackendFilterEntity> existingEntities = backendFilterDao.findAll();
+        List<BackendFilterEntity> toBeDeleted = existingEntities.stream()
+                .filter(entity -> !isStillPresent(filters, entity))
+                .collect(Collectors.toList());
+        LOG.debug("Deleting BackendFilterEntities [{}]", toBeDeleted);
+        backendFilterDao.delete(toBeDeleted);
 
         List<BackendFilterEntity> backendFilterEntities = backendFilterCoreMapper.backendFilterListToBackendFilterEntityList(filters);
         updateFilterIndices(backendFilterEntities);
@@ -245,6 +253,10 @@ public class RoutingService {
         backendFilterDao.update(backendFilterEntities);
 
         refreshBackendFilters();
+    }
+
+    private static boolean isStillPresent(List<BackendFilter> filters, BackendFilterEntity entity) {
+        return filters.stream().anyMatch(filter -> filter.getEntityId() != null && filter.getEntityId().equals(String.valueOf(entity.getEntityId())));
     }
 
     public void refreshBackendFilters() {

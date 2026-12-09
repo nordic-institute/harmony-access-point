@@ -9,10 +9,14 @@ import eu.domibus.core.message.testservice.TestServiceException;
 import eu.domibus.web.rest.ro.ErrorRO;
 import eu.domibus.web.rest.ro.TestErrorsInfoRO;
 import eu.domibus.web.rest.ro.ValidationResponseRO;
+import jakarta.persistence.RollbackException;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.ValidationException;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.hibernate.HibernateException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.ObjectError;
@@ -23,9 +27,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import javax.persistence.RollbackException;
-import javax.validation.ConstraintViolationException;
-import javax.validation.ValidationException;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -77,6 +78,11 @@ public class GlobalExceptionHandlerAdvice extends ResponseEntityExceptionHandler
         return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler({NumberFormatException.class})
+    public ResponseEntity<ErrorRO> handleNumberFormatException(NumberFormatException ex) {
+        return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
+    }
+
     @ExceptionHandler({TestServiceException.class})
     public ResponseEntity<TestErrorsInfoRO> handleTestServiceException(TestServiceException ex) {
         return errorHandlerService.createResponse(ex, HttpStatus.EXPECTATION_FAILED);
@@ -124,11 +130,11 @@ public class GlobalExceptionHandlerAdvice extends ResponseEntityExceptionHandler
     }
 
     @Override
-    public ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatus status, WebRequest request) {
+    public ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         List<String> list = ex.getBindingResult()
                 .getAllErrors().stream()
                 .map(ObjectError::getDefaultMessage)
                 .collect(Collectors.toList());
-        return new ResponseEntity(list, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(list, HttpStatus.BAD_REQUEST);
     }
 }

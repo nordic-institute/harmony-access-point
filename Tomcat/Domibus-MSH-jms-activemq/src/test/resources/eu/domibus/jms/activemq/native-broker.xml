@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Test fixture: a native broker element with an authentication plugin of its own. Harmony
+  installs nothing on it, and the clients present the configured account.
+-->
+<spring:beans
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:spring="http://www.springframework.org/schema/beans"
+  xmlns:context="http://www.springframework.org/schema/context"
+  xmlns="http://activemq.apache.org/schema/core"
+  xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+  http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
+
+    <context:property-placeholder system-properties-mode="ENVIRONMENT" ignore-resource-not-found="false" ignore-unresolvable="false"/>
+
+    <broker useJmx="false" brokerName="${harmony.test.broker.name}" persistent="false" schedulerSupport="false" useShutdownHook="false">
+        <transportConnectors>
+            <transportConnector uri="vm://${harmony.test.broker.name}?create=false"/>
+        </transportConnectors>
+        <plugins>
+            <simpleAuthenticationPlugin anonymousAccessAllowed="false">
+                <users>
+                    <authenticationUser username="native-user" password="native-secret" groups="users"/>
+                </users>
+            </simpleAuthenticationPlugin>
+        </plugins>
+    </broker>
+
+</spring:beans>

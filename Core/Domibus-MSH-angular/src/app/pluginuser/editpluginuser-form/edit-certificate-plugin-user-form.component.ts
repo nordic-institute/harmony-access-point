@@ -7,22 +7,26 @@ import {EditPluginUserFormBaseComponent} from './edit-plugin-user-form-base.comp
 @Component({
   selector: 'editcertificatepluginuser-form',
   templateUrl: './edit-certificate-plugin-user-form.component.html',
-  providers: [UserValidatorService],
+  providers: [UserValidatorService, PluginUserService],
   styleUrls: ['./edit-plugin-user.component.css']
 })
 export class EditCertificatePluginUserFormComponent extends EditPluginUserFormBaseComponent {
 
-  public certificateIdPattern = PluginUserService.certificateIdPattern;
-  public certificateIdMessage = PluginUserService.certificateIdMessage;
+  public certificateIdPattern = '';
+  public certificateIdMessage = '';
 
   @ViewChild('certificate_id') certificate_id: ElementRef;
 
   constructor(public dialogRef: MatDialogRef<EditCertificatePluginUserFormComponent>,
-              @Inject(MAT_DIALOG_DATA) public data: any) {
+              @Inject(MAT_DIALOG_DATA) public data: any, private pluginUserService: PluginUserService) {
     super(dialogRef, data);
   }
 
   async ngOnInit() {
+    const certificateIdPolicy = await this.pluginUserService.getPluginUserCertificatePolicy();
+    this.certificateIdPattern = certificateIdPolicy.pattern;
+    this.certificateIdMessage = certificateIdPolicy.validationMessage;
+
     window.setTimeout(() => this.certificate_id.nativeElement.focus(), 1000);
   }
 }

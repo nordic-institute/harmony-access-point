@@ -33,6 +33,7 @@
           "in" : "path",
           "required" : true,
           "schema" : {
+            "pattern" : ".+",
             "type" : "string"
           }
         } ],
@@ -68,6 +69,7 @@
           "in" : "path",
           "required" : true,
           "schema" : {
+            "pattern" : ".+",
             "type" : "string"
           }
         } ],

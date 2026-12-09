@@ -27,6 +27,7 @@
             <xsd:element name="MessageProperties" type="tns:MessageProperties" minOccurs="0"/>
             <xsd:element name="PayloadInfo" type="tns:PayloadInfo" minOccurs="0"/>
             <xsd:element name="ProcessingType" type="tns:ProcessingType" minOccurs="0"/>
+            <xsd:element name="DynamicDiscoveryValueSource" type="DynamicDiscoveryValueSource" minOccurs="0" default="FINAL_RECIPIENT"/>
         </xsd:all>
         <xsd:attribute name="mpc" type="xsd:anyURI" use="optional"/>
     </xsd:complexType>
@@ -35,6 +36,14 @@
         <xsd:restriction base="xsd:string">
             <xsd:enumeration value="PUSH"/>
             <xsd:enumeration value="PULL"/>
+        </xsd:restriction>
+    </xsd:simpleType>
+
+    <xsd:simpleType name="DynamicDiscoveryValueSource">
+        <xsd:restriction base="xsd:string">
+            <xsd:enumeration value="FINAL_RECIPIENT"/>
+            <xsd:enumeration value="PARTY_TO"/>
+            <xsd:minLength value="0"/>
         </xsd:restriction>
     </xsd:simpleType>
 

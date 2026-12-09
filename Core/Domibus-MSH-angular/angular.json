@@ -18,7 +18,12 @@
             "polyfills": "src/polyfills.ts",
             "assets": [
               "src/assets",
-              "src/favicon.ico"
+              "src/favicon.ico",
+              {
+                "glob": "**/*",
+                "input": "node_modules/ace-builds/src-noconflict",
+                "output": "/assets/ace"
+              }
             ],
             "styles": [
               "src/styles.css",
@@ -49,7 +54,6 @@
               "outputHashing": "all",
               "sourceMap": false,
               "namedChunks": false,
-              "baseHref": "./",
               "extractLicenses": true,
               "vendorChunk": false,
               "buildOptimizer": true,

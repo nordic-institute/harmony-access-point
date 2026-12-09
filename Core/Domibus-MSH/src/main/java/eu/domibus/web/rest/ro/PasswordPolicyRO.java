@@ -11,6 +11,9 @@ public class PasswordPolicyRO implements Serializable {
     private String pattern;
     private String validationMessage;
 
+    public PasswordPolicyRO() {
+    }
+
     public PasswordPolicyRO(String pattern, String validationMessage) {
         this.pattern = pattern;
         this.validationMessage = validationMessage;

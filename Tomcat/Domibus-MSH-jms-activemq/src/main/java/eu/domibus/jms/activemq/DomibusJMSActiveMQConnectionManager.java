@@ -8,10 +8,11 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.activemq.broker.jmx.BrokerViewMBean;
 import org.apache.activemq.broker.jmx.QueueViewMBean;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
-import javax.annotation.PostConstruct;
+import jakarta.annotation.PostConstruct;
 import javax.management.MBeanServerConnection;
 import javax.management.ObjectName;
 import java.util.ArrayList;
@@ -20,8 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_BROKER_NAME;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.ACTIVE_MQ_JMXURL;
+import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 
 /**
  * Connection manager that handles reconnections in case of a Master-Slave ActiveMQ cluster.
@@ -37,6 +37,7 @@ public class DomibusJMSActiveMQConnectionManager {
     private final List<DomibusJMSActiveMQBroker> brokerCluster = new ArrayList<>();
 
     private final DomibusPropertyProvider domibusPropertyProvider;
+    private final HarmonyBrokerClientAccounts clientAccounts;
 
     private final ObjectProvider<MBeanServerConnection> mBeanServerConnections;
 
@@ -44,11 +45,19 @@ public class DomibusJMSActiveMQConnectionManager {
 
     private final ObjectProvider<DomibusJMSActiveMQBroker> domibusJMSActiveMQBrokers;
 
+    /**
+     * The management TLS collaborator is a constructor dependency and nothing more: it installs
+     * the management posture before the first RMI socket the brokers below open, and that order
+     * is guaranteed only while this constructor names it.
+     */
     public DomibusJMSActiveMQConnectionManager(DomibusPropertyProvider domibusPropertyProvider,
                                                ObjectProvider<MBeanServerConnection> mBeanServerConnections,
                                                ObjectProvider<BrokerViewMBean> mBeanProxyFactoryBeans,
-                                               ObjectProvider<DomibusJMSActiveMQBroker> domibusJMSActiveMQBrokers) {
+                                               ObjectProvider<DomibusJMSActiveMQBroker> domibusJMSActiveMQBrokers,
+                                               HarmonyBrokerManagementTls harmonyBrokerManagementTls,
+                                               HarmonyBrokerClientAccounts clientAccounts) {
         this.domibusPropertyProvider = domibusPropertyProvider;
+        this.clientAccounts = clientAccounts;
         this.mBeanServerConnections = mBeanServerConnections;
         this.mBeanProxyFactoryBeans = mBeanProxyFactoryBeans;
         this.domibusJMSActiveMQBrokers = domibusJMSActiveMQBrokers;
@@ -61,6 +70,10 @@ public class DomibusJMSActiveMQConnectionManager {
 
         List<String> brokerNames = domibusPropertyProvider.getCommaSeparatedPropertyValues(ACTIVE_MQ_BROKER_NAME);
         LOG.info("Configured brokerNames {}", brokerNames);
+
+        HarmonyBrokerAccounts.JmxAccount account = clientAccounts.jmxAccount();
+        String username = account == null ? null : account.username();
+        String password = account == null ? null : account.password();
 
         if (brokerNames.isEmpty()) {
             LOG.debug("At least one ActiveMQ broker configuration is required");
@@ -78,7 +91,7 @@ public class DomibusJMSActiveMQConnectionManager {
                     String brokerName = brokerNames.get(index);
 
                     LOG.trace("Creating an ActiveMQ broker using the service URL [{}] and the broker name [{}]", serviceUrl, brokerName);
-                    brokerCluster.add(domibusJMSActiveMQBrokers.getObject(brokerName, serviceUrl, mBeanServerConnections, mBeanProxyFactoryBeans));
+                    brokerCluster.add(domibusJMSActiveMQBrokers.getObject(brokerName, serviceUrl, username, password, mBeanServerConnections, mBeanProxyFactoryBeans));
                 });
     }
 

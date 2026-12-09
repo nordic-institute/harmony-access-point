@@ -2,9 +2,7 @@ package eu.domibus.core.user;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
-import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.multitenancy.UserDomainService;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.user.UserBase;
 import eu.domibus.api.user.UserEntityBase;
@@ -22,12 +20,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.List;
-import java.util.regex.Matcher;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
 import static org.apache.commons.lang3.BooleanUtils.isTrue;
@@ -53,12 +52,6 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     @Autowired
     protected UserDomainService userDomainService;
 
-    @Autowired
-    protected DomainService domainService;
-
-    @Autowired
-    protected DomibusConfigurationService domibusConfigurationService;
-
     protected abstract String getPasswordComplexityPatternProperty();
 
     public abstract String getPasswordHistoryPolicyProperty();
@@ -83,18 +76,16 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
     public void validateComplexity(final String userName, final String password) throws DomibusCoreException {
         String errorMessage = "The password of " + userName + " user does not meet the minimum complexity requirements";
-        if (StringUtils.isBlank(password)) {
+        if (StringUtils.isEmpty(password)) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
         }
 
         String passwordPattern = domibusPropertyProvider.getProperty(getPasswordComplexityPatternProperty());
-        if (StringUtils.isBlank(passwordPattern)) {
-            return;
+        if (StringUtils.isNotBlank(passwordPattern) && !Pattern.compile(passwordPattern).matcher(password).matches()) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
         }
-
-        Pattern patternNoControlChar = Pattern.compile(passwordPattern);
-        Matcher m = patternNoControlChar.matcher(password);
-        if (!m.matches()) {
+        int hashInputLimitBytes = 72;
+        if (password.getBytes(StandardCharsets.UTF_8).length > hashInputLimitBytes) {
             throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, errorMessage);
         }
     }
@@ -175,6 +166,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
         }
     }
 
+    @Transactional
     public void changePassword(U user, String newPassword) {
         // save old password in history
         savePasswordHistory(user);
@@ -292,7 +284,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     }
 
     @Transactional
-    public void reactivateSuspendedUsers() {
+    public void reactivateSuspendedUsers(BooleanSupplier shouldStop) {
         int suspensionInterval = getSuspensionInterval();
 
         //user will not be reactivated.
@@ -305,6 +297,10 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
 
         List<U> users = getUserDao().getSuspendedUsers(currentTimeMinusSuspensionInterval);
         for (UserEntityBase user : users) {
+            if (shouldStop != null && shouldStop.getAsBoolean()) {
+                LOG.info("Reactivate suspended users needs to stop now.");
+                break;
+            }
             LOG.debug("Suspended user [{}] of type [{}] is going to be reactivated.", user.getUserName(), user.getType().getName());
 
             user.setSuspensionDate(null);
@@ -316,7 +312,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     }
 
     public void validateUniqueUser(String userId) throws UserManagementException {
-        if (domibusConfigurationService.isMultiTenantAware()) {
+        if (domibusPropertyProvider.isMultiTenantAware()) {
             //check to see if it is a domain user
             String domain = userDomainService.getDomainForUser(userId);
             if (domain != null) {
@@ -340,6 +336,7 @@ public abstract class UserSecurityPolicyManager<U extends UserEntityBase> {
     /**
      * Throws exception if the specified user exists in any domain. Uses getUniqueIdentifier instead of the Name to accommodate plugin users identified by certificareId
      */
+    @Transactional
     public void validateUniqueUser(UserBase user) throws UserManagementException {
         String userId = user.getUniqueIdentifier();
         validateUniqueUser(userId);

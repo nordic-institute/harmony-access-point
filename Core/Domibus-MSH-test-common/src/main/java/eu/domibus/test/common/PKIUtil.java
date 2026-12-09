@@ -2,6 +2,7 @@ package eu.domibus.test.common;
 
 import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.exceptions.DomibusCoreException;
+import org.apache.commons.collections4.EnumerationUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.DateUtils;
@@ -15,6 +16,7 @@ import org.bouncycastle.asn1.x509.*;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
+import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.crypto.params.AsymmetricKeyParameter;
 import org.bouncycastle.crypto.util.PrivateKeyFactory;
 import org.bouncycastle.operator.ContentSigner;
@@ -29,8 +31,11 @@ import org.bouncycastle.x509.extension.AuthorityKeyIdentifierStructure;
 
 import javax.security.auth.x500.X500Principal;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.math.BigInteger;
+import java.net.URL;
 import java.security.*;
 import java.security.cert.*;
 import java.util.*;
@@ -46,6 +51,8 @@ public class PKIUtil {
     public static final String CERTIFICATE_POLICY_QCP_LEGAL = "0.4.0.194112.1.1";
     public static final String CERTIFICATE_POLICY_QCP_NATURAL_QSCD = "0.4.0.194112.1.2";
     public static final String CERTIFICATE_POLICY_QCP_LEGAL_QSCD = "0.4.0.194112.1.3";
+    public static final int KEY_SIZE = 2048;
+    public static final String SIGNATURE_ALGORITHM = "SHA256WithRSAEncryption";
 
     public X509CRL createCRL(List<BigInteger> revokedSerialNumbers) throws NoSuchAlgorithmException, SignatureException, NoSuchProviderException, InvalidKeyException {
         KeyPair caKeyPair = generateKeyPair();
@@ -55,7 +62,7 @@ public class PKIUtil {
         crlGen.setIssuerDN(new X500Principal("CN=GlobalSign Root CA"));
         crlGen.setThisUpdate(now);
         crlGen.setNextUpdate(new Date(now.getTime() + 60 * 1000));
-        crlGen.setSignatureAlgorithm("SHA256WithRSAEncryption");
+        crlGen.setSignatureAlgorithm(SIGNATURE_ALGORITHM);
 
         if (revokedSerialNumbers != null) {
             for (BigInteger revokedSerialNumber : revokedSerialNumbers) {
@@ -69,9 +76,9 @@ public class PKIUtil {
         return crlGen.generateX509CRL(caKeyPair.getPrivate(), "BC");
     }
 
-    public KeyPair generateKeyPair() throws NoSuchAlgorithmException {
+    public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
         KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-        keyGen.initialize(2048);
+        keyGen.initialize(KEY_SIZE);
         return keyGen.generateKeyPair();
     }
 
@@ -86,7 +93,7 @@ public class PKIUtil {
         generator.setNotBefore(startDate);
         generator.setNotAfter(expiryDate);
         generator.setPublicKey(key.getPublic());
-        generator.setSignatureAlgorithm("SHA256WithRSAEncryption");
+        generator.setSignatureAlgorithm(SIGNATURE_ALGORITHM);
 
         if (crlUrls != null) {
             DistributionPoint[] distPoints = createDistributionPoints(crlUrls);
@@ -116,62 +123,40 @@ public class PKIUtil {
         return result.toArray(new DistributionPoint[0]);
     }
 
-    public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject, Date notBefore, Date notAfter) {
-        try {
-            return generateCertificate(certificateSubject, serial,
-                    notBefore,
-                    notAfter, null, null, null, null, null,
-                    "SHA256WithRSAEncryption", null);
-        } catch (Exception e) {
-            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
-        }
-    }
 
     public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject) {
         return createCertificateWithSubject(serial, certificateSubject, DateUtils.addDays(Calendar.getInstance().getTime(), -30), DateUtils.addDays(Calendar.getInstance().getTime(), 30));
     }
 
+    public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject, Date notBefore, Date notAfter) {
+        try {
+            return createCertificateWithSubject(serial, certificateSubject, notBefore, notAfter, generateKeyPair());
+        } catch (Exception e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
+        }
+    }
+
+    public X509Certificate createCertificateWithSubject(BigInteger serial, String certificateSubject, Date notBefore, Date notAfter, KeyPair certificateKey) {
+        try {
+            return generateCertificate(certificateSubject, serial,
+                    notBefore,
+                    notAfter, null, null, null, null, null,
+                    SIGNATURE_ALGORITHM, null, false, certificateKey);
+        } catch (Exception e) {
+            throw new DomibusCoreException(DomibusCoreErrorCode.DOM_001, "Could not generate certificate with subject [" + certificateSubject + "]", e);
+        }
+    }
 
     public X509Certificate createCertificate(BigInteger serial, List<String> crlUrls, List<String> policies) throws
             NoSuchAlgorithmException, CertificateException, OperatorCreationException, IOException {
         return generateCertificate("CN=test,OU=Domibus,O=eDelivery,C=EU", serial,
                 DateUtils.addDays(Calendar.getInstance().getTime(), -1),
                 DateUtils.addDays(Calendar.getInstance().getTime(), 1), null, null, crlUrls, null, null,
-                "SHA256WithRSAEncryption", policies);
+                SIGNATURE_ALGORITHM, policies, false, generateKeyPair());
     }
 
     /**
-     * Generic method for generating test certificatese
-     *
-     * @param subjectDn                  - subject certificate
-     * @param serial                     - serial number
-     * @param notBefore                  - start valid period for certificate
-     * @param notAfter-                  end valid period for certificate
-     * @param issuerCertificate          - issuer certificate
-     * @param issuerPrivateKeyForSigning - certificate signing key
-     * @param crlUris                    - list of CRLs
-     * @param ocspUri                    - OCSP URO
-     * @param keyUsage                   - key usage
-     * @param signatureAlgorithm         - signature algorithms
-     * @param certificatePolicies        - certificate policy
-     * @return
-     * @throws IllegalStateException
-     * @throws IOException
-     * @throws NoSuchAlgorithmException
-     * @throws OperatorCreationException
-     * @throws CertificateException
-     */
-    public X509Certificate generateCertificate(String subjectDn, BigInteger serial,
-                                               Date notBefore, Date notAfter, X509Certificate issuerCertificate, PrivateKey issuerPrivateKeyForSigning,
-                                               List<String> crlUris, String ocspUri, KeyUsage keyUsage,
-                                               String signatureAlgorithm,
-                                               List<String> certificatePolicies
-    ) throws IllegalStateException, IOException, NoSuchAlgorithmException, OperatorCreationException, CertificateException {
-        return generateCertificate(subjectDn, serial, notBefore, notAfter, issuerCertificate, issuerPrivateKeyForSigning, crlUris, ocspUri, keyUsage, signatureAlgorithm, certificatePolicies, false);
-    }
-
-    /**
-     * Generic method for generating test certificatese
+     * Generic method for generating test certificates
      *
      * @param subjectDn                  - subject certificate
      * @param serial                     - serial number
@@ -185,6 +170,7 @@ public class PKIUtil {
      * @param signatureAlgorithm         - signature algorithms
      * @param certificatePolicies        - certificate policy
      * @param isRootCA                   - Add Extension.basicConstraints
+     * @param certificateKey             - to allow having certificates with duplicate certificateKey for tests
      * @return
      * @throws IllegalStateException
      * @throws IOException
@@ -196,12 +182,8 @@ public class PKIUtil {
                                                Date notBefore, Date notAfter, X509Certificate issuerCertificate, PrivateKey issuerPrivateKeyForSigning,
                                                List<String> crlUris, String ocspUri, KeyUsage keyUsage,
                                                String signatureAlgorithm,
-                                               List<String> certificatePolicies, boolean isRootCA
-    ) throws IllegalStateException, IOException, NoSuchAlgorithmException, OperatorCreationException, CertificateException {
-
-
-        KeyPair certificateKey = generateKeyPair();
-
+                                               List<String> certificatePolicies, boolean isRootCA, KeyPair certificateKey
+    ) throws IllegalStateException, IOException, OperatorCreationException, CertificateException, NoSuchAlgorithmException {
         X500Name issuerName;
         if (ObjectUtils.isNotEmpty(issuerCertificate)) {
             issuerName = new X500Name(issuerCertificate.getSubjectX500Principal().toString());
@@ -255,6 +237,11 @@ public class PKIUtil {
 
         }
 
+        JcaX509ExtensionUtils extUtils = new JcaX509ExtensionUtils();
+        x509v3CertificateBuilder.addExtension(Extension.subjectKeyIdentifier, false,
+            extUtils.createSubjectKeyIdentifier(certificateKey.getPublic())
+        );
+
         // generate certificate
         AlgorithmIdentifier sigAlgId = new DefaultSignatureAlgorithmIdentifierFinder().find(signatureAlgorithm);
         AlgorithmIdentifier digAlgId = new DefaultDigestAlgorithmIdentifierFinder().find(sigAlgId);
@@ -296,9 +283,7 @@ public class PKIUtil {
             String subject = subjects[i];
 
             List<String> certificatePolicies = certificatePoliciesOids.size() > i ? certificatePoliciesOids.get(i) : Collections.emptyList();
-            KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-            keyGen.initialize(1024);
-            KeyPair key = keyGen.generateKeyPair();
+            KeyPair key = generateKeyPair();
 
             X509v3CertificateBuilder certBuilder = new X509v3CertificateBuilder(new X500Name(issuer == null ? subject : issuer),
                     BigInteger.valueOf(iSerial++), startDate, expiryDate, new X500Name(subject),
@@ -340,5 +325,39 @@ public class PKIUtil {
             truststore.setCertificateEntry(UUID.randomUUID().toString(), certificate);
         }
         return truststore;
+    }
+
+    public X509Certificate loadCertificate(String fileRelativePath) throws CertificateException, IOException {
+        URL resource = Thread.currentThread().getContextClassLoader().getResource(fileRelativePath);
+        CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        try (FileInputStream fis = new FileInputStream(resource.getPath())) {
+            return (X509Certificate) cf.generateCertificate(fis);
+        }
+    }
+
+    /**
+     *
+     * @param path absolute or relative path to the keystore
+     * @param password of the keystore
+     * @return a KeyStore instance
+     */
+    public KeyStore loadKeyStore(String path, char[] password) throws IOException, KeyStoreException, CertificateException, NoSuchAlgorithmException {
+        KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
+        URL resource = Thread.currentThread().getContextClassLoader().getResource(path);
+        File file;
+        if (resource == null) {
+            file = new File(path);
+        } else {
+            file = new File(resource.getPath());
+        }
+        try (FileInputStream fis = new FileInputStream(file)) {
+            ks.load(fis, password);
+        }
+        return ks;
+    }
+
+    public List<String> getAliasesFromKeyStoreFile(String keystorePath, char[] password) throws KeyStoreException, IOException, CertificateException, NoSuchAlgorithmException {
+        KeyStore keyStore = loadKeyStore(keystorePath, password);
+        return EnumerationUtils.toList(keyStore.aliases());
     }
 }

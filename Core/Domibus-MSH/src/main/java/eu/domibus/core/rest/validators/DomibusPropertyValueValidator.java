@@ -45,7 +45,7 @@ public class DomibusPropertyValueValidator {
         if (validator == null) {
             // apply ordinary blacklist validation when there is no type-specific validation
             LOG.trace("Perform black-list validation for property [{}] as it is of [{}] type.", propName, property.getMetadata().getType());
-            fieldBlacklistValidator.validate(propValue);
+            fieldBlacklistValidator.validateWithEmptyWhitelist(propValue);
             return;
         }
         // validate using the specific property-type validator

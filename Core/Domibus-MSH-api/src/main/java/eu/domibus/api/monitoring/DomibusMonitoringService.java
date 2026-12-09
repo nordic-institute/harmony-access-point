@@ -15,7 +15,10 @@ public interface DomibusMonitoringService {
 
     String JMS_STATUS_FILTER = "jmsBroker";
 
+    // Existing filter kept for backward compatibility
     String QUARTZ_STATUS_FILTER = "quartzTrigger";
+    // New simplified filter expected by ext endpoint
+    String QUARTZ_STATUS_FILTER_SIMPLE = "quartz";
 
     String dbAccess = "Database";
 

@@ -9,6 +9,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import eu.domibus.plugin.ws.backend.WSBackendMessageType;
 import eu.domibus.plugin.ws.backend.reliability.retry.WSPluginBackendScheduleRetryService;
+import eu.domibus.plugin.ws.backend.rules.WSPluginDispatchCriteria;
 import eu.domibus.plugin.ws.backend.rules.WSPluginDispatchRule;
 import eu.domibus.plugin.ws.backend.rules.WSPluginDispatchRulesService;
 import eu.domibus.plugin.ws.property.WSPluginPropertyManager;
@@ -54,62 +55,66 @@ public class WSPluginBackendService {
         if (!toBoolean(pushEnabled)) {
             return false;
         }
-        String messageId = messageEvent.getMessageId();
-        long messageEntityId = messageEvent.getMessageEntityId();
+
         String finalRecipient = messageEvent.getProps().get(MessageConstants.FINAL_RECIPIENT);
         if (StringUtils.isBlank(finalRecipient)) {
-            LOG.warn("No recipient found for messageId: [{}]", messageEvent.getMessageId());
+            LOG.warn("No recipient found for messageId: [{}].", messageEvent.getMessageId());
             return false;
         }
 
-        List<WSPluginDispatchRule> rules = wsBackendRulesService.getRulesByRecipient(finalRecipient);
+        LOG.debug("Message event=[{}]", messageEvent);
+        WSPluginDispatchCriteria dispatchCriteria = WSPluginDispatchCriteria.from(messageEvent);
+        List<WSPluginDispatchRule> rules = wsBackendRulesService.filterRulesByCriteria(dispatchCriteria);
+        LOG.debug("Rules found for criteria=[{}]: [{}]", dispatchCriteria, rules);
         if (isEmpty(rules)) {
-            LOG.warn("No rule found for recipient: [{}]", finalRecipient);
+            LOG.warn("No rules found for properties: [{}]", dispatchCriteria);
             return false;
         }
 
+        String messageId = messageEvent.getMessageId();
+        long messageEntityId = messageEvent.getMessageEntityId();
+        boolean isMatchingAnyRule = false;
         for (WSPluginDispatchRule rule : rules) {
             if (rule.getTypes().contains(messageType)) {
-                LOG.debug("Rule [{}] found for recipient [{}] and messageType [{}]", rule.getRuleName(), finalRecipient, messageType);
+                LOG.info("Rule [{}] found for messageType [{}] and properties [{}]", rule.getRuleName(), messageType, dispatchCriteria);
                 scheduleService.schedule(messageId, messageEntityId, messageEvent.getProps(), rule, messageType);
-                return true;
+                isMatchingAnyRule = true;
             }
         }
 
-        return false;
+        return isMatchingAnyRule;
     }
 
-    public void send(MessageDeletedBatchEvent batchEvents, WSBackendMessageType messageType) {
+    public void send(MessageDeletedBatchEvent batchEvent, WSBackendMessageType messageType) {
+        Map<WSPluginDispatchCriteria, List<String>> messageIdsPerCriteria = sortMessageIdsPerFinalRecipients(batchEvent);
 
-        Map<String, List<String>> messageIdsPerRecipient = sortMessageIdsPerFinalRecipients(batchEvents);
-
-        List<RulesPerRecipient> rulesForRecipients = getRulesForFinalRecipients(messageIdsPerRecipient);
-        for (RulesPerRecipient rulesForOneRecipient : rulesForRecipients) {
-            String finalRecipient = rulesForOneRecipient.getFinalRecipient();
-            List<String> messagesIdsForRecipient = messageIdsPerRecipient.get(finalRecipient);
-            List<WSPluginDispatchRule> rulesForRecipient = rulesForOneRecipient.getRules();
-            sendNotificationsForOneRecipient(finalRecipient, messagesIdsForRecipient, rulesForRecipient, messageType);
+        List<RulesPerDispatchCriteria> rulesPerDispatchCriteria = getRulesForDispatchCriteria(messageIdsPerCriteria);
+        for (RulesPerDispatchCriteria rulesForOneDispatchCriteria : rulesPerDispatchCriteria) {
+            WSPluginDispatchCriteria dispatchCriteria = rulesForOneDispatchCriteria.getDispatchCriteria();
+            List<String> messagesIdsForRecipient = messageIdsPerCriteria.get(dispatchCriteria);
+            List<WSPluginDispatchRule> rulesForDispatchCriteria = rulesForOneDispatchCriteria.getRules();
+            sendNotificationsForOneRecipient(dispatchCriteria.getRecipient(), messagesIdsForRecipient, rulesForDispatchCriteria, messageType);
         }
     }
 
-    protected Map<String, List<String>> sortMessageIdsPerFinalRecipients(MessageDeletedBatchEvent batchEvents) {
-        Map<String, List<String>> messageIdsPerRecipient = new HashMap<>();
-        for (MessageDeletedEvent deleteEvent : batchEvents.getMessageDeletedEvents()) {
+    protected Map<WSPluginDispatchCriteria, List<String>> sortMessageIdsPerFinalRecipients(MessageDeletedBatchEvent batchEvent) {
+        Map<WSPluginDispatchCriteria, List<String>> messageIdsPerRecipient = new HashMap<>();
+        for (MessageDeletedEvent deleteEvent : batchEvent.getMessageDeletedEvents()) {
             addMessageIdToMap(deleteEvent, messageIdsPerRecipient);
         }
         return messageIdsPerRecipient;
     }
 
-    protected List<RulesPerRecipient> getRulesForFinalRecipients(Map<String, List<String>> messageIdsPerRecipient) {
-        List<RulesPerRecipient> rulesPerRecipient = new ArrayList<>();
-        for (String finalRecipient : messageIdsPerRecipient.keySet()) {
-            List<WSPluginDispatchRule> rules = wsBackendRulesService.getRulesByRecipient(finalRecipient);
+    protected List<RulesPerDispatchCriteria> getRulesForDispatchCriteria(Map<WSPluginDispatchCriteria, List<String>> messageIdsPerDispatchCriteria) {
+        List<RulesPerDispatchCriteria> rulesPerDispatchCriteria = new ArrayList<>();
+        for (WSPluginDispatchCriteria dispatchCriteria : messageIdsPerDispatchCriteria.keySet()) {
+            List<WSPluginDispatchRule> rules = wsBackendRulesService.filterRulesByCriteria(dispatchCriteria);
             if (isEmpty(rules)) {
-                LOG.warn("No rule found for recipient: [{}]", finalRecipient);
+                LOG.warn("No rule found for recipient: [{}]", dispatchCriteria);
             }
-            rulesPerRecipient.add(new RulesPerRecipient(finalRecipient, rules));
+            rulesPerDispatchCriteria.add(new RulesPerDispatchCriteria(dispatchCriteria, rules));
         }
-        return rulesPerRecipient;
+        return rulesPerDispatchCriteria;
     }
 
     protected void sendNotificationsForOneRecipient(
@@ -130,18 +135,19 @@ public class WSPluginBackendService {
         }
     }
 
-    protected void addMessageIdToMap(MessageDeletedEvent batchEvent, Map<String, List<String>> messageIdGroupedByRecipient) {
-        String finalRecipient = batchEvent.getProps().get(MessageConstants.FINAL_RECIPIENT);
-
+    protected void addMessageIdToMap(MessageDeletedEvent deleteEvent, Map<WSPluginDispatchCriteria, List<String>> messageIdGroupedByRecipient) {
+        String finalRecipient = deleteEvent.getProps().get(MessageConstants.FINAL_RECIPIENT);
         if (StringUtils.isBlank(finalRecipient)) {
-            LOG.debug("No recipient found for batchEvent: [{}]", batchEvent);
+            LOG.debug("No recipient found for deleteEvent: [{}]", deleteEvent);
             return;
         }
-        List<String> messageIdsPerFinalRecipient = messageIdGroupedByRecipient.get(finalRecipient);
+
+        WSPluginDispatchCriteria dispatchCriteria = WSPluginDispatchCriteria.from(deleteEvent);
+        List<String> messageIdsPerFinalRecipient = messageIdGroupedByRecipient.get(dispatchCriteria);
         if (isEmpty(messageIdsPerFinalRecipient)) {
             messageIdsPerFinalRecipient = new ArrayList<>();
         }
-        messageIdsPerFinalRecipient.add(batchEvent.getMessageId());
-        messageIdGroupedByRecipient.put(finalRecipient, messageIdsPerFinalRecipient);
+        messageIdsPerFinalRecipient.add(deleteEvent.getMessageId());
+        messageIdGroupedByRecipient.put(dispatchCriteria, messageIdsPerFinalRecipient);
     }
 }

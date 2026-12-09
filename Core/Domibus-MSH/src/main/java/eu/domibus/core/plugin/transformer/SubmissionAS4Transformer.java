@@ -1,10 +1,13 @@
 package eu.domibus.core.plugin.transformer;
 
-import eu.domibus.api.ebms3.Ebms3Constants;
+import eu.domibus.api.jms.DomibusJMSException;
 import eu.domibus.api.model.*;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.usermessage.MessageTransformer;
+import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.generator.id.MessageIdGenerator;
 import eu.domibus.core.message.dictionary.*;
+import eu.domibus.core.plugin.handler.BackendMessageValidator;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.Submission;
@@ -15,14 +18,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.*;
 
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED;
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_PMODE_LEGCONFIGURATION_MPC_VALIDATION_ENABLED;
-
 /**
  * @author Christian Koch, Stefan Mueller
  */
 @org.springframework.stereotype.Service
-public class SubmissionAS4Transformer {
+public class SubmissionAS4Transformer implements MessageTransformer<Submission> {
 
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(SubmissionAS4Transformer.class);
 
@@ -59,18 +59,14 @@ public class SubmissionAS4Transformer {
     @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
+    @Autowired
+    protected BackendMessageValidator backendMessageValidator;
+
     public UserMessage transformFromSubmission(final Submission submission) {
         final UserMessage result = new UserMessage();
-        boolean defaultMpcFromLegEnabled = domibusPropertyProvider.getBooleanProperty(DOMIBUS_PMODE_LEGCONFIGURATION_MPC_ENABLED);
-        String mpc = submission.getMpc();
-        // when the mpc is missing, use Ebms3Constants.DEFAULT_MPC unless Domibus is configured to extract the mpc value from the matching leg configuration
-        if(StringUtils.isBlank(mpc) && !defaultMpcFromLegEnabled) {
-            mpc = Ebms3Constants.DEFAULT_MPC;
+        if (StringUtils.isNotBlank(submission.getMpc())) {
+            result.setMpc(mpcDictionaryService.findOrCreateMpc(submission.getMpc()));
         }
-        MpcEntity mpcEntity = null;
-        if(StringUtils.isNotBlank(mpc)) {
-            mpcEntity = mpcDictionaryService.findOrCreateMpc(mpc);
-        }        result.setMpc(mpcEntity);
         this.generateMessageInfo(submission, result);
         this.generatePartyInfo(submission, result);
         this.generateCollaborationInfo(submission, result);
@@ -114,7 +110,11 @@ public class SubmissionAS4Transformer {
     }
 
     private void generateMessageInfo(final Submission submission, final UserMessage result) {
-        result.setMessageId((submission.getMessageId() != null && submission.getMessageId().trim().length() > 0) ? submission.getMessageId() : this.messageIdGenerator.generateMessageId());
+        if (StringUtils.isNotBlank(submission.getMessageId())) {
+            result.setMessageId(submission.getMessageId());
+        } else {
+            result.setMessageId(this.messageIdGenerator.generateMessageId());
+        }
         result.setTimestamp(new Date());
         result.setRefToMessageId(submission.getRefToMessageId());
     }
@@ -138,7 +138,7 @@ public class SubmissionAS4Transformer {
 
         final Set<Submission.Party> fromParties = submission.getFromParties();
         if (CollectionUtils.isNotEmpty(fromParties)) {
-            if(fromParties.size() > 1) {
+            if (fromParties.size() > 1) {
                 LOG.warn("Cannot have multiple from parties, using the first party");
             }
 
@@ -159,7 +159,7 @@ public class SubmissionAS4Transformer {
 
         final Set<Submission.Party> toParties = submission.getToParties();
         if (CollectionUtils.isNotEmpty(toParties)) {
-            if(toParties.size() > 1) {
+            if (toParties.size() > 1) {
                 LOG.warn("Cannot have multiple to parties, using the first party");
             }
             final Submission.Party party = toParties.iterator().next();
@@ -255,10 +255,22 @@ public class SubmissionAS4Transformer {
 
             payload.setFilepath(partInfo.getFileName());
         }
+        payload.setPayloadEntityId(partInfo.getEntityId());
         result.addPayload(payload);
     }
 
     private String generateConversationId() {
         return this.messageIdGenerator.generateMessageId();
     }
+
+    @Override
+    public UserMessage transformFrom(Submission submission) {
+        try {
+            backendMessageValidator.validateSubmissionSending(submission);
+        } catch (EbMS3Exception e) {
+            throw new DomibusJMSException(e);
+        }
+        return transformFromSubmission(submission);
+    }
+
 }

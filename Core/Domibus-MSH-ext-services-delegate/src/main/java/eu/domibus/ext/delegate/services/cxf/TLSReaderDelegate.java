@@ -1,28 +1,52 @@
 package eu.domibus.ext.delegate.services.cxf;
 
-import eu.domibus.api.cxf.TLSReaderService;
+import eu.domibus.api.crypto.TLSGenericCertificateManager;
+import eu.domibus.api.crypto.TLSGenericSSLContext;
+import eu.domibus.api.property.DomibusPropertyMetadataManagerSPI;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.ext.services.TLSReaderExtService;
-import org.apache.cxf.configuration.jsse.TLSClientParameters;
 import org.springframework.stereotype.Service;
+
+import javax.net.ssl.SSLContext;
+import java.security.KeyManagementException;
+import java.security.KeyStore;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Delegate class allowing Domibus extension/plugin to use TLS configuration of Domibus.
  *
  * @author François Gautier
  * @since 5.0
- *
+ * @deprecated since 5.2: use TLSGenericReaderDelegate
  */
 @Service
+@Deprecated
 public class TLSReaderDelegate implements TLSReaderExtService {
 
-    protected TLSReaderService tlsReaderService;
+    protected TLSGenericSSLContext tlsGenericSSLContext;
+    protected TLSGenericCertificateManager tlsGenericCertificateManager;
+    protected DomibusPropertyProvider domibusPropertyProvider;
 
-    public TLSReaderDelegate(TLSReaderService tlsReaderService) {
-        this.tlsReaderService = tlsReaderService;
+    public TLSReaderDelegate(TLSGenericSSLContext tlsGenericSSLContext,
+                                    TLSGenericCertificateManager tlsGenericCertificateManager,
+                                    DomibusPropertyProvider domibusPropertyProvider) {
+        this.tlsGenericSSLContext = tlsGenericSSLContext;
+        this.tlsGenericCertificateManager = tlsGenericCertificateManager;
+        this.domibusPropertyProvider = domibusPropertyProvider;
     }
 
-    public TLSClientParameters getTlsClientParameters(String domainCode){
-        return tlsReaderService.getTlsClientParameters(domainCode);
+    @Override
+    public SSLContext getTLSGenericSSLContext() throws NoSuchAlgorithmException, KeyManagementException {
+        return tlsGenericSSLContext.getNewTLSGenericSSLContext();
     }
 
+    @Override
+    public KeyStore getTLSGenericTruststore() {
+        return tlsGenericCertificateManager.getTLSGenericTruststore();
+    }
+
+    @Override
+    public boolean useCacertsWithTLSGenericTruststore() {
+        return Boolean.TRUE.equals(domibusPropertyProvider.getBooleanProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_SECURITY_TLS_GENERIC_USE_CACERTS));
+    }
 }

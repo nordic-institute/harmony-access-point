@@ -18,6 +18,6 @@ public class AlertRetryJob extends DomibusQuartzJobBean {
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) {
-        alertService.retrieveAndResendFailedAlerts();
+        alertService.retrieveAndResendFailedAlerts(() -> !isSchedulerRunning(context));
     }
 }

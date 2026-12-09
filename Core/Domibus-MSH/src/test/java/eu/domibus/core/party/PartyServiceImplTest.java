@@ -3,6 +3,7 @@ package eu.domibus.core.party;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
+import eu.domibus.api.cluster.SignalService;
 import eu.domibus.api.exceptions.DomibusCoreException;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainContextProvider;
@@ -21,27 +22,34 @@ import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.common.model.configuration.*;
 import eu.domibus.core.converter.PartyCoreMapper;
 import eu.domibus.core.message.dictionary.PartyIdDao;
+import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.pmode.validation.PModeValidationHelper;
 import eu.domibus.messaging.XmlProcessingException;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.*;
-import org.junit.rules.ExpectedException;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.Before;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.security.KeyStore;
 import java.security.cert.X509Certificate;
 import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
-import static org.junit.Assert.*;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * @author Thomas Dussart
  * @since 4.0
  */
-@RunWith(JMockit.class)
+@SuppressWarnings({"ResultOfMethodCallIgnored", "DataFlowIssue", "UnusedAssignment", "ThrowableNotThrown", "unchecked", "OptionalGetWithoutIsPresent", "ClassEscapesDefinedScope", "SpellCheckingInspection"})
+@ExtendWith(JMockitExtension.class)
 public class PartyServiceImplTest {
 
     @Injectable
@@ -49,9 +57,6 @@ public class PartyServiceImplTest {
 
     @Injectable
     private PModeProvider pModeProvider;
-
-    @Injectable
-    private PartyDao partyDao;
 
     @Injectable
     private MultiDomainCryptoService multiDomainCertificateProvider;
@@ -64,9 +69,6 @@ public class PartyServiceImplTest {
 
     @Tested
     private PartyServiceImpl partyService;
-
-    @Rule
-    public ExpectedException thrown = ExpectedException.none();
 
     @Injectable
     private eu.domibus.common.model.configuration.Party gatewayParty;
@@ -98,9 +100,18 @@ public class PartyServiceImplTest {
     @Injectable
     private PartyIdDao partyIdDao;
 
+    @Injectable
+    ConfigurationDAO configurationDAO;
+
+    @Injectable
+    SignalService signalService;
+
+    @Injectable
+    DynamicPartyDao dynamicPartyDao;
+
     @Before
     public void setUp() {
-        new NonStrictExpectations() {{
+        new Expectations() {{
             gatewayParty.getName();
             result = "gatewayParty";
             pModeProvider.getGatewayParty();
@@ -119,7 +130,7 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void getParties() {
+    public void getParties(@Injectable Party party) {
         String name = "name";
         String endPoint = "endPoint";
         String partyId = "partyId";
@@ -128,13 +139,18 @@ public class PartyServiceImplTest {
         int pageSize = 10;
 
         new Expectations(partyService) {{
-            partyService.getSearchPredicate(anyString, anyString, anyString, anyString);
+            partyService.getSearchPredicate(anyString, false, anyString, anyString, anyString);
+            result = (Predicate<Party>) condition -> true;
             partyService.linkPartyAndProcesses();
-            times = 1;
+            result = Collections.singletonList(party);
         }};
-        partyService.getParties(name, endPoint, partyId, processName, pageStart, pageSize);
+
+        List<Party> parties = partyService.getParties(name, false, endPoint, partyId, processName, pageStart, pageSize);
+
+        assertEquals(1, parties.size());
+        assertEquals(party, parties.get(0));
         new Verifications() {{
-            partyService.getSearchPredicate(name, endPoint, partyId, processName);
+            partyService.getSearchPredicate(name, false, endPoint, partyId, processName);
             times = 1;
         }};
     }
@@ -189,11 +205,11 @@ public class PartyServiceImplTest {
 
         List<Party> parties = partyService.linkPartyAndProcesses();
 
-        assertTrue("The party list should have been empty", parties.isEmpty());
+        assertTrue(parties.isEmpty(), "The party list should have been empty");
     }
 
     @Test
-    public void linkProcessWithPartyAsInitiator(final @Mocked eu.domibus.common.model.configuration.Process processEntity) {
+    public void linkProcessWithPartyAsInitiator(final @Injectable eu.domibus.common.model.configuration.Process processEntity) {
         Party party = new Party();
         party.setName("name");
         Map<String, Party> partyMap = new HashMap<>();
@@ -222,7 +238,7 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void linkProcessWithPartyAsResponder(final @Mocked eu.domibus.common.model.configuration.Process processEntity) {
+    public void linkProcessWithPartyAsResponder(final @Injectable eu.domibus.common.model.configuration.Process processEntity) {
         Party party = new Party();
         party.setName("name");
         Map<String, Party> partyMap = new HashMap<>();
@@ -252,16 +268,13 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void getSearchPredicate() throws Exception {
+    public void getSearchPredicate() {
         final String name = "name";
         final String endPoint = "endPoint";
         final String partyId = "partyId";
         final String processName = "processName";
 
-        new Expectations(partyService) {{
-
-        }};
-        partyService.getSearchPredicate(name, endPoint, partyId, processName);
+        partyService.getSearchPredicate(name, false, endPoint, partyId, processName);
 
         new Verifications() {{
             partyService.namePredicate(name);
@@ -364,7 +377,7 @@ public class PartyServiceImplTest {
         String gatewayPartyId = partyService.getGatewayPartyIdentifier();
 
         // Then
-        Assert.assertEquals(expectedGatewayPartyId, gatewayPartyId);
+        Assertions.assertEquals(expectedGatewayPartyId, gatewayPartyId);
     }
 
     @Test
@@ -389,22 +402,28 @@ public class PartyServiceImplTest {
         List<Process> processes = partyService.getAllProcesses();
 
         // Then
-        assertTrue("The process list should have been empty", processes.isEmpty());
+        assertTrue(processes.isEmpty(), "The process list should have been empty");
     }
 
     @Test
     public void failsWhenReplacingPartiesIfTheNewReplacementPartiesDoNotContainTheGatewayPartyDefinitionAsCurrentlyPresentInConfiguration(
             @Injectable eu.domibus.common.model.configuration.Party replacement) {
         // Expected exception
-        thrown.expect(DomibusCoreException.class);
-        thrown.expectMessage("[DOM_003]:" + PartyServiceImpl.EXCEPTION_CANNOT_DELETE_PARTY_CURRENT_SYSTEM);
-
         // Given
         List<Party> replacements = Lists.newArrayList();
         List<eu.domibus.common.model.configuration.Party> convertedForReplacement = Lists.newArrayList(replacement);
         List<eu.domibus.common.model.configuration.Party> configurationPartyList = Lists.newArrayList(gatewayParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
             replacement.getName();
             result = "replacementParty"; // update the replacement party
 
@@ -416,7 +435,8 @@ public class PartyServiceImplTest {
         }};
 
         // When
-        partyService.replaceParties(replacements, configuration);
+        DomibusCoreException domibusCoreException = assertThrows(DomibusCoreException.class, () -> partyService.replaceParties(replacements, configuration));
+        assertThat(domibusCoreException.getMessage(), containsString("[DOM_003]:" + PartyServiceImpl.EXCEPTION_CANNOT_DELETE_PARTY_CURRENT_SYSTEM));
     }
 
     @Test
@@ -436,6 +456,18 @@ public class PartyServiceImplTest {
         identifiers.add(secondParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
+
             partyIdType.equals(matchingConfigurationPartyIdType);
             result = true; // invoked by List#contains
             partyIdType.equals(nonMatchingConfigurationPartyIdType);
@@ -504,6 +536,8 @@ public class PartyServiceImplTest {
             result = configurationInitiatorParties;
             configurationInitiatorParties.getInitiatorParty();
             result = configurationInitiatorPartyList;
+            gatewayParty.getName();
+            result = "partyName";
 
             replacement.getProcessesWithPartyAsInitiator();
             result = Lists.newArrayList(process);
@@ -540,6 +574,18 @@ public class PartyServiceImplTest {
         List<InitiatorParty> configurationInitiatorPartyList = Lists.newArrayList(configurationInitiatorParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
+
             process.getName();
             result = "process_1";
             configurationProcess.getName();
@@ -572,8 +618,9 @@ public class PartyServiceImplTest {
         partyService.replaceParties(replacements, configuration);
 
         // Then
-        Assert.assertEquals("Should have not added the initiator party to the configuration process if already present",
-                1, configurationInitiatorPartyList.size());
+        Assertions.assertEquals(
+                1, configurationInitiatorPartyList.size(),
+                "Should have not added the initiator party to the configuration process if already present");
     }
 
 
@@ -592,6 +639,17 @@ public class PartyServiceImplTest {
         List<InitiatorParty> configurationInitiatorPartyList = Lists.newArrayList(configurationInitiatorParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
             process.getName();
             result = "process_1";
             configurationProcess.getName();
@@ -628,8 +686,8 @@ public class PartyServiceImplTest {
         partyService.replaceParties(replacements, configuration);
 
         // Then
-        Assert.assertEquals("Should have added the initiator party to the configuration process if not already present",
-                2, configurationInitiatorPartyList.size());
+        Assertions.assertEquals(
+                2, configurationInitiatorPartyList.size(), "Should have added the initiator party to the configuration process if not already present");
     }
 
     @Test
@@ -654,6 +712,9 @@ public class PartyServiceImplTest {
             gatewayReplacement.getProcessesWithPartyAsInitiator();
             result = Lists.newArrayList();
 
+            gatewayParty.getName();
+            result = "partyName";
+
             partyConverter.partyListToConfigurationPartyList(replacements);
             result = convertedForReplacement;
 
@@ -667,8 +728,8 @@ public class PartyServiceImplTest {
         partyService.replaceParties(replacements, configuration);
 
         // Then
-        Assert.assertTrue("Should have cleared the initiator party to the configuration process if replacement party not set as its initiator",
-                configurationInitiatorParties.getInitiatorParty().isEmpty());
+        Assertions.assertTrue(
+                configurationInitiatorParties.getInitiatorParty().isEmpty(), "Should have cleared the initiator party to the configuration process if replacement party not set as its initiator");
     }
 
     @Test
@@ -682,6 +743,18 @@ public class PartyServiceImplTest {
         List<eu.domibus.common.model.configuration.Party> configurationPartyList = Lists.newArrayList(gatewayParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
             converted.getName();
             result = "gatewayParty"; // update the gateway party
 
@@ -725,6 +798,18 @@ public class PartyServiceImplTest {
         List<ResponderParty> configurationResponderPartyList = Lists.newArrayList(configurationResponderParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
+
             process.getName();
             result = "process_1";
             configurationProcess.getName();
@@ -776,6 +861,18 @@ public class PartyServiceImplTest {
         List<ResponderParty> configurationResponderPartyList = Lists.newArrayList(configurationResponderParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
+
             process.getName();
             result = "process_1";
             configurationProcess.getName();
@@ -808,8 +905,8 @@ public class PartyServiceImplTest {
         partyService.replaceParties(replacements, configuration);
 
         // Then
-        Assert.assertEquals("Should have not added the responder party to the configuration process if already present",
-                1, configurationResponderPartyList.size());
+        Assertions.assertEquals(
+                1, configurationResponderPartyList.size(), "Should have not added the responder party to the configuration process if already present");
     }
 
 
@@ -828,6 +925,17 @@ public class PartyServiceImplTest {
         List<ResponderParty> configurationResponderPartyList = Lists.newArrayList(configurationResponderParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
             process.getName();
             result = "process_1";
             configurationProcess.getName();
@@ -864,8 +972,8 @@ public class PartyServiceImplTest {
         partyService.replaceParties(replacements, configuration);
 
         // Then
-        Assert.assertEquals("Should have added the responder party to the configuration process if not already present",
-                2, configurationResponderPartyList.size());
+        Assertions.assertEquals(
+                2, configurationResponderPartyList.size(), "Should have added the responder party to the configuration process if not already present");
     }
 
     @Test
@@ -879,6 +987,17 @@ public class PartyServiceImplTest {
         List<eu.domibus.common.model.configuration.Party> configurationPartyList = Lists.newArrayList(gatewayParty);
 
         new Expectations() {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            configurationBusinessProcesses.getPartiesXml();
+            result = configurationParties;
+            configurationParties.getPartyIdTypes();
+            result = configurationPartyIdTypes;
             converted.getName();
             result = "gatewayParty"; // update the gateway party
 
@@ -903,8 +1022,8 @@ public class PartyServiceImplTest {
         partyService.replaceParties(replacements, configuration);
 
         // Then
-        Assert.assertTrue("Should have cleared the responder party to the configuration process if replacement party not set as its responder",
-                configurationResponderParties.getResponderParty().isEmpty());
+        Assertions.assertTrue(
+                configurationResponderParties.getResponderParty().isEmpty(), "Should have cleared the responder party to the configuration process if replacement party not set as its responder");
     }
 
     @Test
@@ -928,6 +1047,8 @@ public class PartyServiceImplTest {
 
             gatewayReplacement.getProcessesWithPartyAsResponder();
             result = Lists.newArrayList();
+            gatewayParty.getName();
+            result = "partyName";
 
             partyConverter.partyListToConfigurationPartyList(replacements);
             result = convertedForReplacement;
@@ -948,77 +1069,45 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void throwsExceptionIfItCannotRetrieveThePModeRawConfigurationsArchiveWhenUpdatingParties() {
-        // Given
-        thrown.expect(PModeException.class);
-        thrown.expectMessage("[DOM_001]:Could not update PMode parties: PMode not found!");
-
-        new Expectations() {{
-            pModeProvider.getCurrentPmode();
-            result = null;
-        }};
-
-        // When
-        partyService.updateParties(Lists.newArrayList(), Maps.newHashMap());
-    }
-
-    @Test
     public void throwsExceptionIfItCannotRetrieveThePModeConfigurationWhenUpdatingParties(@Injectable PModeArchiveInfo pModeArchiveInfo,
                                                                                           @Injectable ConfigurationRaw rawConfiguration) throws Exception {
         // Given
-        thrown.expect(PModeValidationException.class);
+
+        PModeValidationException xmlProcessingException = new PModeValidationException("", null);
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
-
-            pModeProvider.getRawConfigurationList();
-            result = Lists.newArrayList(pModeArchiveInfo);
-            pModeProvider.getRawConfiguration(anyInt);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
-            result = new XmlProcessingException("");
+            pModeProvider.getCurrentConfiguration();
+            result = xmlProcessingException;
         }};
 
         // When
-        partyService.updateParties(Lists.newArrayList(), Maps.newHashMap());
+        Assertions.assertThrows(PModeValidationException.class, () -> partyService.updateParties(Lists.newArrayList(), Maps.newHashMap()));
     }
 
     @Test
     public void throwsExceptionIfItCannotUpdatePModeConfigurationWhenUpdatingParties(@Injectable PModeArchiveInfo pModeArchiveInfo,
                                                                                      @Injectable ConfigurationRaw rawConfiguration,
-                                                                                     @Mocked PartyServiceImpl.ReplacementResult replacementResult) throws Exception {
+                                                                                     @Injectable PartyServiceImpl.ReplacementResult replacementResult) throws Exception {
         // Given
-        thrown.expect(PModeValidationException.class);
+        XmlProcessingException xmlProcessingException = new XmlProcessingException("");
 
         new Expectations(partyService) {{
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
-
-            pModeProvider.getRawConfigurationList();
-            result = Lists.newArrayList(pModeArchiveInfo);
-            pModeProvider.getRawConfiguration(anyInt);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
             partyService.replaceParties((List<Party>) any, configuration);
             result = replacementResult;
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, anyString);
-            result = new XmlProcessingException("");
+            result = xmlProcessingException;
 
+            pModeValidationHelper.getPModeValidationException(xmlProcessingException, "Error writing current PMode due to: ");
+            result = new PModeValidationException(Collections.singletonList(new ValidationIssue("TEST")));
         }};
 
         // When
-        partyService.updateParties(Lists.newArrayList(), Maps.newHashMap());
+        Assertions.assertThrows(PModeValidationException.class, () -> partyService.updateParties(Lists.newArrayList(), Maps.newHashMap()));
     }
 
     @Test
@@ -1033,22 +1122,13 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            pModeProvider.getRawConfiguration(anyLong);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1061,8 +1141,8 @@ public class PartyServiceImplTest {
         new Verifications() {{
             List<String> aliases;
             multiDomainCertificateProvider.removeCertificate(currentDomain, aliases = withCapture());
-            Assert.assertEquals("Should have removed the certificate in the current domain for the removed parties",
-                    Lists.newArrayList("removed"), aliases);
+            Assertions.assertEquals(
+                    Lists.newArrayList("removed"), aliases, "Should have removed the certificate in the current domain for the removed parties");
         }};
     }
 
@@ -1082,22 +1162,12 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyLong;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            pModeProvider.getRawConfiguration(anyLong);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1109,7 +1179,6 @@ public class PartyServiceImplTest {
 
         // Then
         new Verifications() {{
-            List<CertificateEntry> certificates = null;
             certificateService.loadCertificate((String) null);
             times = 0;
             multiDomainCertificateProvider.addCertificate(currentDomain, null, anyBoolean);
@@ -1120,10 +1189,9 @@ public class PartyServiceImplTest {
     @Test
     public void TrustStoreUpdateInTheCurrentDomainWhenUpdatingPartiesOnlyIfAnyChangeInCertificate(@Injectable X509Certificate x509Certificate,
                                                                                                   @Injectable PartyServiceImpl.ReplacementResult replacementResult,
-                                                                                                  @Injectable eu.domibus.common.model.configuration.Party removedParty) throws Exception {
+                                                                                                  @Injectable eu.domibus.common.model.configuration.Party removedParty) {
 
         // Given
-        List<eu.domibus.common.model.configuration.Party> removedParties = Lists.newArrayList(removedParty);
         Map<String, String> partyToCertificateMap = Maps.newHashMap();
         partyToCertificateMap.put("party_red", "certificate_1");
         List<String> aliases = new ArrayList<>();
@@ -1150,15 +1218,15 @@ public class PartyServiceImplTest {
 
             final KeyStore trustStore = multiDomainCertificateProvider.getTrustStore(domainProvider.getCurrentDomain());
             final KeyStore keyStore = multiDomainCertificateProvider.getKeyStore(domainProvider.getCurrentDomain());
-            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+            certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, (BooleanSupplier)any);
 
-            Assert.assertTrue("Should update party truststore when removing certificates of the parties",
-                    aliases.size() == 1
-                            && "party_blue".equals(aliases.get(0).toString()));
-            Assert.assertTrue("Should update party truststore when updating certificates of the parties",
-                    certificates.size() == 1
+            Assertions.assertTrue(aliases.size() == 1
+                            && "party_blue".equals(aliases.get(0)),
+                    "Should update party truststore when removing certificates of the parties");
+            Assertions.assertTrue(certificates.size() == 1
                             && "party_red".equals(certificates.get(0).getAlias())
-                            && x509Certificate == certificates.get(0).getCertificate());
+                            && x509Certificate == certificates.get(0).getCertificate(),
+                    "Should update party truststore when updating certificates of the parties");
         }};
 
     }
@@ -1181,22 +1249,12 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyLong;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            pModeProvider.getRawConfiguration(anyLong);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
 
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
@@ -1212,10 +1270,10 @@ public class PartyServiceImplTest {
         new Verifications() {{
             List<CertificateEntry> certificates;
             multiDomainCertificateProvider.addCertificate(currentDomain, certificates = withCapture(), true);
-            Assert.assertTrue("Should have ignore party certificates that are null when updating parties",
-                    certificates.size() == 1
+            Assertions.assertTrue(certificates.size() == 1
                             && "party_1".equals(certificates.get(0).getAlias())
-                            && x509Certificate == certificates.get(0).getCertificate());
+                            && x509Certificate == certificates.get(0).getCertificate(),
+                    "Should have ignore party certificates that are null when updating parties");
         }};
     }
 
@@ -1225,8 +1283,6 @@ public class PartyServiceImplTest {
                                                                                                     @Injectable ConfigurationRaw rawConfiguration,
                                                                                                     @Injectable eu.domibus.common.model.configuration.Party removedParty) throws Exception {
         // Given
-        thrown.expect(IllegalStateException.class);
-
         List<eu.domibus.common.model.configuration.Party> removedParties = Lists.newArrayList(removedParty);
         Map<String, String> partyToCertificateMap = Maps.newHashMap();
         partyToCertificateMap.put("party_1", "certificate_1");
@@ -1238,37 +1294,26 @@ public class PartyServiceImplTest {
         }};
 
         new Expectations() {{
-            pModeArchiveInfo.getId();
-            result = anyInt;
-            rawConfiguration.getXml();
-            result = any;
             removedParty.getName();
             result = "removed";
 
-            pModeProvider.getRawConfigurationList();
-            result = Lists.newArrayList(pModeArchiveInfo);
-            pModeProvider.getRawConfiguration(anyInt);
-            result = rawConfiguration;
-            pModeProvider.getPModeConfiguration((byte[]) any);
+            pModeProvider.getCurrentConfiguration();
             result = configuration;
-
-            rawConfiguration.getConfigurationDate();
-            result = new Date();
             pModeProvider.serializePModeConfiguration(configuration);
             result = any;
             pModeProvider.updatePModes((byte[]) any, withPrefix("Updated parties to version of"));
             multiDomainCertificateProvider.removeCertificate(currentDomain, (List<String>) any);
             certificateService.loadCertificate("certificate_1");
-            result = new DomibusCertificateException();
+            result = new DomibusCertificateException("Certificate content cannot be null.");
         }};
 
         // When
-        partyService.updateParties(Lists.newArrayList(), partyToCertificateMap);
+        Assertions.assertThrows(IllegalStateException.class, () -> partyService.updateParties(Lists.newArrayList(), partyToCertificateMap));
     }
 
     @Test
     public void printPartyProcessesTest(@Injectable Party party,
-                                        @Mocked Process process) {
+                                        @Injectable Process process) {
         List<Process> processes = new ArrayList<>();
 
         new Expectations() {{
@@ -1291,16 +1336,16 @@ public class PartyServiceImplTest {
 
 
     @Test
-    public void test_createParty(final @Mocked Party party,
-                                 final @Mocked eu.domibus.common.model.configuration.Party configParty,
-                                 final @Mocked BusinessProcesses businessProcesses,
-                                 final @Mocked Parties parties,
-                                 final @Mocked Configuration configuration) {
+    public void test_createParty(final @Injectable Party party,
+                                 final @Injectable eu.domibus.common.model.configuration.Party configParty,
+                                 final @Injectable BusinessProcesses businessProcesses,
+                                 final @Injectable Parties parties,
+                                 final @Injectable Configuration configuration) {
         final String certificateContent = "test";
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
 
         new Expectations(partyService) {{
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1329,15 +1374,15 @@ public class PartyServiceImplTest {
 
             partyService.updateConfiguration((Date) any, configuration);
 
-            partyService.addPartyCertificate((HashMap) any);
+            partyService.addPartyCertificate((HashMap<String, String>) any);
         }};
     }
 
     @Test
-    public void test_addPartyToConfiguration(final @Mocked eu.domibus.common.model.configuration.Party configParty,
-                                             final @Mocked BusinessProcesses businessProcesses,
-                                             final @Mocked Parties parties,
-                                             final @Mocked Configuration configuration) {
+    public void test_addPartyToConfiguration(final @Injectable eu.domibus.common.model.configuration.Party configParty,
+                                             final @Injectable BusinessProcesses businessProcesses,
+                                             final @Injectable Parties parties,
+                                             final @Injectable Configuration configuration) {
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
 
         new Expectations() {{
@@ -1354,13 +1399,13 @@ public class PartyServiceImplTest {
         //tested method
         partyService.addPartyToConfiguration(configParty, configuration);
 
-        Assert.assertEquals(1, listParties.size());
+        Assertions.assertEquals(1, listParties.size());
     }
 
     @Test
-    public void test_addProcessConfiguration(final @Mocked Party party,
-                                             final @Mocked eu.domibus.common.model.configuration.Process configProcess,
-                                             final @Mocked Configuration configuration) {
+    public void test_addProcessConfiguration(final @Injectable Party party,
+                                             final @Injectable eu.domibus.common.model.configuration.Process configProcess,
+                                             final @Injectable Configuration configuration) {
         final List<Process> listProcesses = new ArrayList<>();
         Process process = new Process();
         process.setName("tc1Process");
@@ -1400,8 +1445,8 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void test_getProcess(final @Mocked Configuration configuration,
-                                final @Mocked BusinessProcesses businessProcesses) {
+    public void test_getProcess(final @Injectable Configuration configuration,
+                                final @Injectable BusinessProcesses businessProcesses) {
         final String processName = "tc1Process";
         final List<eu.domibus.common.model.configuration.Process> listProcesses = new ArrayList<>();
         eu.domibus.common.model.configuration.Process process = new eu.domibus.common.model.configuration.Process();
@@ -1418,13 +1463,13 @@ public class PartyServiceImplTest {
 
         //tested method
         eu.domibus.common.model.configuration.Process result = partyService.getProcess(processName, configuration);
-        Assert.assertNotNull(result);
-        Assert.assertEquals(processName, result.getName());
+        Assertions.assertNotNull(result);
+        Assertions.assertEquals(processName, result.getName());
     }
 
     @Test
-    public void test_getProcess_NotFound(final @Mocked Configuration configuration,
-                                         final @Mocked BusinessProcesses businessProcesses) {
+    public void test_getProcess_NotFound(final @Injectable Configuration configuration,
+                                         final @Injectable BusinessProcesses businessProcesses) {
         final String processName = "tc1Process2";
         final List<eu.domibus.common.model.configuration.Process> listProcesses = new ArrayList<>();
         eu.domibus.common.model.configuration.Process process = new eu.domibus.common.model.configuration.Process();
@@ -1442,23 +1487,31 @@ public class PartyServiceImplTest {
         try {
             //tested method
             partyService.getProcess(processName, configuration);
-            Assert.fail("exception thrown");
+            Assertions.fail("exception thrown");
         } catch (Exception e) {
-            Assert.assertTrue(e instanceof PModeException);
+            Assertions.assertTrue(e instanceof PModeException);
         }
     }
 
 
     @Test
-    public void test_deleteParty(final @Mocked Configuration configuration, final @Mocked BusinessProcesses businessProcesses,
-                                 final @Mocked eu.domibus.common.model.configuration.Party party,
-                                 final @Mocked Parties parties) {
+    public void test_deleteParty(final @Injectable Configuration configuration, final @Injectable BusinessProcesses businessProcesses,
+                                 final @Injectable eu.domibus.common.model.configuration.Party party,
+                                 final @Injectable Parties parties) {
         final String partyName = "red-gw";
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
         listParties.add(party);
 
         new Expectations(partyService) {{
-            partyService.getConfiguration();
+
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1495,10 +1548,10 @@ public class PartyServiceImplTest {
     }
 
     @Test
-    public void test_removeProcessConfigurationInitiatorResponderParties(final @Mocked Party party,
-                                                                         final @Mocked eu.domibus.common.model.configuration.Process process,
-                                                                         final @Mocked InitiatorParties initiatorParties,
-                                                                         final @Mocked ResponderParties responderParties) {
+    public void test_removeProcessConfigurationInitiatorResponderParties(final @Injectable Party party,
+                                                                         final @Injectable eu.domibus.common.model.configuration.Process process,
+                                                                         final @Injectable InitiatorParties initiatorParties,
+                                                                         final @Injectable ResponderParties responderParties) {
         final String partyName = "red-gw";
 
         InitiatorParty initiatorParty = new InitiatorParty();
@@ -1531,26 +1584,42 @@ public class PartyServiceImplTest {
 
         //tested method
         partyService.removeProcessConfigurationInitiatorResponderParties(party, process);
-        Assert.assertTrue(initiatorPartyList.size() == 0);
-        Assert.assertTrue(responderPartyList.size() == 0);
+        assertEquals(0, initiatorPartyList.size());
+        assertEquals(0, responderPartyList.size());
     }
 
     @Test
-    public void test_updateParty(final @Mocked Configuration configuration, final @Mocked BusinessProcesses businessProcesses,
-                                 final @Mocked eu.domibus.common.model.configuration.Party configParty,
-                                 final @Mocked eu.domibus.common.model.configuration.Party newParty,
-                                 final @Mocked Party party,
-                                 final @Mocked Parties parties) {
+    public void test_updateParty(final @Injectable Configuration configuration, final @Injectable BusinessProcesses businessProcesses,
+                                 final @Injectable eu.domibus.common.model.configuration.Party configParty,
+                                 final @Injectable eu.domibus.common.model.configuration.Party newParty,
+                                 final @Injectable Party party,
+                                 final @Injectable Parties parties) {
         final String partyName = "red-gw";
         final List<eu.domibus.common.model.configuration.Party> listParties = new ArrayList<>();
         listParties.add(configParty);
         final String certificateContent = "test";
 
         new Expectations(partyService) {{
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+
+            gatewayParty.getName();
+            result = "gatewayParty";
+            pModeProvider.getGatewayParty();
+            result = gatewayParty;
+
+            configuration.getBusinessProcesses();
+            result = configurationBusinessProcesses;
+
             party.getName();
             result = partyName;
 
-            partyService.getConfiguration();
+            partyService.getCurrentConfiguration();
             result = configuration;
 
             configuration.getBusinessProcesses();
@@ -1595,77 +1664,8 @@ public class PartyServiceImplTest {
 
             partyService.updateConfiguration((Date) any, configuration);
 
-            partyService.addPartyCertificate((HashMap) any);
+            partyService.addPartyCertificate((HashMap<String, String>) any);
 
-        }};
-    }
-
-
-    @Test
-    public void test_getConfiguration(final @Mocked PModeArchiveInfo pModeArchiveInfo,
-                                      final @Mocked ConfigurationRaw configurationRaw,
-                                      final @Mocked byte[] pmodeContent,
-                                      final @Mocked Configuration configuration) throws Exception {
-        final long pModeId = 1;
-
-        new Expectations(partyService) {{
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            times = 1;
-
-            pModeArchiveInfo.getId();
-            result = pModeId;
-
-            pModeProvider.getRawConfiguration(pModeId);
-            result = configurationRaw;
-
-            configurationRaw.getXml();
-            result = pmodeContent;
-
-            pModeProvider.getPModeConfiguration(pmodeContent);
-            result = configuration;
-        }};
-
-        //tested method
-        partyService.getConfiguration();
-
-        new FullVerifications(pModeProvider) {{
-        }};
-    }
-
-    @Test
-    public void test_getConfiguration_Exception(final @Mocked PModeArchiveInfo pModeArchiveInfo,
-                                                final @Mocked ConfigurationRaw configurationRaw,
-                                                final @Mocked byte[] pmodeContent) throws Exception {
-        final long pModeId = 1;
-
-        new Expectations(partyService) {{
-            pModeProvider.getCurrentPmode();
-            result = pModeArchiveInfo;
-            times = 1;
-
-            pModeArchiveInfo.getId();
-            result = pModeId;
-
-            pModeProvider.getRawConfiguration(pModeId);
-            result = configurationRaw;
-
-            configurationRaw.getXml();
-            result = pmodeContent;
-
-            pModeProvider.getPModeConfiguration(pmodeContent);
-            result = new XmlProcessingException("test");
-        }};
-
-        try {
-            //tested method
-            partyService.getConfiguration();
-            Assert.fail("exception expected");
-        } catch (Exception e) {
-            Assert.assertTrue(e instanceof PModeException);
-        }
-
-        new FullVerifications(pModeProvider) {{
         }};
     }
 
@@ -1679,8 +1679,8 @@ public class PartyServiceImplTest {
 
         //tested method
         eu.domibus.common.model.configuration.Party foundParty = partyService.getParty(partyName, partyList);
-        Assert.assertNotNull(foundParty);
-        Assert.assertTrue(partyName.equalsIgnoreCase(foundParty.getName()));
+        Assertions.assertNotNull(foundParty);
+        Assertions.assertTrue(partyName.equalsIgnoreCase(foundParty.getName()));
     }
 
     @Test
@@ -1697,12 +1697,12 @@ public class PartyServiceImplTest {
 
         try {
             partyService.validatePartyCertificates(partyToCertificateMap);
-            Assert.fail();
+            Assertions.fail();
         } catch (PModeValidationException ex) {
-            Assert.assertEquals(2, ex.getIssues().size());
-            Assert.assertEquals(ValidationIssue.class, ex.getIssues().get(0).getClass());
-            Assert.assertTrue(ex.getIssues().stream().anyMatch(el -> el.getMessage().contains("party2")));
-            Assert.assertTrue(ex.getIssues().stream().anyMatch(el -> el.getMessage().contains("party3")));
+            Assertions.assertEquals(2, ex.getIssues().size());
+            Assertions.assertEquals(ValidationIssue.class, ex.getIssues().get(0).getClass());
+            Assertions.assertTrue(ex.getIssues().stream().anyMatch(el -> el.getMessage().contains("party2")));
+            Assertions.assertTrue(ex.getIssues().stream().anyMatch(el -> el.getMessage().contains("party3")));
         }
     }
 
@@ -1721,7 +1721,7 @@ public class PartyServiceImplTest {
         try {
             partyService.validatePartyCertificates(partyToCertificateMap);
         } catch (PModeValidationException ex) {
-            Assert.fail();
+            Assertions.fail();
         }
     }
 
@@ -1740,15 +1740,15 @@ public class PartyServiceImplTest {
 
         Party party = new Party();
         party.setName(" " + partyName + "  ");
-        party.setIdentifiers(Arrays.asList(partyId));
+        party.setIdentifiers(Collections.singletonList(partyId));
 
         List<Party> parties = Arrays.asList(party);
 
         partyService.sanitizeParties(parties);
 
-        Assert.assertEquals(partyName, parties.get(0).getName());
+        Assertions.assertEquals(partyName, parties.get(0).getName());
         Identifier id1 = parties.get(0).getIdentifiers().stream().findFirst().get();
-        Assert.assertEquals(partyIdId, id1.getPartyId());
-        Assert.assertEquals(partyIdTypeName, id1.getPartyIdType().getName());
+        Assertions.assertEquals(partyIdId, id1.getPartyId());
+        Assertions.assertEquals(partyIdTypeName, id1.getPartyIdType().getName());
     }
 }

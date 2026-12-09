@@ -2,14 +2,15 @@ package eu.domibus.core.message;
 
 import eu.domibus.api.ebms3.model.mf.Ebms3MessageFragmentType;
 import eu.domibus.api.model.PartInfo;
+import eu.domibus.api.model.ProcessingType;
 import eu.domibus.api.model.UserMessage;
 import eu.domibus.common.ErrorResult;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.core.ebms3.EbMS3Exception;
 
-import javax.xml.bind.JAXBException;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
 import java.io.IOException;
 import java.util.List;
@@ -22,11 +23,9 @@ public interface UserMessageHandlerService {
     /**
      * Handles incoming UserMessages
      *
-     * @param legConfiguration
-     * @param pmodeKey
+     * @param exchangeConfig
      * @param request
      * @param userMessage
-     * @param testMessage
      * @return
      * @throws EbMS3Exception
      * @throws TransformerException
@@ -34,15 +33,13 @@ public interface UserMessageHandlerService {
      * @throws JAXBException
      * @throws SOAPException
      */
-    SOAPMessage handleNewUserMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    SOAPMessage handleNewUserMessage(MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, Ebms3MessageFragmentType ebms3MessageFragmentType, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 
     /**
      * Handles incoming source messages for SplitAndJoin
      *
-     * @param legConfiguration
-     * @param pmodeKey
+     * @param exchangeConfig
      * @param request
-     * @param testMessage
      * @return
      * @throws EbMS3Exception
      * @throws TransformerException
@@ -50,6 +47,6 @@ public interface UserMessageHandlerService {
      * @throws JAXBException
      * @throws SOAPException
      */
-    SOAPMessage handleNewSourceUserMessage(LegConfiguration legConfiguration, String pmodeKey, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList, boolean testMessage) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
+    SOAPMessage handleNewSourceUserMessage(MessageExchangeConfiguration exchangeConfig, ProcessingType processingType, SOAPMessage request, UserMessage userMessage, List<PartInfo> partInfoList) throws EbMS3Exception, TransformerException, IOException, JAXBException, SOAPException;
 
 }

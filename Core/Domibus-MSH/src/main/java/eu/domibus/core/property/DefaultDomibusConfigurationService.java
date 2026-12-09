@@ -1,17 +1,20 @@
 package eu.domibus.core.property;
 
-import eu.domibus.api.cache.CacheConstants;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
-import eu.domibus.api.property.*;
+import eu.domibus.api.property.DataBaseEngine;
+import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.common.DomibusCacheConstants;
+import eu.domibus.configuration.spi.DomibusResource;
+import eu.domibus.core.configuration.DomibusConfigurationManagerSpiProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_ENTITY_MANAGER_FACTORY_JPA_PROPERTY_HIBERNATE_DIALECT;
 
@@ -42,13 +45,14 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
 
     @Override
     public String getConfigLocation() {
-        return propertyRetrieveManager.getInternalProperty(DomibusPropertyMetadataManagerSPI.DOMIBUS_CONFIG_LOCATION);
+        return DomibusConfigLocationProvider.getDomibusConfigLocation();
     }
 
     @Cacheable(cacheManager = DomibusCacheConstants.CACHE_MANAGER, value = "multitenantCache")
     @Override
     public boolean isMultiTenantAware() {
-        return StringUtils.isNotBlank(propertyRetrieveManager.getInternalProperty(DomainService.GENERAL_SCHEMA_PROPERTY));
+        String internalProperty = propertyRetrieveManager.getInternalProperty(DomainService.GENERAL_SCHEMA_PROPERTY);
+        return StringUtils.isNotBlank(internalProperty);
     }
 
     @Override
@@ -75,68 +79,40 @@ public class DefaultDomibusConfigurationService implements DomibusConfigurationS
     }
 
     @Override
-    public boolean isExtAuthProviderEnabled() {
-        return getBooleanProperty(EXTERNAL_AUTH_PROVIDER);
-    }
-
-    @Override
-    public boolean isPayloadEncryptionActive(Domain domain) {
-        return getBooleanProperty(domain, PAYLOAD_ENCRYPTION_PROPERTY);
-    }
-
-    @Override
-    public boolean isPayloadBusinessContentAttachmentEnabled(Domain domain) {
-        return getBooleanProperty(domain, PAYLOAD_BUSINESS_CONTENT_ATTACHMENT_PROPERTY);
-    }
-
-    @Override
-    public boolean isPasswordEncryptionActive() {
-        return getBooleanProperty(PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-    }
-
-    @Override
-    public boolean isPasswordEncryptionActive(Domain domain) {
-        return getBooleanProperty(domain, PASSWORD_ENCRYPTION_ACTIVE_PROPERTY);
-    }
-
-    @Override
     public String getConfigurationFileName() {
-        return DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
+        return DomibusConfigurationServiceUtil.getConfigurationFileName();
     }
 
     @Override
     public String getConfigurationFileName(Domain domain) {
-        String propertyFileName;
-        if (domain == null) {
-            throw new DomibusPropertyException("Cannot call this method with null domain.");
-        }
-        if (isSingleTenantAware()) {
-            propertyFileName = getConfigurationFileName();
-        } else {
-            propertyFileName = getDomainConfigurationFileName(domain);
-        }
-        LOG.debug("Using property file [{}]", propertyFileName);
+        return DomibusConfigurationServiceUtil.getDomainConfigurationFileName(domain);
+    }
 
-        return propertyFileName;
+    @Override
+    public InputStream getResource(String location) throws Exception {
+        try (DomibusResource domibusResource = DomibusConfigurationManagerSpiProvider.getConfigurationProvider().getResource(location, null)) {
+            // Create a copy of the bytes so we can close the original resource
+            byte[] bytes = domibusResource.getInputStream().readAllBytes();
+            return new ByteArrayInputStream(bytes);
+        }
     }
 
     @Override
     public String getSuperConfigurationFileName() {
-        return DomainService.DOMAINS_HOME + File.separator + "super-" + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
+        return DomibusConfigurationServiceUtil.getSuperConfigurationFileName();
     }
 
     protected String getDomainConfigurationFileName(Domain domain) {
-        return DomainService.DOMAINS_HOME + File.separator + domain.getCode() +
-                File.separator + domain.getCode() + '-' + DomibusPropertyProvider.DOMIBUS_PROPERTY_FILE;
+        return DomibusConfigurationServiceUtil.getDomainConfigurationFileName(domain);
     }
 
     protected Boolean getBooleanProperty(Domain domain, String propertyName) {
         String domainValue = propertyRetrieveManager.getInternalProperty(domain, propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, domainValue);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, domainValue);
     }
 
     protected Boolean getBooleanProperty(String propertyName) {
         String value = propertyRetrieveManager.getInternalProperty(propertyName);
-        return primitivePropertyTypesManager.getBooleanInternal(propertyName, value);
+        return primitivePropertyTypesManager.getBooleanValue(propertyName, value);
     }
 }

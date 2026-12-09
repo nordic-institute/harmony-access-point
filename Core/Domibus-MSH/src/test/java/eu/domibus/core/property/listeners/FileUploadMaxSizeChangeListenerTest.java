@@ -1,13 +1,13 @@
 package eu.domibus.core.property.listeners;
 
+import eu.domibus.web.multipart.DynamicMultipartResolver;
 import mockit.FullVerifications;
 import mockit.Mocked;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.springframework.web.multipart.commons.CommonsMultipartResolver;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_FILE_UPLOAD_MAX_SIZE;
 
@@ -15,31 +15,31 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
  * @author Ion Perpegel
  * @since 4.2
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class FileUploadMaxSizeChangeListenerTest {
 
     @Mocked
-    protected CommonsMultipartResolver multipartResolver;
+    protected DynamicMultipartResolver multipartResolver;
 
     protected FileUploadMaxSizeChangeListener listener ;
 
-    @Before
-    public void setUp() {
+    @BeforeEach
+    void setUp() {
         listener = new FileUploadMaxSizeChangeListener(multipartResolver);
     }
 
     @Test
-    public void handlesProperty_true() {
-        Assert.assertTrue(listener.handlesProperty(DOMIBUS_FILE_UPLOAD_MAX_SIZE));
+    void handlesProperty_true() {
+        Assertions.assertTrue(listener.handlesProperty(DOMIBUS_FILE_UPLOAD_MAX_SIZE));
     }
 
     @Test
-    public void handlesProperty_false() {
-        Assert.assertFalse(listener.handlesProperty("OTHER"));
+    void handlesProperty_false() {
+        Assertions.assertFalse(listener.handlesProperty("OTHER"));
     }
 
     @Test
-    public void testPropertyValueChanged() {
+    void testPropertyValueChanged_domain() {
         listener.propertyValueChanged("default", DOMIBUS_FILE_UPLOAD_MAX_SIZE, "100");
 
         new FullVerifications() {{
@@ -48,9 +48,29 @@ public class FileUploadMaxSizeChangeListenerTest {
         }};
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void testInvalidPropertyValueChanged() {
-        listener.propertyValueChanged(null, DOMIBUS_FILE_UPLOAD_MAX_SIZE, "invalid");
-        Assert.fail("Invalid property value shouldn't have been accepted");
+    @Test
+    void testPropertyValueChanged_domainInvalid() {
+        listener.propertyValueChanged("default", DOMIBUS_FILE_UPLOAD_MAX_SIZE, "invalid");
+
+        new FullVerifications() {{
+            multipartResolver.setMaxUploadSize(100);
+            times = 0;
+        }};
+    }
+
+    @Test
+    void testPropertyValueChanged() {
+        listener.propertyValueChanged(null, DOMIBUS_FILE_UPLOAD_MAX_SIZE, "100");
+
+        new FullVerifications() {{
+            multipartResolver.setMaxUploadSize(100);
+            times = 1;
+        }};
+    }
+
+    @Test
+    void testInvalidPropertyValueChanged() {
+        Assertions.assertThrows(IllegalArgumentException. class,
+                () -> listener.propertyValueChanged(null, DOMIBUS_FILE_UPLOAD_MAX_SIZE, "invalid"));
     }
 }

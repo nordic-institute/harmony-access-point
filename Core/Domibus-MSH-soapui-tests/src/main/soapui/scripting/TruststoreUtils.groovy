@@ -27,30 +27,62 @@ class TruststoreUtils {
      */
     //---------------------------------------------------------------------------------------------------------------------------------
     static def uploadTruststore(String side, String baseFilePath, String extFilePath, context, log, String domainValue = "Default", String outcome = "successfully", String tsPassword = TRUSTSTORE_PASSWORD, String authUser = null, authPwd = null){
-        LogUtils.debugLog("  ====  Calling \"uploadTruststore\".", log)
-        log.info "  uploadTruststore  [][]  Start upload truststore for Domibus \"" + side + "\"."
+        uploadTruststoreAndAssert("uploadTruststore", side, baseFilePath, extFilePath, context, log,
+                domainValue, outcome, tsPassword, authUser, authPwd, false)
+    }
+
+    /**
+     * Ensures that Domibus carries the uploaded truststore content.
+     * A replacement and an identical-content no-op both satisfy this contract.
+     */
+    static def ensureTruststore(String side, String baseFilePath, String extFilePath, context, log) {
+        uploadTruststoreAndAssert("ensureTruststore", side, baseFilePath, extFilePath, context, log,
+                "Default", "successfully", TRUSTSTORE_PASSWORD, null, null, true)
+    }
+
+    private static def uploadTruststoreAndAssert(String operationName, String side, String baseFilePath,
+                                                 String extFilePath, context, log, String domainValue,
+                                                 String outcome, String tsPassword, String authUser,
+                                                 authPwd, boolean acceptIdenticalContent) {
+        LogUtils.debugLog("  ====  Calling \"" + operationName + "\".", log)
+        log.info "  " + operationName + "  [][]  Start upload truststore for Domibus \"" + side + "\"."
         def authenticationUser = authUser
         def authenticationPwd = authPwd
 
         try{
-            LogUtils.debugLog("  uploadTruststore  [][]  Fetch multitenancy mode on domibus $side.", log)
+            LogUtils.debugLog("  " + operationName + "  [][]  Fetch multitenancy mode on domibus $side.", log)
             (authenticationUser, authenticationPwd) = Domibus.retrieveAdminCredentialsForDomain(context, log, side, domainValue, authenticationUser, authenticationPwd)
 
             String truststoreFile = Domibus.computePathRessources(baseFilePath,extFilePath,context,log)
 
-            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/truststore/save",
+            def commandString = ["curl", Domibus.urlToDomibus(side, log, context) + "/rest/internal/admin/truststore/save",
                                  "--cookie", context.expand('${projectDir}') + File.separator + "cookie.txt",
                                  "-H","X-XSRF-TOKEN: " + Domibus.returnXsfrToken(side, context, log, authenticationUser, authenticationPwd),
                                  "-F", "password=" + tsPassword,
                                  "-F", "file=@" + truststoreFile,
+                                 // Required by the endpoint, and false is the value the console
+                                 // posts: the upload then carries content only and the store on
+                                 // the node keeps the type and password it was deployed with.
+                                 "-F", "allowChangingDiskStoreProps=false",
                                  "-v"]
             def commandResult = Domibus.runCommandInShell(commandString, log)
 
-            assert(commandResult[0].contains(outcome)),"Error:uploadTruststore: Error while trying to upload the truststore to domibus. Returned: " + commandResult[0]
-            log.info "  uploadTruststore  [][]  " + commandResult[0] + " Domibus: \"" + side + "\"."
+            boolean accepted = commandResult[0].contains(outcome) ||
+                    (acceptIdenticalContent && isIdenticalContentResponse(commandResult[0], truststoreFile))
+            assert(accepted), "Error:" + operationName +
+                    ": Error while trying to upload the truststore to domibus. Returned: " +
+                    commandResult[0]
+            log.info "  " + operationName + "  [][]  " + commandResult[0] + " Domibus: \"" + side + "\"."
         } finally {
             Domibus.resetAuthTokens(log)
         }
+    }
+
+    private static boolean isIdenticalContentResponse(String response, String truststoreFile) {
+        String identicalOutcome = "was not replaced with the content of the file [" +
+                new File(truststoreFile).name +
+                "] because they are identical."
+        return response.contains("[DOM_001]:Current store [") && response.contains(identicalOutcome)
     }
 
     /**

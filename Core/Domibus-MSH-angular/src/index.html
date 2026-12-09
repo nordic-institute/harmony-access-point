@@ -1,13 +1,28 @@
 <!doctype html>
 <html>
   <head>
-    <base href="./">
+    <base href="./" />
 
     <meta charset="utf-8">
     <title>Harmony AP</title>
 
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/x-icon" href="favicon.ico">
+
+    <script integrity="sha256-7GstmVwvH5YO3L0gIYQ7n7fOjRchQ1GZEZBc9NOP+mA=">
+      (function() {
+        window.addEventListener('error', function(event) {
+          if (event.target.tagName === 'SCRIPT' && event.target.src) {
+            var el = document.getElementsByTagName('app-root').item(0);
+            if (el && el.textContent === 'Loading...') {
+              el.innerHTML = 'Not Found';
+              window.removeEventListener('error', this);
+            }
+          }
+        }, true);
+      })();
+    </script>
+
     <link href="assets/stylesheets/angularMaterial2Icons.css" rel="stylesheet">
   </head>
   <body>

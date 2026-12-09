@@ -1,7 +1,7 @@
 package eu.domibus.core.property.listeners;
 
 import eu.domibus.api.property.DomibusPropertyChangeListener;
-import eu.domibus.core.alerts.MailSender;
+import eu.domibus.core.email.EmailDefaultService;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
@@ -23,7 +23,7 @@ public class AlertActiveChangeListener implements DomibusPropertyChangeListener 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(AlertActiveChangeListener.class);
 
     @Autowired
-    private MailSender mailSender;
+    private EmailDefaultService emailService;
 
     @Autowired
     private AlertConfigurationService alertConfigurationService;
@@ -37,7 +37,7 @@ public class AlertActiveChangeListener implements DomibusPropertyChangeListener 
     public void propertyValueChanged(String domainCode, String propertyName, String propertyValue) {
         LOG.debug("Global active property for alerts has changed for domain [{}]. Resetting all configuration loaders.", domainCode);
 
-        mailSender.reset();
+        emailService.reset();
 
         alertConfigurationService.resetAll();
     }

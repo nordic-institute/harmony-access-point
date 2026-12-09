@@ -1,4 +1,4 @@
-<page-header id="connectionmonitorheader_id">Domains</page-header>
+<page-header id="domainsheader_id">Domains</page-header>
 
 <div class="panel"></div>
 
@@ -10,8 +10,34 @@
 
 <page-grid [parent]="this" [selectionType]="'none'"></page-grid>
 
-<ng-template #monitorStatus let-row="row" let-value="value" ngx-datatable-cell-template>
-  <span class="connection-monitor-status">
-    <mat-slide-toggle [(ngModel)]="row.active" (change)="toggleActiveState(row)" [disabled]="isBusy()"></mat-slide-toggle>
+<ng-template #domainStatus let-row="row" let-value="value" ngx-datatable-cell-template>
+  <span class="status-toggle">
+    <mat-slide-toggle [(ngModel)]="row.active" (change)="toggleActiveState(row, row.active)" [disabled]="isBusy()"></mat-slide-toggle>
   </span>
 </ng-template>
+
+
+<!-- Confirmation Dialog Template -->
+<ng-template #confirmationDialog>
+  <h1 mat-dialog-title>Domain: 
+    <b>{{domainToConfirm.name}} ({{domainToConfirm.code}})</b>
+  </h1>
+
+  <h2 mat-dialog-title>
+    Are you sure you want to {{ activeStateToConfirm ? 'enable' : 'disable'}} 
+    this domain?  
+  </h2> 
+  <mat-dialog-actions align="center">
+    <button mat-raised-button color="primary" (click)="dialogRef.close(true)" id="okbuttondialog_id">
+      <mat-icon>check_circle</mat-icon>
+      <span>OK</span>
+    </button>
+
+    <button mat-raised-button color="primary" (click)="dialogRef.close(false)" id="cancelbuttondialog_id">
+      <mat-icon>cancel</mat-icon>
+      <span>Cancel</span>
+    </button>
+  </mat-dialog-actions>
+  <br>
+</ng-template>
+

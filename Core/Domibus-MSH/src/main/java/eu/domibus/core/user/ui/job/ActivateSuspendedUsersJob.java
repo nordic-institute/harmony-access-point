@@ -38,7 +38,7 @@ public class ActivateSuspendedUsersJob extends DomibusQuartzJobBean {
 
         LOG.debug("Executing job to unlock suspended accounts at {}", new Date());
 
-        userService.reactivateSuspendedUsers();
+        userService.reactivateSuspendedUsers(() -> !isSchedulerRunning(context));
     }
 
     @Override

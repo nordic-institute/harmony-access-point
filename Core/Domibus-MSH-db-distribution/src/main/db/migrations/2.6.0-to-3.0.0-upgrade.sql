@@ -1,0 +1,251 @@
+--  *********************************************************************
+--  Update Database Script
+--  *********************************************************************
+--  Change Log: src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml
+--  *********************************************************************
+
+--  Changeset src/main/resources/db/upgrade/5.2/../../common/changelog-before-migration-statements-v2.xml::EDELIVERY-12287_assert_previous_migration_succeeded-v2-mysql::Gabriel Maier
+-- DELIMITER //
+
+DROP PROCEDURE IF EXISTS EXECUTE_AND_IGNORE_ERROR
+//
+
+/*  Call this stored procedure to execute the statement contained in the parameter dmlStatement.
+ In case the execution causes an error the statement that failed is rolled back.
+ If the MYSQL_ERRNO equals errorNumber then a warning message is logged and the error is ignored otherwise the error is rethrown with the SQLSTATE code 45001 */
+CREATE PROCEDURE EXECUTE_AND_IGNORE_ERROR(IN dmlStatement MEDIUMTEXT, IN errorNumber NUMERIC)
+    MODIFIES SQL DATA
+    SQL SECURITY DEFINER
+BEGIN
+    DECLARE code NUMERIC DEFAULT -1;
+    DECLARE msg TEXT;
+
+    DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+        BEGIN
+            GET DIAGNOSTICS CONDITION 1
+                code = MYSQL_ERRNO, msg = MESSAGE_TEXT;
+            IF code = errorNumber THEN
+                SELECT CONCAT('Warning: Ignoring error [', code, ': ', msg, '] after executing [', dmlStatement, ']') AS Message;
+            ELSE
+                SET @error_message = CONCAT('Unhandled exception [', code, ': ', msg, ']') ;
+                SIGNAL SQLSTATE '45001'
+                    SET MESSAGE_TEXT = @error_message;
+            END IF;
+        END;
+
+    SET @q = dmlStatement;
+    PREPARE stmt FROM @q;
+    IF code = -1 THEN
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+    END IF;
+END
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-11935::azhikso
+--  Add columns for acknowledged and sent failure messages retention time
+ALTER TABLE TB_PM_MPC ADD RETENTION_SENT_SUCCESS INT DEFAULT -1 NULL COMMENT 'Retention time for sent success (acknowledged) messages' , ADD RETENTION_SENT_FAILURE INT DEFAULT -1 NULL COMMENT 'Retention time for sent failure messages'
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-12849::Cosmin Baciu
+--  Add the message entity id
+ALTER TABLE WS_PLUGIN_TB_MESSAGE_LOG ADD MESSAGE_ENTITY_ID BIGINT NULL
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-12977-tb_command_property::perpeio
+ALTER TABLE TB_COMMAND_PROPERTY MODIFY PROPERTY_VALUE VARCHAR(2048)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-13724-payload-manager-spi::Cosmin Baciu
+ALTER TABLE TB_PART_INFO ADD PAYLOAD_MANAGER_SPI VARCHAR(255) NULL
+//
+
+UPDATE TB_PART_INFO set PAYLOAD_MANAGER_SPI = 'DomibusDatabase' where FILENAME is null
+//
+
+UPDATE TB_PART_INFO set PAYLOAD_MANAGER_SPI = 'DomibusFileSystem' where FILENAME is not null
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-12067::perpeio
+ALTER TABLE TB_PM_PARTY ADD IS_DYNAMIC BIT(1) DEFAULT 0 NOT NULL
+//
+
+ALTER TABLE TB_PM_PARTY_AUD ADD IS_DYNAMIC BIT(1) NULL, ADD ISDYNAMIC_MOD BIT(1) NULL
+//
+
+ALTER TABLE TB_PM_CONFIGURATION ADD VERSION INT DEFAULT 0 NOT NULL COMMENT 'Used for optimistic locking mechanism' , ADD VERSION_SUPPORT VARCHAR(255) NULL COMMENT 'Used for optimistic locking mechanism'
+//
+
+ALTER TABLE TB_PM_JOIN_PROCESS_INIT_PARTY DROP FOREIGN KEY FK_JOIN_INIT_PARTY
+//
+
+ALTER TABLE TB_PM_JOIN_PROCESS_INIT_PARTY ADD CONSTRAINT FK_JOIN_INIT_PARTY FOREIGN KEY (PARTY_FK) REFERENCES TB_PM_PARTY (ID_PK) ON UPDATE RESTRICT ON DELETE CASCADE
+//
+
+ALTER TABLE TB_PM_JOIN_PROCESS_RESP_PARTY DROP FOREIGN KEY FK_JOIN_PROC_RESP_PARTY
+//
+
+ALTER TABLE TB_PM_JOIN_PROCESS_RESP_PARTY ADD CONSTRAINT FK_JOIN_PROC_RESP_PARTY FOREIGN KEY (PARTY_FK) REFERENCES TB_PM_PARTY (ID_PK) ON UPDATE RESTRICT ON DELETE CASCADE
+//
+
+ALTER TABLE TB_PM_PARTY_IDENTIFIER DROP FOREIGN KEY FK_PARTY_IDENT_PARTY
+//
+
+ALTER TABLE TB_PM_PARTY_IDENTIFIER ADD CONSTRAINT FK_PARTY_IDENT_PARTY FOREIGN KEY (FK_PARTY) REFERENCES TB_PM_PARTY (ID_PK) ON UPDATE RESTRICT ON DELETE CASCADE
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-13986-Attachment-size-limits-in-Domibus::Francois Gautier
+UPDATE TB_PM_PAYLOAD set MAX_SIZE = NULL where MAX_SIZE = 0
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-14122::perpeio
+ALTER TABLE TB_PM_PARTY ADD CONSTRAINT UK_PM_PARTY_NAME UNIQUE (NAME)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-14305::perpeio
+ALTER TABLE TB_PM_ERROR_HANDLING ADD DEFAULT_ERROR_HANDLING BIT(1) NULL
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-14185::perpeio
+CREATE TABLE TB_CLUSTER_NODE_ID (NODE_NAME VARCHAR(255) NOT NULL, NODE_ID INT NOT NULL, CONSTRAINT PK_CLUSTER_NODE_ID PRIMARY KEY (NODE_NAME))
+//
+
+ALTER TABLE TB_CLUSTER_NODE_ID ADD CONSTRAINT UK_CLUSTER_NODE_ID UNIQUE (NODE_ID)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-14135::baciuco
+ALTER TABLE TB_USER_MESSAGE_LOG ADD ASYNC_NOTIFICATION_OVERRIDE BIT(1) NULL
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-11960_add_date_deleted::maierga
+ALTER TABLE TB_EARCHIVE_BATCH ADD DATE_DELETED timestamp NULL
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-15206::maierga
+CALL EXECUTE_AND_IGNORE_ERROR('ALTER TABLE TB_D_MESSAGE_PROPERTY ADD COLUMN CONTENT_HASH VARCHAR(64) GENERATED ALWAYS AS (SHA2(CONCAT(IFNULL(NAME, ''''), ''|'', IFNULL(VALUE, ''''), ''|'', IFNULL(TYPE, '''')), 256)) STORED', 1060)
+//
+
+CALL EXECUTE_AND_IGNORE_ERROR('DROP INDEX UIDX_D_MSG_PROP_NAME_VALUE_TYPE ON TB_D_MESSAGE_PROPERTY', 1091)
+//
+
+CALL EXECUTE_AND_IGNORE_ERROR('DROP INDEX IDX_D_MSG_PROP_NAME_VALUE_TYPE ON TB_D_MESSAGE_PROPERTY', 1091)
+//
+
+CREATE UNIQUE INDEX UIDX_D_MSG_PROP_NAME_VALUE_TYPE ON TB_D_MESSAGE_PROPERTY (CONTENT_HASH)
+//
+
+--  Harmony: TYPE_NORM generated column replaces CASE expression in the search index (MariaDB compatibility)
+CALL EXECUTE_AND_IGNORE_ERROR('ALTER TABLE TB_D_MESSAGE_PROPERTY ADD COLUMN TYPE_NORM VARCHAR(255) GENERATED ALWAYS AS (CASE WHEN TYPE IS NULL THEN '''' ELSE TYPE END) STORED', 1060)
+//
+
+CREATE INDEX IDX_D_MSG_PROP_NAME_VALUE_TYPE ON TB_D_MESSAGE_PROPERTY (NAME(100), VALUE(100), TYPE_NORM)
+//
+
+CALL EXECUTE_AND_IGNORE_ERROR('ALTER TABLE TB_D_PART_PROPERTY ADD COLUMN CONTENT_HASH VARCHAR(64) GENERATED ALWAYS AS (SHA2(CONCAT(IFNULL(NAME, ''''), ''|'', IFNULL(VALUE, ''''), ''|'', IFNULL(TYPE, '''')), 256)) STORED', 1060)
+//
+
+CALL EXECUTE_AND_IGNORE_ERROR('DROP INDEX UIDX_D_PART_PROP_NAME_VALUE_TYPE ON TB_D_PART_PROPERTY', 1091)
+//
+
+CALL EXECUTE_AND_IGNORE_ERROR('DROP INDEX IDX_D_PART_PROP_NAME_VALUE_TYPE ON TB_D_PART_PROPERTY', 1091)
+//
+
+CREATE UNIQUE INDEX UIDX_D_PART_PROP_NAME_VALUE_TYPE ON TB_D_PART_PROPERTY (CONTENT_HASH)
+//
+
+--  Harmony: TYPE_NORM generated column replaces CASE expression in the search index (MariaDB compatibility)
+CALL EXECUTE_AND_IGNORE_ERROR('ALTER TABLE TB_D_PART_PROPERTY ADD COLUMN TYPE_NORM VARCHAR(255) GENERATED ALWAYS AS (CASE WHEN TYPE IS NULL THEN '''' ELSE TYPE END) STORED', 1060)
+//
+
+CREATE INDEX IDX_D_PART_PROP_NAME_VALUE_TYPE ON TB_D_PART_PROPERTY (NAME(100), VALUE(100), TYPE_NORM)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-15195::baciuco
+ALTER TABLE TB_USER_MESSAGE_LOG ADD SECURITY_PROFILE VARCHAR(50) NULL
+//
+
+ALTER TABLE TB_PM_PARTY ADD SECURITY_PROFILE VARCHAR(50) NULL
+//
+
+ALTER TABLE TB_PM_PARTY_AUD ADD SECURITY_PROFILE VARCHAR(50) NULL, ADD SECURITYPROFILE_MOD BIT(1) NULL
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-12976::baciuco
+ALTER TABLE TB_USER_MESSAGE_LOG ADD DYNAMIC_DISCOVERY_VALUE_SOURCE VARCHAR(255) NULL
+//
+
+ALTER TABLE TB_DDC_LOOKUP ADD DYNAMIC_DISCOVERY_VALUE_SOURCE VARCHAR(255) NULL
+//
+
+ALTER TABLE TB_DDC_LOOKUP DROP KEY UK_DDC_FINAL_RECIPIENT
+//
+
+ALTER TABLE TB_DDC_LOOKUP ADD CONSTRAINT UK_DDC_FINAL_RECIPIENT_PARTY UNIQUE (FINAL_RECIPIENT, PARTY_NAME)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-15358_denormalization_for_optimization_mysql::maierga
+CALL EXECUTE_AND_IGNORE_ERROR('ALTER TABLE TB_EVENT_PROPERTY ADD EVENT_TYPE VARCHAR(50)', 1060)
+//
+
+UPDATE TB_EVENT_PROPERTY ep INNER JOIN TB_EVENT e on e.ID_PK = ep.FK_EVENT SET ep.EVENT_TYPE = e.EVENT_TYPE WHERE ep.EVENT_TYPE IS NULL
+//
+
+ALTER TABLE TB_EVENT_PROPERTY MODIFY EVENT_TYPE VARCHAR(50) NOT NULL
+//
+
+CALL EXECUTE_AND_IGNORE_ERROR('CREATE INDEX IDX_EVENT_TYPE_PROPERTY_VALUE ON TB_EVENT_PROPERTY(DTYPE, EVENT_TYPE, PROPERTY_TYPE, STRING_VALUE)', 1061)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-15376 Improve Scheduled flag used by the retry worker and unsent sanitizer::Breaz Ionut
+ALTER TABLE TB_USER_MESSAGE_LOG CHANGE SCHEDULED SCHEDULED_OLD BIT(1)
+//
+
+ALTER TABLE TB_USER_MESSAGE_LOG ADD SCHEDULED timestamp DEFAULT null NULL
+//
+
+UPDATE TB_USER_MESSAGE_LOG
+            SET SCHEDULED = NOW()
+            WHERE SCHEDULED_OLD = TRUE
+//
+
+ALTER TABLE TB_USER_MESSAGE_LOG DROP COLUMN SCHEDULED_OLD
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-15856-Improve resend functionality mysql::breazio
+ALTER TABLE TB_MESSAGES_TO_RESEND RENAME TO TB_MESSAGES_TO_RESEND_OLD
+//
+
+CREATE TABLE TB_MESSAGES_TO_RESEND (ID_PK BIGINT AUTO_INCREMENT NOT NULL, MESSAGE_ENTITY_ID BIGINT NOT NULL, CREATION_TIME timestamp DEFAULT (UTC_TIMESTAMP) NOT NULL, CREATED_BY VARCHAR(255) DEFAULT 'DOMIBUS' NOT NULL, MODIFICATION_TIME timestamp NULL, MODIFIED_BY VARCHAR(255) NULL, CONSTRAINT PK_MESSAGES_TO_RESEND_NEW PRIMARY KEY (ID_PK))
+//
+
+ALTER TABLE TB_MESSAGES_TO_RESEND ADD CONSTRAINT UK_MESSAGES_TO_RESEND_ENTITY_ID UNIQUE (MESSAGE_ENTITY_ID)
+//
+
+INSERT INTO TB_MESSAGES_TO_RESEND (MESSAGE_ENTITY_ID, CREATION_TIME, CREATED_BY, MODIFICATION_TIME, MODIFIED_BY)
+            SELECT um.ID_PK, old.CREATION_TIME, old.CREATED_BY, old.MODIFICATION_TIME, old.MODIFIED_BY
+            FROM TB_MESSAGES_TO_RESEND_OLD old
+            INNER JOIN TB_USER_MESSAGE um ON old.MESSAGE_ID = um.MESSAGE_ID
+            INNER JOIN TB_USER_MESSAGE_LOG uml ON um.ID_PK = uml.ID_PK
+            INNER JOIN TB_D_MSH_ROLE r ON uml.MSH_ROLE_ID_FK = r.ID_PK
+            WHERE r.ROLE='SENDING'
+//
+
+DROP TABLE TB_MESSAGES_TO_RESEND_OLD
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-15908-mysql::Stefan Lacatusu
+CALL EXECUTE_AND_IGNORE_ERROR('CREATE INDEX IDX_MESSAGE_LOCK_PARTIAL_SEARCH ON TB_MESSAGING_LOCK(MPC, INITIATOR);', 1061)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-16122-mysql::Stefan Lacatusu
+CALL EXECUTE_AND_IGNORE_ERROR('CREATE INDEX IDX_UML_REC_IDPK ON TB_USER_MESSAGE_LOG(ID_PK, RECEIVED);', 1061)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/changelog-5.2-delta.xml::EDELIVERY-16105-mysql::Stefan Lacatusu
+CALL EXECUTE_AND_IGNORE_ERROR('CREATE INDEX IDX_UML_STATUS_BACKEND ON TB_USER_MESSAGE_LOG(MESSAGE_STATUS_ID_FK, BACKEND, DELETED, EXPORTED, ID_PK);', 1061)
+//
+
+--  Changeset src/main/resources/db/upgrade/5.2/../../common/changelog-version-inserts.xml::EDELIVERY-7668-mysql::Catalin Enache
+INSERT INTO TB_VERSION (VERSION, BUILD_TIME, CREATION_TIME) VALUES ('3.0.0', '2026-04-09 00:00', (UTC_TIMESTAMP))
+            ON DUPLICATE KEY UPDATE BUILD_TIME='2026-04-09 00:00', CREATION_TIME = (UTC_TIMESTAMP)
+//

@@ -43,6 +43,19 @@
   color: red;
 }
 
+.locked-value {
+  font-style: italic;
+  color: grey;
+}
+
+.locked-note {
+  margin-top: 5px;
+}
+
+.locked-note mat-icon {
+  vertical-align: bottom;
+}
+
 .property-edit-buttons {
   /*margin-top: -4px;*/
   position: absolute;

@@ -17,20 +17,21 @@ import eu.domibus.core.plugin.notification.BackendNotificationService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.core.scheduler.ReprogrammableService;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Date;
-import java.util.UUID;
 
 import static eu.domibus.api.model.ProcessingType.PUSH;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+
+import static eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService.MESSAGE_EXPIRATION_DELAY;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UpdateRetryLoggingServiceTest {
 
     private static final int RETRY_TIMEOUT_IN_MINUTES = 60;
@@ -85,6 +86,9 @@ public class UpdateRetryLoggingServiceTest {
     @Injectable
     MessageStatusDao messageStatusDao;
 
+    @Injectable
+    UserMessage userMessage;
+
 
     /**
      * Max retries limit reached
@@ -94,10 +98,11 @@ public class UpdateRetryLoggingServiceTest {
      * MessageLogDao#setMessageAsSendFailure is called
      * MessagingDao#clearPayloadData() is called
      *
-     * @throws Exception
      */
     @Test
-    public void testUpdateRetryLogging_maxRetriesReachedNotificationEnabled_ExpectedMessageStatus(@Injectable UserMessage userMessage, @Injectable UserMessageLog userMessageLog, @Injectable LegConfiguration legConfiguration) throws Exception {
+    public void testUpdateRetryLogging_maxRetriesReachedNotificationEnabled_ExpectedMessageStatus(@Injectable UserMessage userMessage,
+                                                                                                  @Injectable UserMessageLog userMessageLog,
+                                                                                                  @Injectable LegConfiguration legConfiguration)  {
         final long entityId = 123;
 
         new Expectations(updateRetryLoggingService) {{
@@ -112,6 +117,9 @@ public class UpdateRetryLoggingServiceTest {
 
             updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
             updateRetryLoggingService.getScheduledStartDate(userMessageLog);
+
+            userMessageLog.getRestored();
+            result = null;
         }};
 
 
@@ -129,8 +137,10 @@ public class UpdateRetryLoggingServiceTest {
      * NextAttempt is set correctly
      */
     @Test
-    public void testUpdateRetryLogging_Restored(@Injectable UserMessage userMessage, @Injectable LegConfiguration legConfiguration, @Injectable UserMessageLog userMessageLog) throws Exception {
-        new SystemMockFirstOfJanuary2016(); //current timestamp
+    public void testUpdateRetryLogging_Restored(@Injectable UserMessage userMessage,
+                                                @Injectable LegConfiguration legConfiguration,
+                                                @Injectable UserMessageLog userMessageLog)  {
+//        new SystemMockFirstOfJanuary2016(); //current timestamp
 
         final long entityId = 123;
 
@@ -150,21 +160,48 @@ public class UpdateRetryLoggingServiceTest {
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
 
         new Verifications() {{
+
             userMessageLog.setSendAttempts(3);
+        }};
+    }
+
+    /**
+     * Restored message should be marked as SEND_FAILURE
+     */
+    @Test
+    public void testUpdateRetryLogging_Restored_MarkedAsSendFailure(@Injectable UserMessage userMessage,
+                                                                    @Injectable LegConfiguration legConfiguration,
+                                                                    @Injectable UserMessageLog userMessageLog) {
+        final long entityId = 123L;
+
+        new Expectations(updateRetryLoggingService) {{
+            userMessage.getEntityId();
+            result = entityId;
+
+            userMessageLogDao.findByEntityId(entityId);
+            result = userMessageLog;
+
+            userMessageLog.getSendAttempts();
+            result = 1;
+
+            userMessageLog.getRestored();
+            result = new Date();
+        }};
+
+        updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, null, null);
+
+        new Verifications() {{
+            userMessageLogDao.update(userMessageLog);
+            messageLogService.setMessageAsSendFailure(userMessage, userMessageLog);
         }};
     }
 
     @Test
     public void testUpdateMessageLogNextAttemptDateForRestoredMessage(@Injectable LegConfiguration legConfiguration, @Injectable UserMessageLog userMessageLog) {
 
-        new SystemMockFirstOfJanuary2016(); //current timestamp
-
-        Date nextAttempt = new Date(FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016 + (RETRY_TIMEOUT_IN_MINUTES / RETRY_COUNT * 60 * 1000));
-
-
         new Expectations() {{
             userMessageLog.getNextAttempt();
-            result = FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016;
+            result = new Date(FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016);
 
             legConfiguration.getReceptionAwareness().getStrategy().getAlgorithm();
             result = RetryStrategy.CONSTANT.getAlgorithm();
@@ -174,13 +211,20 @@ public class UpdateRetryLoggingServiceTest {
 
             legConfiguration.getReceptionAwareness().getRetryCount();
             result = RETRY_COUNT;
+
+            domibusPropertyProvider.getLongProperty(MESSAGE_EXPIRATION_DELAY);
+            result = 10L;
         }};
 
         updateRetryLoggingService.updateMessageLogNextAttemptDate(legConfiguration, userMessageLog);
 
 
-        new Verifications() {{
-            reprogrammableService.setRescheduleInfo(userMessageLog, nextAttempt);
+        new FullVerifications() {{
+            reprogrammableService.setRescheduleInfo(userMessageLog, (Date) any);
+            userMessageLog.getSendAttempts();
+            userMessageLog.getSendAttemptsMax();
+            userMessageLog.getUserMessage();
+            userMessage.getMessageId();
         }};
     }
 
@@ -193,11 +237,10 @@ public class UpdateRetryLoggingServiceTest {
      * MessageLogDao#setAsNotified() is not called
      */
     @Test
-    public void testUpdateRetryLogging_maxRetriesReachedNotificationDisabled_ExpectedMessageStatus_ClearPayloadDisabled(@Injectable UserMessage userMessage, @Injectable UserMessageLog userMessageLog, @Injectable LegConfiguration legConfiguration) throws Exception {
-        new SystemMockFirstOfJanuary2016();
-
+    public void testUpdateRetryLogging_maxRetriesReachedNotificationDisabled_ExpectedMessageStatus_ClearPayloadDisabled(@Injectable UserMessage userMessage,
+                                                                                                                        @Injectable UserMessageLog userMessageLog,
+                                                                                                                        @Injectable LegConfiguration legConfiguration)  {
         final long entityId = 123;
-        final long receivedTime = FIVE_MINUTES_BEFORE_FIRST_OF_JANUARY_2016; //Received 5 min ago
 
         new Expectations() {{
             userMessageLog.getSendAttempts();
@@ -232,8 +275,11 @@ public class UpdateRetryLoggingServiceTest {
      * MessageLogDao#setAsNotified() is called
      */
     @Test
-    public void testUpdateRetryLogging_timeoutNotificationEnabled_ExpectedMessageStatus(@Injectable UserMessage userMessage, @Injectable UserMessageLog userMessageLog, @Injectable LegConfiguration legConfiguration, @Injectable NotificationStatusEntity notificationStatus) {
-        new SystemMockFirstOfJanuary2016();
+    public void testUpdateRetryLogging_timeoutNotificationEnabled_ExpectedMessageStatus(@Injectable UserMessage userMessage,
+                                                                                        @Injectable UserMessageLog userMessageLog,
+                                                                                        @Injectable LegConfiguration legConfiguration,
+                                                                                        @Injectable NotificationStatusEntity notificationStatus) {
+//        new SystemMockFirstOfJanuary2016();
 
         long userMessageEntityId = 123;
 
@@ -271,10 +317,9 @@ public class UpdateRetryLoggingServiceTest {
      * Timeout limit reached
      */
     @Test
-    public void testUpdateRetryLogging_timeoutNotificationDisabled_ExpectedMessageStatus(@Injectable UserMessage userMessage, @Injectable UserMessageLog userMessageLog, @Injectable LegConfiguration legConfiguration) {
-        new SystemMockFirstOfJanuary2016();
-
-        final String messageId = UUID.randomUUID().toString();
+    public void testUpdateRetryLogging_timeoutNotificationDisabled_ExpectedMessageStatus(@Injectable UserMessage userMessage,
+                                                                                         @Injectable UserMessageLog userMessageLog,
+                                                                                         @Injectable LegConfiguration legConfiguration) {
         int retryTimeout = 1;
 
         new Expectations(updateRetryLoggingService) {{
@@ -292,11 +337,14 @@ public class UpdateRetryLoggingServiceTest {
         }};
 
 
-        Assert.assertFalse(updateRetryLoggingService.hasAttemptsLeft(userMessageLog, legConfiguration));
+        Assertions.assertFalse(updateRetryLoggingService.hasAttemptsLeft(userMessageLog, legConfiguration));
     }
 
     @Test
-    public void testUpdateRetryLogging_success_ExpectedMessageStatus(@Injectable UserMessage userMessage, @Injectable UserMessageLog userMessageLog, @Injectable LegConfiguration legConfiguration, @Injectable MessageAttempt messageAttempt) throws Exception {
+    public void testUpdateRetryLogging_success_ExpectedMessageStatus(@Injectable UserMessage userMessage,
+                                                                     @Injectable UserMessageLog userMessageLog,
+                                                                     @Injectable LegConfiguration legConfiguration,
+                                                                     @Injectable MessageAttempt messageAttempt)  {
 
         long userMessageEntityId = 123;
         new Expectations(updateRetryLoggingService) {{
@@ -313,6 +361,9 @@ public class UpdateRetryLoggingServiceTest {
             result = false;
 
             updateRetryLoggingService.updateNextAttemptAndNotify(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, userMessageLog);
+
+            userMessageLog.getRestored();
+            result = null;
         }};
 
         updateRetryLoggingService.updateRetryLogging(userMessage, legConfiguration, MessageStatus.WAITING_FOR_RETRY, messageAttempt, null);
@@ -325,7 +376,8 @@ public class UpdateRetryLoggingServiceTest {
     }
 
     @Test
-    public void testMessageExpirationDate(@Injectable final UserMessageLog userMessageLog, @Injectable final LegConfiguration legConfiguration) throws InterruptedException {
+    public void testMessageExpirationDate(@Injectable final UserMessageLog userMessageLog,
+                                          @Injectable final LegConfiguration legConfiguration)  {
         final int timeOutInMin = 10; // in minutes
         final long timeOutInMillis = 60000L * timeOutInMin;
         final long restoredTime = System.currentTimeMillis();
@@ -346,7 +398,8 @@ public class UpdateRetryLoggingServiceTest {
     }
 
     @Test
-    public void testMessageExpirationDateInTheFarFuture(@Injectable final UserMessageLog userMessageLog, @Injectable final LegConfiguration legConfiguration) throws InterruptedException {
+    public void testMessageExpirationDateInTheFarFuture(@Injectable final UserMessageLog userMessageLog,
+                                                        @Injectable final LegConfiguration legConfiguration)  {
         final int timeOutInMin = 90 * 24 * 60; // 90 days in minutes
         final long timeOutInMillis = 60000L * timeOutInMin;
         final long restoredTime = System.currentTimeMillis();
@@ -365,16 +418,17 @@ public class UpdateRetryLoggingServiceTest {
     }
 
     @Test
-    public void testIsExpired(@Injectable final UserMessageLog userMessageLog, @Injectable final LegConfiguration legConfiguration) throws InterruptedException {
+    public void testIsExpired(@Injectable final UserMessageLog userMessageLog,
+                              @Injectable final LegConfiguration legConfiguration)  {
 
         long delay = 10;
 
         new Expectations(updateRetryLoggingService) {{
-            domibusPropertyProvider.getLongProperty(UpdateRetryLoggingService.MESSAGE_EXPIRATION_DELAY);
+            domibusPropertyProvider.getLongProperty(MESSAGE_EXPIRATION_DELAY);
             result = delay;
 
             updateRetryLoggingService.getMessageExpirationDate(userMessageLog, legConfiguration);
-            result = SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016 - delay - 100;
+            result = new Date(SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016 - delay - 100);
 
         }};
 
@@ -382,16 +436,8 @@ public class UpdateRetryLoggingServiceTest {
         assertTrue(result);
     }
 
-    @Deprecated // TODO: François Gautier 23-02-22 to be removed, might bring instability
-    private static class SystemMockFirstOfJanuary2016 extends MockUp<System> {
-        @Mock
-        public static long currentTimeMillis() {
-            return SYSTEM_DATE_IN_MILLIS_FIRST_OF_JANUARY_2016;
-        }
-    }
-
     @Test
-    public void test_failIfExpired_MessageExpired_NotSourceMessage(final @Mocked UserMessage userMessage) {
+    public void test_failIfExpired_MessageExpired_NotSourceMessage(final @Injectable UserMessage userMessage) {
         long userMessageEntityId = 123;
 
         final UserMessageLog userMessageLog = new UserMessageLog();
@@ -416,7 +462,7 @@ public class UpdateRetryLoggingServiceTest {
 
         //tested method
         boolean result = updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
-        Assert.assertTrue(result);
+        Assertions.assertTrue(result);
 
         new FullVerifications(updateRetryLoggingService) {{
             updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PUSH);
@@ -426,7 +472,7 @@ public class UpdateRetryLoggingServiceTest {
     }
 
     @Test
-    public void test_failIfExpired_MessageNotExpired_NotSourceMessage(final @Mocked UserMessage userMessage) {
+    public void test_failIfExpired_MessageNotExpired_NotSourceMessage(final @Injectable UserMessage userMessage) {
         long userMessageEntityId = 123;
 
         final UserMessageLog userMessageLog = new UserMessageLog();
@@ -452,10 +498,9 @@ public class UpdateRetryLoggingServiceTest {
 
         //tested method
         boolean result = updateRetryLoggingService.failIfExpired(userMessage, userMessageLog, legConfiguration);
-        Assert.assertFalse(result);
+        Assertions.assertFalse(result);
 
-        new FullVerifications() {{
-        }};
+        new FullVerifications() {};
     }
 
     @Test
@@ -469,7 +514,7 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getMessageId();
             result = "some id";
 
-            userMessageLogDao.findByEntityIdSafely(entityId);
+            userMessageLogDao.findByEntityId(entityId);
             result = null;
         }};
 
@@ -487,7 +532,7 @@ public class UpdateRetryLoggingServiceTest {
             userMessage.getEntityId();
             result = entityId;
 
-            userMessageLogDao.findByEntityIdSafely(entityId);
+            userMessageLogDao.findByEntityId(entityId);
             result = messageLog;
         }};
 

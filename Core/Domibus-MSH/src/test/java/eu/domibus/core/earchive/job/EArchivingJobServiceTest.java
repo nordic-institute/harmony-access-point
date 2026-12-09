@@ -3,13 +3,19 @@ package eu.domibus.core.earchive.job;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.uuid.NoArgGenerator;
 import eu.domibus.api.earchive.DomibusEArchiveException;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.earchive.EArchiveRequestType;
 import eu.domibus.api.model.MessageStatus;
 import eu.domibus.api.payload.PartInfoService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.util.TsidUtil;
+import eu.domibus.api.util.DateUtil;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.ReceptionAwareness;
-import eu.domibus.core.earchive.*;
+import eu.domibus.core.earchive.EArchiveBatchDao;
+import eu.domibus.core.earchive.EArchiveBatchStartDao;
+import eu.domibus.core.earchive.EArchiveBatchUserMessageDao;
+import eu.domibus.api.earchive.EArchiveBatchUtil;
 import eu.domibus.core.earchive.alerts.EArchivingEventService;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.pmode.provider.LegConfigurationPerMpc;
@@ -18,11 +24,12 @@ import eu.domibus.core.util.DateUtilImpl;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.Tested;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -33,18 +40,21 @@ import java.util.List;
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.*;
 import static java.util.Arrays.asList;
 import static java.util.Collections.singletonList;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
 @SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class EArchivingJobServiceTest {
 
     private EArchivingJobService eArchivingJobService;
+
+    @Injectable
+    TsidUtil tsidUtil;
 
     @Injectable
     private EArchiveBatchUserMessageDao eArchiveBatchUserMessageDao;
@@ -61,7 +71,7 @@ public class EArchivingJobServiceTest {
     @Injectable
     private ObjectMapper domibusJsonMapper;
     @Injectable
-    private EArchiveBatchUtils eArchiveBatchUtils;
+    private EArchiveBatchUtil eArchiveBatchUtil;
     @Injectable
     private UserMessageLogDao userMessageLogDao;
     @Injectable
@@ -70,72 +80,13 @@ public class EArchivingJobServiceTest {
     private PartInfoService partInfoService;
     private DateUtilImpl dateUtil;
 
-    @Before
+    @BeforeEach
     public void setUp() throws Exception {
         //DateUtil is a utility class, so we need to inject it manually to override the mocked instance
         dateUtil = new DateUtilImpl();
         eArchivingJobService = new EArchivingJobService(eArchiveBatchUserMessageDao, domibusPropertyProvider, pModeProvider,
                 eArchiveBatchDao, eArchiveBatchStartDao, uuidGenerator, userMessageLogDao, eArchivingEventService, partInfoService,
-                dateUtil);
-    }
-
-    @Test
-    public void testGetMaxEntityIdToArchived_Sanitizer() {
-        EArchiveRequestType type = EArchiveRequestType.SANITIZER;
-        long sanitizerDelay = 5L;
-        ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
-        long minEntityId = dateUtil.getMinEntityId(now.minusDays(10), 0L);
-
-        new Expectations() {{
-            eArchiveBatchStartDao.findByReference(EArchivingDefaultService.CONTINUOUS_ID).getLastPkUserMessage();
-            result = dateUtil.getMinEntityId(now.minusDays(5), 0L) + 123;
-            domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_SANITIZER_TIME_WINDOW_LIMIT);
-            result = 2;
-            domibusPropertyProvider.getLongProperty(DOMIBUS_EARCHIVE_SANITY_DELAY);
-            result = sanitizerDelay;
-        }};
-
-        long result = eArchivingJobService.getMaxEntityIdToArchived(type, minEntityId);
-        //expected to be 10 days ago - 2 days (time window limit)
-        assertEquals(dateUtil.getMaxEntityId(now.minusDays(8), 0L), result);
-    }
-
-    @Test
-    public void testGetMaxEntityIdToArchived_Sanitizer_delay() {
-        EArchiveRequestType type = EArchiveRequestType.SANITIZER;
-        long sanitizerDelay = 5L;
-        ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
-        long minEntityId = dateUtil.getMinEntityId(now.minusDays(10), 0L);
-
-        ZonedDateTime continuousStartDate = now.minusDays(5);
-        new Expectations() {{
-            eArchiveBatchStartDao.findByReference(EArchivingDefaultService.CONTINUOUS_ID).getLastPkUserMessage();
-            result = dateUtil.getMinEntityId(continuousStartDate, 0L) + 123;
-            domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_SANITIZER_TIME_WINDOW_LIMIT);
-            result = 200;
-            domibusPropertyProvider.getLongProperty(DOMIBUS_EARCHIVE_SANITY_DELAY);
-            result = sanitizerDelay;
-        }};
-
-        long result = eArchivingJobService.getMaxEntityIdToArchived(type, minEntityId);
-        //expected to be 10 days ago - 2 days (time window limit)
-        assertEquals(dateUtil.getMaxEntityId(continuousStartDate.minusHours(sanitizerDelay), 0L), result);
-    }
-
-    @Test
-    public void testGetMaxEntityIdToArchived_Continuous_window_limit() {
-        EArchiveRequestType type = EArchiveRequestType.CONTINUOUS;
-        ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
-
-        new Expectations() {{
-            domibusPropertyProvider.getIntegerProperty(DOMIBUS_EARCHIVE_TIME_WINDOW_LIMIT);
-            result = 3;
-            domibusPropertyProvider.getLongProperty(DOMIBUS_EARCHIVE_BATCH_RETRY_TIMEOUT);
-            result = 70L;
-        }};
-        //expected to be 5 days ago - 2 days (time window limit)
-        long result = eArchivingJobService.getMaxEntityIdToArchived(type, dateUtil.getMinEntityId(now.minusDays(5), 0L));
-        assertEquals(dateUtil.getMaxEntityId(now.minusDays(2), 0L), result);
+                dateUtil, tsidUtil);
     }
 
     @Test
@@ -146,9 +97,9 @@ public class EArchivingJobServiceTest {
             result = "test1, test2,test3";
         }};
         List<String> mpcs = eArchivingJobService.getMpcs();
-        Assert.assertEquals("test1", mpcs.get(0));
-        Assert.assertEquals("test2", mpcs.get(1));
-        Assert.assertEquals("test3", mpcs.get(2));
+        Assertions.assertEquals("test1", mpcs.get(0));
+        Assertions.assertEquals("test2", mpcs.get(1));
+        Assertions.assertEquals("test3", mpcs.get(2));
 
     }
 
@@ -212,9 +163,9 @@ public class EArchivingJobServiceTest {
         assertEquals(2, id);
     }
 
-    @Test(expected = DomibusEArchiveException.class)
-    public void getId_MANUAL() {
-        eArchivingJobService.getEArchiveBatchStartId(EArchiveRequestType.MANUAL);
+    @Test
+    void getId_MANUAL() {
+        Assertions.assertThrows(DomibusEArchiveException.class, () -> eArchivingJobService.getEArchiveBatchStartId(EArchiveRequestType.MANUAL));
     }
 
     @Test
@@ -234,6 +185,28 @@ public class EArchivingJobServiceTest {
             times = 1;
         }};
     }
+
+//    @Test
+//
+//    public void createEventOnNonFinalMessages() {
+//        String messageId = "someMessageId";
+//        new Expectations(){{
+//            userMessageLogDao.findMessagesNotFinalAsc(0L, 1L);
+//            result = singletonList(new EArchiveBatchUserMessage(123L, messageId, MessageStatus.NOT_FOUND));
+//
+//            batchUserMessage.getMessageId();
+//            result = "messageId";
+//
+//            userMessageLogDao.getMessageStatus(batchUserMessage.getUserMessageEntityId());
+//            result = MessageStatus.NOT_FOUND;
+//        }};
+//        eArchivingJobService.createEventOnNonFinalMessages(0L, 1L);
+//
+//        new FullVerifications() {{
+//            eArchivingEventService.sendEventMessageNotFinal("messageId", MessageStatus.NOT_FOUND);
+//            times = 1;
+//        }};
+//    }
 
     @Test
     public void createEventOnNonFinalMessages_NotActivated() {

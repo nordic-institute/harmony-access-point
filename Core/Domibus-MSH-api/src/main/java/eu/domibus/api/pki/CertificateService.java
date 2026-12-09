@@ -1,17 +1,17 @@
 package eu.domibus.api.pki;
 
 import eu.domibus.api.multitenancy.Domain;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.TrustStoreEntry;
 
 import javax.naming.InvalidNameException;
-import java.io.IOException;
 import java.security.KeyStore;
 import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Cosmin Baciu
@@ -38,13 +38,17 @@ public interface CertificateService {
      *
      * @param trustStore trustStore entries
      * @param keyStore   keyStore entries
+     * @param shouldStop if returns true, stop saving certificates and return
+     *
      */
-    void saveCertificateAndLogRevocation(final KeyStore trustStore, final KeyStore keyStore);
+    void saveCertificateAndLogRevocation(final KeyStore trustStore, final KeyStore keyStore, BooleanSupplier shouldStop);
 
     /**
      * Check if alerts need to be send for expired or soon expired certificate. Send if true.
+     *
+     * @param shouldStop if returns true, stop sending alerts and return
      */
-    void sendCertificateAlerts();
+    void sendCertificateAlerts(BooleanSupplier shouldStop);
 
     /**
      * Returns the certificate deserialized from a base64 string
@@ -120,6 +124,8 @@ public interface CertificateService {
 
     boolean replaceStore(KeyStoreContentInfo storeInfo, KeystorePersistenceInfo persistenceInfo, boolean checkEqual);
 
+    void createOrReplaceStore(KeyStoreContentInfo contentInfo, KeystorePersistenceInfo keystorePersistenceInfo);
+
     KeyStore getStore(KeystorePersistenceInfo info);
 
     /**
@@ -154,6 +160,8 @@ public interface CertificateService {
      */
     boolean addCertificates(KeystorePersistenceInfo keystorePersistenceInfo, List<CertificateEntry> certificates, boolean overwrite);
 
+    boolean addCertificates(KeyStore keyStore, List<CertificateEntry> certificates, boolean overwrite);
+
     /**
      * Removes the specified certificate from the truststore pointed by the parameters
      *
@@ -173,6 +181,8 @@ public interface CertificateService {
      * @return the id of the store with {@param trustName}.
      */
     boolean removeCertificates(KeystorePersistenceInfo keystorePersistenceInfo, List<String> aliases);
+
+    boolean removeCertificates(KeyStore keyStore, List<String> aliases);
 
     KeyStoreContentInfo getStoreContent(KeystorePersistenceInfo keystorePersistenceInfo);
 
@@ -207,5 +217,28 @@ public interface CertificateService {
      */
     boolean isStoreChangedOnDisk(KeyStore store, KeystorePersistenceInfo persistenceInfo);
 
-    KeyStore getNewKeystore(String storeType) throws KeyStoreException, CertificateException, IOException, NoSuchAlgorithmException;
+    /**
+     * Extracts the Subject Key Identifier (SKI) from the given X509 certificate.
+     * The Subject Key Identifier is an optional extension in X.509 certificates
+     * that uniquely identifies the certificate's public key.
+     *
+     * @param certificate the X509 certificate from which to extract the Subject Key Identifier
+     * @return the Subject Key Identifier as a String, or null if the extension is not present or cannot be retrieved
+     */
+    String extractSubjectKeyIdentifier(X509Certificate certificate);
+
+    /**
+     * Validates the provided KeyStore for duplicate certificates.
+     * Duplicates are identified based on issuer and serial number
+     * or subject key identifier. If duplicates are found, an error will be raised.
+     * Identical certificates are not considered duplicates.
+     *
+     * @param store the KeyStore to be checked for duplicate certificates.
+     *              Must not be null. If null, a {@link DomibusCertificateException}
+     *              is thrown.
+     * @throws DomibusCertificateException if the KeyStore is null
+     *                                     or there is an error accessing it.
+     *                                     Also thrown if duplicate certificates are detected.
+     */
+    List<ValidationIssue> checkDuplicateCertificates(KeyStore store);
 }

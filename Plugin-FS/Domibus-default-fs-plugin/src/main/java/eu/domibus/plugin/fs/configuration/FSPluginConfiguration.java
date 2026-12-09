@@ -2,8 +2,9 @@ package eu.domibus.plugin.fs.configuration;
 
 import eu.domibus.common.MessageStatus;
 import eu.domibus.ext.services.DomibusConfigurationExtService;
-import eu.domibus.ext.services.DomainTaskExtExecutor;
 import eu.domibus.ext.services.DomibusPropertyExtService;
+import eu.domibus.ext.services.DomibusTaskExtExecutor;
+import eu.domibus.ext.services.FileUtilExtService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.environment.DomibusEnvironmentUtil;
@@ -11,19 +12,17 @@ import eu.domibus.plugin.fs.*;
 import eu.domibus.plugin.fs.ebms3.ObjectFactory;
 import eu.domibus.plugin.fs.property.FSPluginProperties;
 import eu.domibus.plugin.fs.queue.FSSendMessageListenerContainer;
-import eu.domibus.plugin.fs.worker.FSDomainService;
 import eu.domibus.plugin.fs.worker.FSAuthenticationService;
-import eu.domibus.plugin.fs.worker.FSProcessFileService;
-import eu.domibus.plugin.fs.worker.FSSendMessagesService;
+import eu.domibus.plugin.fs.worker.FSDomainService;
 import eu.domibus.plugin.notification.PluginAsyncNotificationConfiguration;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
-import javax.jms.Queue;
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
+import jakarta.jms.Queue;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -45,14 +44,16 @@ public class FSPluginConfiguration {
 
     @Bean(PLUGIN_NAME)
     public FSPluginImpl createFSPlugin(FSMessageTransformer defaultTransformer, FSFilesManager fsFilesManager, FSPluginProperties fsPluginProperties,
-                                       FSSendMessagesService fsSendMessagesService, FSProcessFileService fsProcessFileService,
-                                       DomainTaskExtExecutor domainTaskExtExecutor, FSDomainService fsDomainService, FSXMLHelper fsxmlHelper,
+                                       FSErrorMessageHelper fsErrorMessageHelper, DomibusTaskExtExecutor domibusTaskExtExecutor,
+                                       FSDomainService fsDomainService, FSXMLHelper fsxmlHelper,
                                        FSMimeTypeHelper fsMimeTypeHelper, FSFileNameHelper fsFileNameHelper,
-                                       FSSendMessageListenerContainer fsSendMessageListenerContainer, DomibusPropertyExtService domibusPropertyExtService,
+                                       FSSendMessageListenerContainer fsSendMessageListenerContainer,
+                                       DomibusPropertyExtService domibusPropertyExtService, FileUtilExtService fileUtilExtService,
                                        FSAuthenticationService fsAuthenticationService,
                                        DomibusConfigurationExtService domibusConfigurationExtService) {
-        FSPluginImpl fsPlugin = new FSPluginImpl(defaultTransformer, fsFilesManager, fsPluginProperties, fsSendMessagesService, fsProcessFileService, domainTaskExtExecutor,
-                fsDomainService, fsxmlHelper, fsMimeTypeHelper, fsFileNameHelper, fsSendMessageListenerContainer, domibusPropertyExtService, fsAuthenticationService, domibusConfigurationExtService);
+        FSPluginImpl fsPlugin = new FSPluginImpl(defaultTransformer, fsFilesManager, fsPluginProperties, fsErrorMessageHelper, domibusTaskExtExecutor,
+                fsDomainService, fsxmlHelper, fsMimeTypeHelper, fsFileNameHelper, fsSendMessageListenerContainer,
+                domibusPropertyExtService, fileUtilExtService, fsAuthenticationService, domibusConfigurationExtService);
         return fsPlugin;
     }
 

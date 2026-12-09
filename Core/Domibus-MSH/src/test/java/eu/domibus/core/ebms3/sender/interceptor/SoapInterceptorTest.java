@@ -6,6 +6,7 @@ import eu.domibus.api.pmode.PModeConstants;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.ebms3.sender.client.MSHDispatcher;
+import eu.domibus.core.logging.cxf.DomibusLoggingEventHelperImpl;
 import eu.domibus.core.util.SoapUtil;
 import eu.domibus.api.model.MessageType;
 import eu.domibus.core.util.xml.XMLUtilImpl;
@@ -26,12 +27,12 @@ import org.apache.cxf.staxutils.StaxUtils;
 import org.apache.cxf.ws.policy.PolicyBuilder;
 import org.apache.cxf.ws.policy.PolicyBuilderImpl;
 import org.apache.wss4j.policy.SPConstants;
-import org.junit.Before;
+import org.junit.jupiter.api.BeforeEach;
 import org.w3c.dom.Document;
 import org.xml.sax.SAXException;
 
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.*;
+import jakarta.xml.soap.*;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.dom.DOMSource;
@@ -75,7 +76,7 @@ public class SoapInterceptorTest {
         }
 
         final String soapEnvelopeString = IOUtils.toString(messageImpl.getContent(InputStream.class), StandardCharsets.UTF_8);
-        final SOAPMessage soapMessage = new SoapUtil(null, new XMLUtilImpl(null)).createSOAPMessage(soapEnvelopeString);
+        final SOAPMessage soapMessage = new SoapUtil(null, new XMLUtilImpl(null), new DomibusLoggingEventHelperImpl()).createSOAPMessage(soapEnvelopeString);
         final SOAPElement next = (SOAPElement) soapMessage.getSOAPHeader().getChildElements(ObjectFactory._Messaging_QNAME).next();
         message.getSOAPHeader().addChildElement(next);
 
@@ -112,9 +113,9 @@ public class SoapInterceptorTest {
         }
     }
 
-    @Before
+    @BeforeEach
     public void init() {
-        System.setProperty("javax.xml.soap.MessageFactory", "com.sun.xml.messaging.saaj.soap.ver1_2.SOAPMessageFactory1_2Impl");
+        System.setProperty("jakarta.xml.soap.MessageFactory", "com.sun.xml.messaging.saaj.soap.ver1_2.SOAPMessageFactory1_2Impl");
         Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
     }
 

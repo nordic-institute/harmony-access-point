@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Test fixture: the Harmony broker declared as a plain Spring bean, with annotation processing
+  registered, which reaches the inherited JSR-250 callback. However many callbacks reach it,
+  the composition happens once.
+-->
+<spring:beans
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:spring="http://www.springframework.org/schema/beans"
+  xmlns:context="http://www.springframework.org/schema/context"
+  xmlns="http://activemq.apache.org/schema/core"
+  xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+  http://activemq.apache.org/schema/core http://activemq.apache.org/schema/core/activemq-core.xsd http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd">
+
+    <context:property-placeholder system-properties-mode="ENVIRONMENT" ignore-resource-not-found="false" ignore-unresolvable="false"/>
+    <context:annotation-config/>
+
+    <spring:bean id="broker" class="eu.domibus.jms.activemq.HarmonyEmbeddedBrokerService">
+        <spring:property name="accounts" ref="harmonyBrokerAccounts"/>
+        <spring:property name="jmsAuthentication" value="HARMONY"/>
+        <spring:property name="jmxAuthentication" value="HARMONY"/>
+        <spring:property name="brokerName" value="${harmony.test.broker.name}"/>
+        <spring:property name="useJmx" value="true"/>
+        <spring:property name="persistent" value="false"/>
+        <spring:property name="schedulerSupport" value="false"/>
+        <spring:property name="useShutdownHook" value="false"/>
+        <spring:property name="managementContext">
+            <managementContext createConnector="false"/>
+        </spring:property>
+        <spring:property name="transportConnectors">
+            <spring:list>
+                <transportConnector uri="vm://${harmony.test.broker.name}?create=false"/>
+            </spring:list>
+        </spring:property>
+    </spring:bean>
+
+</spring:beans>

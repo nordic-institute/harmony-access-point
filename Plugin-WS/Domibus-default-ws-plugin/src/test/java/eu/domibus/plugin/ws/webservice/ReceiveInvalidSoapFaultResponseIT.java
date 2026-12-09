@@ -1,11 +1,13 @@
 package eu.domibus.plugin.ws.webservice;
 
 
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
 import eu.domibus.messaging.XmlProcessingException;
-import eu.domibus.plugin.ws.AbstractBackendWSIT;
+import eu.domibus.plugin.ws.AbstractWSPluginTestIT;
 import eu.domibus.plugin.ws.LoggerUtil;
 import eu.domibus.plugin.ws.generated.SubmitMessageFault;
-import org.junit.*;
+
+import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.IOException;
@@ -14,26 +16,26 @@ import java.io.IOException;
  * @author idragusa
  * @since 5.0
  */
-public class ReceiveInvalidSoapFaultResponseIT extends AbstractBackendWSIT {
+public class ReceiveInvalidSoapFaultResponseIT extends AbstractWSPluginTestIT {
 
     @Autowired
     LoggerUtil loggerUtil;
 
-    @Before
-    public void before() throws IOException, XmlProcessingException {
-        uploadPmode(wireMockRule.port());
+    @BeforeEach
+    public void before(WireMockRuntimeInfo wmRuntimeInfo) throws IOException, XmlProcessingException {
+        uploadPmode(wmRuntimeInfo.getHttpPort());
         loggerUtil.addByteArrayOutputStreamAppender();
     }
 
-    @After
+    @AfterEach
     public void cleanupLogger() {
         loggerUtil.cleanupByteArrayOutputStreamAppender();
     }
 
     @Test
-    @Ignore("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
+    @Disabled("[EDELIVERY-8828] WSPLUGIN: tests for rest methods ignored")
     public void testReceiveValidSoapFault() throws SubmitMessageFault {
 //        submitMessage(MessageStatus.WAITING_FOR_RETRY, "InvalidSOAPFaultResponse.xml");
-        Assert.assertTrue(loggerUtil.verifyLogging("SOAPFaultException: Invalid SOAP fault content"));
+        Assertions.assertTrue(loggerUtil.verifyLogging("SOAPFaultException: Invalid SOAP fault content"));
     }
 }

@@ -2,18 +2,20 @@ package eu.domibus.plugin.ws.backend.reliability.retry;
 
 import eu.domibus.ext.services.DomainContextExtService;
 import eu.domibus.ext.services.DomainExtService;
-import eu.domibus.plugin.ws.backend.WSBackendMessageLogEntity;
 import eu.domibus.plugin.ws.backend.dispatch.WSPluginMessageSender;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.quartz.JobExecutionContext;
+
+import java.util.function.BooleanSupplier;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class WSPluginBackendSendRetryWorkerTest {
 
     @Injectable
@@ -32,13 +34,12 @@ public class WSPluginBackendSendRetryWorkerTest {
     protected WSPluginBackendSendRetryWorker retryWorker;
 
     @Test
-    public void executeJob(@Injectable WSBackendMessageLogEntity entity1,
-                           @Injectable WSBackendMessageLogEntity entity2) {
+    public void executeJob(@Injectable JobExecutionContext context) {
 
-        retryWorker.executeJob(null, null);
+        retryWorker.executeJob(context, null);
 
-        new FullVerifications() {{
-            retryService.scheduleWaitingForRetry();
+        new Verifications() {{
+            retryService.scheduleWaitingForRetry((BooleanSupplier) any);
             times = 1;
         }};
     }

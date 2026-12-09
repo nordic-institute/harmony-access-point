@@ -1,33 +1,30 @@
 package eu.domibus.core.earchive.listener;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.core.alerts.configuration.common.AlertConfigurationService;
 import eu.domibus.core.alerts.configuration.common.AlertModuleConfiguration;
 import eu.domibus.core.alerts.model.common.AlertType;
+import eu.domibus.core.alerts.model.common.EventType;
 import eu.domibus.core.alerts.service.EventService;
-import eu.domibus.core.earchive.EArchiveBatchEntity;
 import eu.domibus.core.util.JmsUtil;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.messaging.MessageConstants;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
-import javax.jms.Message;
+import jakarta.jms.Message;
 import java.util.UUID;
 
 /**
  * @author François Gautier
  * @since 5.0
  */
-@SuppressWarnings("ResultOfMethodCallIgnored")
-@RunWith(JMockit.class)
-public class EArchiveNotificationDlqListenerTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(EArchiveNotificationDlqListenerTest.class);
+@ExtendWith(JMockitExtension.class)
+class EArchiveNotificationDlqListenerTest {
 
     @Tested
     private EArchiveNotificationDlqListener eArchiveNotificationDlqListener;
@@ -52,7 +49,7 @@ public class EArchiveNotificationDlqListenerTest {
     private final String batchId = UUID.randomUUID().toString();
 
     @Test
-    public void onMessageExported_ok(final @Mocked Message message,
+    void onMessageExported_ok(final @Mocked Message message,
                                      @Injectable EArchiveBatchEntity eArchiveBatch,
                                      @Injectable AlertModuleConfiguration alertConfiguration) {
 
@@ -68,21 +65,16 @@ public class EArchiveNotificationDlqListenerTest {
 
             jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE);
             result = "EXPORTED";
-
-            alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
-            result = alertConfiguration;
-
-            alertConfiguration.isActive();
-            result = true;
         }};
 
         eArchiveNotificationDlqListener.onMessage(message);
     }
 
-    @Test(expected = IllegalArgumentException.class)
-    public void onMessageExported_NotificationTypeUnknown(final @Mocked Message message,
-                                                          @Injectable EArchiveBatchEntity eArchiveBatch,
-                                                          @Injectable AlertModuleConfiguration alertConfiguration) {
+    @Test
+    void onMessageExported_NotificationTypeUnknown(final @Mocked Message message,
+                                                   @Injectable EArchiveBatchEntity eArchiveBatch,
+                                                   @Injectable AlertModuleConfiguration alertConfiguration
+    ) {
 
         new Expectations() {{
             databaseUtil.getDatabaseUserName();
@@ -97,15 +89,9 @@ public class EArchiveNotificationDlqListenerTest {
             jmsUtil.getStringPropertySafely(message, MessageConstants.NOTIFICATION_TYPE);
             result = "UNKNOWN";
 
-            alertConfigurationService.getConfiguration(AlertType.ARCHIVING_NOTIFICATION_FAILED);
-            result = alertConfiguration;
-
-            alertConfiguration.isActive();
-            result = true;
-
         }};
 
-        eArchiveNotificationDlqListener.onMessage(message);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> eArchiveNotificationDlqListener.onMessage(message));
 
         new FullVerifications() {{
             jmsUtil.setCurrentDomainFromMessage(message);

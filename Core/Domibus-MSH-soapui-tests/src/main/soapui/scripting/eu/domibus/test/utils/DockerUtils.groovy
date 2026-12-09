@@ -1,6 +1,6 @@
 package eu.domibus.test.utils
 
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 /**
  * This is utility class managing the docker containers for the test environment. If the script is run from inside the container
@@ -15,7 +15,7 @@ import org.apache.log4j.Logger
  *
  */
 class DockerUtils {
-    def static LOG = Logger.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
     // fake time filepath accessible from SOAPUI container (https://github.com/wolfcw/libfaketime)
     static final String FAKETIME_FILEPATH = "/tmp/c2/faketime/faketimerc"
     // backup and restore database script paths from database container!

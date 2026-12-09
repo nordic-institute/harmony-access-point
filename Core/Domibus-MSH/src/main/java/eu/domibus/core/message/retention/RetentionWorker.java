@@ -2,7 +2,6 @@ package eu.domibus.core.message.retention;
 
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.property.DomibusPropertyProvider;
-import eu.domibus.api.security.AuthUtils;
 import eu.domibus.core.pmode.ConfigurationDAO;
 import eu.domibus.core.scheduler.DomibusQuartzJobBean;
 import eu.domibus.logging.DomibusLogger;
@@ -32,17 +31,14 @@ public class RetentionWorker extends DomibusQuartzJobBean {
     private ConfigurationDAO configurationDAO;
 
     @Autowired
-    private AuthUtils authUtils;
-
-    @Autowired
     protected DomibusPropertyProvider domibusPropertyProvider;
 
     @Override
     protected void executeJob(JobExecutionContext context, Domain domain) {
-        authUtils.runWithSecurityContext(this::executeJob, "retention_user", "retention_password");
+        authUtils.runWithSecurityContext(() -> executeJob(context), "retention_user", "retention_password");
     }
 
-    protected void executeJob() {
+    protected void executeJob(JobExecutionContext context) {
         if (!configurationDAO.configurationExists()) {
             LOG.debug("Missing pMode configuration.");
             return;
@@ -50,8 +46,15 @@ public class RetentionWorker extends DomibusQuartzJobBean {
 
         String deletionStrategy = domibusPropertyProvider.getProperty(DOMIBUS_RETENTION_WORKER_DELETION_STRATEGY);
         LOG.debug("Deletion strategy is [{}]", deletionStrategy);
-        messageRetentionServices.stream()
-                .filter(messageRetentionService -> messageRetentionService.handlesDeletionStrategy(deletionStrategy))
-                .forEach(messageRetentionService -> messageRetentionService.deleteExpiredMessages());
+        for (MessageRetentionService messageRetentionService : messageRetentionServices) {
+            if (!isSchedulerRunning(context)) {
+                LOG.info("Retention worker needs to stop now.");
+                break;
+            }
+
+            if (messageRetentionService.handlesDeletionStrategy(deletionStrategy)) {
+                messageRetentionService.deleteExpiredMessages();
+            }
+        }
     }
 }

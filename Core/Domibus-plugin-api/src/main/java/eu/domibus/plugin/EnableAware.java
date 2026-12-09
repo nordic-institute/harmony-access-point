@@ -60,6 +60,16 @@ public interface EnableAware {
     }
 
     /**
+     * The property name which specifies the list of disabled domains
+     *
+     * @return the name of the property
+     */
+    default String getDomainsDisabledPropertyName() {
+        LOG.debug("Should return the name of the enabled state property to support enabling and disabling the plugin on a domain");
+        return null;
+    }
+
+    /**
      * The property manager of the plugin
      *
      * @return defaults to null

@@ -56,6 +56,8 @@ public class SslOffloadServiceImpl implements SslOffloadService {
     private void revertProtocol(URL url) {
         LOG.debug("Revert the protocol part of the HTTP URL back to HTTPS");
         try {
+            // --add-opens java.base/java.net=ALL-UNNAMED is needed for this.
+            // EDELIVERY-15452 Modify the code on java 21 Jakarta EE 10 branch so it does not need --add-opens
             FieldUtils.writeField(url, "protocol", PROTOCOL_HTTPS, true);
         } catch (IllegalAccessException e) {
             LOG.error("An error occurred when reverting the protocol part of the HTTP URL back to HTTPS", e);

@@ -1,5 +1,7 @@
 package eu.domibus.core.earchive;
 
+import eu.domibus.api.earchive.EArchiveBatchEntity;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.dao.BasicDao;
 import eu.domibus.core.util.QueryUtil;
 import eu.domibus.logging.DomibusLogger;
@@ -7,7 +9,7 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.persistence.TypedQuery;
+import jakarta.persistence.TypedQuery;
 import java.util.List;
 
 /**

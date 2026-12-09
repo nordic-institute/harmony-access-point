@@ -8,18 +8,20 @@ import eu.domibus.api.model.UserMessageLogDto;
 import eu.domibus.api.multitenancy.DomainContextProvider;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.scheduler.DomibusQuartzStatusService;
 import eu.domibus.api.security.AuthUtils;
 import eu.domibus.api.util.DatabaseUtil;
 import eu.domibus.api.util.DateUtil;
+import eu.domibus.api.util.TsidUtil;
 import eu.domibus.core.alerts.service.EventService;
 import eu.domibus.core.pmode.provider.PModeProvider;
 import mockit.Expectations;
 import mockit.FullVerifications;
 import mockit.Injectable;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -31,7 +33,7 @@ import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_
 import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_MESSAGES_STUCK_MAX_COUNT;
 import static java.util.concurrent.TimeUnit.MINUTES;
 
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class UnsentMessageSanitizingWorkerTest {
 
     @Injectable
@@ -56,6 +58,9 @@ public class UnsentMessageSanitizingWorkerTest {
     private DomainService domainService;
 
     @Injectable
+    protected TsidUtil tsidUtil;
+
+    @Injectable
     protected DomainContextProvider domainContextProvider;
 
     @Injectable
@@ -67,11 +72,14 @@ public class UnsentMessageSanitizingWorkerTest {
     @Tested
     private UnsentMessageSanitizingWorker unsentMessageSanitizingWorker;
 
+    @Injectable
+    private DomibusQuartzStatusService domibusQuartzStatusService;
+
     @Test
     public void testSanitize() {
         final ZonedDateTime currentDateTime = ZonedDateTime.of(2023, 12, 1, 20, 1 , 0, 0, ZoneOffset.UTC);
         final Date delayedDate = Date.from(currentDateTime.minusMinutes(360).toInstant());
-        final long maxEntityId = 231201139999999999l;
+        final long maxEntityId = 23_12_01_13_9999999999L;
         final List<UserMessageLogDto> unsentMessageDtos = Arrays.asList(new UserMessageLogDto(111L,"7b2736d0-69f8-48de-ac7a-d4bd76ac78c1", MSHRole.SENDING), new UserMessageLogDto(112L, "7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", MSHRole.SENDING));
 
         new Expectations() {{
@@ -84,29 +92,29 @@ public class UnsentMessageSanitizingWorkerTest {
             domibusPropertyProvider.getIntegerProperty("domibus.msh.retry.timeoutDelay");
             result = 10;
 
-            dateUtil.getMinEntityId(anyLong);
-            result = 0L;
-
             pModeProvider.getMaxRetryTimeout(ProcessingType.PUSH);
             result = 60;
+
+            tsidUtil.createMinEntityId(70); // delay = 70 min (10 min from domibus.msh.retry.timeoutDelay + 60 min from pmode)
+            result = 0L;
 
             dateUtil.getDateMinutesAgo(360);
             result = delayedDate;
 
-            dateUtil.getMaxEntityId(MINUTES.toSeconds(420));
+            tsidUtil.createMaxEntityId(420);
             result = maxEntityId;
 
             userMessageLogDao.findUnsentMessageIds(delayedDate, maxEntityId, 1000 /* maxMessageCount */);
             result = unsentMessageDtos;
 
-            userMessageService.sendEnqueuedMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c1", anyLong);
+            userMessageService.sendEnqueuedOrWaitingMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c1", anyLong);
             result = new UserMessageException("TEST");
         }};
 
-        unsentMessageSanitizingWorker.sanitize();
+        unsentMessageSanitizingWorker.sanitize(() -> false);
 
         new FullVerifications() {{
-            userMessageService.sendEnqueuedMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", anyLong);
+            userMessageService.sendEnqueuedOrWaitingMessage("7b2736d0-69f8-48de-ac7a-d4bd76ac78c2", anyLong);
         }};
     }
 
@@ -121,14 +129,14 @@ public class UnsentMessageSanitizingWorkerTest {
             result = new DomibusDateTimeException("");
         }};
 
-        unsentMessageSanitizingWorker.sanitize();
+        unsentMessageSanitizingWorker.sanitize(() -> false);
 
         new FullVerifications() {{
-            dateUtil.getMaxEntityId(anyLong);
+            tsidUtil.createMaxEntityId(anyInt);
             times = 0;
             userMessageLogDao.findUnsentMessageIds((Date) any, anyLong, anyInt);
             times = 0;
-            userMessageService.sendEnqueuedMessage(anyString, anyLong);
+            userMessageService.sendEnqueuedOrWaitingMessage(anyString, anyLong);
             times = 0;
         }};
     }

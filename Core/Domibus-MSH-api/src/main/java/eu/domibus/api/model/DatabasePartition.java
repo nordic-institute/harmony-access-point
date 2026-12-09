@@ -1,6 +1,6 @@
 package eu.domibus.api.model;
 
-import javax.persistence.Entity;
+import jakarta.persistence.Entity;
 import java.util.Objects;
 
 /**
@@ -44,6 +44,14 @@ public class DatabasePartition extends AbstractBaseEntity {
     @Override
     public int hashCode() {
         return Objects.hash(partitionName, highValue);
+    }
+
+    @Override
+    public String toString() {
+        return "DatabasePartition{" +
+                "partitionName='" + partitionName + '\'' +
+                ", highValue=" + highValue +
+                "} ";
     }
 }
 

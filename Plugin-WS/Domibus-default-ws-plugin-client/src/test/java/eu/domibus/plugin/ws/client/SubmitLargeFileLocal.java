@@ -6,17 +6,19 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.ws.generated.WebServicePluginInterface;
 import eu.domibus.plugin.ws.generated.body.*;
 import eu.domibus.plugin.ws.generated.header.common.model.org.oasis_open.docs.ebxml_msg.ebms.v3_0.ns.core._200704.Messaging;
+import jakarta.activation.DataHandler;
+import jakarta.activation.FileDataSource;
+import jakarta.xml.bind.JAXBElement;
+import jakarta.xml.ws.Holder;
 
-import javax.activation.DataHandler;
-import javax.activation.FileDataSource;
-import javax.xml.ws.Holder;
+import javax.xml.namespace.QName;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Properties;
 
 import static eu.domibus.plugin.ws.client.WebserviceClient.DEFAULT_WEBSERVICE_LOCATION;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * @author François Gautier
@@ -72,14 +74,7 @@ public class SubmitLargeFileLocal {
 
 
     public static void initialize() {
-        DataHandler.setDataContentHandlerFactory(stream -> {
-            try {
-                return new XmlDataContentHandler();
-            } catch (ClassNotFoundException e) {
-                System.out.println("Could not initialize DataContentHandler due to exception: " + e);
-                return null;
-            }
-        });
+        DataHandler.setDataContentHandlerFactory(stream -> new XmlDataContentHandler());
     }
 
 
@@ -90,7 +85,10 @@ public class SubmitLargeFileLocal {
 
         for (String messageIdCurrentMessage : listPendingMessagesResponse.getMessageID()) {
             RetrieveMessageRequest retrieveMessageRequest = new RetrieveMessageRequest();
-            retrieveMessageRequest.setMessageID(messageIdCurrentMessage);
+            retrieveMessageRequest.setMessageID(
+                    new JAXBElement<>(new QName("http://www.w3.org/2003/05/soap-envelope", "Body"),
+
+                            String.class, messageIdCurrentMessage));
 
             Holder<RetrieveMessageResponse> responseHolder = new Holder<>();
             Holder<Messaging> messagingHolder = new Holder<>();

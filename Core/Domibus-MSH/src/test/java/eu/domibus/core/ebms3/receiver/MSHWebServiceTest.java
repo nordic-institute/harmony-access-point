@@ -1,37 +1,46 @@
 package eu.domibus.core.ebms3.receiver;
 
-import eu.domibus.api.ebms3.model.Ebms3Messaging;
+import eu.domibus.api.ebms3.model.Ebms3MessagingWithSecurityProfileMetadata;
 import eu.domibus.api.message.SignalMessageSoapEnvelopeSpiDelegate;
 import eu.domibus.api.multitenancy.DomainContextProvider;
+import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandler;
 import eu.domibus.core.ebms3.receiver.handler.IncomingMessageHandlerFactory;
 import eu.domibus.core.ebms3.sender.client.DispatchClientDefaultProvider;
 import eu.domibus.core.util.MessageUtil;
-import eu.domibus.logging.DomibusLogger;
-import eu.domibus.logging.DomibusLoggerFactory;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
+import org.apache.cxf.message.ExchangeImpl;
+import org.apache.cxf.message.Message;
+import org.apache.cxf.message.MessageImpl;
 import org.apache.cxf.phase.PhaseInterceptorChain;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mockito;
 
-import javax.xml.soap.SOAPMessage;
-import javax.xml.ws.WebServiceException;
+import jakarta.xml.soap.SOAPMessage;
+import jakarta.xml.ws.WebServiceContext;
+import jakarta.xml.ws.WebServiceException;
+import jakarta.xml.ws.handler.MessageContext;
 
 /**
  * @author Arun Raj
  * @author Cosmin Baciu
  * @since 3.3
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class MSHWebServiceTest {
-
-    private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MSHWebServiceTest.class);
-    private static final String VALID_PMODE_CONFIG_URI = "samplePModes/domibus-configuration-valid.xml";
 
     @Tested
     MSHWebservice mshWebservice;
+
+    @Injectable
+    DomibusPropertyProvider domibusPropertyProvider;
+
+    @Injectable
+    WebServiceContext webServiceContext;
 
     @Injectable
     MessageUtil messageUtil;
@@ -47,15 +56,21 @@ public class MSHWebServiceTest {
 
     @Test
     public void testInvokeHappyFlow(@Injectable SOAPMessage request,
-                                    @Injectable Ebms3Messaging messaging,
-                                    @Injectable IncomingMessageHandler messageHandler,
-                                    @Mocked PhaseInterceptorChain interceptors) throws EbMS3Exception {
+                                    @Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
+                                    @Injectable IncomingMessageHandler messageHandler) throws EbMS3Exception {
+        MessageImpl message = getMessage(messaging);
+        new MockUp<PhaseInterceptorChain>() {
+            @Mock
+            public Message getCurrentMessage() {
+                return message;
+            }
+        };
         new Expectations() {{
-            PhaseInterceptorChain.getCurrentMessage().get(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY);
-            result = messaging;
-
-            incomingMessageHandlerFactory.getMessageHandler(request, messaging);
+            incomingMessageHandlerFactory.getMessageHandler(request, messaging.getEbms3Messaging());
             result = messageHandler;
+
+            webServiceContext.getMessageContext();
+            result = Mockito.mock(MessageContext.class);
         }};
 
         mshWebservice.invoke(request);
@@ -65,20 +80,32 @@ public class MSHWebServiceTest {
         }};
     }
 
-    @Test(expected = WebServiceException.class)
-    public void testInvokeNoHandlerFound(@Injectable SOAPMessage request,
-                                         @Injectable Ebms3Messaging messaging,
-                                         @Injectable IncomingMessageHandler messageHandler,
-                                         @Mocked PhaseInterceptorChain interceptors) throws EbMS3Exception {
-        new Expectations() {{
-            PhaseInterceptorChain.getCurrentMessage().get(DispatchClientDefaultProvider.MESSAGING_KEY_CONTEXT_PROPERTY);
-            result = messaging;
+    public static MessageImpl getMessage(Ebms3MessagingWithSecurityProfileMetadata messaging) {
+        MessageImpl message1 = new MessageImpl();
+        ExchangeImpl e = new ExchangeImpl();
+        message1.setExchange(e);
+        message1.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, messaging);
+        e.put(DispatchClientDefaultProvider.MESSAGING_WITH_SECURITY_PROFILE_METADATA, messaging);
+        return message1;
+    }
 
-            incomingMessageHandlerFactory.getMessageHandler(request, messaging);
+    @Test
+    void testInvokeNoHandlerFound(@Injectable SOAPMessage request,
+                                  @Injectable Ebms3MessagingWithSecurityProfileMetadata messaging,
+                                  @Injectable IncomingMessageHandler messageHandler) throws EbMS3Exception {
+        MessageImpl message = getMessage(messaging);
+        new MockUp<PhaseInterceptorChain>() {
+            @Mock
+            public Message getCurrentMessage() {
+                return message;
+            }
+        };
+        new Expectations() {{
+            incomingMessageHandlerFactory.getMessageHandler(request, messaging.getEbms3Messaging());
             result = null;
         }};
 
-        mshWebservice.invoke(request);
+        Assertions.assertThrows(WebServiceException.class, () -> mshWebservice.invoke(request));
 
         new Verifications() {{
             messageHandler.processMessage(request, messaging);

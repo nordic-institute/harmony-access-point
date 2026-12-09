@@ -1,0 +1,66 @@
+<div class="domibus-page">
+  <page-header id="cachemanagementheader_id">Cache Management</page-header>
+
+
+  <div class="selectionCriteria">
+    <mat-card appearance="outlined">
+      <mat-card-content>
+
+        <div class="panel">
+          <mat-form-field id="cache_filter_field_id">
+            <mat-label>Cache Name</mat-label>
+            <mat-select class="searchField" [(ngModel)]="selectedCache" name="cacheNameSelector"
+                        id="cache_name_selector">
+              <input id="cache_filter_input_id" matInput placeholder="type to filter" (keyup)="onFilterCaches($event.target.value)">
+              <mat-option *ngFor="let cache of filteredCaches" [value]="cache" class="filter-cache-option, queue-combo-item">
+                {{cache.name}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <div style="margin-bottom: 10px; font-weight: bold; font-size: small;">
+    Note that some entries are added back to the cache in order to display this page or for other background tasks
+  </div>
+
+  <grid-header [parent]="this"></grid-header>
+  <div class="domibus-grid-container">
+    <page-grid [parent]="this" [selectionType]="null" [sortedColumns]="[{prop: 'key', dir: 'asc'}]"></page-grid>
+
+    <ng-template #rowActions let-row="row" let-value="value" ngx-datatable-cell-template>
+      <button id="cache_empty_button_{{rows.indexOf(row)}}_id" mat-icon-button [disabled]="row.deleted || isLoading"
+              (click)="onEvictCacheEntry(row)" color="primary"
+              matTooltip="Evit from cache" button-click-behaviour>
+        <mat-icon>delete</mat-icon>
+      </button>
+    </ng-template>
+
+    <page-footer [parent]="this" [isEditVisible]="false" [isAddVisible]="false"></page-footer>
+  </div>
+
+  <div class="group-action-button">
+    <button mat-raised-button id="emptyCrtCacheButtonId" color="primary" (click)="onEvictCurrentCache()" [disabled]="!selectedCache"
+            button-click-behaviour>
+      <mat-icon>delete</mat-icon>
+      <span>Evict Current Cache</span>
+    </button>
+
+    <button mat-raised-button id="emptyAllCachesButtonId" color="primary" (click)="onEvictAllCaches()"
+            button-click-behaviour>
+      <mat-icon>delete</mat-icon>
+      <span>Evict All Caches</span>
+    </button>
+
+    <button mat-raised-button id="emptyCacheButtonId" color="primary" (click)="onEvictTechnicalCaches()"
+            button-click-behaviour>
+      <mat-icon>delete</mat-icon>
+      <span>Evict Second Level Cache</span>
+    </button>
+  </div>
+
+</div>
+

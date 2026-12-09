@@ -5,6 +5,7 @@ import eu.domibus.api.crypto.DomibusCryptoType;
 import eu.domibus.api.multitenancy.Domain;
 import eu.domibus.api.multitenancy.DomainService;
 import eu.domibus.api.pki.*;
+import eu.domibus.api.pmode.ValidationIssue;
 import eu.domibus.api.security.TrustStoreEntry;
 import eu.domibus.common.DomibusCacheConstants;
 import eu.domibus.core.certificate.CertificateHelper;
@@ -12,6 +13,7 @@ import eu.domibus.core.crypto.api.DomainCryptoService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 import org.springframework.beans.factory.ObjectProvider;
@@ -25,7 +27,7 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.util.*;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 /**
@@ -164,8 +166,8 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
     }
 
     @Override
-    public void replaceKeyStore(Domain domain, KeyStoreContentInfo storeInfo) {
-        replaceStore(domain, storeInfo, (domainCertificateProvider) -> domainCertificateProvider.replaceKeyStore(storeInfo));
+    public List<ValidationIssue> replaceKeyStore(Domain domain, KeyStoreContentInfo storeInfo) {
+        return replaceStore(domain, storeInfo, (domainCertificateProvider) -> domainCertificateProvider.replaceKeyStore(storeInfo));
     }
 
     @Override
@@ -178,6 +180,12 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
     public KeyStore getTrustStore(Domain domain) {
         final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
         return domainCertificateProvider.getTrustStore();
+    }
+
+    @Override
+    public Crypto getCrypto(Domain domain) {
+        final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
+        return domainCertificateProvider.getCrypto();
     }
 
     @Override
@@ -248,6 +256,12 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
     }
 
     @Override
+    public KeystorePersistenceInfo getKeyStorePersistenceInfo(Domain domain) {
+        final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
+        return domainCertificateProvider.getKeyStorePersistenceInfo();
+    }
+
+    @Override
     public List<TrustStoreEntry> getTrustStoreEntries(Domain domain) {
         final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
         return domainCertificateProvider.getTrustStoreEntries();
@@ -261,8 +275,10 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
 
     @Override
     public void saveStoresFromDBToDisk() {
+        LOG.info("Saving stores from DB to disk");
         final List<Domain> domains = domainService.getDomains();
         saveStoresFromDBToDisk(domains);
+        LOG.info("Saved stores from DB to disk");
     }
 
     @Override
@@ -286,17 +302,19 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
         certificateService.saveStoresFromDBToDisk(keystorePersistenceService.getTrustStorePersistenceInfo(), domains);
     }
 
-    protected void replaceStore(Domain domain, KeyStoreContentInfo storeInfo, Consumer<DomainCryptoService> storeReplacer) {
+    protected List<ValidationIssue> replaceStore(Domain domain, KeyStoreContentInfo storeInfo, Function<DomainCryptoService, List<ValidationIssue>> storeReplacer) {
         certificateHelper.validateStoreFileName(storeInfo.getFileName());
         if (StringUtils.isEmpty(storeInfo.getType())) {
             storeInfo.setType(certificateHelper.getStoreType(storeInfo.getFileName()));
         }
 
         final DomainCryptoService domainCertificateProvider = getDomainCertificateProvider(domain);
-        storeReplacer.accept(domainCertificateProvider);
+        List<ValidationIssue> issues = storeReplacer.apply(domainCertificateProvider);
 
         domibusLocalCacheService.clearCache(CERT_VALIDATION_BY_ALIAS);
         saveCertificateAndLogRevocation(domain);
+
+        return issues;
     }
 
     protected DomainCryptoService getDomainCertificateProvider(Domain domain) {
@@ -317,7 +335,7 @@ public class MultiDomainCryptoServiceImpl implements MultiDomainCryptoService {
         // trigger update certificate table
         final KeyStore trustStore = getTrustStore(domain);
         final KeyStore keyStore = getKeyStore(domain);
-        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore);
+        certificateService.saveCertificateAndLogRevocation(trustStore, keyStore, () -> false);
     }
 
 }

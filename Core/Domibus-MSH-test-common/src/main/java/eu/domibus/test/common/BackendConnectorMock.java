@@ -2,20 +2,22 @@ package eu.domibus.test.common;
 
 import eu.domibus.common.*;
 import eu.domibus.plugin.AbstractBackendConnector;
-import eu.domibus.plugin.BackendConnector;
 import eu.domibus.plugin.transformer.MessageRetrievalTransformer;
 import eu.domibus.plugin.transformer.MessageSubmissionTransformer;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 
-import static eu.domibus.messaging.MessageConstants.*;
-import static org.junit.Assert.assertNotNull;
+import static eu.domibus.common.NotificationType.*;
 
 /**
  * @author Ion perpegel
  * @since 5.0
  */
 public class BackendConnectorMock extends AbstractBackendConnector {
+
+    public static final String BACKEND_CONNECTOR_NAME = "backendConnectorMock";
 
     private MessageReceiveFailureEvent messageReceiveFailureEvent;
     private PayloadSubmittedEvent payloadSubmittedEvent;
@@ -27,7 +29,7 @@ public class BackendConnectorMock extends AbstractBackendConnector {
 
     private MessageResponseSentEvent messageResponseSentEvent;
 
-    public static String MESSAGE_ID = UUID.randomUUID() + "@domibus.eu";
+    public final static String MESSAGE_ID = UUID.randomUUID() + "@domibus.eu";
 
 
     public BackendConnectorMock(String name) {
@@ -37,6 +39,25 @@ public class BackendConnectorMock extends AbstractBackendConnector {
     @Override
     public String getName() {
         return name;
+    }
+
+    @Override
+    public List<NotificationType> getRequiredNotifications() {
+        return Arrays.asList(MESSAGE_RECEIVED,
+                MESSAGE_RESPONSE_SENT,
+                MESSAGE_FRAGMENT_RECEIVED,
+                MESSAGE_SEND_FAILURE,
+                MESSAGE_FRAGMENT_SEND_FAILURE,
+                MESSAGE_RECEIVED_FAILURE,
+                MESSAGE_FRAGMENT_RECEIVED_FAILURE,
+                MESSAGE_SEND_SUCCESS,
+                MESSAGE_FRAGMENT_SEND_SUCCESS,
+                MESSAGE_STATUS_CHANGE,
+                MESSAGE_FRAGMENT_STATUS_CHANGE,
+                MESSAGE_DELETED,
+                MESSAGE_DELETE_BATCH,
+                PAYLOAD_SUBMITTED,
+                PAYLOAD_PROCESSED);
     }
 
     @Override
@@ -117,17 +138,6 @@ public class BackendConnectorMock extends AbstractBackendConnector {
     }
 
     public DeliverMessageEvent getDeliverMessageEvent() {
-        DeliverMessageEvent deliverMessageEvent = new DeliverMessageEvent();
-        deliverMessageEvent.setMessageId(MESSAGE_ID);
-        deliverMessageEvent.getProps().put(MSH_ROLE, "RECEIVING");
-        deliverMessageEvent.getProps().put(CONVERSATION_ID, "CONVERSATION_ID");
-        deliverMessageEvent.getProps().put(FROM_PARTY_ID, "FROM_PARTY_ID");
-        deliverMessageEvent.getProps().put(TO_PARTY_ID, "TO_PARTY_ID");
-        deliverMessageEvent.getProps().put(ORIGINAL_SENDER, "ORIGINAL_SENDER");
-        deliverMessageEvent.getProps().put(FINAL_RECIPIENT, "FINAL_RECIPIENT");
-        deliverMessageEvent.getProps().put(SERVICE, "SERVICE");
-        deliverMessageEvent.getProps().put(SERVICE_TYPE, "SERVICE_TYPE");
-        deliverMessageEvent.getProps().put(ACTION, "ACTION");
         return deliverMessageEvent;
     }
 

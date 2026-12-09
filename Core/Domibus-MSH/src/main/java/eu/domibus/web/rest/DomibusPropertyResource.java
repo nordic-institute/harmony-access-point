@@ -4,16 +4,20 @@ import com.google.common.collect.ImmutableMap;
 import eu.domibus.api.property.DomibusProperty;
 import eu.domibus.api.property.DomibusPropertyException;
 import eu.domibus.api.property.DomibusPropertyMetadata;
-import eu.domibus.api.property.DomibusPropertyProvider;
+import eu.domibus.api.property.HarmonyPropertyChangeException;
+import eu.domibus.api.property.HarmonyPropertyLockedException;
+import eu.domibus.web.rest.ro.HarmonyPropertyCustodyRO;
+import eu.domibus.web.rest.ro.HarmonyPropertyLockedRO;
 import eu.domibus.api.validators.SkipWhiteListed;
 import eu.domibus.core.property.DomibusPropertiesFilter;
 import eu.domibus.core.property.DomibusPropertyMetadataMapper;
 import eu.domibus.core.property.DomibusPropertyResourceHelper;
+import eu.domibus.core.property.GlobalPropertyMetadataManager;
+import eu.domibus.core.property.HarmonyPropertyCustodyException;
 import eu.domibus.core.util.SecurityUtilImpl;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.web.rest.error.ErrorHandlerService;
 import eu.domibus.web.rest.ro.*;
-import org.apache.commons.codec.binary.Base64;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
@@ -22,7 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -34,7 +38,7 @@ import java.util.stream.Collectors;
  * Resource responsible for getting the domibus properties that can be changed at runtime, getting and setting their values through REST Api
  */
 @RestController
-@RequestMapping(value = "/rest/configuration/properties")
+@RequestMapping(value = "/rest/internal/admin/configuration/properties")
 @Validated
 public class DomibusPropertyResource extends BaseResource {
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomibusPropertyResource.class);
@@ -45,15 +49,16 @@ public class DomibusPropertyResource extends BaseResource {
 
     private final ErrorHandlerService errorHandlerService;
 
-    private final SecurityUtilImpl securityUtil;
+    private final GlobalPropertyMetadataManager globalPropertyMetadataManager;
 
     public DomibusPropertyResource(DomibusPropertyResourceHelper domibusPropertyResourceHelper,
                                    DomibusPropertyMetadataMapper domibusPropertyMetadataMapper,
-                                   ErrorHandlerService errorHandlerService, SecurityUtilImpl securityUtil) {
+                                   ErrorHandlerService errorHandlerService, SecurityUtilImpl securityUtil,
+                                   GlobalPropertyMetadataManager globalPropertyMetadataManager) {
         this.domibusPropertyResourceHelper = domibusPropertyResourceHelper;
         this.domibusPropertyMetadataMapper = domibusPropertyMetadataMapper;
         this.errorHandlerService = errorHandlerService;
-        this.securityUtil = securityUtil;
+        this.globalPropertyMetadataManager = globalPropertyMetadataManager;
     }
 
     @ExceptionHandler({DomibusPropertyException.class})
@@ -61,6 +66,38 @@ public class DomibusPropertyResource extends BaseResource {
         Throwable rootCause = ExceptionUtils.getRootCause(ex);
         String message = (rootCause == null || rootCause.getMessage() == null) ? ex.getMessage() : rootCause.getMessage();
         return errorHandlerService.createResponse(message, HttpStatus.BAD_REQUEST);
+    }
+
+    /**
+     * A change a listener rejected answers 400 with the rejection's own message, which states the
+     * reason and what became of the stored row. The handler above would keep the root cause's
+     * message alone and drop that outcome.
+     */
+    @ExceptionHandler(HarmonyPropertyChangeException.class)
+    public ResponseEntity<ErrorRO> handlePropertyChangeException(HarmonyPropertyChangeException ex) {
+        return errorHandlerService.createResponse(ex, HttpStatus.BAD_REQUEST);
+    }
+
+    /**
+     * A write or reset against a configuration-locked property answers 409 with
+     * {@link HarmonyPropertyLockedRO}.
+     */
+    @ExceptionHandler(HarmonyPropertyLockedException.class)
+    public ResponseEntity<HarmonyPropertyLockedRO> handlePropertyLockedException(HarmonyPropertyLockedException ex) {
+        LOG.info("Property edit refused: property {}", ex.logDescription());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(HarmonyPropertyLockedRO.from(ex));
+    }
+
+    /**
+     * A write or reset against a store password the application holds custody of answers 409 with
+     * the property alone: the client composes the sentence, as it does for a lock.
+     */
+    @ExceptionHandler(HarmonyPropertyCustodyException.class)
+    public ResponseEntity<HarmonyPropertyCustodyRO> handlePropertyCustodyException(HarmonyPropertyCustodyException ex) {
+        LOG.info("Property edit refused: property [{}] is under the application's custody", ex.getPropertyName());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new HarmonyPropertyCustodyRO(ex.getPropertyName()));
     }
 
     @GetMapping
@@ -97,10 +134,29 @@ public class DomibusPropertyResource extends BaseResource {
                             @RequestParam(required = false, defaultValue = "true") boolean isDomain,
                             @Valid @RequestBody(required = false) String propertyValue) {
 
-        // sanitize empty body sent by various clients
-        propertyValue = StringUtils.trimToEmpty(propertyValue);
+        // sanitize empty body sent by various clients. A password is taken as typed: its spaces
+        // are part of the value, only an absent body becomes empty
+        propertyValue = isPassword(propertyName) ? StringUtils.defaultString(propertyValue) : StringUtils.trimToEmpty(propertyValue);
 
         domibusPropertyResourceHelper.setPropertyValue(propertyName, isDomain, propertyValue);
+    }
+
+    private boolean isPassword(String propertyName) {
+        return globalPropertyMetadataManager.hasKnownProperty(propertyName)
+                && globalPropertyMetadataManager.getPropertyMetadata(propertyName).getTypeAsEnum() == DomibusPropertyMetadata.Type.PASSWORD;
+    }
+
+    /**
+     * Resets the specified property to the configuration ladder, deleting its UI-owned store row so
+     * the property falls to the next source (a catalog or factory default).
+     *
+     * @param propertyName the name of the property
+     * @param isDomain     tells if it is reset in a domain context
+     */
+    @DeleteMapping(path = "/{propertyName:.+}")
+    public void resetProperty(@PathVariable String propertyName,
+                              @RequestParam(required = false, defaultValue = "true") boolean isDomain) {
+        domibusPropertyResourceHelper.resetPropertyValue(propertyName, isDomain);
     }
 
     /**
@@ -152,28 +208,4 @@ public class DomibusPropertyResource extends BaseResource {
         DomibusPropertyRO convertedProp = domibusPropertyMetadataMapper.propertyApiToPropertyRO(prop);
         return convertedProp;
     }
-
-
-    /**
-     * Returns the encrypted value of the specified property with the specified public key
-     *
-     * @param propertyName the name of the property
-     * @param publicKeyPem the public encryption key pem
-     * @return the encrypted property value
-     */
-    @GetMapping(path = "/{propertyName:.+}/encrypted")
-    public String getEncryptedPropertyValue(@Valid @PathVariable String propertyName, @SkipWhiteListed @RequestParam String publicKeyPem) {
-        String propValue = domibusPropertyResourceHelper.getPasswordProperty(propertyName);
-        if (StringUtils.isBlank(propValue)) {
-            return StringUtils.EMPTY;
-        }
-
-        try {
-            byte[] decodedKeyPem = Base64.decodeBase64(publicKeyPem);
-            return securityUtil.encryptValue(new String(decodedKeyPem), propValue);
-        } catch (Exception e) {
-            throw new DomibusPropertyException("Error trying to encrypt password", e);
-        }
-    }
-
 }

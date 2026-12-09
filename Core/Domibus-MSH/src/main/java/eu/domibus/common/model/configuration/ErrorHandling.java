@@ -2,13 +2,13 @@ package eu.domibus.common.model.configuration;
 
 import eu.domibus.api.model.AbstractBaseEntity;
 
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.Table;
-import javax.xml.bind.annotation.XmlAccessType;
-import javax.xml.bind.annotation.XmlAccessorType;
-import javax.xml.bind.annotation.XmlAttribute;
-import javax.xml.bind.annotation.XmlType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.xml.bind.annotation.XmlAccessType;
+import jakarta.xml.bind.annotation.XmlAccessorType;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlType;
 
 
 /**
@@ -53,6 +53,10 @@ public class ErrorHandling extends AbstractBaseEntity {
     @XmlAttribute(name = "deliveryFailureNotifyProducer", required = true)
     @Column(name = "DELIVERY_FAIL_NOTIFY_PRODUCER")
     protected boolean deliveryFailureNotifyProducer;
+
+    @XmlAttribute(name = "default", required = false)
+    @Column(name = "DEFAULT_ERROR_HANDLING")
+    protected Boolean defaultErrorHandling;
 
     @Override
     public boolean equals(final Object o) {
@@ -156,6 +160,14 @@ public class ErrorHandling extends AbstractBaseEntity {
      */
     public void setDeliveryFailureNotifyProducer(final boolean value) {
         this.deliveryFailureNotifyProducer = value;
+    }
+
+    public Boolean isDefault() {
+        return defaultErrorHandling;
+    }
+
+    public void setDefault(Boolean defaultErrorHandling) {
+        this.defaultErrorHandling = defaultErrorHandling;
     }
 
     public void init(final Configuration configuration) {

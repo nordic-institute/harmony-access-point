@@ -20,8 +20,8 @@ import org.springframework.jms.core.JmsTemplate;
 import org.springframework.jmx.access.MBeanProxyFactoryBean;
 import org.springframework.jmx.support.MBeanServerConnectionFactoryBean;
 
-import javax.jms.ConnectionFactory;
-import javax.jms.Session;
+import jakarta.jms.ConnectionFactory;
+import jakarta.jms.Session;
 import javax.management.MBeanServerConnection;
 import javax.management.MalformedObjectNameException;
 import java.io.IOException;
@@ -41,6 +41,12 @@ public class DomibusJMSActiveMQConfiguration {
     public static final String MQ_BROKER_NAME = "org.apache.activemq:type=Broker,brokerName=";
 
     public static final String MQ_CONNECTION_FACTORY = "jmsConnectionFactory";
+
+    private final HarmonyBrokerManagementTls harmonyBrokerManagementTls;
+
+    public DomibusJMSActiveMQConfiguration(HarmonyBrokerManagementTls harmonyBrokerManagementTls) {
+        this.harmonyBrokerManagementTls = harmonyBrokerManagementTls;
+    }
 
     @Bean(DomibusJMSConstants.DOMIBUS_JMS_CACHING_CONNECTION_FACTORY)
     public ConnectionFactory cachingConnectionFactory(@Qualifier(DomibusJMSConstants.DOMIBUS_JMS_CONNECTION_FACTORY) ConnectionFactory activemqConnectionFactory,
@@ -68,9 +74,10 @@ public class DomibusJMSActiveMQConfiguration {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public MBeanServerConnection mBeanServerConnections(String serviceUrl) throws IOException {
+    public MBeanServerConnection mBeanServerConnections(String serviceUrl, String username, String password) throws IOException {
         MBeanServerConnectionFactoryBean result = new MBeanServerConnectionFactoryBean();
         result.setServiceUrl(serviceUrl);
+        result.setEnvironmentMap(harmonyBrokerManagementTls.environment(username, password));
         result.setConnectOnStartup(false);
         result.afterPropertiesSet();
         return result.getObject();
@@ -78,11 +85,12 @@ public class DomibusJMSActiveMQConfiguration {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public BrokerViewMBean mBeanProxyFactoryBeans(String brokerName, String serviceUrl) throws MalformedObjectNameException, MalformedURLException {
+    public BrokerViewMBean mBeanProxyFactoryBeans(String brokerName, String serviceUrl, String username, String password) throws MalformedObjectNameException, MalformedURLException {
         MBeanProxyFactoryBean result = new MBeanProxyFactoryBean();
         result.setObjectName(MQ_BROKER_NAME + brokerName);
         result.setProxyInterface(BrokerViewMBean.class);
         result.setServiceUrl(serviceUrl);
+        result.setEnvironment(harmonyBrokerManagementTls.environment(username, password));
         result.setConnectOnStartup(false);
         result.afterPropertiesSet();
         return (BrokerViewMBean) result.getObject();
@@ -90,8 +98,8 @@ public class DomibusJMSActiveMQConfiguration {
 
     @Bean
     @Scope(BeanDefinition.SCOPE_PROTOTYPE)
-    public DomibusJMSActiveMQBroker domibusJMSActiveMQBroker(String brokerName, String serviceName, ObjectProvider<MBeanServerConnection> mBeanServerConnections, ObjectProvider<BrokerViewMBean> brokerViewMBeans) {
-        return new DomibusJMSActiveMQBroker(brokerName, serviceName, mBeanServerConnections, brokerViewMBeans);
+    public DomibusJMSActiveMQBroker domibusJMSActiveMQBroker(String brokerName, String serviceName, String username, String password, ObjectProvider<MBeanServerConnection> mBeanServerConnections, ObjectProvider<BrokerViewMBean> brokerViewMBeans) {
+        return new DomibusJMSActiveMQBroker(brokerName, serviceName, username, password, mBeanServerConnections, brokerViewMBeans);
     }
 
     @Bean("jmsSender")

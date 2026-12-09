@@ -4,11 +4,12 @@ import eu.domibus.api.spring.SpringContextProvider;
 import eu.domibus.api.util.xml.XMLUtil;
 import eu.domibus.core.util.xml.XMLUtilImpl;
 import mockit.Expectations;
+import mockit.Mocked;
 import mockit.Tested;
-import mockit.integration.junit4.JMockit;
+import mockit.integration.junit5.JMockitExtension;
 import org.apache.commons.io.IOUtils;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.core.io.ClassPathResource;
 import org.w3c.dom.Node;
 
@@ -16,21 +17,22 @@ import javax.xml.transform.TransformerException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-import static org.junit.Assert.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * @author idragusa
  * @since 4.1
  */
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class Ebms3ToStringAdapterTest {
 
     @Tested
     ToStringAdapter toStringAdapter;
 
+    @SuppressWarnings("unused")
     @Test
-    public void testToStringToNode() throws IOException, TransformerException {
-        new Expectations(SpringContextProvider.class) {{
+    public void testToStringToNode(@Mocked SpringContextProvider springContextProvider) throws IOException, TransformerException {
+        new Expectations() {{
             SpringContextProvider.getApplicationContext().getBean(XMLUtil.BEAN_NAME, XMLUtil.class);
             result = new XMLUtilImpl(null);
         }};

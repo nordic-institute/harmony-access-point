@@ -2,16 +2,17 @@ package eu.domibus.core.message.pull;
 
 import eu.domibus.api.model.*;
 import eu.domibus.core.ebms3.sender.retry.UpdateRetryLoggingService;
+import eu.domibus.core.error.ErrorLogService;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
 import eu.domibus.core.message.nonrepudiation.UserMessageRawEnvelopeDao;
 import eu.domibus.core.plugin.notification.BackendNotificationService;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import static eu.domibus.api.model.ProcessingType.PULL;
 import static eu.domibus.api.model.ProcessingType.PUSH;
@@ -21,7 +22,7 @@ import static eu.domibus.api.model.ProcessingType.PUSH;
  * @since 4.2
  */
 @SuppressWarnings("ConstantConditions")
-@RunWith(JMockit.class)
+@ExtendWith(JMockitExtension.class)
 public class PullMessageStateServiceImplTest {
 
     @Tested
@@ -45,6 +46,9 @@ public class PullMessageStateServiceImplTest {
     @Injectable
     protected MessageStatusDao messageStatusDao;
 
+    @Injectable
+    protected ErrorLogService errorLogService;
+
     @Test
     public void expirePullMessageTest(@Injectable UserMessageLog userMessageLog) {
 
@@ -57,7 +61,7 @@ public class PullMessageStateServiceImplTest {
             times = 1;
         }};
         pullMessageStateService.expirePullMessage(messageId);
-        Assert.assertNotNull(userMessageLog);
+        Assertions.assertNotNull(userMessageLog);
 
         new Verifications() {{
             rawEnvelopeLogDao.deleteUserMessageRawEnvelope(anyLong);
@@ -80,7 +84,7 @@ public class PullMessageStateServiceImplTest {
             result = userMessage;
         }};
         pullMessageStateService.sendFailed(userMessageLog, messageId);
-        Assert.assertNotNull(userMessage);
+        Assertions.assertNotNull(userMessage);
 
         new Verifications() {{
             updateRetryLoggingService.messageFailed(userMessage, userMessageLog, PULL);
@@ -116,6 +120,21 @@ public class PullMessageStateServiceImplTest {
 
         new FullVerifications() {
         };
+    }
+
+    @Test
+    public void resetTest(@Injectable UserMessageLog userMessageLog,
+                          @Injectable UserMessage userMessage,
+                          @Injectable MessageStatusEntity readyToPull) {
+
+        pullMessageStateService.reset(userMessageLog, userMessage);
+
+        new Verifications() {{
+            userMessageLogDefaultService.updateUserMessageStatus(userMessage, userMessageLog, MessageStatus.READY_TO_PULL);
+            times = 1;
+            userMessageLogDefaultService.update(userMessageLog);
+            times = 0;
+        }};
     }
 
 }

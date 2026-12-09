@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * Custom validator that checks that all Strings in the array do not contain any char from the blacklist
@@ -26,15 +27,24 @@ public class ItemsBlacklistValidator extends BaseBlacklistValidator<ItemsWhiteLi
     }
 
     @Override
-    public boolean isValid(String[] values, CustomWhiteListed customAnnotation) {
+    public ValidationResult validateWithEmptyWhitelist(String[] values, CustomWhiteListed customAnnotation) {
         List<String> list = Arrays.asList(values);
         if (CollectionUtils.isEmpty(list)) {
             LOG.debug("Collection is empty, exiting");
-            return true;
+            return ValidationResult.valid();
         }
-        boolean res = list.stream().allMatch(el -> isValidValue(el, customAnnotation));
-        LOG.debug("Validated values: [{}] and the outcome is [{}]", values, res);
-        return res;
+        List<Character> forbiddenCharacters = list.stream()
+                .map(el -> validateValue(el, customAnnotation))
+                .filter(ValidationResult::isInvalid)
+                .flatMap(validationResult -> validationResult.getForbiddenCharacters().stream())
+                .collect(Collectors.toList());
+
+        LOG.debug("Validated values: [{}] and the outcome is valid: [{}]", values, forbiddenCharacters.isEmpty());
+
+        if (forbiddenCharacters.isEmpty()) {
+            return ValidationResult.valid();
+        }
+        return ValidationResult.invalid(forbiddenCharacters);
     }
 
 }

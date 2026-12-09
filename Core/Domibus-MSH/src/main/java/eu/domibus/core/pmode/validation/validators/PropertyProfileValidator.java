@@ -2,20 +2,16 @@ package eu.domibus.core.pmode.validation.validators;
 
 import eu.domibus.api.model.MessageProperty;
 import eu.domibus.api.model.UserMessage;
-import eu.domibus.api.property.DomibusConfigurationService;
 import eu.domibus.common.ErrorCode;
 import eu.domibus.common.model.configuration.LegConfiguration;
 import eu.domibus.common.model.configuration.Property;
 import eu.domibus.common.model.configuration.PropertySet;
 import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.ebms3.EbMS3ExceptionBuilder;
-import eu.domibus.core.message.UserMessageServiceHelper;
-import eu.domibus.core.pmode.provider.PModeProvider;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.logging.DomibusMessageCode;
 import org.apache.commons.collections.CollectionUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -32,17 +28,7 @@ import java.util.Set;
 public class PropertyProfileValidator {
     private static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(PropertyProfileValidator.class);
 
-    @Autowired
-    private PModeProvider pModeProvider;
-
-    @Autowired
-    UserMessageServiceHelper userMessageDefaultServiceHelper;
-
-    @Autowired
-    DomibusConfigurationService domibusConfigurationService;
-
-    public void validate(final UserMessage userMessage, final String pmodeKey) throws EbMS3Exception {
-        final LegConfiguration legConfiguration = this.pModeProvider.getLegConfiguration(pmodeKey);
+    public void validate(final UserMessage userMessage, final LegConfiguration legConfiguration) throws EbMS3Exception {
         final PropertySet propSet = legConfiguration.getPropertySet();
         if (propSet == null || CollectionUtils.isEmpty(propSet.getProperties())) {
             LOG.businessInfo(DomibusMessageCode.BUS_PROPERTY_PROFILE_VALIDATION_SKIP, legConfiguration.getName());

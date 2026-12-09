@@ -8,13 +8,14 @@ import eu.domibus.api.model.UserMessage;
 import eu.domibus.core.ebms3.mapper.Ebms3Converter;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
+import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
-import javax.xml.bind.Marshaller;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Marshaller;
 import java.io.ByteArrayOutputStream;
 import java.util.List;
 
@@ -26,7 +27,8 @@ public class MessageConverterDefaultService implements MessageConverterService {
     public static final DomibusLogger LOG = DomibusLoggerFactory.getLogger(MessageConverterDefaultService.class);
 
     @Autowired
-    @Qualifier("jaxbContextEBMS")
+//    @Qualifier("jaxbContextEBMS")
+    @Resource(name = "jaxbContextEBMS")
     private JAXBContext jaxbContext;
 
     @Autowired

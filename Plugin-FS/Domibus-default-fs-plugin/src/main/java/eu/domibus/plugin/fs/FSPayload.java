@@ -1,6 +1,6 @@
 package eu.domibus.plugin.fs;
 
-import javax.activation.DataHandler;
+import jakarta.activation.DataHandler;
 
 /**
  * Represents an AS4 payload

@@ -1,5 +1,6 @@
 package eu.domibus.core.message;
 
+import com.sun.xml.messaging.saaj.soap.AttachmentPartImpl;
 import eu.domibus.api.ebms3.model.*;
 import eu.domibus.api.model.PartInfo;
 import eu.domibus.api.model.PartProperty;
@@ -10,23 +11,28 @@ import eu.domibus.core.ebms3.EbMS3Exception;
 import eu.domibus.core.message.dictionary.PartPropertyDictionaryService;
 import eu.domibus.core.util.SoapUtil;
 import mockit.*;
-import mockit.integration.junit4.JMockit;
-import org.junit.Assert;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import mockit.integration.junit5.JMockitExtension;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.w3c.dom.Node;
 
-import javax.activation.DataHandler;
-import javax.xml.soap.AttachmentPart;
-import javax.xml.soap.SOAPException;
-import javax.xml.soap.SOAPMessage;
+import jakarta.activation.DataHandler;
+import jakarta.xml.soap.AttachmentPart;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
 import javax.xml.transform.TransformerException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
 
-import static org.junit.Assert.fail;
+import static java.util.Arrays.asList;
+import static org.junit.jupiter.api.Assertions.*;
 
-@RunWith(JMockit.class)
-public class UserMessagePayloadServiceTest {
+@SuppressWarnings("ResultOfMethodCallIgnored")
+@ExtendWith(JMockitExtension.class)
+class UserMessagePayloadServiceTest {
 
     @Injectable
     SOAPMessage soapRequestMessage;
@@ -43,12 +49,11 @@ public class UserMessagePayloadServiceTest {
     @Injectable
     protected PartPropertyDictionaryService partPropertyDictionaryService;
 
-
     @Tested
     UserMessagePayloadServiceImpl userMessagePayloadService;
 
     @Test
-    public void test_HandlePayLoads_HappyFlowUsingEmptyCID(@Injectable final Ebms3Messaging ebms3Messaging,
+    void test_HandlePayLoads_HappyFlowUsingEmptyCID(@Injectable final Ebms3Messaging ebms3Messaging,
                                                            @Injectable final PartInfo partInfo) throws SOAPException, TransformerException, EbMS3Exception {
 
         Ebms3PartInfo ebms3PartInfo = new Ebms3PartInfo();
@@ -85,7 +90,7 @@ public class UserMessagePayloadServiceTest {
     }
 
     @Test
-    public void test_HandlePayLoads_EmptyCIDAndBodyContent(@Injectable final Ebms3Messaging ebms3Messaging,
+    void test_HandlePayLoads_EmptyCIDAndBodyContent(@Injectable final Ebms3Messaging ebms3Messaging,
                                                            @Injectable final Node bodyContent,
                                                            @Injectable final PartInfo partInfo)
             throws SOAPException, TransformerException, EbMS3Exception {
@@ -101,8 +106,8 @@ public class UserMessagePayloadServiceTest {
 
         userMessagePayloadService.handlePayloads(soapRequestMessage, ebms3Messaging, null);
 
-        new FullVerifications() {{
-        }};
+        new FullVerifications() {
+        };
     }
 
 
@@ -110,7 +115,7 @@ public class UserMessagePayloadServiceTest {
      * A single message having multiple PartInfo's with no or special cid.
      */
     @Test
-    public void test_HandlePayLoads_NullCIDMultiplePartInfo(
+    void test_HandlePayLoads_NullCIDMultiplePartInfo(
             @Injectable final Ebms3Messaging ebms3Messaging,
             @Injectable final Node bodyContent1,
             @Injectable final DataHandler dataHandler)
@@ -118,20 +123,13 @@ public class UserMessagePayloadServiceTest {
 
         Ebms3PartInfo part1 = UserMessageHandlerServiceImplTest.getPartInfo("MimeType", "text/xml", "");
         Ebms3PartInfo part2 = UserMessageHandlerServiceImplTest.getPartInfo("MimeType", "text/xml", "#1234");
-        List<Ebms3PartInfo> ebms3PartInfos = Arrays.asList(
+        List<Ebms3PartInfo> ebms3PartInfos = asList(
                 part1,
                 part2);
-
-        List<Node> bodyContentNodeList = new ArrayList<>();
-        bodyContentNodeList.add(bodyContent1);
-        final Iterator<Node> bodyContentNodeIterator = bodyContentNodeList.iterator();
 
         new Expectations(userMessagePayloadService) {{
             userMessagePayloadService.getDataHandler((Node) any);
             result = dataHandler;
-
-            soapRequestMessage.getAttachments();
-            result = Collections.emptyIterator();
 
             ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
             result = "messageId";
@@ -148,7 +146,7 @@ public class UserMessagePayloadServiceTest {
             userMessagePayloadService.handlePayloads(soapRequestMessage, ebms3Messaging, null);
             fail("Expecting error that - More than one Partinfo referencing the soap body found!");
         } catch (EbMS3Exception e) {
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getErrorCode());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0003, e.getEbMS3ErrorCode());
         }
 
         new Verifications() {
@@ -156,57 +154,72 @@ public class UserMessagePayloadServiceTest {
     }
 
     @Test
-    public void test_HandlePayLoads_HappyFlowUsingCID(@Injectable final UserMessage userMessage,
+    void test_HandlePayLoads_HappyFlowUsingCID(@Injectable final UserMessage userMessage,
                                                       @Injectable final Ebms3Messaging ebms3Messaging,
-                                                      @Injectable final AttachmentPart attachmentPart1,
-                                                      @Injectable final AttachmentPart attachmentPart2,
-                                                      @Injectable final DataHandler attachmentPart1DH,
                                                       @Injectable final DataHandler attachmentPart2DH) throws SOAPException, TransformerException, EbMS3Exception {
 
-        final Ebms3PartInfo partInfo = new Ebms3PartInfo();
-        partInfo.setHref("cid:message");
+        final Ebms3PartInfo partInfo = getEbms3PartInfo();
 
-        Ebms3PartProperties partProperties = new Ebms3PartProperties();
-        Ebms3Property property1 = new Ebms3Property();
-        property1.setName("MimeType");
-        property1.setValue("text/xml");
-
-        partProperties.getProperties().add(property1);
+        Ebms3PartProperties partProperties = getEbms3PartProperties();
         partInfo.setPartProperties(partProperties);
 
         List<AttachmentPart> attachmentPartList = new ArrayList<>();
-        attachmentPartList.add(attachmentPart1);
-        attachmentPartList.add(attachmentPart2);
+        attachmentPartList.add(getAttachmentPart("AnotherContentID", null));
+        attachmentPartList.add(getAttachmentPart("message", attachmentPart2DH));
         final Iterator<AttachmentPart> attachmentPartIterator = attachmentPartList.iterator();
 
-        new Expectations() {{
+        new Expectations(userMessagePayloadService) {{
             ebms3Messaging.getUserMessage().getMessageInfo().getMessageId();
             result = "messageId";
 
             ebms3Messaging.getUserMessage().getPayloadInfo().getPartInfo();
-            result = Arrays.asList(partInfo);
+            result = List.of(partInfo);
 
             soapRequestMessage.getAttachments();
             result = attachmentPartIterator;
 
-            attachmentPart1.getContentId();
-            result = "AnotherContentID";
-
-            attachmentPart2.getContentId();
-            result = "message";
-
-            attachmentPart2.getDataHandler();
-            result = attachmentPart2DH;
+            partPropertyDictionaryService.findOrCreatePartProperty(anyString, anyString, anyString);
+            result = new PartProperty();
+            times = 1;
         }};
 
         userMessagePayloadService.handlePayloads(soapRequestMessage, ebms3Messaging, null);
 
-        new Verifications() {{
-        }};
+        new Verifications() {
+        };
+    }
+
+    private AttachmentPartImpl getAttachmentPart(String contentId, DataHandler dataHandler) {
+        AttachmentPartImpl attachmentPart = new AttachmentPartImpl();
+        attachmentPart.setContentId(contentId);
+        if(dataHandler != null) {
+            attachmentPart.setDataHandler(dataHandler);
+        }
+        return attachmentPart;
+    }
+
+    private static Ebms3PartProperties getEbms3PartProperties() {
+        Ebms3PartProperties partProperties = new Ebms3PartProperties();
+        partProperties.getProperties().add(getEbms3Property());
+        return partProperties;
+    }
+
+    private static Ebms3PartInfo getEbms3PartInfo() {
+        final Ebms3PartInfo partInfo = new Ebms3PartInfo();
+        partInfo.setHref("cid:message");
+        partInfo.setPartProperties(getEbms3PartProperties());
+        return partInfo;
+    }
+
+    private static Ebms3Property getEbms3Property() {
+        Ebms3Property property1 = new Ebms3Property();
+        property1.setName("MimeType");
+        property1.setValue("text/xml");
+        return property1;
     }
 
     @Test
-    public void test_HandlePayLoads_NoPayloadFound(
+    void test_HandlePayLoads_NoPayloadFound(
             @Injectable final UserMessage userMessage,
             @Injectable final Ebms3Messaging ebms3Messaging,
             @Injectable final PartInfo partInfo,
@@ -223,7 +236,7 @@ public class UserMessagePayloadServiceTest {
             result = "messageId";
 
             userMessagePayloadService.getPartInfoList(ebms3Messaging);
-            result = Arrays.asList(partInfo);
+            result = Collections.singletonList(partInfo);
 
             partInfo.getHref();
             result = "cid:message";
@@ -243,12 +256,18 @@ public class UserMessagePayloadServiceTest {
             userMessagePayloadService.handlePayloads(soapRequestMessage, ebms3Messaging, null);
             fail("Expected Ebms3 exception that no matching payload was found!");
         } catch (EbMS3Exception e) {
-            Assert.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0011, e.getErrorCode());
+            Assertions.assertEquals(ErrorCode.EbMS3ErrorCode.EBMS_0011, e.getEbMS3ErrorCode());
         }
 
         new FullVerifications() {{
             attachmentPart1.setContentId(anyString);
             attachmentPart2.setContentId(anyString);
         }};
+    }
+
+    private static PartInfo getPartInfo(String href) {
+        PartInfo partInfo = new PartInfo();
+        partInfo.setHref(href);
+        return partInfo;
     }
 }

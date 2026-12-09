@@ -21,7 +21,7 @@
                 <partyIdType name="partyTypeUrn" value="urn:oasis:names:tc:ebcore:partyid-type:unregistered"/>
             </partyIdTypes>
             <party name="blue_gw"
-                   endpoint="http://localhost:8080/domibus/services/msh">
+                   endpoint="http://localhost:8080/services/msh">
                 <identifier partyId="domibus-blue" partyIdType="partyTypeUrn"/>
             </party>
         </parties>

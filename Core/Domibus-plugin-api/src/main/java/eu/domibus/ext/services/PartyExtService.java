@@ -41,6 +41,14 @@ public interface PartyExtService {
                               int pageStart,
                               int pageSize);
 
+    List<PartyDTO> getParties(String name,
+                              final Boolean dynamic,
+                              String endPoint,
+                              String partyId,
+                              String processName,
+                              int pageStart,
+                              int pageSize);
+
     /**
      * Updates a Party
      *

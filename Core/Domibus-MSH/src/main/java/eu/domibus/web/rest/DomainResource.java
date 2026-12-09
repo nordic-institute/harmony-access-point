@@ -15,8 +15,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
-import javax.validation.ValidationException;
+import jakarta.validation.Valid;
+import jakarta.validation.ValidationException;
 import java.util.List;
 
 /**
@@ -26,7 +26,7 @@ import java.util.List;
  * Rest for managing MT domains
  */
 @RestController
-@RequestMapping(value = "/rest/domains")
+@RequestMapping(value = "/rest/internal/super/domains")
 public class DomainResource {
 
     private static final Logger LOG = DomibusLoggerFactory.getLogger(DomainResource.class);
@@ -60,7 +60,7 @@ public class DomainResource {
      * @return a list of domains
      */
     @GetMapping(value = "")
-    public List<DomainRO> getDomains(@Valid Boolean active) {
+    public List<DomainRO> getDomains(@RequestParam(value = "active", required = false) @Valid Boolean active) {
         List<Domain> domains;
         if (BooleanUtils.isNotTrue(active)) {
             LOG.debug("Getting all valid domains.");

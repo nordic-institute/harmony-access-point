@@ -7,6 +7,7 @@ import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static eu.domibus.core.message.MessageLogInfoFilter.*;
@@ -35,6 +36,16 @@ public class MessageLogDictionaryDataService {
 
     private final TimezoneOffsetDao timezoneOffsetDao;
 
+    private static final List<String> ALL_FIELDS = Arrays.asList(
+            PROPERTY_MESSAGE_STATUS,
+            PROPERTY_MSH_ROLE,
+            PROPERTY_NOTIFICATION_STATUS,
+            MESSAGE_ACTION,
+            MESSAGE_SERVICE_TYPE,
+            MESSAGE_SERVICE_VALUE,
+            PROPERTY_FROM_PARTY_ID,
+            PROPERTY_TO_PARTY_ID);
+
     public MessageLogDictionaryDataService(MessageStatusDao messageStatusDao, MshRoleDao mshRoleDao,
                                            NotificationStatusDao notificationStatusDao, ActionDao actionDao,
                                            ServiceDao serviceDao, PartyIdDao partyIdDao, TimezoneOffsetDao timezoneOffsetDao) {
@@ -45,6 +56,10 @@ public class MessageLogDictionaryDataService {
         this.serviceDao = serviceDao;
         this.partyIdDao = partyIdDao;
         this.timezoneOffsetDao = timezoneOffsetDao;
+    }
+
+    public void addDictionaryData(MessageLogInfo msgInfo) {
+        addDictionaryData(ALL_FIELDS, msgInfo);
     }
 
     public void addDictionaryData(List<String> fields, MessageLogInfo msgInfo) {

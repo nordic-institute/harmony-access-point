@@ -1,14 +1,13 @@
 package eu.domibus.core.earchive.eark;
 
 import eu.domibus.api.earchive.DomibusEArchiveException;
-import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.earchive.DomibusEArchiveExportException;
+import eu.domibus.api.earchive.EArchiveBatchUserMessage;
 import eu.domibus.api.earchive.EArchiveRequestType;
+import eu.domibus.api.exceptions.DomibusCoreErrorCode;
 import eu.domibus.api.util.FileServiceUtil;
 import eu.domibus.core.earchive.BatchEArchiveDTO;
-import eu.domibus.core.earchive.EArchiveBatchUserMessage;
 import eu.domibus.core.earchive.alerts.EArchivingEventService;
-import eu.domibus.core.earchive.storage.EArchiveFileStorage;
 import eu.domibus.core.earchive.storage.EArchiveFileStorageProvider;
 import eu.domibus.core.metrics.Counter;
 import eu.domibus.core.metrics.Timer;
@@ -16,15 +15,15 @@ import eu.domibus.core.property.DomibusVersionService;
 import eu.domibus.logging.DomibusLogger;
 import eu.domibus.logging.DomibusLoggerFactory;
 import org.apache.commons.codec.binary.Hex;
-import org.apache.commons.io.FileUtils;
 import org.roda_project.commons_ip.utils.IPException;
 import org.roda_project.commons_ip2.model.IPConstants;
 import org.roda_project.commons_ip2.model.MetsWrapper;
 import org.springframework.stereotype.Service;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.DigestInputStream;
@@ -81,11 +80,8 @@ public class FileSystemEArchivePersistence implements EArchivePersistence {
         String batchId = batchEArchiveDTO.getBatchId();
         LOG.info("Create eArchive structure for batchId [{}] with [{}] messages", batchId, userMessageEntityIds.size());
         try {
-            EArchiveFileStorage currentStorage = storageProvider.getCurrentStorage();
-            File storageDirectory = currentStorage.getStorageDirectory();
-            String absolutePath = storageDirectory.getAbsolutePath();
-            Path batchDirectory = Paths.get(absolutePath, batchId);
-            FileUtils.forceMkdir(batchDirectory.toFile());
+            Path batchDirectory = Paths.get(batchId);
+            Path absoluteBatchDirectory = Paths.get(storageProvider.getCurrentStorage().getEArchiveLocation(), batchId);
             MetsWrapper mainMETSWrapper = eArkSipBuilderService.getMetsWrapper(
                     domibusVersionService.getArtifactName(),
                     domibusVersionService.getDisplayVersion(),
@@ -93,15 +89,15 @@ public class FileSystemEArchivePersistence implements EArchivePersistence {
 
             addRepresentation1(userMessageEntityIds, batchDirectory, mainMETSWrapper);
 
-            Path path = eArkSipBuilderService.addMetsFileToFolder(batchDirectory, mainMETSWrapper);
-            String checksum = eArkSipBuilderService.getChecksum(path);
+            String checksum = createMETSFile(batchId, absoluteBatchDirectory, mainMETSWrapper);
+
             batchEArchiveDTO.setManifestChecksum(checksum);
 
             if (messageStartDate != null && messageEndDate != null) {
                 batchEArchiveDTO.setMessageStartDate(DateTimeFormatter.ISO_DATE_TIME.format(messageStartDate.toInstant().atZone(ZoneOffset.UTC)));
                 batchEArchiveDTO.setMessageEndDate(DateTimeFormatter.ISO_DATE_TIME.format(messageEndDate.toInstant().atZone(ZoneOffset.UTC)));
             }
-            createBatchJson(batchEArchiveDTO, batchDirectory);
+            createBatchJson(batchEArchiveDTO, batchId);
 
             return new DomibusEARKSIPResult(batchDirectory, checksum);
         } catch (DomibusEArchiveExportException ex) {
@@ -109,7 +105,7 @@ public class FileSystemEArchivePersistence implements EArchivePersistence {
                 eArchivingEventService.sendEventExportFailed(batchEArchiveDTO.getBatchId(), ex.getEntityId(), ex.getMessage());
             }
             throw ex;
-        } catch (IPException | IOException e) {
+        } catch (IPException e) {
             throw new DomibusEArchiveException("Could not create eArchiving structure for batch [" + batchEArchiveDTO + "]", e);
         } catch (DomibusEArchiveException e) {
             throw e;
@@ -119,15 +115,31 @@ public class FileSystemEArchivePersistence implements EArchivePersistence {
         }
     }
 
+    private String createMETSFile(String batchId, Path absoluteBatchDirectory, MetsWrapper mainMETSWrapper) throws IOException, IPException {
+        String checksum;
 
-    private void createBatchJson(BatchEArchiveDTO batchEArchiveDTO, Path batchDirectory) {
-        try (InputStream inputStream = eArchivingFileService.getBatchFileJson(batchEArchiveDTO)) {
-            Path path = Paths.get(batchDirectory.toFile().getAbsolutePath(), BATCH_JSON_PATH);
-            eArkSipBuilderService.createDataFile(path, inputStream);
-        } catch (IOException e) {
-            throw new DomibusEArchiveException("Could not write the file " + BATCH_JSON);
+        Path tempFile = Files.createTempFile(batchId, IPConstants.METS_FILE);
+        Path path = eArkSipBuilderService.addMetsFileToFolder(absoluteBatchDirectory, mainMETSWrapper, tempFile);
+        checksum = eArkSipBuilderService.getChecksum(path);
+
+        try (OutputStream outputStream = storageProvider.getCurrentStorage().getStreamForStoringPayloadFromBase(Path.of(batchId, IPConstants.METS_FILE).toString().replaceAll("\\\\", "/"));
+             InputStream inputStream = Files.newInputStream(path)){
+            fileServiceUtil.copyToFile(inputStream, outputStream);
         }
 
+        return checksum;
+    }
+
+
+    private void createBatchJson(BatchEArchiveDTO batchEArchiveDTO, String batchId) {
+        Path path = Paths.get(batchId, BATCH_JSON_PATH);
+        try (InputStream inputStream = eArchivingFileService.getBatchFileJson(batchEArchiveDTO);
+             OutputStream streamForStoringPayloadFromBase = storageProvider.getCurrentStorage().getStreamForStoringPayloadFromBase(path.toString().replaceAll("\\\\", "/"))) {
+            eArkSipBuilderService.createDataFile(streamForStoringPayloadFromBase, inputStream);
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            throw new DomibusEArchiveException("Could not create file [" + path + "]", e);
+        }
     }
 
     protected void addRepresentation1(List<EArchiveBatchUserMessage> userMessageEntityIds, Path batchDirectory, MetsWrapper mainMETSWrapper) {
@@ -143,20 +155,21 @@ public class FileSystemEArchivePersistence implements EArchivePersistence {
 
         for (Map.Entry<String, ArchivingFileDTO> file : archivingFile.entrySet()) {
             LOG.trace("Process file [{}]", file.getKey());
-            String messageFolder = fileServiceUtil.URLEncode(eArchiveBatchUserMessage.getMessageId());
+            String messageFolder = fileServiceUtil.urlEncode(eArchiveBatchUserMessage.getMessageId());
 
             String relativePathToMessageFolder = IPConstants.DATA_FOLDER + messageFolder + IPConstants.ZIP_PATH_SEPARATOR + file.getKey();
 
-            Path dir = Paths.get(batchDirectory.toFile().getAbsolutePath(), "representations", "representation1", "data", messageFolder);
-            Path path = Paths.get(dir.toFile().getAbsolutePath(), file.getKey());
+            Path dir = Paths.get(batchDirectory.toString(), "representations", "representation1", "data", messageFolder);
+            Path path = Paths.get(dir.toString(), file.getKey());
 
             ArchivingFileDTO archivingFileDTO = file.getValue();
             archivingFileDTO.setPath(path);
             MessageDigest instance = getMessageDigest();
 
             try (InputStream inputStream = archivingFileDTO.getInputStream();
-                 InputStream digestInputStream = new DigestInputStream(inputStream, instance)) {
-                eArkSipBuilderService.createDataFile(path, digestInputStream);
+                 InputStream digestInputStream = new DigestInputStream(inputStream, instance);
+                 OutputStream streamForStoringPayloadFromBase = storageProvider.getCurrentStorage().getStreamForStoringPayloadFromBase(path.toString().replaceAll("\\\\", "/"))) {
+                eArkSipBuilderService.createDataFile(streamForStoringPayloadFromBase, digestInputStream);
             } catch (IOException e) {
                 throw new DomibusEArchiveException("Could not createDataFile on dir [" + dir + "] and file [" + archivingFileDTO + "]", e);
             }

@@ -7,8 +7,6 @@ import eu.domibus.api.model.splitandjoin.MessageGroupEntity;
 import eu.domibus.api.property.DomibusPropertyProvider;
 import eu.domibus.api.usermessage.UserMessageService;
 import eu.domibus.common.model.configuration.LegConfiguration;
-import eu.domibus.core.ebms3.EbMS3Exception;
-import eu.domibus.core.exception.ConfigurationException;
 import eu.domibus.core.message.MessageStatusDao;
 import eu.domibus.core.message.UserMessageLogDao;
 import eu.domibus.core.message.UserMessageLogDefaultService;
@@ -25,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.util.Date;
 
 import static eu.domibus.api.model.ProcessingType.PUSH;
@@ -151,32 +149,14 @@ public class UpdateRetryLoggingService {
         }
     }
 
-    public LegConfiguration getLegConfiguration(UserMessage userMessage) {
-        String pModeKey;
-        LegConfiguration legConfiguration = null;
-        final String messageId = userMessage.getMessageId();
-        try {
-            pModeKey = pModeProvider.findUserMessageExchangeContext(userMessage, MSHRole.SENDING).getPmodeKey();
-        } catch (EbMS3Exception e) {
-            LOG.debug("PMode key not found for message: [{}]", messageId, e);
-            return null;
-        }
-        LOG.debug("PMode key found: [{}]", pModeKey);
-
-        try {
-            legConfiguration = pModeProvider.getLegConfiguration(pModeKey);
-            LOG.debug("Found leg [{}] for PMode key [{}]", legConfiguration.getName(), pModeKey);
-        } catch (ConfigurationException e) {
-            LOG.debug("LegConfiguration not found for message: [{}]", messageId, e);
-        }
-        return legConfiguration;
-    }
-
 
     protected void updateRetryLogging(final UserMessage userMessage, final LegConfiguration legConfiguration, MessageStatus messageStatus, final MessageAttempt messageAttempt, Throwable throwable) {
         LOG.debug("Updating retry for message");
         UserMessageLog userMessageLog = userMessageLogDao.findByEntityId(userMessage.getEntityId());
-
+        if (userMessageLog == null) {
+            LOG.error("User message log [{}] not found, could not update retry logging", userMessage.getEntityId());
+            return;
+        }
         userMessageLog.setSendAttempts(userMessageLog.getSendAttempts() + 1);
 
         LOG.businessError(BUS_MESSAGE_RETRY_MESSAGE_ATTEMPT, throwable,
@@ -187,13 +167,17 @@ public class UpdateRetryLoggingService {
         LOG.debug("Updating sendAttempts to [{}]", userMessageLog.getSendAttempts());
         userMessageLog.setNextAttempt(getScheduledStartDate(userMessageLog)); // this is needed for the first computation of "next attempt" if receiver is down
 
-        userMessageLog.setScheduled(false);
+        userMessageLog.setScheduled(null);
         LOG.debug("Scheduled flag for message [{}] has been reset to false", userMessage);
 
         userMessageLogDao.update(userMessageLog);
-        if (hasAttemptsLeft(userMessageLog, legConfiguration) && !userMessage.isTestMessage()) {
+        // Restored messages that fail go directly to SEND_FAILURE.
+        // If restored messages are marked as WAITING_FOR_RETRY, they will get stuck because they are out of the window of the retry worker.
+        // The test messages fail after the first try because we are interested in a quick test.
+        // For the rest of the messages, if no attempts are left, go to SEND_FAILURE
+        if (userMessageLog.getRestored() == null && !userMessage.isTestMessage() && hasAttemptsLeft(userMessageLog, legConfiguration)) {
             updateNextAttemptAndNotify(userMessage, legConfiguration, messageStatus, userMessageLog);
-        } else { // max retries reached, mark message as ultimately failed (the message may be pushed back to the send queue by an administrator but this send completely failed)
+        } else { // mark the message as ultimately failed (the message may be pushed back to the send queue by an administrator but this send completely failed)
             setMessageFailed(userMessage, userMessageLog);
         }
 
@@ -220,7 +204,7 @@ public class UpdateRetryLoggingService {
         LOG.businessError(isTestMessage ? DomibusMessageCode.BUS_TEST_MESSAGE_SEND_FAILURE : DomibusMessageCode.BUS_MESSAGE_SEND_FAILURE, processingType, userMessage.getPartyInfo().getFromParty(), userMessage.getPartyInfo().getToParty());
         if (NotificationStatus.REQUIRED.equals(notificationStatus.getStatus())) {
             LOG.info("Notifying backend for message failure");
-            backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog);
+            backendNotificationService.notifyOfSendFailure(userMessage, userMessageLog, userMessageLog.getAsyncNotificationOverride());
         }
 
         userMessageLogService.setMessageAsSendFailure(userMessage, userMessageLog);
@@ -232,7 +216,7 @@ public class UpdateRetryLoggingService {
         final long userMessageEntityId = userMessage.getEntityId();
         LOG.debug("Setting the SourceMessage [{}] as failed", userMessageEntityId);
 
-        final UserMessageLog messageLog = userMessageLogDao.findByEntityIdSafely(userMessageEntityId);
+        final UserMessageLog messageLog = userMessageLogDao.findByEntityId(userMessageEntityId);
         if (messageLog == null) {
             LOG.error("UserMessageLogEntity not found for message with entity id [{}] and message id [{}]: could not mark the message as failed", userMessageEntityId, userMessage.getMessageId());
             return;

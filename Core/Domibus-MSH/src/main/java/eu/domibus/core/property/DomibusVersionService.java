@@ -33,7 +33,7 @@ public class DomibusVersionService {
             }
             versionProps.load(inputStream);
             LOG.info("=========================================================================================================");
-            LOG.info("|         " + getDisplayVersion() + "        |");
+            LOG.info("|         " + getDisplayVersion());
             LOG.info("|         Upstream version [" + getUpstreamVersion() + "]");
             LOG.info("=========================================================================================================");
         } catch (Exception ex) {
@@ -52,7 +52,7 @@ public class DomibusVersionService {
     }
 
     public String getUpstreamVersion() {
-      return versionProps.getProperty("Upstream-Version");
+        return versionProps.getProperty("Upstream-Version");
     }
 
     public String getArtifactName() {

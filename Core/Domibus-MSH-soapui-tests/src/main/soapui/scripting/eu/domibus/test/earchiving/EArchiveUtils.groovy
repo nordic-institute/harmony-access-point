@@ -8,12 +8,12 @@ import eu.domibus.test.utils.SoapUIPropertyUtils
 import groovy.io.FileType
 import groovy.json.JsonSlurper
 import groovy.json.JsonOutput
-import org.apache.log4j.Logger
+import org.apache.logging.log4j.LogManager
 
 import java.nio.file.Paths
 
 class EArchiveUtils {
-    def static LOG = Logger.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
+    def static LOG = LogManager.getLogger(LogUtils.SOAPUI_LOGGER_NAME)
 
     def context = null
 

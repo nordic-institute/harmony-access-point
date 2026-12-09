@@ -9,21 +9,22 @@ import eu.domibus.logging.DomibusLoggerFactory;
 import eu.domibus.plugin.validation.XmlValidationEventHandler;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.xml.sax.SAXException;
 
 import javax.xml.XMLConstants;
-import javax.xml.bind.JAXBContext;
-import javax.xml.bind.JAXBException;
-import javax.xml.bind.Marshaller;
-import javax.xml.bind.Unmarshaller;
+import jakarta.xml.bind.JAXBContext;
+import jakarta.xml.bind.JAXBException;
+import jakarta.xml.bind.Marshaller;
+import jakarta.xml.bind.Unmarshaller;
 import javax.xml.datatype.DatatypeConfigurationException;
 import javax.xml.datatype.DatatypeFactory;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
-import javax.xml.soap.MessageFactory;
-import javax.xml.soap.SOAPConstants;
-import javax.xml.soap.SOAPException;
+import jakarta.xml.soap.MessageFactory;
+import jakarta.xml.soap.SOAPConstants;
+import jakarta.xml.soap.SOAPException;
 import javax.xml.stream.XMLEventReader;
 import javax.xml.stream.XMLInputFactory;
 import javax.xml.stream.XMLStreamException;
@@ -37,8 +38,6 @@ import javax.xml.validation.SchemaFactory;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-
-import static eu.domibus.api.property.DomibusPropertyMetadataManagerSPI.DOMIBUS_SCHEMAFACTORY;
 
 /**
  * StAX marshaller and unmarshaller utility class.
@@ -89,7 +88,9 @@ public class XMLUtilImpl implements XMLUtil {
 
     private static final ThreadLocal<MessageFactory> messageFactoryThreadLocal = ThreadLocal.withInitial(() -> {
         try {
-            return MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
+            MessageFactory messageFactory = MessageFactory.newInstance(SOAPConstants.SOAP_1_2_PROTOCOL);
+            LOG.info("SOAP message factory type: [{}]", messageFactory.getClass().getName());
+            return messageFactory;
         } catch (SOAPException e) {
             throw new DomibusXMLException("Error initializing MessageFactory", e);
         }
@@ -147,6 +148,21 @@ public class XMLUtilImpl implements XMLUtil {
     @Override
     public DatatypeFactory getDatatypeFactory() {
         return datatypeFactoryThreadLocal.get();
+    }
+
+    @Override
+    public boolean elementsMatchByLocalNameAndNamespace(Element first, Element second) {
+        if (first == null || second == null) {
+            return false;
+        }
+        String firstLocal = first.getLocalName();
+        String secondLocal = second.getLocalName();
+        if (firstLocal == null || !firstLocal.equals(secondLocal)) {
+            return false;
+        }
+        String firstNs = first.getNamespaceURI();
+        String secondNs = second.getNamespaceURI();
+        return (firstNs == null && secondNs == null) || (firstNs != null && firstNs.equals(secondNs));
     }
 
     @Override
@@ -218,13 +234,6 @@ public class XMLUtilImpl implements XMLUtil {
     }
 
     private SchemaFactory createSchemaFactoryInstance() {
-        String schemaFactoryClassName = domibusPropertyProvider.getProperty(DOMIBUS_SCHEMAFACTORY);
-        try {
-            LOG.trace("Found [{}] class name for [{}]", schemaFactoryClassName, DOMIBUS_SCHEMAFACTORY);
-            return (SchemaFactory) Class.forName(schemaFactoryClassName).newInstance();
-        } catch (InstantiationException | IllegalAccessException | ClassNotFoundException | NullPointerException e) {
-            LOG.error("Could not instantiate [{}]", schemaFactoryClassName, e);
-        }
         LOG.trace("Using default XML Schema factory");
         return SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI);
     }

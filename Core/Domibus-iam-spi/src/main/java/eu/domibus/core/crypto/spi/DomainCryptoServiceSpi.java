@@ -1,6 +1,10 @@
 package eu.domibus.core.crypto.spi;
 
 import eu.domibus.core.crypto.spi.model.KeyStoreContentInfoDTO;
+import eu.domibus.ext.domain.SecurityProfileDTO;
+import eu.domibus.ext.domain.UserMessageDTO;
+import eu.domibus.ext.domain.ValidationIssueDTO;
+import org.apache.wss4j.common.crypto.Crypto;
 import org.apache.wss4j.common.crypto.CryptoType;
 import org.apache.wss4j.common.ext.WSSecurityException;
 
@@ -22,45 +26,30 @@ import java.util.regex.Pattern;
  * Same methods as CryptoBase defined in the IAM api. Will be used as a delegate by core DomainCryptoService
  */
 public interface DomainCryptoServiceSpi {
-    /* START - Methods required to be implemented by the org.apache.wss4j.common.crypto.CryptoBase */
-    default X509Certificate[] getX509Certificates(CryptoType cryptoType, String alias) throws WSSecurityException {
-        return new X509Certificate[0];
-    }
 
     X509Certificate[] getX509Certificates(CryptoType cryptoType) throws WSSecurityException;
 
-    default String getX509Identifier(X509Certificate cert, String alias) throws WSSecurityException {
-        return null;
-    }
-
     String getX509Identifier(X509Certificate cert) throws WSSecurityException;
 
-    default PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler, String alias) throws WSSecurityException {
-        return null;
-    }
-
     PrivateKey getPrivateKey(X509Certificate certificate, CallbackHandler callbackHandler) throws WSSecurityException;
-
-    default PrivateKey getPrivateKey(PublicKey publicKey, CallbackHandler callbackHandler, String alias) throws WSSecurityException {
-        return null;
-    }
 
     PrivateKey getPrivateKey(PublicKey publicKey, CallbackHandler callbackHandler) throws WSSecurityException;
 
     PrivateKey getPrivateKey(String identifier, String password) throws WSSecurityException;
 
-    default void verifyTrust(PublicKey publicKey, String alias) throws WSSecurityException {
-    }
-
     void verifyTrust(PublicKey publicKey) throws WSSecurityException;
-
-    default void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints, String alias) throws WSSecurityException {
-    }
 
     void verifyTrust(X509Certificate[] certs, boolean enableRevocation, Collection<Pattern> subjectCertConstraints, Collection<Pattern> issuerCertConstraints) throws WSSecurityException;
 
-    default String getDefaultX509Identifier(String alias) throws WSSecurityException {
-        return null;
+    //if this method is implemented by the custom implementation, the method eu.domibus.core.crypto.spi.DomainCryptoServiceSpi.verifyTrust(java.security.cert.X509Certificate[], boolean, java.util.Collection<java.util.regex.Pattern>, java.util.Collection<java.util.regex.Pattern>)
+    //should not be implemented
+    default void verifyTrust(X509Certificate[] certs,
+                             boolean enableRevocation,
+                             Collection<Pattern> subjectCertConstraints,
+                             Collection<Pattern> issuerCertConstraints,
+                             UserMessageDTO userMessageDTO,
+                             SecurityProfileDTO securityProfileDTO) throws WSSecurityException {
+        //to be implemented by the custom implementation
     }
 
     String getDefaultX509Identifier() throws WSSecurityException;
@@ -82,14 +71,16 @@ public interface DomainCryptoServiceSpi {
     /**
      * Loads the KeyStore specified by the location and password
      *
-     * @param storeFileLocation
-     * @param storePassword
+     * @param storeFileLocation the location of the trust store file
+     * @param storePassword   the password of the trust store file
      */
     void replaceTrustStore(String storeFileLocation, String storePassword);
 
     KeyStore getKeyStore();
 
     KeyStore getTrustStore();
+
+    Crypto getCrypto();
 
     X509Certificate getCertificateFromKeyStore(String alias) throws KeyStoreException;
 
@@ -111,23 +102,56 @@ public interface DomainCryptoServiceSpi {
 
     void init();
 
+    /**
+     * Replaces the current KeyStore with the provided one with validation of the configured security profiles against the new KeyStore.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     */
     void replaceKeyStore(byte[] storeContent, String storeFileName, String storePassword);
 
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContent    the content of the new KeyStore
+     * @param storeFileName   the file name of the new KeyStore
+     * @param storePassword   the password of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
+    List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(byte[] storeContent, String storeFileName, String storePassword);
+
+    /**
+     * Replaces the current KeyStore with the provided one with validation of the configured security profiles against the new KeyStore.
+     *
+     * @param storeContentInfoSpi the content info of the new KeyStore
+     */
     default void replaceKeyStore(KeyStoreContentInfoDTO storeContentInfoSpi) {
-        replaceKeyStore(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
+        replaceKeyStoreAndGetIssues(storeContentInfoSpi);
+    }
+
+    /**
+     * Replaces the current KeyStore with the provided one, validates the configured security profiles against the new KeyStore and returns a list of issues.
+     *
+     * @param storeContentInfoSpi the content info of the new KeyStore
+     * @return a list of validation issues found when validating the configured security profiles against the new KeyStore
+     */
+    default List<ValidationIssueDTO> replaceKeyStoreAndGetIssues(KeyStoreContentInfoDTO storeContentInfoSpi) {
+        return replaceKeyStoreAndGetIssues(storeContentInfoSpi.getContent(), storeContentInfoSpi.getFileName(), storeContentInfoSpi.getPassword());
     }
 
     /**
      * Loads the KeyStore specified by the location and password
      *
-     * @param storeFileLocation
-     * @param storePassword
+     * @param storeFileLocation the location of the key store file
+     * @param storePassword  the password of the key store file
      */
     void replaceKeyStore(String storeFileLocation, String storePassword);
 
     /**
      * @deprecated use {@link #resetKeyStore()} instead
      */
+    @Deprecated
     void refreshKeyStore();
 
     void resetKeyStore();

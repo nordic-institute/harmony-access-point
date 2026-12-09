@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 
@@ -28,6 +29,10 @@ public class WSMessageLogServiceImpl implements WSMessageLogService {
         return wsMessageLogDao.findByMessageId(messageId);
     }
 
+    public WSMessageLogEntity findByMessageEntityId(Long messageEntityId) {
+        return wsMessageLogDao.findByMessageEntityId(messageEntityId);
+    }
+
     @Override
     public void delete(WSMessageLogEntity wsMessageLogEntity) {
         wsMessageLogDao.delete(wsMessageLogEntity);
@@ -39,13 +44,13 @@ public class WSMessageLogServiceImpl implements WSMessageLogService {
     }
 
     @Override
-    public void deleteByMessageIds(List<String> messageIds) {
+    public void deleteByMessageIds(Collection<String> messageIds) {
         wsMessageLogDao.deleteByMessageIds(messageIds);
     }
 
     @Override
-    public List<WSMessageLogEntity> findAllWithFilter(String messageId, String fromPartyId, String conversationId, String referenceMessageId, String originalSender, String finalRecipient, LocalDateTime receivedFrom, LocalDateTime receivedTo, int maxPendingMessagesRetrieveCount) {
-        return wsMessageLogDao.findAllWithFilter(messageId, fromPartyId, conversationId, referenceMessageId, originalSender,
+    public List<WSMessageLogEntity> findAllWithFilter(String messageId, Long messageEntityId, String fromPartyId, String conversationId, String referenceMessageId, String originalSender, String finalRecipient, LocalDateTime receivedFrom, LocalDateTime receivedTo, int maxPendingMessagesRetrieveCount) {
+        return wsMessageLogDao.findAllWithFilter(messageId, messageEntityId, fromPartyId, conversationId, referenceMessageId, originalSender,
                 finalRecipient, receivedFrom, receivedTo, maxPendingMessagesRetrieveCount);
     }
 

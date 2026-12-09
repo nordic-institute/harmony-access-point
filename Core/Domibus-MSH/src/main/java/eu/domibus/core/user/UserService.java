@@ -4,6 +4,7 @@ import eu.domibus.api.security.AuthRole;
 import eu.domibus.api.user.User;
 
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
  * @author Thomas Dussart
@@ -43,8 +44,10 @@ public interface UserService {
      * Search for all users that have been suspended (due to multiple unsuccessful login attempts)
      * and verify if the suspension date is smaller then current time - interval period defined in property file.
      * If some user are found they will be reactivated.
+     *
+     * @param shouldStop if returns true, stop looping through users
      */
-    void reactivateSuspendedUsers();
+    void reactivateSuspendedUsers(BooleanSupplier shouldStop);
 
     /**
      * Verify if user add some incorrect login attempt and reset the attempt counter.
@@ -68,7 +71,7 @@ public interface UserService {
      */
     Integer getDaysTillExpiration(String username);
 
-    public void triggerPasswordAlerts();
+    public void triggerPasswordAlerts(BooleanSupplier shouldStop);
 
     void changePassword(String username, String currentPassword, String newPassword);
 

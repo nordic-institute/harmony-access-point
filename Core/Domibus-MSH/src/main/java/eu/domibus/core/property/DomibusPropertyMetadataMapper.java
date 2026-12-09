@@ -22,6 +22,12 @@ public interface DomibusPropertyMetadataMapper {
         DomibusPropertyRO res = propertyMetadataApiToPropertyRO(entity.getMetadata());
         res.setValue(entity.getValue());
         res.setUsedValue(entity.getUsedValue());
+        res.setLocked(entity.isLocked());
+        res.setLockedByChannel(entity.getLockedByChannel());
+        res.setLockedByVariable(entity.getLockedByVariable());
+        res.setLockReason(entity.getLockReason());
+        res.setEditRefusedReason(entity.getEditRefusedReason());
+        res.setHasStoreRow(entity.isHasStoreRow());
         return res;
     }
 
@@ -34,6 +40,8 @@ public interface DomibusPropertyMetadataMapper {
 
     @InheritInverseConfiguration
     DomibusPropertyMetadata propertyMetadataDTOTopropertyMetadata(DomibusPropertyMetadataDTO src);
+
+    DomibusPropertyMetadataDTO propertyMetadataToPropertyMetadataDTO(DomibusPropertyMetadata src);
 
     DomibusPropertiesFilter domibusPropertyFilterRequestTOdomibusPropertiesFilter(PropertyFilterRequestRO source);
 
